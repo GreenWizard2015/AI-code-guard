@@ -22,26 +22,18 @@ describe("task workspace in-memory lifecycle", () => {
 		batch.replace({
 			staged_rules,
 			rule_ids: [rule_id],
-			issues: "# Issues\n",
-			documents: new Map([
-				["report", "# Report\n"],
-				["lint-output", "Lint summary\n"],
-			]),
+			documents: new Map([["report", "# Report\n"]]),
 		});
 
 		expect({
-			issues: file_io.file(join(documents_root, "issues.md")).file_text(),
 			report: file_io.file(join(documents_root, "report.md")).file_text(),
-			lint_output: file_io.file(join(documents_root, "lint-output.md")).file_text(),
 			rule: file_io.file(workspace.rule_document_path(rule_id)).file_text(),
 			lock_exists: file_io.file(join(documents_root, ".task-publication-lock")).path_exists(),
 			transaction_entries: file_io
 				.list_entries(dirname(documents_root))
 				.filter((entry) => entry.name.startsWith(".ai-code-guard-task-")),
 		}).toEqual({
-			issues: "# Issues\n",
 			report: "# Report\n",
-			lint_output: "Lint summary\n",
 			rule: "# Parse error\n",
 			lock_exists: false,
 			transaction_entries: [],
@@ -58,18 +50,18 @@ describe("task workspace in-memory lifecycle", () => {
 		file_io.create_directory(dirname(rule_file));
 		file_io.file(review_file).write_text("open review\n");
 		file_io.file(rule_file).write_text("rule documentation\n");
-		workspace.write_document("issues", "current issues");
+		workspace.write_document("report", "current report");
 
 		workspace.clear_batch();
 
 		expect({
-			issues_exist: file_io.file(workspace.path_for_document("issues")).path_exists(),
+			report_exists: file_io.file(workspace.path_for_document("report")).path_exists(),
 			rules_exist: file_io.file(dirname(rule_file)).path_exists(),
 			rule_exists: file_io.file(rule_file).path_exists(),
 			rule_entries: file_io.list_files(dirname(rule_file)),
 			review: file_io.file(review_file).file_text(),
 		}).toEqual({
-			issues_exist: false,
+			report_exists: false,
 			rules_exist: true,
 			rule_exists: false,
 			rule_entries: [],
@@ -86,13 +78,13 @@ describe("task workspace in-memory lifecycle", () => {
 		file_io.fail_next_journal_initialization();
 		file_io.fail_next_transaction_cleanup();
 		const replacement_outcome = await Promise.resolve()
-			.then(() => batch.replace(scenario.request("next issues", "next report")))
+			.then(() => batch.replace(scenario.request("next report")))
 			.then(
 				() => ({ failure_message: "" }),
 				(error) => ({ failure_message: error.message }),
 			);
 		const retained = scenario.retained_state();
-		batch.replace(scenario.request("next issues", "next report"));
+		batch.replace(scenario.request("next report"));
 		const published = scenario.published_state();
 		expect({ failure_message: replacement_outcome.failure_message, retained, published }).toEqual({
 			failure_message: expect.stringContaining("injected journal initialization failure"),
@@ -101,16 +93,13 @@ describe("task workspace in-memory lifecycle", () => {
 				transaction_listed: true,
 				owner_exists: true,
 				owner_references_transaction: false,
-				issues: "previous issues\n",
 				report: "previous report\n",
 				rule: "previous rule\n",
-				backup_issues: "",
 				backup_report: "",
 				backup_rule: "",
 			},
 			published: {
 				transactions_removed: true,
-				issues: "next issues\n",
 				report: "next report\n",
 				rule: "new rule\n",
 			},
@@ -125,14 +114,14 @@ describe("task workspace in-memory lifecycle", () => {
 		scenario.stage_rule("first published rule\n");
 		file_io.fail_next_transaction_cleanup();
 		const replacement_outcome = await Promise.resolve()
-			.then(() => batch.replace(scenario.request("first published issues", "first published report")))
+			.then(() => batch.replace(scenario.request("first published report")))
 			.then(
 				() => ({ failure_message: "" }),
 				(error) => ({ failure_message: error.message }),
 			);
 		const retained = scenario.retained_state();
 		scenario.stage_rule("retry published rule\n");
-		batch.replace(scenario.request("retry published issues", "retry published report"));
+		batch.replace(scenario.request("retry published report"));
 		const published = scenario.published_state();
 		expect({ failure_message: replacement_outcome.failure_message, retained, published }).toEqual({
 			failure_message: expect.stringContaining("injected transaction cleanup failure"),
@@ -141,16 +130,13 @@ describe("task workspace in-memory lifecycle", () => {
 				transaction_listed: true,
 				owner_exists: true,
 				owner_references_transaction: true,
-				issues: "first published issues\n",
 				report: "first published report\n",
 				rule: "first published rule\n",
-				backup_issues: "previous issues\n",
 				backup_report: "previous report\n",
 				backup_rule: "previous rule\n",
 			},
 			published: {
 				transactions_removed: true,
-				issues: "retry published issues\n",
 				report: "retry published report\n",
 				rule: "retry published rule\n",
 			},

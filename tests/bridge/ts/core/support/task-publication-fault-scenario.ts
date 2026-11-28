@@ -36,18 +36,14 @@ export class TaskPublicationFaultScenario {
 
 	/** Responsibilities: _retained file observation_. **/
 	private retained_files(transaction: string): {
-		issues: string;
 		report: string;
 		rule: string;
-		backup_issues: string;
 		backup_report: string;
 		backup_rule: string;
 	} {
 		return {
-			issues: this.document("issues"),
 			report: this.document("report"),
 			rule: this._file_io.file(this.rule_path()).file_text(),
-			backup_issues: this.backup(transaction, "issues.md"),
 			backup_report: this.backup(transaction, "report.md"),
 			backup_rule: this.backup(transaction, join("rules", `${this._rule_id}.md`)),
 		};
@@ -63,7 +59,7 @@ export class TaskPublicationFaultScenario {
 	}
 
 	/** Responsibilities: _task document observation_. **/
-	private document(name: "issues" | "report"): string {
+	private document(name: "report"): string {
 		return this._file_io.file(join(this._workspace_root, `${name}.md`)).file_text();
 	}
 
@@ -82,7 +78,6 @@ export class TaskPublicationFaultScenario {
 		this._file_io.create_directory(this._workspace_root);
 		this._staged_rules = join(root, "staged-rules");
 		this._file_io.create_directory(this._staged_rules);
-		this._file_io.file(join(this._workspace_root, "issues.md")).write_text("previous issues\n");
 		this._file_io.file(join(this._workspace_root, "report.md")).write_text("previous report\n");
 		this._file_io.create_directory(this._rules_root);
 		this._file_io.file(this.rule_path()).write_text("previous rule\n");
@@ -115,11 +110,10 @@ export class TaskPublicationFaultScenario {
 	}
 
 	/** Responsibilities: _replacement request construction_. **/
-	public request(issues: string, report: string): TaskBatchReplacementOptions {
+	public request(report: string): TaskBatchReplacementOptions {
 		return {
 			staged_rules: this._staged_rules,
 			rule_ids: [this._rule_id],
-			issues,
 			documents: new Map<TaskWorkspaceDocument, string>([["report", report]]),
 		};
 	}
@@ -130,10 +124,8 @@ export class TaskPublicationFaultScenario {
 		transaction_listed: boolean;
 		owner_exists: boolean;
 		owner_references_transaction: boolean;
-		issues: string;
 		report: string;
 		rule: string;
-		backup_issues: string;
 		backup_report: string;
 		backup_rule: string;
 	} {
@@ -144,7 +136,6 @@ export class TaskPublicationFaultScenario {
 	/** Responsibilities: _published workspace observation_. **/
 	public published_state(): {
 		transactions_removed: boolean;
-		issues: string;
 		report: string;
 		rule: string;
 	} {
@@ -152,7 +143,6 @@ export class TaskPublicationFaultScenario {
 			transactions_removed: this._file_io
 				.allocated_transactions()
 				.every((path) => !this._file_io.file(path).path_exists()),
-			issues: this.document("issues"),
 			report: this.document("report"),
 			rule: this._file_io.file(this.rule_path()).file_text(),
 		};

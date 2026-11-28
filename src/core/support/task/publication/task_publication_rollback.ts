@@ -1,10 +1,5 @@
 import { join } from "node:path";
-import {
-	ISSUES_DOCUMENT_NAME,
-	LINT_OUTPUT_DOCUMENT,
-	LINT_OUTPUT_DOCUMENT_NAME,
-	REPORT_DOCUMENT_NAME,
-} from "src/core/support/task/constants";
+import { REPORT_DOCUMENT_NAME } from "src/core/support/task/constants";
 import type { TaskPublicationRollbackContract } from "src/core/support/task/types";
 import type { TaskPublicationTransactionPathContract } from "src/core/support/task/types";
 import type { IOContract } from "src/io/protocols";
@@ -58,11 +53,7 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 	/** Responsibilities: _transaction backup document paths_. **/
 	public backup_documents(): Map<TaskWorkspaceDocument, string> {
 		this._transaction.validate();
-		return new Map<TaskWorkspaceDocument, string>([
-			["issues", join(this._transaction.value(), ISSUES_DOCUMENT_NAME)],
-			["report", join(this._transaction.value(), REPORT_DOCUMENT_NAME)],
-			[LINT_OUTPUT_DOCUMENT, join(this._transaction.value(), LINT_OUTPUT_DOCUMENT_NAME)],
-		]);
+		return new Map<TaskWorkspaceDocument, string>([["report", join(this._transaction.value(), REPORT_DOCUMENT_NAME)]]);
 	}
 
 	/** Responsibilities: _task state restoration_. **/

@@ -35,7 +35,7 @@ export type CallableProjectSourceAction<Result> = (fixture: ProjectSourceFixture
 export type CallableTaskReviewAgentFactory = () => TaskReviewAgent;
 export type CallableInterleaving = () => void;
 export type CallableTaskReportingAction<Result> = (fixture: TaskReportingMemoryWorkspace) => Result;
-export type TaskDocuments = { output: string; issues: string; report: string };
+export type TaskDocuments = { output: string; report_details: string; report: string };
 export type CallableNodeVisitor = (node: ts.Node) => void;
 export type CallablePythonAstWorkerFactory = (
 	arguments_list: string[],

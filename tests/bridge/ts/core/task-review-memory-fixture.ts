@@ -40,6 +40,11 @@ export class TaskReviewMemoryFixture {
 				files.set(join(REPORTING_PROJECT_ROOT, path), `# ${path}\n`);
 			}
 		}
+		files.set(
+			join(REPORTING_PROJECT_ROOT, "docs", "agent", "typescript", "restrictions.md"),
+			"# TypeScript restrictions\n",
+		);
+		files.set(join(REPORTING_PROJECT_ROOT, "docs", "agent", "python", "restrictions.md"), "# Python restrictions\n");
 		const prompt = `# Architecture review agent instructions\n${REVIEW_PATH_PLACEHOLDER}\n${REVIEW_PREAMBLE_PLACEHOLDER}\n`;
 		for (const file of REVIEW_DOCUMENT_NAMES) {
 			files.set(join(REPORTING_PROJECT_ROOT, "docs", "agent", file), prompt);

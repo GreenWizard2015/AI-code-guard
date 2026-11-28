@@ -1,13 +1,7 @@
 import { join, resolve } from "node:path";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { RULE_LANGUAGE_BY_ID } from "src/constants";
-import {
-	ISSUES_DOCUMENT_NAME,
-	LINT_OUTPUT_DOCUMENT,
-	LINT_OUTPUT_DOCUMENT_NAME,
-	PERFORMANCE_DOCUMENT_NAME,
-	REPORT_DOCUMENT_NAME,
-} from "src/core/support/task/constants";
+import { PERFORMANCE_DOCUMENT_NAME, REPORT_DOCUMENT_NAME } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
 import type { TaskReportingWorkspaceContract } from "src/task_protocols";
 import type { TaskWorkspaceDocument } from "src/task_types";
@@ -24,11 +18,7 @@ export class TaskWorkspace implements TaskReportingWorkspaceContract {
 		this._workspace_root = resolve(root, AI_CODE_GUARD_DIRECTORY);
 		this._rules_root = join(this._workspace_root, "rules");
 		this._file_io = file_io;
-		this._document_paths = new Map([
-			["issues", join(this._workspace_root, ISSUES_DOCUMENT_NAME)],
-			["report", join(this._workspace_root, REPORT_DOCUMENT_NAME)],
-			[LINT_OUTPUT_DOCUMENT, join(this._workspace_root, LINT_OUTPUT_DOCUMENT_NAME)],
-		]);
+		this._document_paths = new Map([["report", join(this._workspace_root, REPORT_DOCUMENT_NAME)]]);
 	}
 
 	/** Responsibilities: _current task issue cleanup_. **/
@@ -36,7 +26,7 @@ export class TaskWorkspace implements TaskReportingWorkspaceContract {
 		this.prepare_review();
 		this._file_io.remove_path(this._rules_root);
 		this._file_io.create_directory(this._rules_root);
-		for (const document of ["issues", "report", LINT_OUTPUT_DOCUMENT] as const) {
+		for (const document of ["report"] as const) {
 			this._file_io.remove_path(this.path_for_document(document));
 		}
 	}

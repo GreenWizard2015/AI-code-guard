@@ -1,5 +1,9 @@
 import { basename, dirname, join } from "node:path";
 import { RULE_DATA, RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import {
+	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
+	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
+} from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
 import type { TaskRuleDocumentationContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 
@@ -114,6 +118,21 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 			this._file_io
 				.file(source)
 				.copy_to(this._file_io.file(join(directory, basename(documents.rule_document_path(rule_label)))));
+		}
+		if (rule_ids.length > 0) {
+			const restriction_sources = [
+				[
+					join(this._documentation_root, "docs", "agent", "typescript", "restrictions.md"),
+					TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
+				],
+				[
+					join(this._documentation_root, "docs", "agent", "python", "restrictions.md"),
+					PYTHON_RESTRICTIONS_DOCUMENT_NAME,
+				],
+			] as const;
+			for (const [source, name] of restriction_sources) {
+				this._file_io.file(source).copy_to(this._file_io.file(join(directory, name)));
+			}
 		}
 	}
 }

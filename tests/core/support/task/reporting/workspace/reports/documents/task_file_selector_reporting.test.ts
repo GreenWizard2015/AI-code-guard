@@ -31,7 +31,7 @@ describe("transformation reporting selection", () => {
 			policy,
 			skip_review: false,
 		});
-		const document = fixture._file_io.file(join(root, ".ai-code-guard/issues.md")).file_text();
+		const document = fixture._file_io.file(join(root, ".ai-code-guard/report.md")).file_text();
 		expect({
 			moved_file: document.includes(`## ${join(root, "z-move.ts")}`),
 			import_file: document.includes(`## ${join(root, "a-import.ts")}`),
@@ -63,7 +63,7 @@ describe("transformation reporting selection", () => {
 			policy: "all",
 			skip_review: false,
 		});
-		const document = fixture._file_io.file(join(root, ".ai-code-guard/issues.md")).file_text();
+		const document = fixture._file_io.file(join(root, ".ai-code-guard/report.md")).file_text();
 
 		expect({
 			selected_class_finding: document.includes("directory contains too few classes"),
@@ -103,7 +103,7 @@ describe("transformation reporting selection", () => {
 			],
 			{ batch_size: 10, policy: "all", skip_review: false },
 		);
-		const document = fixture._file_io.file(join(fixture._root, ".ai-code-guard/issues.md")).file_text();
+		const document = fixture._file_io.file(join(fixture._root, ".ai-code-guard/report.md")).file_text();
 
 		expect({
 			high_tie_a: document.includes("# class-min-size") && document.includes("# callable-min-size"),

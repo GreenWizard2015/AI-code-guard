@@ -59,13 +59,13 @@ export class TaskReviewMemoryWorkspace {
 		const ignore_arguments = options.ignored_directories.flatMap((directory) => ["--ignore-dir", directory]);
 		const result = await this.run_cli(["--root", options.root, ...ignore_arguments]);
 		const review_failed = result.review_failed;
-		const issues_path = join(this._root, ".ai-code-guard", "issues.md");
+		const first_package_path = join(this._root, ".ai-code-guard", "agent-tasks", "agent-01.md");
 		const report_path = join(this._root, ".ai-code-guard", "report.md");
-		const issues = this._io.file(issues_path).file_text();
+		const first_package = this._io.file(first_package_path);
 		const report = this._io.file(report_path);
 		return {
 			review_failed,
-			ignored_source_reported: issues.includes(ignored_source),
+			ignored_source_reported: first_package.path_exists() && first_package.file_text().includes(ignored_source),
 			report_written: report.path_exists(),
 		};
 	}

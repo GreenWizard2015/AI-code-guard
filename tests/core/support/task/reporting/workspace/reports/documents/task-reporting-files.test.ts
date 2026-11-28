@@ -51,7 +51,7 @@ describe("coding-lint task reporting files", () => {
 			],
 			{ batch_size: 10, policy: "all", skip_review: false },
 		);
-		const document = fixture.task_text("issues.md");
+		const document = fixture.task_text("report.md");
 		const first_line = document.indexOf("- Line 1: const first = 1;");
 		expect({
 			common_hint: document.indexOf("Hint: move a") < first_line,
@@ -90,7 +90,7 @@ describe("coding-lint task reporting files", () => {
 			policy: "all",
 			skip_review: false,
 		});
-		const result = fixture.task_text("issues.md");
+		const result = fixture.task_text("report.md");
 		expect(result).toContain("(source unavailable)");
 		expect(result).toContain("/b.ts");
 	});
@@ -109,10 +109,10 @@ describe("coding-lint task reporting files", () => {
 			],
 			{ batch_size: 1, policy: "all", skip_review: false },
 		);
-		const result = { output, issue_document: fixture.task_text("issues.md") };
+		const result = { output, report: fixture.task_text("report.md") };
 		expect({
 			output: result.output.includes("Total files: 2."),
-			unused: result.issue_document.includes("Problem: unused-file message"),
+			unused: result.report.includes("Problem: unused-file message"),
 		}).toEqual({ output: true, unused: true });
 	});
 
@@ -146,7 +146,7 @@ describe("coding-lint task reporting files", () => {
 			],
 			{ batch_size: 10, policy: "all", skip_review: true },
 		);
-		const issue_document = fixture.task_text("issues.md");
+		const issue_document = fixture.task_text("report.md");
 		expect({
 			first: issue_document.includes("Problem: first directory problem"),
 			second: issue_document.includes("Problem: second directory problem"),
@@ -167,13 +167,13 @@ describe("coding-lint task reporting files", () => {
 		const result = {
 			rule_document: fixture._file_io.file(fixture.task_path("rules/typescript-parse-error.md")).file_text(),
 			agent_document: fixture._file_io.file(fixture.task_path("architecture-review-prompt.md")).path_exists(),
-			issues: fixture.task_text("issues.md"),
+			report: fixture.task_text("report.md"),
 		};
 		expect({
 			rule_document: result.rule_document.includes("# `parse-error`"),
 			agent_document: result.agent_document,
-			issues: result.issues.includes("## ") && result.issues.includes("/source.ts"),
-		}).toEqual({ rule_document: true, agent_document: false, issues: true });
+			diagnostic_details: result.report.includes("## ") && result.report.includes("/source.ts"),
+		}).toEqual({ rule_document: true, agent_document: false, diagnostic_details: true });
 	});
 
 	test("splits one shared rule's task diagnostics and document copies by source language", () => {
@@ -207,7 +207,6 @@ describe("coding-lint task reporting files", () => {
 			{ batch_size: 10, policy: "all", skip_review: true },
 		);
 		const result = {
-			issues: fixture.task_text("issues.md"),
 			report: fixture.task_text("report.md"),
 			rule_documents: fixture._file_io
 				.list_entries(fixture.task_path("rules"))
@@ -216,11 +215,11 @@ describe("coding-lint task reporting files", () => {
 		};
 
 		expect({
-			issues: [
-				result.issues.includes("# explicit-return-type[typescript]"),
-				result.issues.includes("# explicit-return-type[python]"),
-				result.issues.includes("rules/typescript-explicit-return-type.md"),
-				result.issues.includes("rules/python-explicit-return-type.md"),
+			diagnostic_details: [
+				result.report.includes("# explicit-return-type[typescript]"),
+				result.report.includes("# explicit-return-type[python]"),
+				result.report.includes("rules/typescript-explicit-return-type.md"),
+				result.report.includes("rules/python-explicit-return-type.md"),
 			],
 			report: [
 				result.report.includes("`explicit-return-type[typescript]`"),
@@ -228,11 +227,13 @@ describe("coding-lint task reporting files", () => {
 			],
 			rule_documents: result.rule_documents,
 		}).toEqual({
-			issues: [true, true, true, true],
+			diagnostic_details: [true, true, true, true],
 			report: [true, true],
 			rule_documents: [
 				{ name: "python-explicit-return-type.md", is_file: true },
+				{ name: "python-restrictions.md", is_file: true },
 				{ name: "typescript-explicit-return-type.md", is_file: true },
+				{ name: "typescript-restrictions.md", is_file: true },
 			],
 		});
 	});
@@ -247,7 +248,7 @@ describe("coding-lint task reporting files", () => {
 		fixture._file_io.create_directory(review);
 		fixture._file_io.file(join(review, "open.md")).write_text("confirmed architectural defect\n");
 		reporting.format([], { batch_size: 10, policy: "all", skip_review: false });
-		const issue_document = fixture.task_text("issues.md");
+		const issue_document = fixture.task_text("report.md");
 
 		expect(issue_document).toContain("# Unresolved architecture review files");
 		expect(issue_document).toContain("/.ai-code-guard/review/open.md");
@@ -272,8 +273,8 @@ describe("coding-lint task reporting files", () => {
 			archived: fixture._file_io.file(fixture.task_path("resolved-review/resolved.md")).path_exists(),
 			removed_from_active: !fixture._file_io.file(resolved_file).path_exists(),
 			open_remains_active: fixture._file_io.file(open_file).path_exists(),
-			lists_open_file: fixture.task_text("issues.md").includes("/review/open.md"),
-			omits_resolved_file: !fixture.task_text("issues.md").includes("/review/resolved.md"),
+			lists_open_file: fixture.task_text("report.md").includes("/review/open.md"),
+			omits_resolved_file: !fixture.task_text("report.md").includes("/review/resolved.md"),
 		}).toEqual({
 			archived: true,
 			removed_from_active: true,

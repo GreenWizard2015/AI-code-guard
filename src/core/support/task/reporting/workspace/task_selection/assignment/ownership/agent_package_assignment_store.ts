@@ -2,17 +2,12 @@ import { join } from "node:path";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import {
 	AGENT_PACKAGE_OWNED_PATHS_HEADING,
-	AGENT_PACKAGE_OWNERSHIP_MANIFEST_FILE_NAME,
 	AGENT_PACKAGE_PRODUCTION_PATHS_HEADING,
 	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
 	AGENT_PACKAGE_TEST_PATHS_HEADING,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type { IOContract } from "src/io/protocols";
-import type {
-	AgentPackageAssignmentStoreContract,
-	AgentPackagePlan,
-	AgentPackagePreviousAssignment,
-} from "src/task_selection_types";
+import type { AgentPackageAssignmentStoreContract, AgentPackagePreviousAssignment } from "src/task_selection_types";
 
 /** Responsibilities: _package assignment recovery_, _ownership manifest persistence_. **/
 export class AgentPackageAssignmentStore implements AgentPackageAssignmentStoreContract {
@@ -99,20 +94,5 @@ export class AgentPackageAssignmentStore implements AgentPackageAssignmentStoreC
 			assignments.push(this.assignment_from_file(file_name, package_number));
 		}
 		return assignments;
-	}
-
-	/** Responsibilities: _ownership manifest writing_. **/
-	public write_manifest(staging_directory: string, plan: AgentPackagePlan): void {
-		const manifest = {
-			schema_version: 1,
-			packages: plan.packages.map(({ number, files, path_scopes }) => ({
-				package_number: number,
-				files,
-				path_scopes,
-			})),
-		};
-		this._file_io
-			.file(join(staging_directory, AGENT_PACKAGE_OWNERSHIP_MANIFEST_FILE_NAME))
-			.write_text(JSON.stringify(manifest, null, 2));
 	}
 }

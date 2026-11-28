@@ -62,18 +62,23 @@ describe("coding-lint task reporting summaries", () => {
 		}).toEqual({ visible_rule_count: 10, aggregated_row: true });
 	});
 
-	test("writes the complete lint output to Markdown", () => {
+	test("stores the run summary in report.md", () => {
 		const fixture = fixture_factory.create({ "a.ts": "const first = 1;\n" });
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
 		});
-		const output = reporting.format([], {
+		reporting.format([], {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
 		});
-		expect(fixture.task_text("lint-output.md")).toBe(`${output}\n`);
+		const report = fixture.task_text("report.md");
+		expect({
+			run_summary: report.includes("## Run output"),
+			zero_total: report.includes("Total issues: 0."),
+			includes_report_self_link: report.includes("Report in file"),
+		}).toEqual({ run_summary: true, zero_total: true, includes_report_self_link: false });
 	});
 
 	test("captures CLI diagnostics and performance output", () => {
@@ -96,24 +101,19 @@ describe("coding-lint task reporting summaries", () => {
 			policy: "all" as const,
 			agent_mode: { package_count: 0, test_target_links: [] },
 		};
-		const expected_lint_output = reporting.format([], {
-			batch_size: options.batch_size,
-			policy: options.policy,
-			skip_review: options.skip_review,
-		});
 		const request: CliLintReportRequest = { report, options, test_target_links: [] };
 		reporter.report_lint(request);
 		reporter.report_performance(report, options, new LintStageTimer());
 		const result = {
-			lint_output: fixture.task_text("lint-output.md"),
+			report: fixture.task_text("report.md"),
 			performance: fixture.task_text("performance.md"),
 		};
 		expect({
-			lint_output: result.lint_output,
+			report_has_run_summary: result.report.includes("## Run output"),
 			performance_header: result.performance.includes("# Linter performance"),
 			performance_files: result.performance.includes("- Total files: 0"),
 		}).toEqual({
-			lint_output: `${expected_lint_output}\n`,
+			report_has_run_summary: true,
 			performance_header: true,
 			performance_files: true,
 		});

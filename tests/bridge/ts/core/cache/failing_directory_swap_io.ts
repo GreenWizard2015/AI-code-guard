@@ -14,11 +14,11 @@ export class FailingDirectorySwapIO extends InMemoryFileIO {
 	public override move_path(source: string, destination: string): void {
 		if (this._failure_armed && source.endsWith("/new")) {
 			this._failure_armed = false;
-			const blocked_destination = join(destination, "simulated staged directory swap failure");
+			const partial_destination = join(destination, "partial-publication");
 			this.create_directory(destination);
-			this.create_directory(blocked_destination);
-			super.move_path(source, blocked_destination);
-			return;
+			super.move_path(source, partial_destination);
+			this.remove_path(destination);
+			throw new Error("Simulated staged directory swap failure.");
 		}
 		super.move_path(source, destination);
 	}

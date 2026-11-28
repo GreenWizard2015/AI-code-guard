@@ -183,9 +183,8 @@ Available options:
     that is the largest partition with 10–`--batch-size` files per package.
     If the selected set is larger than aggregate file capacity, files with
     higher-priority findings are retained first; findings in files not
-    packaged remain visible in `issues.md` and are reported as excluded from
-    packages. Existing
-    folder assignments and package numbers are retained where possible; clean
+    packaged remain visible in `report.md` and are reported as excluded from
+    packages. Existing folder assignments and package numbers are retained where possible; clean
     folders release their previous assignment. A nonempty selection always
     creates at least one package.
 
@@ -195,9 +194,9 @@ Available options:
     remaining visible diagnostic across all rule categories. Directory findings
     suppress all descendant findings; file location, placement, and naming
     findings suppress content findings for that file. With `--agents`, the
-    policy selects the complete remaining visible finding set; `issues.md`
-    contains it all, while packages may omit findings from files beyond their
-    total file capacity.
+    policy selects the complete remaining visible finding set; `report.md`
+    contains the diagnostics, while packages may omit findings from files
+    beyond their total file capacity.
 
 ```
 
@@ -346,10 +345,9 @@ Examples use virtual source files and a time limit. Before execution, the
 validator rejects external imports and filesystem, network, process, and
 dynamic-code access. Python examples also run with restricted builtins.
 
-Each run creates `.ai-code-guard` in the project root. The selected task is
-written to `.ai-code-guard/issues.md`, and the referenced rule documents are
-copied to `.ai-code-guard/rules/`. The complete rule summary is written to
-`.ai-code-guard/report.md`. Review notes may be placed in
+Each run creates `.ai-code-guard` in the project root. The selected task and
+diagnostic details are written to `.ai-code-guard/report.md`, and the
+referenced rule documents are copied to `.ai-code-guard/rules/`. Review notes may be placed in
 `.ai-code-guard/review/`. After the code is clean, use
 `--review-agent codex`, `cx`, `cxa`, or `claude`; the linter starts only the
 selected CLI and presents one review note at a time. `cx` and `cxa` are

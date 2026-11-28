@@ -53,14 +53,13 @@ export class CliWorkerLifecycleScenario {
 	private run_documents(workspace: TaskReviewMemoryWorkspace): RunDocuments {
 		const report_directory = join(workspace._root, ".ai-code-guard");
 		return {
-			issues: workspace._io.file(join(report_directory, "issues.md")).file_text(),
-			lint_output: workspace._io.file(join(report_directory, "lint-output.md")).file_text(),
+			report: workspace._io.file(join(report_directory, "report.md")).file_text(),
 		};
 	}
 
 	/** Responsibilities: _report issue detection_. **/
-	private has_reported_issues(documents: RunDocuments): boolean {
-		const summary = /^Total issues: (\d+)\.$/mu.exec(documents.lint_output);
+	private has_reported_diagnostics(documents: RunDocuments): boolean {
+		const summary = /^Total issues: (\d+)\.$/mu.exec(documents.report);
 		if (summary === null) {
 			return false;
 		}
@@ -69,7 +68,7 @@ export class CliWorkerLifecycleScenario {
 
 	/** Responsibilities: _report equality comparison_. **/
 	private documents_match(first: RunDocuments, second: RunDocuments): boolean {
-		return first.issues === second.issues && first.lint_output === second.lint_output;
+		return first.report === second.report;
 	}
 
 	/** Responsibilities: _worker lease state_. **/
@@ -198,8 +197,8 @@ export class CliWorkerLifecycleScenario {
 	}
 
 	/** Responsibilities: _report issue detection_. **/
-	public reports_contain_issues(observation: WorkerRunObservation): boolean {
-		return this.has_reported_issues(observation.documents);
+	public reports_contain_diagnostics(observation: WorkerRunObservation): boolean {
+		return this.has_reported_diagnostics(observation.documents);
 	}
 
 	/** Responsibilities: _report content comparison_. **/

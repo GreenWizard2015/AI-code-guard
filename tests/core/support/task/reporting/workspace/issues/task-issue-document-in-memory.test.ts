@@ -25,9 +25,9 @@ describe("task issue document in-memory IOContract", () => {
 			fixture._file_io,
 		);
 		document.write([fixture._violation], [], new Map([["report", "# Report\n"]]));
-		const issue_path = fixture._documents.path_for_document("issues");
+		const report_path = fixture._documents.path_for_document("report");
 		expect({
-			issue: fixture._file_io.file(issue_path).file_text(),
+			report: fixture._file_io.file(report_path).file_text(),
 			published_rule: fixture._file_io
 				.file(fixture._documents.rule_document_path("parse-error[typescript]"))
 				.file_text(),
@@ -35,7 +35,7 @@ describe("task issue document in-memory IOContract", () => {
 				.list_entries(dirname(root))
 				.filter((entry) => entry.name.startsWith("ai-code-guard-task-")),
 		}).toEqual({
-			issue: expect.stringContaining("- Line 1: export const answer = 42;"),
+			report: expect.stringContaining("- Line 1: export const answer = 42;"),
 			published_rule: "# Parse error\n",
 			staging_directories: [],
 		});
@@ -66,7 +66,7 @@ describe("task issue document in-memory IOContract", () => {
 			new Map(),
 		);
 
-		expect(fixture._file_io.file(fixture._documents.path_for_document("issues")).file_text()).toContain(
+		expect(fixture._file_io.file(fixture._documents.path_for_document("report")).file_text()).toContain(
 			"- Line 1: (source unavailable)",
 		);
 	});
@@ -82,8 +82,8 @@ describe("task issue document in-memory IOContract", () => {
 			fixture._file_io,
 		);
 		document.write([fixture._violation], [".ai-code-guard/review/open-finding.md"], new Map());
-		const issue_text = fixture._file_io.file(fixture._documents.path_for_document("issues")).file_text();
+		const report_text = fixture._file_io.file(fixture._documents.path_for_document("report")).file_text();
 
-		expect(issue_text).toContain("# Unresolved architecture review files\n- .ai-code-guard/review/open-finding.md");
+		expect(report_text).toContain("# Unresolved architecture review files\n- .ai-code-guard/review/open-finding.md");
 	});
 });

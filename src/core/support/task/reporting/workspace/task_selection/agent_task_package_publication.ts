@@ -4,7 +4,6 @@ import { AgentTaskPackageMarkdown } from "src/core/support/task/reporting/worksp
 import { AgentPackageAssignmentStore } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_assignment_store";
 import {
 	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
-	AGENT_TASK_PACKAGE_PREVIOUS_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_STAGING_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_SUMMARY_FILE_NAME,
 	AGENT_TASK_PACKAGE_TRANSACTION_PREFIX,
@@ -48,44 +47,20 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 			suppressed_findings: request.suppressed_findings,
 		});
 		this._file_io.file(join(staging_directory, AGENT_TASK_PACKAGE_SUMMARY_FILE_NAME)).write_text(summary);
-		this._assignment_store.write_manifest(staging_directory, plan);
-	}
-
-	/** Responsibilities: _package rollback_. **/
-	private restore_previous(destination: string, previous: string, transaction: string): void {
-		if (this._file_io.file(destination).path_exists()) {
-			this._file_io.remove_path(destination);
-		}
-		if (this._file_io.file(previous).path_exists()) {
-			this._file_io.move_path(previous, destination);
-		}
-		this._file_io.remove_path(transaction);
 	}
 
 	/** Responsibilities: _publication transaction_. **/
 	private publish_staging(
 		staging: string,
 		destination: string,
-		previous: string,
 		transaction: string,
 		data: AgentPackagePublicationData,
 	): void {
-		let previous_moved = false;
-		let published = false;
 		try {
 			this.write_staging(staging, data);
-			if (this._file_io.file(destination).path_exists()) {
-				this._file_io.move_path(destination, previous);
-				previous_moved = true;
-			}
 			this._file_io.move_path(staging, destination);
-			published = true;
 		} finally {
-			if (!published && previous_moved) {
-				this.restore_previous(destination, previous, transaction);
-			} else {
-				this._file_io.remove_path(transaction);
-			}
+			this._file_io.remove_path(transaction);
 		}
 	}
 
@@ -108,7 +83,7 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 	public constructor(root: string, file_io: IOContract) {
 		this._root = root;
 		this._file_io = file_io;
-		this._markdown = new AgentTaskPackageMarkdown();
+		this._markdown = new AgentTaskPackageMarkdown(root, file_io);
 		this._assignment_store = new AgentPackageAssignmentStore(root, file_io);
 	}
 
@@ -123,11 +98,13 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 		const workspace = join(this._root, AI_CODE_GUARD_DIRECTORY);
 		const destination = join(workspace, AGENT_PACKAGE_TASKS_DIRECTORY_NAME);
 		this._file_io.create_directory(workspace);
+		if (this._file_io.file(destination).path_exists()) {
+			this._file_io.remove_path(destination);
+		}
 		const transaction = this._file_io.temporary_directory(workspace, AGENT_TASK_PACKAGE_TRANSACTION_PREFIX);
 		const staging = join(transaction, AGENT_TASK_PACKAGE_STAGING_DIRECTORY_NAME);
-		const previous = join(transaction, AGENT_TASK_PACKAGE_PREVIOUS_DIRECTORY_NAME);
 		const snapshot_id = this._markdown.snapshot_id(request.snapshot_findings);
-		this.publish_staging(staging, destination, previous, transaction, { plan, snapshot_id, request });
+		this.publish_staging(staging, destination, transaction, { plan, snapshot_id, request });
 		return plan;
 	}
 }

@@ -29,10 +29,10 @@ describe("coding-lint architecture review reporting", () => {
 			policy: "top-category",
 			skip_review: false,
 		});
-		const result = { output, issues: fixture.task_text("issues.md") };
+		const result = { output, report: fixture.task_text("report.md") };
 		expect({
 			review_request: result.output.includes("ZERO LINT ISSUES IS NOT COMPLETION:"),
-			code_problem: result.issues.includes("Problem: parse-error message"),
+			code_problem: result.report.includes("Problem: parse-error message"),
 		}).toEqual({ review_request: false, code_problem: true });
 	});
 

@@ -42,10 +42,10 @@ export class TaskPublicationRecoveryScenario {
 		io.move_path(join(this._task_root, "rules"), join(transaction, "rules"));
 		io.create_directory(join(this._task_root, "rules"));
 		io.file(join(this._task_root, "rules", "partial.md")).write_text("partial\n");
-		for (const document of ["issues", "report", "lint-output"] as const) {
+		for (const document of ["report"] as const) {
 			io.move_path(join(this._task_root, `${document}.md`), join(transaction, `${document}.md`));
 		}
-		io.file(join(transaction, "journal")).write_text("1\nissues\nreport\nlint-output");
+		io.file(join(transaction, "journal")).write_text("1\nreport");
 		const lock = join(this._task_root, ".task-publication-lock");
 		io.create_directory(lock);
 		io.file(join(lock, "owner")).write_text(`999999999\n${transaction}\n`);
@@ -57,7 +57,6 @@ export class TaskPublicationRecoveryScenario {
 		this._batch.replace({
 			staged_rules: join(this._fixture._root, "missing-staged-rules"),
 			rule_ids: ["missing-rule"],
-			issues: "next issues",
 			documents: new Map(),
 		});
 	}
@@ -66,7 +65,7 @@ export class TaskPublicationRecoveryScenario {
 	public documents(): ReadonlyMap<string, string> {
 		const io = this._fixture._file_io;
 		const documents = new Map<string, string>();
-		for (const document of ["issues", "report", "lint-output"] as const) {
+		for (const document of ["report"] as const) {
 			documents.set(document, io.file(join(this._task_root, `${document}.md`)).file_text());
 		}
 		const rules_root = join(this._task_root, "rules");

@@ -31,7 +31,7 @@ describe("task publication owner recovery", () => {
 		const { _root, _documents, _file_io: io } = fixture;
 		const workspace = join(_root, ".ai-code-guard");
 		const rules_root = join(workspace, "rules");
-		for (const document of ["issues", "report", "lint-output"] as const) {
+		for (const document of ["report"] as const) {
 			_documents.write_document(document, `prior ${document}\n`);
 		}
 		io.create_directory(rules_root);
@@ -40,18 +40,14 @@ describe("task publication owner recovery", () => {
 		io.move_path(rules_root, join(transaction, "rules"));
 		io.create_directory(rules_root);
 		io.file(join(rules_root, "partial.md")).write_text("partial\n");
-		for (const document of ["issues", "report", "lint-output"] as const) {
+		for (const document of ["report"] as const) {
 			io.move_path(_documents.path_for_document(document), join(transaction, `${document}.md`));
 		}
-		io.file(join(transaction, "journal")).write_text("1\nissues\nreport\nlint-output");
+		io.file(join(transaction, "journal")).write_text("1\nreport");
 		const lock = join(workspace, ".task-publication-lock");
 		io.create_directory(lock);
 		io.file(join(lock, "owner")).write_text(`999999999\n${transaction}\nold-token\n`);
-		const replacement_documents = new Map([
-			[_documents.path_for_document("issues"), "replacement issues\n"],
-			[_documents.path_for_document("report"), "replacement report\n"],
-			[_documents.path_for_document("lint-output"), "replacement lint output\n"],
-		]);
+		const replacement_documents = new Map([[_documents.path_for_document("report"), "replacement report\n"]]);
 		io.change_owner_on_journal_read(join(transaction, "journal"), join(lock, "owner"), replacement_documents);
 		return { fixture, workspace, lock, transaction, replacement_documents };
 	};

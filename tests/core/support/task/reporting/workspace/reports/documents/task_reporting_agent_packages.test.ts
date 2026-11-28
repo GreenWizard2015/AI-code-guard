@@ -49,12 +49,12 @@ describe("agent package task reporting", () => {
 
 		expect({
 			package_written: fixture._file_io.file(fixture.task_path("agent-tasks/agent-01.md")).path_exists(),
-			finding_in_package: fixture.task_text("agent-tasks/agent-01.md").includes("src/a.ts:1"),
+			finding_in_package: fixture.task_text("agent-tasks/agent-01.md").includes("Line 1: const a = 1;"),
 			one_package_reported: fixture.task_text("agent-tasks/summary.md").includes("Created packages: 1"),
 		}).toEqual({ package_written: true, finding_in_package: true, one_package_reported: true });
 	});
 
-	test("keeps every finding from an included file and reports the full issue list", () => {
+	test("keeps every finding from an included file in reports and packages", () => {
 		const scenario = new TaskReportingScenario();
 		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
 		const violations = Array.from({ length: 15 }, (_unused, index) => {
@@ -74,13 +74,9 @@ describe("agent package task reporting", () => {
 		});
 
 		const package_document = fixture.task_text("agent-tasks/agent-01.md");
-		const issue_document = fixture.task_text("issues.md");
 		const summary = fixture.task_text("agent-tasks/summary.md");
 		const packaged_findings = violations.filter((violation) => {
-			return package_document.includes(`\`src/a.ts:${violation.line()}\``);
-		});
-		const reported_findings = violations.filter((violation) => {
-			return issue_document.includes(`Line ${violation.line()}:`);
+			return package_document.includes(`Line ${violation.line()}:`);
 		});
 		expect({
 			one_package_written: fixture._file_io.file(fixture.task_path("agent-tasks/agent-01.md")).path_exists(),
@@ -88,7 +84,7 @@ describe("agent package task reporting", () => {
 			priority_counts: [3, 7].map(
 				(priority) => packaged_findings.filter((finding) => finding.priority() === priority).length,
 			),
-			reported_findings: reported_findings.length,
+			report_contains_diagnostic_details: fixture.task_text("report.md").includes("class-size message"),
 			packaged_count_reported: summary.includes("Packaged findings: 15"),
 			excluded_count_reported: summary.includes("Excluded from packages by capacity or linked constraints: 0"),
 			requested_one_package: summary.includes("Created packages: 1"),
@@ -96,11 +92,88 @@ describe("agent package task reporting", () => {
 			one_package_written: true,
 			packaged_finding_count: 15,
 			priority_counts: [5, 10],
-			reported_findings: 15,
+			report_contains_diagnostic_details: true,
 			packaged_count_reported: true,
 			excluded_count_reported: true,
 			requested_one_package: true,
 		});
+	});
+
+	test("formats package findings by rule with source context and rule documentation", () => {
+		const scenario = new TaskReportingScenario();
+		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const reporting = new TaskReporting(fixture._root, {
+			file_io: fixture._file_io,
+			documentation: fixture._documentation,
+		});
+		reporting.format_agent_packages([scenario.violation("src/a.ts", 1, "class-size", 7)], {
+			batch_size: 10,
+			policy: "all",
+			skip_review: true,
+			agent_mode: { package_count: 1, test_target_links: [] },
+		});
+
+		const package_document = fixture.task_text("agent-tasks/agent-01.md");
+		expect({
+			rule_heading: package_document.includes("# class-size"),
+			rule_document_link: package_document.includes(
+				"Read `" + fixture.task_path("rules/typescript-class-size.md") + "`",
+			),
+			file_heading: package_document.includes(`## ${fixture._root}/src/a.ts`),
+			source_line: package_document.includes("- Line 1: const a = 1;"),
+			problem: package_document.includes("Problem: class-size message"),
+			hint: package_document.includes("Hint: class-size hint"),
+			restrictions_instruction: package_document.includes(
+				"Follow the restrictions for each language represented in this package.",
+			),
+			typescript_restriction_link: package_document.includes(
+				"[TypeScript restrictions](../rules/typescript-restrictions.md)",
+			),
+			python_restriction_link: package_document.includes("[Python restrictions]"),
+			typescript_restrictions_copied: fixture
+				.task_text("rules/typescript-restrictions.md")
+				.includes("TypeScript restrictions"),
+			python_restrictions_copied: fixture.task_text("rules/python-restrictions.md").includes("Python restrictions"),
+		}).toEqual({
+			rule_heading: true,
+			rule_document_link: true,
+			file_heading: true,
+			source_line: true,
+			problem: true,
+			hint: true,
+			restrictions_instruction: true,
+			typescript_restriction_link: true,
+			python_restriction_link: false,
+			typescript_restrictions_copied: true,
+			python_restrictions_copied: true,
+		});
+	});
+
+	test("links both language restrictions when a package contains both languages", () => {
+		const scenario = new TaskReportingScenario();
+		const fixture = scenario.create_fixture({
+			"src/a.ts": "const a = 1;\n",
+			"src/b.py": "value = 1\n",
+		});
+		const reporting = new TaskReporting(fixture._root, {
+			file_io: fixture._file_io,
+			documentation: fixture._documentation,
+		});
+		reporting.format_agent_packages(
+			[scenario.violation("src/a.ts", 1, "class-size", 7), scenario.violation("src/b.py", 1, "class-size", 7)],
+			{
+				batch_size: 10,
+				policy: "all",
+				skip_review: true,
+				agent_mode: { package_count: 1, test_target_links: [] },
+			},
+		);
+
+		const package_document = fixture.task_text("agent-tasks/agent-01.md");
+		expect({
+			typescript_link: package_document.includes("[TypeScript restrictions](../rules/typescript-restrictions.md)"),
+			python_link: package_document.includes("[Python restrictions](../rules/python-restrictions.md)"),
+		}).toEqual({ typescript_link: true, python_link: true });
 	});
 
 	test.each(["top-category", "all"] as const)("--batch-size counts files with %s policy", (policy) => {
@@ -152,23 +225,37 @@ describe("agent package task reporting", () => {
 			skip_review: true,
 			agent_mode: { package_count: 2, test_target_links: [] },
 		});
-		const issues = fixture.task_text("issues.md");
 		const package_documents = [
 			fixture.task_text("agent-tasks/agent-01.md"),
 			fixture.task_text("agent-tasks/agent-02.md"),
 		];
 		const all_findings_are_packaged = violations.every((violation) =>
-			package_documents.some((document) => document.includes(`\`${violation.file()}:${violation.line()}\``)),
+			package_documents.some((document) => document.includes(`## ${fixture._root}/${violation.file()}`)),
 		);
 		expect({
-			all_findings_are_in_issues: violations.every((violation) => issues.includes(violation.file())),
 			all_findings_are_packaged,
 			stale_package_removed: !fixture._file_io.file(stale_package).path_exists(),
 		}).toEqual({
-			all_findings_are_in_issues: true,
 			all_findings_are_packaged: true,
 			stale_package_removed: true,
 		});
+	});
+
+	test.each([true, false])("prints the --agents recommendation only for default mode (%s)", (recommend_agents) => {
+		const scenario = new TaskReportingScenario();
+		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const reporting = new TaskReporting(fixture._root, {
+			file_io: fixture._file_io,
+			documentation: fixture._documentation,
+		});
+		const output = reporting.format_agent_packages([scenario.violation("src/a.ts", 1, "class-size", 7)], {
+			batch_size: 10,
+			policy: "all",
+			skip_review: true,
+			agent_mode: { package_count: 1, test_target_links: [], recommend_agents },
+		});
+
+		expect(output.includes("rerun with --agents N to create multiple packages.")).toBe(recommend_agents);
 	});
 
 	test("reports complete package accounting metadata", () => {

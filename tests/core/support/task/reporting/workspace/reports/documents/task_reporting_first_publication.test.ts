@@ -53,19 +53,15 @@ describe("task reporting first publication", () => {
 		);
 
 		expect({
-			issues: fixture._file_io.file(fixture.task_path("issues.md")).path_exists(),
 			report: fixture._file_io.file(fixture.task_path("report.md")).path_exists(),
-			lint_output: fixture._file_io.file(fixture.task_path("lint-output.md")).path_exists(),
 			rule: fixture._file_io.file(fixture.task_path("rules/typescript-parse-error.md")).path_exists(),
 		}).toEqual({
-			issues: false,
 			report: false,
-			lint_output: false,
 			rule: false,
 		});
 	});
 
-	test("restores the previous batch when replacement fails", () => {
+	test("restores the previous report when replacement fails", () => {
 		let io: TaskPublicationFailureIO | undefined;
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create_with_file_io_factory(files, (root, source_files) => {
@@ -78,9 +74,7 @@ describe("task reporting first publication", () => {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
 		});
-		fixture._documents.write_document("issues", "old issues");
 		fixture._documents.write_document("report", "old report");
-		fixture._documents.write_document("lint-output", "old output");
 		const rules = fixture.task_path("rules");
 		fixture._file_io.create_directory(rules);
 		fixture._file_io.file(join(rules, "old-rule.md")).write_text("old rule");
@@ -92,14 +86,10 @@ describe("task reporting first publication", () => {
 			"Injected report publication failure",
 		);
 		expect({
-			issues: fixture.task_text("issues.md"),
 			report: fixture.task_text("report.md"),
-			lint_output: fixture.task_text("lint-output.md"),
 			rule: fixture._file_io.file(join(rules, "old-rule.md")).file_text(),
 		}).toEqual({
-			issues: "old issues\n",
 			report: "old report\n",
-			lint_output: "old output\n",
 			rule: "old rule",
 		});
 	});

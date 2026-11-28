@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { LINT_OUTPUT_DOCUMENT, TASK_PUBLICATION_LOCK_DIRECTORY } from "src/core/support/task/constants";
+import { TASK_PUBLICATION_LOCK_DIRECTORY } from "src/core/support/task/constants";
 import { TaskPublicationJournal } from "src/core/support/task/publication/journal/task_publication_journal";
 import { TaskPublicationJournalFile } from "src/core/support/task/publication/journal/task_publication_journal_file";
 import { TaskPublicationOwner } from "src/core/support/task/publication/task_publication_owner";
@@ -78,7 +78,7 @@ export class TaskPublicationRecovery implements TaskPublicationRecoveryContract 
 	/** Responsibilities: _existing task documents_. **/
 	public existing_documents(): ReadonlySet<TaskWorkspaceDocument> {
 		const existing = new Set<TaskWorkspaceDocument>();
-		for (const document of ["issues", "report", LINT_OUTPUT_DOCUMENT] as const) {
+		for (const document of ["report"] as const) {
 			if (this._file_io.path_is_file(this._documents.path_for_document(document))) {
 				existing.add(document);
 			}

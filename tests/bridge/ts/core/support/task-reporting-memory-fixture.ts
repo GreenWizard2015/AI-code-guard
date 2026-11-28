@@ -33,6 +33,15 @@ export class TaskReportingMemoryFixture {
 		}
 	}
 
+	/** Responsibilities: _agent restriction document fixtures_. **/
+	private agent_restriction_documents(root: string, file_io: IOContract): void {
+		for (const language of ["typescript", "python"] as const) {
+			const file = join(root, "docs", "agent", language, "restrictions.md");
+			file_io.create_directory(dirname(file));
+			file_io.file(file).write_text(`# ${language === "typescript" ? "TypeScript" : "Python"} restrictions\n`);
+		}
+	}
+
 	/** Responsibilities: _review workspace preparation_. **/
 	private review_documents(file_io: IOContract): void {
 		const directory = join(REPORTING_PROJECT_ROOT, "docs", "agent");
@@ -66,6 +75,7 @@ export class TaskReportingMemoryFixture {
 		const file_io = file_io_factory(root, files);
 		file_io.create_directory(root);
 		this.rule_documents(root, file_io);
+		this.agent_restriction_documents(root, file_io);
 		this.review_documents(file_io);
 		const documentation = new TaskRuleDocumentation(root, file_io);
 		return new TaskReportingMemoryWorkspace(root, file_io, documentation);

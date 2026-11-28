@@ -115,7 +115,6 @@ export type AgentPackageAssignmentResult = {
 /** Responsibilities: _assignment persistence behavior_. **/
 export interface AgentPackageAssignmentStoreContract {
 	previous_assignments(): AgentPackagePreviousAssignment[];
-	write_manifest(staging_directory: string, plan: AgentPackagePlan): void;
 }
 
 /** Responsibilities: _agent package report rendering_. **/

@@ -42,7 +42,7 @@ describe("CLI application Python worker lifecycle", () => {
 
 		expect({
 			worker_captured: observation.worker_captured,
-			report_has_issues: scenario.reports_contain_issues(observation.run),
+			report_has_issues: scenario.reports_contain_diagnostics(observation.run),
 			lease_count: observation.run.lease_count,
 			registry_entry_released: observation.run.registry_entry_released,
 			worker_exited: observation.worker_exited,
@@ -65,8 +65,8 @@ describe("CLI application Python worker lifecycle", () => {
 
 		expect({
 			worker_captured: observation.worker_captured,
-			first_run_has_issues: scenario.reports_contain_issues(observation.first_run),
-			second_run_has_issues: scenario.reports_contain_issues(observation.second_run),
+			first_run_has_issues: scenario.reports_contain_diagnostics(observation.first_run),
+			second_run_has_issues: scenario.reports_contain_diagnostics(observation.second_run),
 			reports_match: scenario.reports_match(observation),
 			first_run_released_lease: observation.first_run.registry_entry_released,
 			second_run_released_lease: observation.second_run.registry_entry_released,
@@ -85,8 +85,8 @@ describe("CLI application Python worker lifecycle", () => {
 			second_lease_count: 0,
 			worker_exited: true,
 			reports: [
-				expect.objectContaining({ lint_output: expect.stringContaining("Total issues: 8.") }),
-				expect.objectContaining({ lint_output: expect.stringContaining("Total issues: 7.") }),
+				expect.objectContaining({ report: expect.stringContaining("Total issues: 8.") }),
+				expect.objectContaining({ report: expect.stringContaining("Total issues: 7.") }),
 			],
 		});
 	});

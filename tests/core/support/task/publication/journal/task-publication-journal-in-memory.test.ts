@@ -9,7 +9,7 @@ describe("task publication journal in-memory IOContract", () => {
 		const root = "/virtual/task-publication";
 		const file = join(root, "transaction", "journal");
 		const file_io = new InMemoryFileIO();
-		file_io.seed_files(new Map([[file, `${TASK_PUBLICATION_JOURNAL_PREPARED}\n1\nissues\nreport`]]));
+		file_io.seed_files(new Map([[file, `${TASK_PUBLICATION_JOURNAL_PREPARED}\n1\nreport`]]));
 		const journal = new TaskPublicationJournalFile(file, file_io);
 
 		expect({ available: journal.available(), state: journal.state() }).toEqual({
@@ -17,7 +17,7 @@ describe("task publication journal in-memory IOContract", () => {
 			state: {
 				committed: false,
 				rules_existed: true,
-				existing_documents: ["issues", "report"],
+				existing_documents: ["report"],
 				valid_rules_line: true,
 				valid_documents: true,
 			},
@@ -36,13 +36,13 @@ describe("task publication journal in-memory IOContract", () => {
 	test("rejects unknown prior document names", () => {
 		const file = "/virtual/task-publication/transaction/journal";
 		const file_io = new InMemoryFileIO();
-		file_io.seed_files(new Map([[file, `${TASK_PUBLICATION_JOURNAL_PREPARED}\n1\nissues\nunknown`]]));
+		file_io.seed_files(new Map([[file, `${TASK_PUBLICATION_JOURNAL_PREPARED}\n1\nreport\nunknown`]]));
 		const journal = new TaskPublicationJournalFile(file, file_io);
 
 		expect(journal.state()).toEqual({
 			committed: false,
 			rules_existed: true,
-			existing_documents: ["issues"],
+			existing_documents: ["report"],
 			valid_rules_line: true,
 			valid_documents: false,
 		});

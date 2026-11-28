@@ -15,7 +15,7 @@ export const IS_CLI_ENTRY =
 	process.argv.length >= 2 &&
 	CLI_ENTRY_FILE !== undefined &&
 	(CLI_ENTRY_FILE.endsWith(CLI_ENTRY) || CLI_ENTRY_FILE.endsWith("dist/cli.mjs"));
-export const INVALID_AGENT_BATCH_SIZE_MESSAGE = "Invalid --batch-size value with --agents: expected at least 10.";
+export const INVALID_AGENT_BATCH_SIZE_MESSAGE = "Invalid --batch-size value for agent packages: expected at least 10.";
 export const CACHE_INPUT_STABILITY_ATTEMPTS = 3;
 export const INPUT_TOPOLOGY_CHANGED_MESSAGE =
 	"Lint input topology changed while preparing the complete-analysis cache.";

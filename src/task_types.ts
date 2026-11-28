@@ -5,11 +5,10 @@ import type { TaskReportDocumentContract, TaskRuleDocumentationContract } from "
 import type { ReviewAgentSelection } from "src/task_review_types";
 import type { QualityCheckRunOptions, TestRunnerRequest } from "test-runner/types";
 
-export type TaskWorkspaceDocument = "issues" | "report" | "lint-output";
+export type TaskWorkspaceDocument = "report";
 export type TaskBatchReplacementOptions = {
 	staged_rules: string;
 	rule_ids: readonly string[];
-	issues: string;
 	documents: ReadonlyMap<TaskWorkspaceDocument, string>;
 };
 export type StaleClaimOwnerSnapshot = {
@@ -71,6 +70,7 @@ export type AgentPackageSummaryCountsRequest = {
 export type AgentPackageMode = {
 	readonly package_count: number;
 	readonly test_target_links: readonly TestTargetLink[];
+	readonly recommend_agents?: boolean;
 };
 
 /** Responsibilities: _review files_, _clean report text_. **/

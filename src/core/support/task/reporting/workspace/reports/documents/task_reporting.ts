@@ -2,7 +2,6 @@ import { join, resolve } from "node:path";
 import { AI_CODE_GUARD_DIRECTORY, POLICY_TOP_CATEGORY } from "src/constants";
 import { INVALID_AGENT_BATCH_SIZE_MESSAGE, MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
 import { ReportStatus } from "src/core/support/reporting/report_status";
-import { LINT_OUTPUT_DOCUMENT } from "src/core/support/task/constants";
 import { TaskIssueDocument } from "src/core/support/task/reporting/workspace/issues/task_issue_document";
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
 import { TaskReportDocument } from "src/core/support/task/reporting/workspace/reports/documents/task_report_document";
@@ -53,10 +52,15 @@ export class TaskReporting implements TaskReportingContract {
 		const { selected_violations, all_violations, report_document, review_preparation, extra_output } = context;
 		const review_files = review_preparation.review_files;
 		const output = this.batch_output(all_violations, review_preparation.clean_report, extra_output);
-		const documents = new Map<TaskWorkspaceDocument, string>([
-			["report", report_document.markdown()],
-			[LINT_OUTPUT_DOCUMENT, output],
-		]);
+		const report_path = this._workspace_documents.path_for_document("report");
+		const summary = output
+			.split("\n")
+			.filter((line) => line !== `Report in file \`${report_path}\`.`)
+			.join("\n");
+		const report_content = [report_document.markdown(), "## Run output", summary]
+			.filter((section) => section.length > 0)
+			.join("\n\n");
+		const documents = new Map<TaskWorkspaceDocument, string>([["report", report_content]]);
 		this._issue_document.write(selected_violations, review_files, documents);
 		return output;
 	}
@@ -70,10 +74,9 @@ export class TaskReporting implements TaskReportingContract {
 		let output = clean_report;
 		if (all_violations.length > 0) {
 			const report_status = new ReportStatus(all_violations);
-			output = [
-				report_status.summary(),
-				`See your task in \`${this._workspace_documents.path_for_document("issues")}\`.`,
-			].join("\n");
+			output = [report_status.summary(), `See diagnostic details in \`${AI_CODE_GUARD_DIRECTORY}/report.md\`.`].join(
+				"\n",
+			);
 		}
 		output = [output, `Report in file \`${this._workspace_documents.path_for_document("report")}\`.`].join("\n");
 		if (extra_output.length > 0) {
@@ -90,7 +93,7 @@ export class TaskReporting implements TaskReportingContract {
 	}
 
 	/** Responsibilities: _agent package count message_. **/
-	private package_message(package_count: number): string {
+	private package_message(package_count: number, recommend_agents: boolean): string {
 		if (package_count === 0) {
 			return "No agent packages were created.";
 		}
@@ -98,7 +101,11 @@ export class TaskReporting implements TaskReportingContract {
 		if (package_count === 1) {
 			package_word = "package";
 		}
-		return `Created ${package_count} agent ${package_word} in ${AI_CODE_GUARD_DIRECTORY}/${AGENT_PACKAGE_TASKS_DIRECTORY_NAME}/summary.md.`;
+		let message = `Created ${package_count} agent ${package_word} in ${AI_CODE_GUARD_DIRECTORY}/${AGENT_PACKAGE_TASKS_DIRECTORY_NAME}/summary.md.`;
+		if (recommend_agents) {
+			message = `${message} For parallel work, rerun with --agents N to create multiple packages.`;
+		}
+		return message;
 	}
 
 	/** Responsibilities: _agent package report construction_. **/
@@ -138,7 +145,7 @@ export class TaskReporting implements TaskReportingContract {
 			all_violations: request.violations,
 			report_document,
 			review_preparation,
-			extra_output: this.package_message(plan.packages.length),
+			extra_output: this.package_message(plan.packages.length, request.options.agent_mode.recommend_agents ?? false),
 		};
 		return this.format_batch(batch_context);
 	}

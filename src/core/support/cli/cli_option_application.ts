@@ -51,7 +51,7 @@ export class CliOptionApplication implements CliOptionApplicationContract {
 		if (!this._has_next_value || !valid_agents) {
 			throw new Error(`Invalid --agents value: ${this._next_value}`);
 		}
-		this._options.agent_mode = { package_count: agents, test_target_links: [] };
+		this._options.agent_mode = { package_count: agents, test_target_links: [], recommend_agents: false };
 		return true;
 	}
 

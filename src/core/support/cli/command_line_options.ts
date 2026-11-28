@@ -23,7 +23,7 @@ export class CommandLineOptions implements CommandLineOptionsContract {
 			review_agent: "none",
 			review_stages: [],
 			batch_size: 10,
-			agent_mode: { package_count: 0, test_target_links: [] },
+			agent_mode: { package_count: 1, test_target_links: [], recommend_agents: true },
 			policy: POLICY_TOP_CATEGORY,
 		};
 	}
@@ -100,7 +100,7 @@ export class CommandLineOptions implements CommandLineOptionsContract {
 		for (let index = 0; index < this._arguments_list.length; index += 1) {
 			index = this.apply_argument(options, index);
 		}
-		if (options.agent_mode.package_count > 0 && options.batch_size < MINIMUM_AGENT_BATCH_SIZE) {
+		if (options.batch_size < MINIMUM_AGENT_BATCH_SIZE) {
 			return new CliOptionsParseResult(false, INVALID_AGENT_BATCH_SIZE_MESSAGE, options);
 		}
 		return new CliOptionsParseResult(true, "", options);

@@ -21,7 +21,7 @@ describe("coding-lint task issue documents", () => {
 				skip_review: false,
 			},
 		);
-		const document = scenario.documents(fixture, output).issues;
+		const document = scenario.documents(fixture, output).report_details;
 		const problem_matches = document.match(/Problem: parse-error message/gu);
 		const hint_matches = document.match(/Hint: parse-error hint/gu);
 		let problem_count = 0;
@@ -46,7 +46,7 @@ describe("coding-lint task issue documents", () => {
 			[scenario.violation("a.ts", 1, "parse-error", 3), scenario.violation("b.ts", 1, "parse-error", 3)],
 			{ batch_size: 10, policy: "all", skip_review: false },
 		);
-		const document = scenario.documents(fixture, output).issues;
+		const document = scenario.documents(fixture, output).report_details;
 		expect({
 			first_file: document.includes("/a.ts"),
 			second_file: document.includes("/b.ts"),
@@ -68,7 +68,7 @@ describe("coding-lint task issue documents", () => {
 			scenario.violation("b.ts", 1, "parse-error", 3),
 		];
 		const output = reporting.format(violations, { batch_size: 10, policy: "all", skip_review: false });
-		const document = scenario.documents(fixture, output).issues;
+		const document = scenario.documents(fixture, output).report_details;
 		const line_count = document.split("- Line 1:").length - 1;
 
 		expect(line_count).toBe(2);
@@ -106,11 +106,9 @@ describe("coding-lint task issue documents", () => {
 			],
 			{ batch_size: 10, policy: "all", skip_review: false },
 		);
-		const document = scenario.documents(fixture, output).issues;
-		const alpha_file = document.indexOf("/a.ts");
-		const beta_file = document.indexOf("/b.ts");
-		const alpha_start = document.lastIndexOf("## ", alpha_file);
-		const beta_start = document.lastIndexOf("## ", beta_file);
+		const document = scenario.documents(fixture, output).report_details;
+		const alpha_start = document.indexOf(`## ${fixture._root}/a.ts`);
+		const beta_start = document.indexOf(`## ${fixture._root}/b.ts`);
 		const alpha_section = document.slice(alpha_start, beta_start);
 		const beta_section = document.slice(beta_start);
 		expect({
@@ -142,7 +140,7 @@ describe("coding-lint task issue documents", () => {
 			policy: "all",
 			skip_review: false,
 		});
-		const document = scenario.documents(fixture, output).issues;
+		const document = scenario.documents(fixture, output).report_details;
 		const file_section = document.indexOf("## ");
 		const source_line = document.indexOf("- Line 1: const first = 1;");
 		expect({
@@ -186,7 +184,7 @@ describe("coding-lint task issue documents", () => {
 			],
 			{ batch_size: 10, policy: "all", skip_review: false },
 		);
-		const document = scenario.documents(fixture, output).issues;
+		const document = scenario.documents(fixture, output).report_details;
 		expect({
 			description: document.includes("Description:"),
 			first_problem: document.split("Problem: first name").length - 1,

@@ -90,13 +90,18 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		const grouped_violations = rule_language_groups.grouped_violations();
 		const issue_sections = [this.rule_sections(grouped_violations), this.review_section(review_files)];
 		const content = issue_sections.filter((section) => section.length > 0).join("\n\n");
+		const publication_documents = new Map(documents);
+		const report = publication_documents.get("report") ?? "";
+		if (content.length > 0) {
+			publication_documents.set("report", [report, content].filter((section) => section.length > 0).join("\n\n"));
+		}
 		const rule_ids = [...grouped_violations.keys()];
 		rule_ids.sort();
 		const staging_directory = this._file_io.temporary_directory(dirname(this._root), "ai-code-guard-task-");
 		const staged_rules = join(staging_directory, "rules");
 		try {
 			this._documentation.stage_rule_docs(rule_ids, staged_rules, this._documents);
-			this._batch.replace({ staged_rules, rule_ids, issues: content, documents });
+			this._batch.replace({ staged_rules, rule_ids, documents: publication_documents });
 		} finally {
 			this._file_io.remove_path(staging_directory);
 		}

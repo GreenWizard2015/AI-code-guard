@@ -50,6 +50,6 @@ jobs:
       - name: Print lint issues
         if: ${{ failure() }}
         run: |
-          if [ -f .ai-code-guard/issues.md ]; then
-            cat .ai-code-guard/issues.md
+          if [ -f .ai-code-guard/report.md ]; then
+            cat .ai-code-guard/report.md
           fi

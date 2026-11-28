@@ -7,6 +7,11 @@ document directly in `docs/rules/`. The registry determines the required documen
 linter and documentation validator check that each required document exists and its examples match
 the applicable languages.
 
+## Agent restrictions
+
+- [TypeScript restrictions](agent/typescript/restrictions.md)
+- [Python restrictions](agent/python/restrictions.md)
+
 ## Rules
 
 - [`assertion-outside-test (TypeScript)`](rules/typescript/assertion-outside-test.md)

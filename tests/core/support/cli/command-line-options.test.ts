@@ -10,7 +10,7 @@ import { OUTSIDE_PROJECT_MODULE_NAME, TSX_IMPORT_API_SPECIFIER } from "tests/cor
 import { OutsideRootModuleImportScenario } from "tests/core/support/outside_root_module_import_scenario";
 
 describe("command line options", () => {
-	test("parses a positive agent count and preserves the default without the option", () => {
+	test("defaults to one package and records whether --agents was explicit", () => {
 		const defaults_parser = new CommandLineOptions(["node", "cli"]);
 		const configured_parser = new CommandLineOptions(["node", "cli", "--agents", "1"]);
 		const defaults = defaults_parser.value();
@@ -20,8 +20,8 @@ describe("command line options", () => {
 			default_agent_mode: defaults.agent_mode,
 			configured_agent_mode: configured.agent_mode,
 		}).toEqual({
-			default_agent_mode: { package_count: 0, test_target_links: [] },
-			configured_agent_mode: { package_count: 1, test_target_links: [] },
+			default_agent_mode: { package_count: 1, test_target_links: [], recommend_agents: true },
+			configured_agent_mode: { package_count: 1, test_target_links: [], recommend_agents: false },
 		});
 	});
 
@@ -43,18 +43,18 @@ describe("command line options", () => {
 		});
 	});
 
-	test("enforces the hidden minimum batch size only when agents are enabled", () => {
+	test("enforces the hidden minimum batch size with default and explicit package modes", () => {
 		const agent_parser = new CommandLineOptions(["node", "cli", "--agents", "2", "--batch-size", "9"]);
 		const solo_parser = new CommandLineOptions(["node", "cli", "--batch-size", "9"]);
 		const agent_result = agent_parser.validated_options();
 		const solo_result = solo_parser.validated_options();
 		expect({ valid: agent_result.valid(), error_message: agent_result.error_message() }).toEqual({
 			valid: false,
-			error_message: "Invalid --batch-size value with --agents: expected at least 10.",
+			error_message: "Invalid --batch-size value for agent packages: expected at least 10.",
 		});
-		expect({ valid: solo_result.valid(), batch_size: solo_result.options().batch_size }).toEqual({
-			valid: true,
-			batch_size: 9,
+		expect({ valid: solo_result.valid(), error_message: solo_result.error_message() }).toEqual({
+			valid: false,
+			error_message: "Invalid --batch-size value for agent packages: expected at least 10.",
 		});
 	});
 

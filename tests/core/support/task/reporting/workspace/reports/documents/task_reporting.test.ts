@@ -12,14 +12,14 @@ describe("coding-lint task reporting totals", () => {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
 		});
-		const issues = reporting.format(scenario.reporting_violations(), {
+		const output = reporting.format(scenario.reporting_violations(), {
 			batch_size: 1,
 			policy: "top-category",
 			skip_review: false,
 		});
 		expect({
-			all_issues: issues.includes("Total issues: 6."),
-			all_files: issues.includes("Total files: 2."),
+			all_issues: output.includes("Total issues: 6."),
+			all_files: output.includes("Total files: 2."),
 		}).toEqual({ all_issues: true, all_files: true });
 	});
 
@@ -38,12 +38,12 @@ describe("coding-lint task reporting totals", () => {
 		const result = scenario.documents(fixture, output);
 		expect({
 			output_present: result.output.length > 0,
-			file: result.issues.includes("## "),
+			file: result.report_details.includes("## "),
 			parse_report: result.report.includes("| `parse-error[typescript]` | 2 | 1 |"),
-			parse_problem: result.issues.includes("Problem: parse-error message"),
-			class_problem: result.issues.includes("Problem: class-size message"),
-			unused_problem: result.issues.includes("Problem: unused-file message"),
-			line: result.issues.includes("- Line 1: const first = 1;"),
+			parse_problem: result.report_details.includes("Problem: parse-error message"),
+			class_problem: result.report_details.includes("Problem: class-size message"),
+			unused_problem: result.report_details.includes("Problem: unused-file message"),
+			line: result.report_details.includes("- Line 1: const first = 1;"),
 			class_report: result.report.includes("| `class-size[typescript]` | 1 | 1 |"),
 			unused_report: result.report.includes("| `unused-file[typescript]` | 1 | 1 |"),
 		}).toEqual({

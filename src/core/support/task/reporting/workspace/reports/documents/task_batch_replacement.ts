@@ -1,7 +1,7 @@
 import { basename, dirname, join } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
-import { TASK_PUBLICATION_TRANSACTION_PREFIX } from "src/core/support/task/constants";
+import { RESTRICTIONS_DOCUMENT_NAMES, TASK_PUBLICATION_TRANSACTION_PREFIX } from "src/core/support/task/constants";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskBatchReplacementSnapshot } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement_snapshot";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
@@ -49,12 +49,9 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 	}
 
 	/** Responsibilities: _staged task document writing_. **/
-	private write_documents(issues: string, documents: ReadonlyMap<TaskWorkspaceDocument, string>): void {
-		this._documents.write_document("issues", issues);
+	private write_documents(documents: ReadonlyMap<TaskWorkspaceDocument, string>): void {
 		for (const [document, content] of documents) {
-			if (document !== "issues") {
-				this._documents.write_document(document, content);
-			}
+			this._documents.write_document(document, content);
 		}
 	}
 
@@ -75,6 +72,12 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 			const staged_file = join(staged_rules, basename(this._documents.rule_document_path(rule_id)));
 			this._file_io.file(staged_file).copy_to(this._file_io.file(this._documents.rule_document_path(rule_id)));
 		}
+		for (const name of RESTRICTIONS_DOCUMENT_NAMES) {
+			const staged_file = join(staged_rules, name);
+			if (this._file_io.file(staged_file).path_exists()) {
+				this._file_io.file(staged_file).copy_to(this._file_io.file(join(this._rules_root, name)));
+			}
+		}
 	}
 
 	/** Responsibilities: _task batch staging_. **/
@@ -86,7 +89,7 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 		}
 		this.backup_documents(backups);
 		this.copy_staged_rules(options.rule_ids, options.staged_rules);
-		this.write_documents(options.issues, options.documents);
+		this.write_documents(options.documents);
 	}
 
 	/** Responsibilities: _transaction cleanup_. **/

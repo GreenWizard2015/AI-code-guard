@@ -27,7 +27,6 @@ describe("task publication staging", () => {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
 		});
-		fixture._documents.write_document("issues", "previous issues");
 		fixture._documents.write_document("report", "previous report");
 		expect(() =>
 			reporting.format([violation("a.ts", 1, "missing-rule", 3)], {
@@ -38,15 +37,13 @@ describe("task publication staging", () => {
 		).toThrow("missing-rule");
 
 		expect({
-			issues: fixture.task_text("issues.md"),
 			report: fixture.task_text("report.md"),
 		}).toEqual({
-			issues: "previous issues\n",
 			report: "previous report\n",
 		});
 	});
 
-	test("restores the previous task when issue publication fails after replacement starts", () => {
+	test("restores the previous report when report publication fails after replacement starts", () => {
 		const fixture = fixture_factory.create(reporting_files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
@@ -57,30 +54,20 @@ describe("task publication staging", () => {
 			policy: "all",
 			skip_review: false,
 		});
-		fixture._documents.write_document("lint-output", "previous lint output");
 		const rules = fixture.task_path("rules");
 		fixture._file_io.create_directory(rules);
 		fixture._file_io.file(join(rules, "parse-error.md")).write_text("previous rule\n");
-		const previous = [
-			fixture.task_text("issues.md"),
-			fixture.task_text("report.md"),
-			fixture.task_text("lint-output.md"),
-			fixture._file_io.file(join(rules, "parse-error.md")).file_text(),
-		];
+		const previous = [fixture.task_text("report.md"), fixture._file_io.file(join(rules, "parse-error.md")).file_text()];
 		expect(() =>
 			fixture._batch.replace({
 				staged_rules: fixture.task_path("missing-staged-rules"),
 				rule_ids: ["missing-rule"],
-				issues: "next issues",
 				documents: new Map(),
 			}),
 		).toThrow("File does not exist");
-		expect([
-			fixture.task_text("issues.md"),
-			fixture.task_text("report.md"),
-			fixture.task_text("lint-output.md"),
-			fixture._file_io.file(join(rules, "parse-error.md")).file_text(),
-		]).toEqual(previous);
+		expect([fixture.task_text("report.md"), fixture._file_io.file(join(rules, "parse-error.md")).file_text()]).toEqual(
+			previous,
+		);
 	});
 
 	test("restores every previous task document when report publication fails", () => {
@@ -100,11 +87,8 @@ describe("task publication staging", () => {
 			policy: "all",
 			skip_review: false,
 		});
-		fixture._documents.write_document("lint-output", "previous lint output");
 		const previous = {
-			issues: fixture.task_text("issues.md"),
 			report: fixture.task_text("report.md"),
-			lint_output: fixture.task_text("lint-output.md"),
 		};
 		if (file_io !== undefined) {
 			file_io.fail_next_report_write();
@@ -119,9 +103,7 @@ describe("task publication staging", () => {
 				});
 			} finally {
 				current = {
-					issues: fixture.task_text("issues.md"),
 					report: fixture.task_text("report.md"),
-					lint_output: fixture.task_text("lint-output.md"),
 				};
 			}
 		}).toThrow("Injected report publication failure");
@@ -154,7 +136,6 @@ describe("task publication staging", () => {
 		const failed = {
 			staged_rules: join(fixture._root, "missing-staged-rules"),
 			rule_ids: ["parse-error"],
-			issues: "failed publication",
 			documents: new Map(),
 		};
 
@@ -164,16 +145,16 @@ describe("task publication staging", () => {
 				() => "",
 				(error: unknown) => String(error),
 			);
-		fixture._batch.replace({ ...failed, staged_rules, issues: "recovered publication" });
+		fixture._batch.replace({ ...failed, staged_rules, documents: new Map([["report", "recovered publication"]]) });
 
 		expect({
 			failure_message,
-			issues: fixture.task_text("issues.md"),
+			report: fixture.task_text("report.md"),
 			rule: fixture._file_io.file(join(fixture.task_path("rules"), "parse-error.md")).file_text(),
 			lock_exists: fixture._file_io.file(fixture.task_path(".task-publication-lock")).path_exists(),
 		}).toEqual({
 			failure_message: expect.stringContaining("TaskPublicationRollbackError"),
-			issues: "recovered publication\n",
+			report: "recovered publication\n",
 			rule: "current rule\n",
 			lock_exists: false,
 		});

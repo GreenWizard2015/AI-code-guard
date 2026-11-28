@@ -29,7 +29,7 @@ describe("coding-lint task reporting selection", () => {
 			policy: "all",
 			skip_review: true,
 		});
-		const issue_document = fixture.task_text("issues.md");
+		const issue_document = fixture.task_text("report.md");
 		const all_files_selected =
 			issue_document.includes("/a.ts") && issue_document.includes("/b.ts") && issue_document.includes("/c.ts");
 		const lower_priority_problem_in_selected_file = issue_document.includes("unused-file message");
@@ -71,20 +71,21 @@ describe("coding-lint task reporting selection", () => {
 			policy: "top-category",
 			skip_review: true,
 		});
-		const top_category_issues = fixture.task_text("issues.md");
+		const top_category_report = fixture.task_text("report.md");
+		const top_category_details = top_category_report.slice(top_category_report.lastIndexOf("# parse-error"));
 		const all_output = reporting.format(violations, {
 			batch_size: 9999,
 			policy: "all",
 			skip_review: true,
 		});
-		const all_issues = fixture.task_text("issues.md");
+		const all_issues = fixture.task_text("report.md");
 		const all_report = fixture.task_text("report.md");
 
 		expect({
 			top_category_totals:
 				top_category_output.includes("Total issues: 5.") && top_category_output.includes("Total files: 3."),
 			all_totals: all_output.includes("Total issues: 5.") && all_output.includes("Total files: 3."),
-			top_category_files: top_category_issues.includes("/a.ts") && !top_category_issues.includes("/b.ts"),
+			top_category_files: top_category_details.includes("/a.ts") && !top_category_details.includes("/b.ts"),
 			all_files_selected: all_issues.includes("/a.ts") && all_issues.includes("/b.ts") && all_issues.includes("/c.ts"),
 			all_includes_every_finding: all_issues.includes("unused-file message") && all_issues.includes("naming message"),
 			lower_priority_is_not_deferred: !all_report.includes("`a.ts:1` (priority 3, unused-file): unused-file message"),
@@ -120,7 +121,8 @@ describe("coding-lint task reporting selection", () => {
 			policy: "top-category",
 			skip_review: true,
 		});
-		const issue_document = fixture.task_text("issues.md");
+		const report = fixture.task_text("report.md");
+		const issue_document = report.slice(report.lastIndexOf("# parse-error"));
 		expect({
 			dominant_group_file_selected: issue_document.includes("/b.ts"),
 			other_max_priority_file_excluded: !issue_document.includes("/a.ts"),

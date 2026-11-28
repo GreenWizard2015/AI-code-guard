@@ -1,5 +1,5 @@
 /** Responsibilities: _persisted CLI report text_. **/
-export type RunDocuments = { readonly issues: string; readonly lint_output: string };
+export type RunDocuments = { readonly report: string };
 
 /** Responsibilities: _worker run observations_. **/
 export type WorkerRunObservation = {

@@ -53,7 +53,7 @@ export class TaskReportingScenario {
 	public documents(fixture: TaskReportingMemoryWorkspace, output: string): TaskDocuments {
 		return {
 			output,
-			issues: fixture.task_text("issues.md"),
+			report_details: fixture.task_text("report.md"),
 			report: fixture.task_text("report.md"),
 		};
 	}

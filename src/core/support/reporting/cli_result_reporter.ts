@@ -34,6 +34,7 @@ export class CliResultReporter {
 			agent_mode: {
 				package_count: request.options.agent_mode.package_count,
 				test_target_links: request.test_target_links,
+				recommend_agents: request.options.agent_mode.recommend_agents ?? false,
 			},
 		};
 		return this._task_reporting.format_agent_packages(request.report.violations, agent_options);

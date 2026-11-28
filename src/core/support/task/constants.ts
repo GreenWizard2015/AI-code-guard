@@ -20,13 +20,16 @@ export const REVIEW_DOCUMENT_NAMES: readonly string[] = [
 export const REVIEW_PREAMBLE_PLACEHOLDER = "{{REVIEW_PREAMBLE}}";
 export const ALLOWED_OPERATIONS_PLACEHOLDER = "{{ALLOWED_OPERATIONS}}";
 export const REVIEW_PATH_PLACEHOLDER = "{{REVIEW_PATH}}";
-export const ISSUES_DOCUMENT_NAME = "issues.md";
 export const REPORT_DOCUMENT_NAME = "report.md";
 export const PERFORMANCE_DOCUMENT_NAME = "performance.md";
+export const TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME = "typescript-restrictions.md";
+export const PYTHON_RESTRICTIONS_DOCUMENT_NAME = "python-restrictions.md";
+export const RESTRICTIONS_DOCUMENT_NAMES: readonly string[] = [
+	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
+	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
+];
 export const REPORT_RULE_DISPLAY_LIMIT = 10;
 export const REPORT_OTHER_RULES_LABEL = "Others";
-export const LINT_OUTPUT_DOCUMENT_NAME = "lint-output.md";
-export const LINT_OUTPUT_DOCUMENT = "lint-output";
 export const SOURCE_UNAVAILABLE = "(source unavailable)";
 export const TASK_PUBLICATION_TRANSACTION_PREFIX = ".ai-code-guard-task-";
 export const TASK_PUBLICATION_LOCK_DIRECTORY = ".task-publication-lock";

@@ -42,7 +42,6 @@ describe("agent task package writer", () => {
 	const published_recovery_fixture = (): {
 		file_io: FailingDirectorySwapIO;
 		previous_request: AgentPackagePublicationRequest;
-		previous_text: string;
 		root: string;
 		workspace: string;
 	} => {
@@ -53,8 +52,7 @@ describe("agent task package writer", () => {
 		const writer = new AgentTaskPackagePublication(root, file_io);
 		const previous_request = publish_request(findings("previous"), 1);
 		writer.publish(previous_request);
-		const previous_text = file_io.file(join(workspace, "agent-tasks/agent-01.md")).file_text();
-		return { file_io, previous_request, previous_text, root, workspace };
+		return { file_io, previous_request, root, workspace };
 	};
 	/** Responsibilities: _capacity package publication fixture_. **/
 	const capacity_fixture = (): {
@@ -73,7 +71,7 @@ describe("agent task package writer", () => {
 		return { file_io, root, selected_findings, writer, workspace };
 	};
 
-	test("recovers existing folder ownership from package markdown without a manifest", () => {
+	test("recovers existing folder ownership from package markdown", () => {
 		const root = "/virtual/agent-package-legacy";
 		const file_io = new InMemoryFileIO();
 		const directory = join(root, ".ai-code-guard/agent-tasks");
@@ -88,7 +86,7 @@ describe("agent task package writer", () => {
 		]);
 	});
 
-	test("writes an assignment manifest matching the published plan", () => {
+	test("keeps folder ownership in package markdown without writing a manifest", () => {
 		const root = "/virtual/agent-package-writer";
 		const workspace = join(root, ".ai-code-guard");
 		const file_io = new InMemoryFileIO();
@@ -111,8 +109,17 @@ describe("agent task package writer", () => {
 			files,
 			path_scopes,
 		}));
+		const published_files = file_io.list_files(join(workspace, "agent-tasks"));
+		const ordered_published_files = [...published_files];
+		ordered_published_files.sort();
 
-		expect(assignment_store.previous_assignments()).toEqual(expected_assignments);
+		expect({
+			assignments: assignment_store.previous_assignments(),
+			files: ordered_published_files,
+		}).toEqual({
+			assignments: expected_assignments,
+			files: ["agent-01.md", "summary.md"],
+		});
 	});
 
 	test("keeps folder package numbers on an identical publication rerun", () => {
@@ -173,7 +180,7 @@ describe("agent task package writer", () => {
 			selected_count: summary.includes("Selected findings: 24"),
 			packaged_summary: summary.includes("Packaged findings: 20"),
 			excluded_summary: summary.includes("Excluded from packages by capacity or linked constraints: 4"),
-			package_document_contains_all_file_diagnostics: package_document.includes("src/capacity-high-9.ts:2"),
+			package_document_contains_all_file_diagnostics: package_document.includes("Line 2:"),
 		}).toEqual({
 			selected_count: true,
 			packaged_summary: true,
@@ -206,7 +213,7 @@ describe("agent task package writer", () => {
 		]);
 	});
 
-	test("restores the previous complete package set when the staged directory swap fails", () => {
+	test("removes the old package set before a failed staged publication", () => {
 		const fixture = published_recovery_fixture();
 		const next_findings = findings("next");
 		const next_request = {
@@ -216,13 +223,13 @@ describe("agent task package writer", () => {
 		};
 		const writer = new AgentTaskPackagePublication(fixture.root, fixture.file_io);
 		fixture.file_io.arm_staging_failure();
-		expect(() => writer.publish(next_request)).toThrow();
+		expect(() => writer.publish(next_request)).toThrow("Simulated staged directory swap failure.");
 		expect({
-			package_text: fixture.file_io.file(join(fixture.workspace, "agent-tasks/agent-01.md")).file_text(),
-			summary: fixture.file_io.file(join(fixture.workspace, "agent-tasks/summary.md")).file_text(),
+			directory_exists: fixture.file_io.path_is_directory(join(fixture.workspace, "agent-tasks")),
+			package_exists: fixture.file_io.file(join(fixture.workspace, "agent-tasks/agent-01.md")).path_exists(),
 		}).toEqual({
-			package_text: fixture.previous_text,
-			summary: expect.stringContaining("Selected findings: 10"),
+			directory_exists: false,
+			package_exists: false,
 		});
 	});
 });

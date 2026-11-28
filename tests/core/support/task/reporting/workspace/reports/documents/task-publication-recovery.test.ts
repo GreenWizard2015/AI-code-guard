@@ -60,10 +60,10 @@ describe("task publication recovery", () => {
 		file_io.move_path(join(workspace, "rules"), join(transaction, "rules"));
 		file_io.create_directory(join(workspace, "rules"));
 		file_io.file(join(workspace, "rules", "partial.md")).write_text("partial\n");
-		for (const document of ["issues", "report", "lint-output"] as const) {
+		for (const document of ["report"] as const) {
 			file_io.move_path(join(workspace, `${document}.md`), join(transaction, `${document}.md`));
 		}
-		file_io.file(join(transaction, "journal")).write_text("1\nissues\nreport\nlint-output");
+		file_io.file(join(transaction, "journal")).write_text("1\nreport");
 		const lock = join(workspace, ".task-publication-lock");
 		file_io.create_directory(lock);
 		file_io.file(join(lock, "owner")).write_text(`999999999\n${transaction}\n`);
@@ -121,7 +121,7 @@ describe("task publication recovery", () => {
 		const fixture = create_reporting_fixture();
 		const transaction = join(fixture._root, ".ai-code-guard-task-container", "unrelated");
 		fixture._file_io.create_directory(transaction);
-		fixture._file_io.file(join(transaction, "journal")).write_text("committed\n0\nissues");
+		fixture._file_io.file(join(transaction, "journal")).write_text("committed\n0\nreport");
 		create_abandoned_lock(fixture, transaction);
 		return fixture;
 	};
@@ -131,7 +131,7 @@ describe("task publication recovery", () => {
 		const outside = join(fixture._root, "unrelated-transaction");
 		const transaction_link = join(fixture._root, ".ai-code-guard-task-link");
 		fixture._file_io.create_directory(outside);
-		fixture._file_io.file(join(outside, "journal")).write_text("committed\n0\nissues");
+		fixture._file_io.file(join(outside, "journal")).write_text("committed\n0\nreport");
 		fixture._file_io.create_symbolic_link(transaction_link, outside);
 		create_abandoned_lock(fixture, transaction_link);
 		return fixture;
@@ -158,12 +158,12 @@ describe("task publication recovery", () => {
 			});
 			return {
 				lock_exists: io.file(lock).path_exists(),
-				issues: io.file(join(workspace, "issues.md")).file_text(),
+				report: io.file(join(workspace, "report.md")).file_text(),
 			};
 		});
-		expect({ lock_exists: result.lock_exists, has_new_issue: result.issues.includes("unused-file") }).toEqual({
+		expect({ lock_exists: result.lock_exists, has_new_diagnostic: result.report.includes("unused-file") }).toEqual({
 			lock_exists: false,
-			has_new_issue: true,
+			has_new_diagnostic: true,
 		});
 	});
 
@@ -186,10 +186,10 @@ describe("task publication recovery", () => {
 			});
 			return {
 				lock_exists: io.file(lock).path_exists(),
-				issues: io.file(join(workspace, "issues.md")).file_text(),
+				report: io.file(join(workspace, "report.md")).file_text(),
 			};
 		});
-		expect(result).toEqual({ lock_exists: false, issues: expect.stringContaining("unused-file") });
+		expect(result).toEqual({ lock_exists: false, report: expect.stringContaining("unused-file") });
 	});
 
 	test("releases the publication lock when transaction directory creation fails", async () => {
@@ -204,12 +204,12 @@ describe("task publication recovery", () => {
 			);
 		const lock_released_after_failure = !io.file(lock).path_exists();
 		reporting.format([violation("b.ts", 1, "unused-file", 3)], options);
-		const issues = io.file(join(_root, ".ai-code-guard", "issues.md")).file_text();
+		const report = io.file(join(_root, ".ai-code-guard", "report.md")).file_text();
 		const result = {
 			directory_creation_failed: failure_message.includes("transaction directory creation failure"),
 			lock_released_after_failure,
 			lock_released_after_retry: !io.file(lock).path_exists(),
-			published: issues.includes("unused-file"),
+			published: report.includes("unused-file"),
 		};
 		expect(result).toEqual({
 			directory_creation_failed: true,
@@ -223,22 +223,22 @@ describe("task publication recovery", () => {
 	test("keeps committed documents when recovery cleans a partially deleted transaction", () => {
 		const result = with_reporting((fixture) => {
 			const { _root, _file_io: io } = fixture;
-			fixture._documents.write_document("issues", "committed issues\n");
+			fixture._documents.write_document("report", "committed report\n");
 			const workspace = join(_root, ".ai-code-guard");
 			const transaction = io.temporary_directory(_root, ".ai-code-guard-task-");
-			io.file(join(transaction, "issues.md")).write_text("old issues\n");
-			io.file(join(transaction, "journal")).write_text("committed\n0\nissues");
+			io.file(join(transaction, "report.md")).write_text("old report\n");
+			io.file(join(transaction, "journal")).write_text("committed\n0\nreport");
 			const lock = join(workspace, ".task-publication-lock");
 			io.create_directory(lock);
 			io.file(join(lock, "owner")).write_text(`999999999\n${transaction}\nold-token\n`);
 			const recovery = new TaskPublicationRecovery(fixture._documents, join(workspace, "rules"), io);
 			const publication_lock = new TaskPublicationLock(workspace, recovery, io);
 			publication_lock.acquire();
-			const issues = io.file(join(workspace, "issues.md")).file_text();
+			const report = io.file(join(workspace, "report.md")).file_text();
 			publication_lock.release();
-			return { issues, transaction_exists: io.file(transaction).path_exists() };
+			return { report, transaction_exists: io.file(transaction).path_exists() };
 		});
-		expect(result).toEqual({ issues: "committed issues\n", transaction_exists: false });
+		expect(result).toEqual({ report: "committed report\n", transaction_exists: false });
 	});
 
 	test("takes over a recovery claim abandoned by a dead recoverer", () => {
@@ -263,10 +263,10 @@ describe("task publication recovery", () => {
 			});
 			return {
 				lock_exists: io.file(lock).path_exists(),
-				issues: io.file(join(workspace, "issues.md")).file_text(),
+				report: io.file(join(workspace, "report.md")).file_text(),
 			};
 		});
-		expect(result).toEqual({ lock_exists: false, issues: expect.stringContaining("unused-file") });
+		expect(result).toEqual({ lock_exists: false, report: expect.stringContaining("unused-file") });
 	});
 
 	test("restores an abandoned staged transaction before publishing the next task", () => {
@@ -333,7 +333,7 @@ describe("task publication recovery", () => {
 			skip_review: false,
 		});
 		const workspace = join(_root, ".ai-code-guard");
-		const previous = io.file(join(workspace, "issues.md")).file_text();
+		const previous = io.file(join(workspace, "report.md")).file_text();
 		const lock = join(workspace, ".task-publication-lock");
 		io.create_directory(lock);
 		io.file(join(lock, "owner")).write_text(`${process.pid}\n\nactive-token\n`);
@@ -346,11 +346,11 @@ describe("task publication recovery", () => {
 		).toThrow("live or unverifiable");
 		expect({
 			lock_exists: io.file(lock).path_exists(),
-			issues: io.file(join(workspace, "issues.md")).file_text(),
+			report: io.file(join(workspace, "report.md")).file_text(),
 			previous,
 		}).toEqual({
 			lock_exists: true,
-			issues: previous,
+			report: previous,
 			previous,
 		});
 	});
@@ -361,7 +361,7 @@ describe("task publication recovery", () => {
 		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation });
 		const workspace = join(_root, ".ai-code-guard");
 		const lock = join(workspace, ".task-publication-lock");
-		const previous = io.file(join(workspace, "issues.md")).file_text();
+		const previous = io.file(join(workspace, "report.md")).file_text();
 		const transaction_path = io.file(join(lock, "owner")).file_text().split("\n").slice(1, 2).join("");
 		expect(() =>
 			reporting.format([violation("b.ts", 1, "unused-file", 3)], {
@@ -371,11 +371,11 @@ describe("task publication recovery", () => {
 			}),
 		).toThrow("journal is unavailable");
 		expect({
-			issues_unchanged: io.file(join(workspace, "issues.md")).file_text() === previous,
+			report_unchanged: io.file(join(workspace, "report.md")).file_text() === previous,
 			lock_exists: io.file(lock).path_exists(),
 			transaction_exists: io.file(transaction_path).path_exists(),
 		}).toEqual({
-			issues_unchanged: true,
+			report_unchanged: true,
 			lock_exists: true,
 			transaction_exists: true,
 		});
@@ -388,13 +388,13 @@ describe("task publication recovery", () => {
 		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation });
 		const options = { batch_size: 10, policy: "all", skip_review: false } as const;
 		const workspace = join(_root, ".ai-code-guard");
-		const previous_issues = io.file(join(workspace, "issues.md")).file_text();
+		const previous_report = io.file(join(workspace, "report.md")).file_text();
 		const outside_transaction = join(_root, "outside-transaction");
 		const lock = join(workspace, ".task-publication-lock");
 
 		expect(() => reporting.format([violation("b.ts", 1, "unused-file", 3)], options)).toThrow("outside the workspace");
 		expect([
-			io.file(join(workspace, "issues.md")).file_text() === previous_issues,
+			io.file(join(workspace, "report.md")).file_text() === previous_report,
 			io.file(lock).path_exists(),
 			io.file(join(lock, "recovery")).path_exists(),
 			io.file(outside_transaction).path_exists(),
@@ -407,15 +407,15 @@ describe("task publication recovery", () => {
 		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation });
 		const options = { batch_size: 10, policy: "all", skip_review: false } as const;
 		const unrelated_transaction = join(_root, ".ai-code-guard-task-container", "unrelated");
-		const issues_path = join(_root, ".ai-code-guard", "issues.md");
-		const issues_existed_before = io.file(issues_path).path_exists();
+		const report_path = join(_root, ".ai-code-guard", "report.md");
+		const report_existed_before = io.file(report_path).path_exists();
 
 		expect(() => reporting.format([violation("b.ts", 1, "unused-file", 3)], options)).toThrow("outside the workspace");
 		expect({
-			issues_unchanged: io.file(issues_path).path_exists() === issues_existed_before,
+			report_unchanged: io.file(report_path).path_exists() === report_existed_before,
 			unrelated_transaction_exists: io.file(unrelated_transaction).path_exists(),
 			unrelated_journal_exists: io.file(join(unrelated_transaction, "journal")).path_exists(),
-		}).toEqual({ issues_unchanged: true, unrelated_transaction_exists: true, unrelated_journal_exists: true });
+		}).toEqual({ report_unchanged: true, unrelated_transaction_exists: true, unrelated_journal_exists: true });
 	});
 
 	test("rejects a transaction root that is a symbolic link before recovery mutations", () => {
@@ -425,17 +425,17 @@ describe("task publication recovery", () => {
 		const options = { batch_size: 10, policy: "all", skip_review: false } as const;
 		const outside = join(_root, "unrelated-transaction");
 		const transaction_link = join(_root, ".ai-code-guard-task-link");
-		const issues_path = join(_root, ".ai-code-guard", "issues.md");
-		const issues_existed_before = io.file(issues_path).path_exists();
+		const report_path = join(_root, ".ai-code-guard", "report.md");
+		const report_existed_before = io.file(report_path).path_exists();
 
 		expect(() => reporting.format([violation("b.ts", 1, "unused-file", 3)], options)).toThrow("outside the workspace");
 		expect({
-			issues_unchanged: io.file(issues_path).path_exists() === issues_existed_before,
+			report_unchanged: io.file(report_path).path_exists() === report_existed_before,
 			link_exists: io.symbolic_link(transaction_link),
 			outside_exists: io.file(outside).path_exists(),
 			outside_journal_exists: io.file(join(outside, "journal")).path_exists(),
 		}).toEqual({
-			issues_unchanged: true,
+			report_unchanged: true,
 			link_exists: true,
 			outside_exists: true,
 			outside_journal_exists: true,

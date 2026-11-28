@@ -1,4 +1,4 @@
-import { LINT_OUTPUT_DOCUMENT, TASK_PUBLICATION_JOURNAL_PHASES } from "src/core/support/task/constants";
+import { TASK_PUBLICATION_JOURNAL_PHASES } from "src/core/support/task/constants";
 import type { TaskPublicationJournalDocumentState, TaskPublicationJournalPhase } from "src/core/support/task/types";
 import type { TaskWorkspaceDocument } from "src/task_types";
 
@@ -13,7 +13,7 @@ export class TaskPublicationJournalContent {
 
 	/** Responsibilities: _journal document state_. **/
 	public prior_documents(phase: TaskPublicationJournalPhase): TaskPublicationJournalDocumentState {
-		const known = new Set<string>(["issues", "report", LINT_OUTPUT_DOCUMENT]);
+		const known = new Set<string>(["report"]);
 		const existing_documents: TaskWorkspaceDocument[] = [];
 		let valid_documents = true;
 		for (const line of this._lines.slice(phase.index + 1)) {
@@ -24,7 +24,7 @@ export class TaskPublicationJournalContent {
 				valid_documents = false;
 				continue;
 			}
-			if (line === "issues" || line === "report" || line === LINT_OUTPUT_DOCUMENT) {
+			if (line === "report") {
 				existing_documents.push(line);
 			}
 		}

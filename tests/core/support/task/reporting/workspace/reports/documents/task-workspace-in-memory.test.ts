@@ -25,18 +25,18 @@ describe("task workspace in-memory IOContract", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
 		const workspace = new TaskWorkspace(root, file_io);
-		workspace.write_document("issues", "# Issues");
+		workspace.write_document("report", "# Report");
 		workspace.write_performance("# Performance");
 		workspace.prepare_review();
 
 		const workspace_root = join(root, ".ai-code-guard");
 		expect({
-			issues: file_io.file(join(workspace_root, "issues.md")).file_text(),
+			report: file_io.file(join(workspace_root, "report.md")).file_text(),
 			performance: file_io.file(join(workspace_root, "performance.md")).file_text(),
 			review_directory: file_io.file(join(workspace_root, "review")).path_exists(),
 			legacy_prompt: file_io.file(join(workspace_root, "architecture-review-prompt.md")).path_exists(),
 		}).toEqual({
-			issues: "# Issues\n",
+			report: "# Report\n",
 			performance: "# Performance\n",
 			review_directory: true,
 			legacy_prompt: false,
@@ -48,7 +48,7 @@ describe("task workspace in-memory IOContract", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
 		const workspace = new TaskWorkspace(root, file_io);
-		workspace.write_document("issues", "stale issues");
+		workspace.write_document("report", "stale report");
 		const stale_rule = workspace.rule_document_path("parse-error");
 		file_io.create_directory(dirname(stale_rule));
 		file_io.file(stale_rule).write_text("stale rule");
@@ -56,11 +56,11 @@ describe("task workspace in-memory IOContract", () => {
 
 		const workspace_root = join(root, ".ai-code-guard");
 		expect({
-			issues: file_io.file(join(workspace_root, "issues.md")).path_exists(),
+			report: file_io.file(join(workspace_root, "report.md")).path_exists(),
 			rules: file_io.file(join(workspace_root, "rules")).path_exists(),
 			stale_rule: file_io.file(stale_rule).path_exists(),
 			rule_entries: file_io.list_files(join(workspace_root, "rules")),
 			review: file_io.file(join(workspace_root, "review")).path_exists(),
-		}).toEqual({ issues: false, rules: true, stale_rule: false, rule_entries: [], review: true });
+		}).toEqual({ report: false, rules: true, stale_rule: false, rule_entries: [], review: true });
 	});
 });

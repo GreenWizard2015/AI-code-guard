@@ -31,6 +31,14 @@ export class TaskIssueDocumentFixture {
 		const rule_document = documentation.source_path("parse-error[typescript]");
 		this._file_io.create_directory(dirname(rule_document));
 		this._file_io.file(rule_document).write_text("# Parse error\n");
+		for (const [language, name] of [
+			["typescript", "TypeScript"],
+			["python", "Python"],
+		] as const) {
+			const restriction_document = join(root, "docs", "agent", language, "restrictions.md");
+			this._file_io.create_directory(dirname(restriction_document));
+			this._file_io.file(restriction_document).write_text(`# ${name} restrictions\n`);
+		}
 		this._violation = new ViolationValue({
 			file: source_file,
 			line: 1,
