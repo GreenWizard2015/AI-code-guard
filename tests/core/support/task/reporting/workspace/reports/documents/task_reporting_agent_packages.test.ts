@@ -116,9 +116,7 @@ describe("agent package task reporting", () => {
 		const package_document = fixture.task_text("agent-tasks/agent-01.md");
 		expect({
 			rule_heading: package_document.includes("# class-size"),
-			rule_document_link: package_document.includes(
-				"Read `" + fixture.task_path("rules/typescript-class-size.md") + "`",
-			),
+			rule_document_link: package_document.includes(`Read \`${fixture.task_path("rules/typescript-class-size.md")}\``),
 			file_heading: package_document.includes(`## ${fixture._root}/src/a.ts`),
 			source_line: package_document.includes("- Line 1: const a = 1;"),
 			problem: package_document.includes("Problem: class-size message"),

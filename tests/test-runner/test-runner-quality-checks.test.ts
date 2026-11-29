@@ -3,6 +3,7 @@ import "src/lint_stage_timer";
 import { PassThrough } from "node:stream";
 import { describe, expect, test } from "@jest/globals";
 import { TestExecution } from "test-runner/test_execution";
+import { QualityCheckDefinitions } from "test-runner/quality_check_definitions";
 import { CommandExecutionTestDouble } from "tests/core/command_execution_test_double";
 import { PROJECT_ROOT } from "tests/core/constants";
 
@@ -51,13 +52,46 @@ describe("test runner quality checks", () => {
 		const exit_code = execution.run_args(["--headless", "--skip-tests"]);
 		const calls = runner.snapshot().calls;
 		const output_text = String(output.stdout.read());
+		const biome_lint_call = calls.find((call) => call.includes("biome") && call.includes("lint"));
 
 		expect({
 			exit_code,
 			call_count: calls.length,
 			test_commands: calls.filter((call) => call.includes("pytest") || call.includes("jest")),
+			biome_lints_test_sources: biome_lint_call?.includes(`${PROJECT_ROOT}/tests`),
 			skip_message: output_text.includes("Tests skipped by request."),
-		}).toEqual({ exit_code: 0, call_count: 12, test_commands: [], skip_message: true });
+		}).toEqual({
+			exit_code: 0,
+			call_count: 12,
+			test_commands: [],
+			biome_lints_test_sources: true,
+			skip_message: true,
+		});
+	});
+
+	test("fails the runner when Biome linting fails", () => {
+		const quality_checks = new QualityCheckDefinitions(PROJECT_ROOT).all_checks();
+		const biome_lint_index = quality_checks.findIndex((check) => check.label === "TypeScript linting");
+		const statuses = Array.from({ length: quality_checks.length + 3 }, () => 0);
+		statuses[biome_lint_index + 1] = 5;
+		const runner = new CommandExecutionTestDouble(statuses);
+		const execution = new TestExecution(PROJECT_ROOT, runner, { stdout: new PassThrough(), stderr: new PassThrough() });
+
+		const exit_code = execution.run_args(["--headless"]);
+		const calls = runner.snapshot().calls;
+		const biome_lint_call = calls.find((call) => call.includes("biome") && call.includes("lint"));
+
+		expect({
+			exit_code,
+			biome_lint_was_run: biome_lint_call !== undefined,
+			biome_lint_includes_tests: biome_lint_call?.includes(`${PROJECT_ROOT}/tests`),
+			commands_after_lint: biome_lint_call === undefined ? [] : calls.slice(calls.indexOf(biome_lint_call) + 1),
+		}).toEqual({
+			exit_code: 5,
+			biome_lint_was_run: true,
+			biome_lint_includes_tests: true,
+			commands_after_lint: [],
+		});
 	});
 
 	test("stops immediately when the CLI build fails", () => {
