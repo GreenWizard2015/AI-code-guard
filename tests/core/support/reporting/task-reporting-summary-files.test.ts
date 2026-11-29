@@ -99,7 +99,7 @@ describe("coding-lint task reporting summaries", () => {
 			review_stages: [],
 			batch_size: 10,
 			policy: "all" as const,
-			agent_mode: { package_count: 0, test_target_links: [] },
+			agent_mode: { package_count: 0, test_target_links: [], recommend_agents: false },
 		};
 		const request: CliLintReportRequest = { report, options, test_target_links: [] };
 		reporter.report_lint(request);

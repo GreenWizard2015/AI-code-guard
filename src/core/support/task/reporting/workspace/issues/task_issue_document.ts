@@ -64,6 +64,39 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		return rendered_sections.join("\n\n");
 	}
 
+	/** Responsibilities: _report document update_. **/
+	private updated_documents(
+		rule_groups: ReadonlyMap<string, readonly ViolationContract[]>,
+		architecture_review_files: readonly string[],
+		documents: ReadonlyMap<TaskWorkspaceDocument, string>,
+	): Map<TaskWorkspaceDocument, string> {
+		const report_sections = [this.rule_sections(rule_groups), this.review_section(architecture_review_files)];
+		const content = report_sections.filter((section) => section.length > 0).join("\n\n");
+		const publication_documents = new Map(documents);
+		if (content.length === 0) {
+			return publication_documents;
+		}
+		const report = publication_documents.get("report") ?? "";
+		const updated_report_sections = [report, content].filter((section) => section.length > 0);
+		publication_documents.set("report", updated_report_sections.join("\n\n"));
+		return publication_documents;
+	}
+
+	/** Responsibilities: _staged issue document publication_. **/
+	private publish_documents(
+		rule_ids: readonly string[],
+		publication_documents: ReadonlyMap<TaskWorkspaceDocument, string>,
+	): void {
+		const staging_directory = this._file_io.temporary_directory(dirname(this._root), "ai-code-guard-task-");
+		const staged_rules = join(staging_directory, "rules");
+		try {
+			this._documentation.stage_rule_docs(rule_ids, staged_rules, this._documents);
+			this._batch.replace({ staged_rules, rule_ids, documents: publication_documents });
+		} finally {
+			this._file_io.remove_path(staging_directory);
+		}
+	}
+
 	/** Responsibilities: _initialization workspace paths task_. **/
 	public constructor(
 		root: string,
@@ -86,24 +119,11 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		review_files: readonly string[],
 		documents: ReadonlyMap<TaskWorkspaceDocument, string>,
 	): void {
-		const rule_language_groups = new TaskRuleLanguageGroups(violations);
-		const grouped_violations = rule_language_groups.grouped_violations();
-		const issue_sections = [this.rule_sections(grouped_violations), this.review_section(review_files)];
-		const content = issue_sections.filter((section) => section.length > 0).join("\n\n");
-		const publication_documents = new Map(documents);
-		const report = publication_documents.get("report") ?? "";
-		if (content.length > 0) {
-			publication_documents.set("report", [report, content].filter((section) => section.length > 0).join("\n\n"));
-		}
+		const language_groups = new TaskRuleLanguageGroups(violations);
+		const grouped_violations = language_groups.grouped_violations();
+		const publication_documents = this.updated_documents(grouped_violations, review_files, documents);
 		const rule_ids = [...grouped_violations.keys()];
 		rule_ids.sort();
-		const staging_directory = this._file_io.temporary_directory(dirname(this._root), "ai-code-guard-task-");
-		const staged_rules = join(staging_directory, "rules");
-		try {
-			this._documentation.stage_rule_docs(rule_ids, staged_rules, this._documents);
-			this._batch.replace({ staged_rules, rule_ids, documents: publication_documents });
-		} finally {
-			this._file_io.remove_path(staging_directory);
-		}
+		this.publish_documents(rule_ids, publication_documents);
 	}
 }

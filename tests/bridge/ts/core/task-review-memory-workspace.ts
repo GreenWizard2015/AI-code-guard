@@ -63,9 +63,13 @@ export class TaskReviewMemoryWorkspace {
 		const report_path = join(this._root, ".ai-code-guard", "report.md");
 		const first_package = this._io.file(first_package_path);
 		const report = this._io.file(report_path);
+		let ignored_source_reported = false;
+		if (first_package.path_exists()) {
+			ignored_source_reported = first_package.file_text().includes(ignored_source);
+		}
 		return {
 			review_failed,
-			ignored_source_reported: first_package.path_exists() && first_package.file_text().includes(ignored_source),
+			ignored_source_reported,
 			report_written: report.path_exists(),
 		};
 	}
@@ -85,7 +89,7 @@ export class TaskReviewMemoryWorkspace {
 			review_agent,
 			review_stages: [],
 			batch_size: 10,
-			agent_mode: { package_count: 0, test_target_links: [] },
+			agent_mode: { package_count: 0, test_target_links: [], recommend_agents: false },
 			policy: "all",
 		};
 	}

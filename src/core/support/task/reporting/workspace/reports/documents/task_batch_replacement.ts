@@ -1,7 +1,11 @@
 import { basename, dirname, join } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
-import { RESTRICTIONS_DOCUMENT_NAMES, TASK_PUBLICATION_TRANSACTION_PREFIX } from "src/core/support/task/constants";
+import {
+	REPORT_DOCUMENT_NAME,
+	RESTRICTIONS_DOCUMENT_NAMES,
+	TASK_PUBLICATION_TRANSACTION_PREFIX,
+} from "src/core/support/task/constants";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskBatchReplacementSnapshot } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement_snapshot";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
@@ -56,12 +60,11 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 	}
 
 	/** Responsibilities: _prior task document backup_. **/
-	private backup_documents(backups: ReadonlyMap<TaskWorkspaceDocument, string>): void {
-		for (const [document, backup] of backups) {
-			const current = this._documents.path_for_document(document);
-			if (this._file_io.file(current).path_exists()) {
-				this._file_io.move_path(current, backup);
-			}
+	private backup_existing_report(transaction_path: string): void {
+		const current_report = this._documents.path_for_document("report");
+		if (this._file_io.file(current_report).path_exists()) {
+			const backup_report = join(transaction_path, REPORT_DOCUMENT_NAME);
+			this._file_io.move_path(current_report, backup_report);
 		}
 	}
 
@@ -83,11 +86,10 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 	/** Responsibilities: _task batch staging_. **/
 	private stage(options: TaskBatchReplacementOptions, snapshot: TaskBatchReplacementStateContract): void {
 		const transaction = snapshot.transaction();
-		const backups = this._publication_recovery.for_transaction(transaction).backup_documents();
 		if (this._file_io.file(this._rules_root).path_exists()) {
 			this._file_io.move_path(this._rules_root, join(transaction, "rules"));
 		}
-		this.backup_documents(backups);
+		this.backup_existing_report(transaction);
 		this.copy_staged_rules(options.rule_ids, options.staged_rules);
 		this.write_documents(options.documents);
 	}

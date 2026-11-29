@@ -59,11 +59,9 @@ describe("Python non-English source text rule", () => {
 	test("checks test comments and docstrings but allows ordinary test strings", () => {
 		const samples = new PythonUnicodeSamples();
 		const rules = new NonEnglishSourceTextRules(new DiagnosticRule("non-english-source-text"));
-		const source = [
-			`"""${samples.greeting()}"""`,
-			`# ${samples.greeting()}`,
-			`message = "${samples.greeting()}"`,
-		].join("\n");
+		const source = [`"""${samples.greeting()}"""`, `# ${samples.greeting()}`, `message = "${samples.greeting()}"`].join(
+			"\n",
+		);
 		expect(
 			rules
 				.source_violations({
@@ -104,12 +102,12 @@ describe("Python non-English source text rule", () => {
 				{ start_line: 0, start_column: 0, end_line: 2, end_column: 3 },
 				{ start_line: 5, start_column: 4, end_line: 5, end_column: 40 },
 				{ start_line: 7, start_column: 8, end_line: 7, end_column: 40 },
-					{
-						start_line: 9,
-						start_column: inline_docstring_start,
-						end_line: 9,
-						end_column: inline_docstring_end,
-					},
+				{
+					start_line: 9,
+					start_column: inline_docstring_start,
+					end_line: 9,
+					end_column: inline_docstring_end,
+				},
 			],
 		});
 		expect(violations.map((violation) => violation.line())).toEqual([1, 2, 6, 8]);

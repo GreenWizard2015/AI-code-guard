@@ -56,7 +56,6 @@ export interface TaskPublicationRecoveryContract {
 
 /** Responsibilities: _transaction backup restoration_. **/
 export interface TaskPublicationRollbackContract {
-	backup_documents(): Map<TaskWorkspaceDocument, string>;
 	restore(rules_existed: boolean, existing_documents: ReadonlySet<TaskWorkspaceDocument>): void;
 }
 

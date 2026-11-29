@@ -33,11 +33,6 @@ export class OwnerChangeRecovery implements TaskPublicationRecoveryContract, Tas
 		return this;
 	}
 
-	/** Responsibilities: _empty transaction backup snapshot_. **/
-	public backup_documents(): Map<TaskWorkspaceDocument, string> {
-		return new Map();
-	}
-
 	/** Responsibilities: _delegated document backup restoration_. **/
 	public restore(rules_existed: boolean, existing_documents: ReadonlySet<TaskWorkspaceDocument>): void {
 		this._restore(rules_existed, existing_documents);

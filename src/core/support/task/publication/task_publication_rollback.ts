@@ -26,7 +26,8 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 
 	/** Responsibilities: _task document restoration_. **/
 	private restore_documents(existing_documents: ReadonlySet<TaskWorkspaceDocument>): void {
-		for (const [document, backup] of this.backup_documents()) {
+		for (const document of ["report"] as const) {
+			const backup = join(this._transaction.value(), REPORT_DOCUMENT_NAME);
 			const current = this._documents.path_for_document(document);
 			if (this._file_io.file(backup).path_exists()) {
 				this._file_io.remove_path(current);
@@ -48,12 +49,6 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 		this._rules_root = rules_root;
 		this._transaction = transaction;
 		this._file_io = file_io;
-	}
-
-	/** Responsibilities: _transaction backup document paths_. **/
-	public backup_documents(): Map<TaskWorkspaceDocument, string> {
-		this._transaction.validate();
-		return new Map<TaskWorkspaceDocument, string>([["report", join(this._transaction.value(), REPORT_DOCUMENT_NAME)]]);
 	}
 
 	/** Responsibilities: _task state restoration_. **/

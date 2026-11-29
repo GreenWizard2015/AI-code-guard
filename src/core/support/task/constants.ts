@@ -24,6 +24,7 @@ export const REPORT_DOCUMENT_NAME = "report.md";
 export const PERFORMANCE_DOCUMENT_NAME = "performance.md";
 export const TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME = "typescript-restrictions.md";
 export const PYTHON_RESTRICTIONS_DOCUMENT_NAME = "python-restrictions.md";
+export const RESTRICTIONS_SOURCE_DOCUMENT_NAME = "restrictions.md";
 export const RESTRICTIONS_DOCUMENT_NAMES: readonly string[] = [
 	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
 	PYTHON_RESTRICTIONS_DOCUMENT_NAME,

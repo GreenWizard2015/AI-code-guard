@@ -70,7 +70,7 @@ export class CompleteCacheFixture {
 			review_agent: "none",
 			review_stages: [],
 			batch_size: 10,
-			agent_mode: { package_count: 0, test_target_links: [] },
+			agent_mode: { package_count: 0, test_target_links: [], recommend_agents: false },
 			policy: "all",
 		};
 	}

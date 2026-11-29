@@ -43,5 +43,4 @@ describe("Python source text scanner", () => {
 			{ line: 1, text: "finished", kind: "string" },
 		]);
 	});
-
 });

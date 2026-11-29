@@ -145,7 +145,7 @@ export class TaskReporting implements TaskReportingContract {
 			all_violations: request.violations,
 			report_document,
 			review_preparation,
-			extra_output: this.package_message(plan.packages.length, request.options.agent_mode.recommend_agents ?? false),
+			extra_output: this.package_message(plan.packages.length, request.options.agent_mode.recommend_agents),
 		};
 		return this.format_batch(batch_context);
 	}

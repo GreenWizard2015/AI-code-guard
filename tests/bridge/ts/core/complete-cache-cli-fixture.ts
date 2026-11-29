@@ -21,7 +21,10 @@ export class CompleteCacheCliFixture {
 	public execution_options(stage_timer: LintStageTimer, agent_report = false): ProjectLintExecutionOptions {
 		let options: CliOptions = this._project_fixture._options;
 		if (agent_report) {
-			options = { ...options, agent_mode: { package_count: 1, test_target_links: [] } };
+			options = {
+				...options,
+				agent_mode: { package_count: 1, test_target_links: [], recommend_agents: false },
+			};
 		}
 		return {
 			file_io: this._project_fixture._file_io,

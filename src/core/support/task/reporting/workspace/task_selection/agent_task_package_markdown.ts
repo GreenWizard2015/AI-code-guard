@@ -1,16 +1,6 @@
 import { createHash } from "node:crypto";
 import { TEST_PATH_SUFFIXES } from "src/constants";
-import { TaskIssueRuleSection } from "src/core/support/task/reporting/workspace/issues/task_issue_rule_section";
-import { TaskRuleLanguageGroups } from "src/core/support/task/reporting/task_rule_language_groups";
-import { LintFileName } from "src/core/context/lint_file_name";
-import { TaskWorkspace } from "src/core/task_workspace";
-import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
-import { SYSTEM_FAILURE_CODES } from "src/io/constants";
-import {
-	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
-	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
-} from "src/core/support/task/constants";
-import type { IOContract } from "src/io/protocols";
+import { AgentTaskPackageFindingRows } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_finding_rows";
 import {
 	AGENT_PACKAGE_EMPTY_PATH_LIST_ROW,
 	AGENT_PACKAGE_FINDINGS_HEADING,
@@ -24,6 +14,10 @@ import {
 	AGENT_PACKAGE_TEST_PATHS_HEADING,
 	AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
+import { TaskWorkspace } from "src/core/task_workspace";
+import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
+import { SYSTEM_FAILURE_CODES } from "src/io/constants";
+import type { IOContract } from "src/io/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type {
@@ -47,6 +41,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 	private readonly _file_io: IOContract;
 	private readonly _documents: TaskWorkspace;
 	private readonly _boundary_failures: BoundaryFailureClassifier;
+	private readonly _finding_rows: AgentTaskPackageFindingRows;
 
 	/** Responsibilities: _path row formatting_. **/
 	private path_rows(paths: readonly string[]): string[] {
@@ -64,23 +59,6 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 		return test_target_links.map(
 			(link) => `- \`${link.test_file}\` → ${link.production_files.map((path) => `\`${path}\``).join(", ")}`,
 		);
-	}
-
-	/** Responsibilities: _language restriction links_. **/
-	private restriction_rows(agent_package: AgentWorkPackage): string[] {
-		const source_files =
-			agent_package.files.length > 0
-				? agent_package.files
-				: agent_package.violations.map((violation) => violation.file());
-		const languages = new Set(source_files.map((file) => new LintFileName(file).language()));
-		const rows = ["## Restrictions", "", "Follow the restrictions for each language represented in this package."];
-		if (languages.has("typescript")) {
-			rows.push(`- [TypeScript restrictions](../rules/${TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME})`);
-		}
-		if (languages.has("python")) {
-			rows.push(`- [Python restrictions](../rules/${PYTHON_RESTRICTIONS_DOCUMENT_NAME})`);
-		}
-		return rows;
 	}
 
 	/** Responsibilities: _task heading rows_. **/
@@ -187,25 +165,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 	/** Responsibilities: _package detail rows_. **/
 	private package_detail_rows(request: AgentPackageDetailRequest<AgentWorkPackage>): string[] {
 		const { agent_package } = request;
-		const grouped_violations = new TaskRuleLanguageGroups(agent_package.violations).grouped_violations();
-		const ordered_groups = [...grouped_violations.entries()].sort(([left], [right]) => left.localeCompare(right));
-		const finding_sections: string[] = [];
-		for (const [rule_id, violations] of ordered_groups) {
-			const first = violations[0];
-			if (first === undefined) {
-				continue;
-			}
-			const section = new TaskIssueRuleSection({
-				root: this._root,
-				rule_id,
-				first,
-				violations,
-				documents: this._documents,
-				file_io: this._file_io,
-				boundary_failures: this._boundary_failures,
-			});
-			finding_sections.push(section.format());
-		}
+		const finding_sections = this._finding_rows.finding_rows(agent_package.violations);
 		return [
 			AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING,
 			"",
@@ -220,7 +180,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 			AGENT_PACKAGE_FOCUSED_CHECKS,
 			AGENT_PACKAGE_PROJECT_CHECKS,
 			"",
-			...this.restriction_rows(agent_package),
+			...this._finding_rows.restriction_rows(agent_package),
 		];
 	}
 
@@ -231,6 +191,12 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 		this._documents = new TaskWorkspace(root, file_io);
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
+		this._finding_rows = new AgentTaskPackageFindingRows({
+			root: this._root,
+			documents: this._documents,
+			file_io: this._file_io,
+			boundary_failures: this._boundary_failures,
+		});
 	}
 
 	/** Responsibilities: _package task document_. **/

@@ -70,7 +70,7 @@ export type AgentPackageSummaryCountsRequest = {
 export type AgentPackageMode = {
 	readonly package_count: number;
 	readonly test_target_links: readonly TestTargetLink[];
-	readonly recommend_agents?: boolean;
+	readonly recommend_agents: boolean;
 };
 
 /** Responsibilities: _review files_, _clean report text_. **/

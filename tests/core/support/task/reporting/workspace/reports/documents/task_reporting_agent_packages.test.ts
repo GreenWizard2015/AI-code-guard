@@ -20,7 +20,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 2, test_target_links: [] },
+			agent_mode: { package_count: 2, test_target_links: [], recommend_agents: false },
 		});
 
 		expect({
@@ -44,7 +44,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 3, test_target_links: [] },
+			agent_mode: { package_count: 3, test_target_links: [], recommend_agents: false },
 		});
 
 		expect({
@@ -70,7 +70,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 1, test_target_links: [] },
+			agent_mode: { package_count: 1, test_target_links: [], recommend_agents: false },
 		});
 
 		const package_document = fixture.task_text("agent-tasks/agent-01.md");
@@ -110,7 +110,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 1, test_target_links: [] },
+			agent_mode: { package_count: 1, test_target_links: [], recommend_agents: false },
 		});
 
 		const package_document = fixture.task_text("agent-tasks/agent-01.md");
@@ -163,7 +163,7 @@ describe("agent package task reporting", () => {
 				batch_size: 10,
 				policy: "all",
 				skip_review: true,
-				agent_mode: { package_count: 1, test_target_links: [] },
+				agent_mode: { package_count: 1, test_target_links: [], recommend_agents: false },
 			},
 		);
 
@@ -189,7 +189,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy,
 			skip_review: true,
-			agent_mode: { package_count: 2, test_target_links: [] },
+			agent_mode: { package_count: 2, test_target_links: [], recommend_agents: false },
 		});
 		const package_documents = [
 			fixture.task_text("agent-tasks/agent-01.md"),
@@ -221,7 +221,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 2, test_target_links: [] },
+			agent_mode: { package_count: 2, test_target_links: [], recommend_agents: false },
 		});
 		const package_documents = [
 			fixture.task_text("agent-tasks/agent-01.md"),
@@ -271,7 +271,7 @@ describe("agent package task reporting", () => {
 			batch_size: 10,
 			policy: "all",
 			skip_review: true,
-			agent_mode: { package_count: 2, test_target_links: [] },
+			agent_mode: { package_count: 2, test_target_links: [], recommend_agents: false },
 		});
 		const summary = fixture.task_text("agent-tasks/summary.md");
 		const metadata = [

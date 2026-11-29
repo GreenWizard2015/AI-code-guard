@@ -1,7 +1,8 @@
 import { basename, dirname, join } from "node:path";
-import { RULE_DATA, RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import { PYTHON_LANGUAGE, RULE_DATA, RULE_DOCUMENT_PATHS_BY_ID, TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import {
 	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
+	RESTRICTIONS_SOURCE_DOCUMENT_NAME,
 	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
 } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
@@ -27,13 +28,14 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	}
 
 	/** Responsibilities: _nested documentation paths_. **/
-	private documentation_entries(directory: string, prefix = ""): string[] {
-		return this._file_io.list_entries(directory).flatMap((entry) => {
-			const path = join(prefix, entry.name);
+	private documentation_entries(documentation_directory: string, prefix = ""): string[] {
+		return this._file_io.list_entries(documentation_directory).flatMap((entry) => {
+			const nested_path = join(prefix, entry.name);
 			if (entry.is_directory) {
-				return this.documentation_entries(join(directory, entry.name), path);
+				const nested_directory = join(documentation_directory, entry.name);
+				return this.documentation_entries(nested_directory, nested_path);
 			}
-			return [path];
+			return [nested_path];
 		});
 	}
 
@@ -52,6 +54,30 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 			return join(this._documentation_root, shared_path);
 		}
 		throw new Error(`Rule "${rule_label}" has no registered documentation path for ${language}.`);
+	}
+
+	/** Responsibilities: _agent language restriction documents_. **/
+	private copy_restriction_documents(staging_directory: string): void {
+		const restrictions = [
+			{
+				source: join(
+					this._documentation_root,
+					"docs",
+					"agent",
+					TYPESCRIPT_CACHE_OWNER,
+					RESTRICTIONS_SOURCE_DOCUMENT_NAME,
+				),
+				name: TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
+			},
+			{
+				source: join(this._documentation_root, "docs", "agent", PYTHON_LANGUAGE, RESTRICTIONS_SOURCE_DOCUMENT_NAME),
+				name: PYTHON_RESTRICTIONS_DOCUMENT_NAME,
+			},
+		];
+		for (const restriction of restrictions) {
+			const destination = this._file_io.file(join(staging_directory, restriction.name));
+			this._file_io.file(restriction.source).copy_to(destination);
+		}
 	}
 
 	/** Responsibilities: _rule document initialization_. **/
@@ -109,30 +135,18 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	/** Responsibilities: _staged rule document copying_. **/
 	public stage_rule_docs(
 		rule_ids: readonly string[],
-		directory: string,
+		staging_directory: string,
 		documents: TaskWorkspaceDocumentsContract,
 	): void {
-		this._file_io.create_directory(directory);
+		this._file_io.create_directory(staging_directory);
 		for (const rule_label of rule_ids) {
 			const source = this.source_path(rule_label);
 			this._file_io
 				.file(source)
-				.copy_to(this._file_io.file(join(directory, basename(documents.rule_document_path(rule_label)))));
+				.copy_to(this._file_io.file(join(staging_directory, basename(documents.rule_document_path(rule_label)))));
 		}
 		if (rule_ids.length > 0) {
-			const restriction_sources = [
-				[
-					join(this._documentation_root, "docs", "agent", "typescript", "restrictions.md"),
-					TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
-				],
-				[
-					join(this._documentation_root, "docs", "agent", "python", "restrictions.md"),
-					PYTHON_RESTRICTIONS_DOCUMENT_NAME,
-				],
-			] as const;
-			for (const [source, name] of restriction_sources) {
-				this._file_io.file(source).copy_to(this._file_io.file(join(directory, name)));
-			}
+			this.copy_restriction_documents(staging_directory);
 		}
 	}
 }
