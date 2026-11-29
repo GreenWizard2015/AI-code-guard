@@ -17,6 +17,7 @@ describe("task issue document in-memory IOContract", () => {
 	test("renders source context and publishes its rule document virtually", () => {
 		const root = "/virtual/task-issue-document";
 		const fixture = new TaskIssueDocumentFixture(root);
+		fixture.prepare_files();
 		const document = new TaskIssueDocument(
 			root,
 			fixture._documents,
@@ -44,6 +45,7 @@ describe("task issue document in-memory IOContract", () => {
 	test("renders an explicit unavailable-source result after the source disappears", () => {
 		const root = "/virtual/task-issue-document-missing-source";
 		const fixture = new TaskIssueDocumentFixture(root, "src/removed.ts", false);
+		fixture.prepare_files();
 		const document = new TaskIssueDocument(
 			root,
 			fixture._documents,
@@ -74,6 +76,7 @@ describe("task issue document in-memory IOContract", () => {
 	test("includes unresolved review paths after lint sections", () => {
 		const root = "/virtual/task-issue-document-review";
 		const fixture = new TaskIssueDocumentFixture(root);
+		fixture.prepare_files();
 		const document = new TaskIssueDocument(
 			root,
 			fixture._documents,
