@@ -3,11 +3,13 @@ import { RULE_IDS } from "src/linting/constants";
 import { FileSystemTestPathChecker } from "src/linting/orchestration/runtime/test-targets/file_system_test_path_checker";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargets } from "src/linting/orchestration/runtime/test-targets/test_targets";
+import { PytestTestDiscovery } from "src/linting/pytest_test_discovery";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
 import type {
@@ -26,6 +28,7 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 	private readonly _organization_rule: RuleContract;
 	private readonly _target_rule: RuleContract;
 	private readonly _location_rule: RuleContract;
+	private readonly _pytest_discovery: PytestTestDiscovery;
 
 	/** Responsibilities: _project test context lookup_. **/
 	private test_project(root: string): TestTargetProject {
@@ -50,7 +53,12 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 	}
 
 	/** Responsibilities: _test file rule state_. **/
-	public constructor(import_resolver: TestTargetImportResolverContract, source_paths: readonly string[]) {
+	public constructor(
+		import_resolver: TestTargetImportResolverContract,
+		source_paths: readonly string[],
+		project_root: string,
+		source_io: ProjectSourceIOContract,
+	) {
 		this._path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		this._import_resolver = import_resolver;
 		this._source_paths = source_paths;
@@ -58,6 +66,7 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 		this._organization_rule = new DiagnosticRule(RULE_IDS.test_file_organization);
 		this._target_rule = new DiagnosticRule(RULE_IDS.test_targets);
 		this._location_rule = new DiagnosticRule(RULE_IDS.test_file_location);
+		this._pytest_discovery = new PytestTestDiscovery(project_root, source_io);
 	}
 
 	/** Responsibilities: _test organization_, _test target_. **/
@@ -77,7 +86,7 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 			}
 			const project = this.test_project(root);
 			if (!project.organization.for_file(source.relative_path).valid()) {
-				violations.push(this._organization_rule.violation(file, 1, {}));
+				violations.push(this._organization_rule.violation(file, 1));
 			}
 		});
 		stage_timer.measure("rule.test-targets", () => {
@@ -89,7 +98,7 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 			}
 			const project = this.test_project(root);
 			if (!project.targets.valid_source(source)) {
-				violations.push(this._target_rule.violation(file, 1, {}));
+				violations.push(this._target_rule.violation(file, 1));
 			}
 		});
 	}
@@ -102,13 +111,20 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 		stage_timer: LintStageTimerContract,
 	): void {
 		stage_timer.measure("rule.test-file-location", () => {
-			if (!this._path_syntax.classify(source.relative_path).has(TestPathKind.TestFile)) {
-				return;
+			const conventional_test_file = this._path_syntax.classify(source.relative_path).has(TestPathKind.TestFile);
+			if (conventional_test_file) {
+				if (this._path_syntax.classify(source.relative_path).has(TestPathKind.RootTestsFile)) {
+					return;
+				}
+			} else {
+				if (!this._pytest_discovery.testpath_matches(source.relative_path)) {
+					return;
+				}
+				if (!this._pytest_discovery.test_module_matches(source)) {
+					return;
+				}
 			}
-			if (this._path_syntax.classify(source.relative_path).has(TestPathKind.RootTestsFile)) {
-				return;
-			}
-			violations.push(this._location_rule.violation(file, 1, {}));
+			violations.push(this._location_rule.violation(file, 1));
 		});
 	}
 }

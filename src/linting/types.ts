@@ -34,6 +34,21 @@ export type PreferredVariableDeclaration = {
 
 export type TypeScriptVariableDeclarationsByName = Map<string, ts.VariableDeclaration[]>;
 
+export type PythonTypeCheckingLine = {
+	readonly line: string;
+	readonly current_indent: number;
+};
+
+export type PythonUsageLine = {
+	readonly line: string;
+	readonly active_indent: number;
+};
+
+/** Responsibilities: _source-file rule analysis input_. **/
+export type SourceFileAnalysisContext = {
+	readonly source_file: ts.SourceFile;
+};
+
 export type PythonOperationInput = {
 	callables: AstCallableNode[];
 	methods: AstCallableNode[];
@@ -122,4 +137,11 @@ export type FileLintOptions = {
 	cache: FileAnalysisCacheContract;
 	coding_rule_linter: CodingRuleLinterContract;
 	violation_collector: FileViolationCollectorContract;
+};
+
+/** Responsibilities: _pytest test settings_. **/
+export type PytestSettings = {
+	readonly testpaths: readonly string[];
+	readonly python_files: readonly string[];
+	readonly python_classes: readonly string[];
 };

@@ -10,7 +10,7 @@ import {
 import { PlacementPath } from "src/linting/orchestration/runtime/global-rules/placement_path";
 import { MODULE_FUNCTION_KIND, MODULE_PROTOCOL_NAME } from "src/rules/constants";
 import type { PlacementAnalysisContract } from "src/shared_services_protocols";
-import type { RuleParameters } from "src/types";
+import { RuleParameterName, RuleParameters, type RuleParametersContract } from "src/types";
 
 /** Responsibilities: _placement candidate analysis_, _destination path suggestions_. **/
 export class PlacementAnalysis implements PlacementAnalysisContract {
@@ -169,14 +169,16 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 	}
 
 	/** Responsibilities: _placement diagnostic parameters_. **/
-	public parameters(members: string): RuleParameters {
-		return {
-			target: relative(this._root, this._target_path),
-			importers: this.importer_names(),
-			members,
-			placement_message: "module is placed deeper than its import boundary",
-			suggestions: this.qualify_package_path(this.suggested_locations()),
-			guidance: PLACEMENT_DIAGNOSTIC_GUIDANCE,
-		};
+	public parameters(members: string): RuleParametersContract {
+		return new RuleParameters(
+			new Map<RuleParameterName, string>([
+				[RuleParameterName.Target, relative(this._root, this._target_path)],
+				[RuleParameterName.Importers, this.importer_names()],
+				[RuleParameterName.Members, members],
+				[RuleParameterName.PlacementMessage, "module is placed deeper than its import boundary"],
+				[RuleParameterName.Suggestions, this.qualify_package_path(this.suggested_locations())],
+				[RuleParameterName.Guidance, PLACEMENT_DIAGNOSTIC_GUIDANCE],
+			]),
+		);
 	}
 }

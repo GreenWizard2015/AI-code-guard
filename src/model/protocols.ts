@@ -15,7 +15,7 @@ import type { RuleContract, ViolationContract } from "src/reporting_protocols";
 import type { AstCallableReferenceRecord } from "src/source_types";
 import type { CallableOptions, TypeScriptPropertyAddress, TypeScriptPropertySide } from "src/types";
 import type { CallbackKind } from "src/types";
-import type { RuleParameters } from "src/types";
+import type { RuleParametersContract } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _source file import context_. **/
@@ -26,7 +26,8 @@ export type ImportedFunctionSource = {
 
 /** Responsibilities: _diagnostic rule behavior_. **/
 export interface DiagnosticRuleContract extends RuleContract {
-	violation(file: string, line: number, parameters: RuleParameters): ViolationContract;
+	violation(file: string, line: number): ViolationContract;
+	parameterized_violation(file: string, line: number, parameters: RuleParametersContract): ViolationContract;
 }
 
 /** Responsibilities: _project rule snapshot serialization_, _violation restoration_. **/

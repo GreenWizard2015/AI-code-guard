@@ -19,15 +19,13 @@ class PythonRetryWithoutOwnership:
             if found:
                 return
             if call_candidate is not subtree:
-                if type(call_candidate) in (
-                    ast.FunctionDef,
-                    ast.AsyncFunctionDef,
-                    ast.Lambda,
-                ):
+                match call_candidate:
+                    case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                        return
+            match call_candidate:
+                case ast.Call():
+                    found = True
                     return
-            if type(call_candidate) is ast.Call:
-                found = True
-                return
             for child in ast.iter_child_nodes(call_candidate):
                 visit(child)
 
@@ -36,36 +34,26 @@ class PythonRetryWithoutOwnership:
 
     def _contains_continue(self, subtree: ast.AST) -> bool:
         """Responsibilities: _continuation presence_."""
-        found = False
-
-        def visit(continuation_candidate: ast.AST) -> None:
-            """Responsibilities: _continuation traversal_."""
-            nonlocal found
-            if found:
-                return
-            if continuation_candidate is not subtree:
-                if type(continuation_candidate) in (
-                    ast.FunctionDef,
-                    ast.AsyncFunctionDef,
-                    ast.Lambda,
-                    ast.While,
-                    ast.For,
-                    ast.AsyncFor,
-                ):
-                    return
-                if type(continuation_candidate) is ast.Continue:
-                    found = True
-                    return
-            for child in ast.iter_child_nodes(continuation_candidate):
-                visit(child)
-
-        visit(subtree)
-        return found
+        pending = list(reversed(list(ast.iter_child_nodes(subtree))))
+        while pending:
+            candidate = pending.pop()
+            match candidate:
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                    continue
+                case ast.While() | ast.For() | ast.AsyncFor():
+                    continue
+                case ast.Continue():
+                    return True
+            pending.extend(reversed(list(ast.iter_child_nodes(candidate))))
+        return False
 
     def _retry_try_node(self, candidate: ast.AST) -> bool:
         """Responsibilities: _attempt try state_."""
-        if type(candidate) is not ast.Try:
-            return False
+        match candidate:
+            case ast.Try():
+                pass
+            case _:
+                return False
         has_call = any(self._contains_call(statement) for statement in candidate.body)
         if not has_call:
             return False
@@ -75,14 +63,22 @@ class PythonRetryWithoutOwnership:
         """Responsibilities: _attempt boundary state_."""
         if descendant is retry_loop:
             return False
-        return type(descendant) in (
-            ast.FunctionDef,
-            ast.AsyncFunctionDef,
-            ast.Lambda,
-            ast.While,
-            ast.For,
-            ast.AsyncFor,
-        )
+        match descendant:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda() | ast.While() | ast.For() | ast.AsyncFor():
+                return True
+            case _:
+                return False
+
+    def _retry_loop(self, node: ast.AST) -> bool:
+        """Responsibilities: _unbounded while-loop recognition_."""
+        match node:
+            case ast.While():
+                match node.test:
+                    case ast.Constant():
+                        return bool(node.test.value)
+            case _:
+                return False
+        return False
 
     def _has_unbounded_retry(self, retry_loop: ast.While) -> bool:
         """Responsibilities: _attempt owner state_."""
@@ -112,11 +108,13 @@ class PythonRetryWithoutOwnership:
 
     def retry_loops(self, tree: ast.Module) -> list[ast.While]:
         """Responsibilities: _attempt loop ownership_."""
-        return [
-            node
-            for node in self._node_index.nodes(tree)
-            if type(node) is ast.While and type(node.test) is ast.Constant and bool(node.test.value)
-        ]
+        loops: list[ast.While] = []
+        for node in self._node_index.nodes(tree):
+            match node:
+                case ast.While():
+                    if self._retry_loop(node):
+                        loops.append(node)
+        return loops
 
     def issues(self, tree: ast.Module) -> list[JsonObject]:
         """Responsibilities: _attempt owner violations_."""

@@ -4,7 +4,9 @@ import unittest
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.python_ast_tree import PythonAstTree
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.aliases.python_reference_aliases import (
+    PythonReferenceAliases,
+)
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.coding_issues.states.alias_walk_state import AliasWalkState
 from implementation.rules.coding_issues.states.python_field_mutation_collector import (
@@ -110,6 +112,16 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             },
             {"count": 3, "lines": [1, 3, 3]},
         )
+
+    def test_rejects_quoted_types_from_legacy_function_type_comments(self) -> None:
+        """Responsibilities: _legacy annotation string detection_."""
+        source = (
+            'class Formatter:\n    def format(self, value):  # type: ("str") -> "str"\n        return value.strip()\n'
+        )
+        tree = PythonAstTree(source, ast.parse(source, type_comments=True))
+        issues = [issue for issue in tree.coding_issues() if issue["kind"] == "python-string-type-annotation"]
+
+        self.assertEqual([issue["line"] for issue in issues], [1, 1])
 
     def _required_field_source(self) -> str:
         """Responsibilities: _required-field source setup_."""
@@ -247,12 +259,17 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         """Responsibilities: _alias traversal state_."""
         return AliasWalkStateData("first", {}, {}, {}, path, positions, ast.Constant(value=None), result_present=False)
 
-    def test_alias_visits_reuse_linear_path_and_position_storage(self) -> None:
-        """Responsibilities: _alias traversal storage reuse_."""
+    def test_alias_graph_tracks_paths_and_cycles(self) -> None:
+        """Responsibilities: _alias path tracking_, _cycle detection_."""
         path: list[str] = []
         positions: dict[str, int] = {}
         state = AliasWalkState(self._alias_walk_data(path, positions))
         snapshot = state.visit("second").visit("third").snapshot()
+
+        cycle_path: list[str] = []
+        cycle_positions: dict[str, int] = {}
+        cycle_state = AliasWalkState(self._alias_walk_data(cycle_path, cycle_positions))
+        cycle_snapshot = cycle_state.visit("second").visit("first").cycle_result(0).snapshot()
 
         self.assertEqual(
             {
@@ -268,20 +285,12 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
                 "reuses_positions": True,
             },
         )
-
-    def test_alias_cycle_transition_returns_resolved_cycle_state(self) -> None:
-        """Responsibilities: _alias cycle transition result_."""
-        path: list[str] = []
-        positions: dict[str, int] = {}
-        state = AliasWalkState(self._alias_walk_data(path, positions))
-        snapshot = state.visit("second").visit("first").cycle_result(0).snapshot()
-
         self.assertEqual(
             {
-                "path": snapshot.path,
-                "positions": snapshot.positions,
-                "cycle_results": {name: ast.unparse(value) for name, value in snapshot.resolution_map.items()},
-                "result_present": snapshot.result_present,
+                "path": cycle_snapshot.path,
+                "positions": cycle_snapshot.positions,
+                "cycle_results": {name: ast.unparse(value) for name, value in cycle_snapshot.resolution_map.items()},
+                "result_present": cycle_snapshot.result_present,
             },
             {
                 "path": [],

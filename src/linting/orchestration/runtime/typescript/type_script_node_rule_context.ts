@@ -3,7 +3,8 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { RuleNodeDiagnosticContextContract, RuleParameters } from "src/types";
+import { type RuleParameterName, RuleParameters, type RuleParametersContract } from "src/types";
+import type { RuleNodeDiagnosticContextContract } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _node-scoped rule diagnostics_, _source-position mapping_. **/
@@ -31,16 +32,16 @@ export class TypeScriptNodeRuleContext implements RuleNodeDiagnosticContextContr
 
 	/** Responsibilities: _rule diagnostics_. **/
 	public append_rule(rule_id: string): void {
-		this.append_parameterized_rule(rule_id, {});
+		this.append_parameterized_rule(rule_id, new RuleParameters(new Map<RuleParameterName, string>()));
 	}
 
 	/** Responsibilities: _parameterized rule diagnostics_. **/
-	public append_parameterized_rule(rule_id: string, parameters: RuleParameters): void {
+	public append_parameterized_rule(rule_id: string, parameters: RuleParametersContract): void {
 		this._stage_timer.measure(`rule.${rule_id}.typescript.materialization`, () => {
 			const rule = new DiagnosticRule(rule_id);
 			const position = this._node.getStart(this._source_file);
 			const line = this._source_file.getLineAndCharacterOfPosition(position).line + 1;
-			this._violations.push(rule.violation(this._file, line, parameters));
+			this._violations.push(rule.parameterized_violation(this._file, line, parameters));
 		});
 	}
 
@@ -52,7 +53,7 @@ export class TypeScriptNodeRuleContext implements RuleNodeDiagnosticContextContr
 		const started = performance.now();
 		const position = this._node.getStart(this._source_file);
 		const line = this._source_file.getLineAndCharacterOfPosition(position).line + 1;
-		const violation = rule.violation(this._file, line, {});
+		const violation = rule.violation(this._file, line);
 		this._violations.push(violation);
 		this._stage_timer.add_duration({
 			name: `rule.${violation.rule_id()}.typescript.materialization`,

@@ -25,8 +25,9 @@ class PythonSubtestAliases:
             if not parents:
                 return self._tree
             parent = parents[0]
-            if type(parent) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                return parent
+            match parent:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    return parent
             current = parent
 
     def _scope_assignments(self, scope: ast.AST) -> PythonSubtestAssignmentList:

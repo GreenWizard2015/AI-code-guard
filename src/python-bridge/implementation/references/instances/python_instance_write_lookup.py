@@ -8,7 +8,7 @@ from implementation.references.protocols import (
 )
 
 
-class PythonInstanceWriteLookup(PythonInstanceWriteLookupContract):
+class PythonInstanceWriteLookup:
     """Responsibilities: _positioned owner history_, _owner identity_."""
 
     _is_present: bool

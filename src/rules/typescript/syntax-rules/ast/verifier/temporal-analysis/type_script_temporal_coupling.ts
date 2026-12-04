@@ -43,7 +43,6 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 				this._rule.violation(
 					file,
 					this._source_file.getLineAndCharacterOfPosition(callable.node.getStart(this._source_file)).line + 1,
-					{},
 				),
 			);
 		}

@@ -9,7 +9,7 @@ import { ParallelReviewRunner } from "tests/core/support/task/reporting/workspac
 describe("parallel task review agent", () => {
 	test("runs five concurrent provider requests with stage-specific prefixes", async () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({ "source.ts": "export const source = true;\n" });
+		const fixture = fixture_factory.create(new Map([["source.ts", "export const source = true;\n"]]));
 		const { _root, _file_io: io } = fixture;
 		const runner = new ParallelReviewRunner(io);
 		await runner.run_review(

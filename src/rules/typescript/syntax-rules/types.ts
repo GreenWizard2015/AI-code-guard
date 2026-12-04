@@ -15,7 +15,9 @@ import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TestFileViolationCollectorContract } from "src/testing_protocols";
 import type { RuleContextContract, RuleContextState } from "src/types";
+import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import type ts from "typescript";
 
 export type ConstructorLocalValues = {
@@ -69,6 +71,13 @@ export type DictionaryNames = ReadonlySet<string>;
 export type ImportLineIndex = WeakMap<RuleContextContract, LineNumbers>;
 export type DictionaryNameIndex = WeakMap<ts.SourceFile, DictionaryNames>;
 
+/** Responsibilities: _dictionary type lookup_. **/
+export interface DictionaryTypeIndexContract {
+	type_aliases(alias_source: ts.SourceFile): readonly ts.TypeAliasDeclaration[];
+	contains_dictionary_type(type: ts.TypeNode, names: ReadonlySet<string>): boolean;
+	dictionary_types(alias_source: ts.SourceFile): ReadonlySet<string>;
+}
+
 /** Responsibilities: _TypeScript numeric expression evaluation_. **/
 export interface TypeScriptNumericExpressionEvaluatorContract {
 	unwrap(source_expression: ts.Expression): ts.Expression;
@@ -114,12 +123,40 @@ export type TypeScriptClassMetricsTarget = {
 };
 
 /** Responsibilities: _hidden global collection indexing_, _mutation ownership reporting_. **/
+export type TypeScriptHiddenGlobalStateMutationRequest = {
+	readonly context: RuleContextContract;
+	readonly mutation: ts.Node;
+};
+export type TypeScriptHiddenGlobalStateReadRequest = { readonly context: RuleContextContract };
+export type TypeScriptHiddenGlobalStateReportRequest = {
+	readonly context: RuleContextContract;
+	readonly nodes: readonly ts.Node[];
+};
+
+/** Responsibilities: _hidden state index contract_, _mutation reporting contract_. **/
 export interface TypeScriptHiddenGlobalStateIndexContract {
-	reset_source(): void;
+	append_mutation(request: TypeScriptHiddenGlobalStateMutationRequest): void;
+	take_mutations(request: TypeScriptHiddenGlobalStateReadRequest): ts.Node[];
+	report_shared_state(request: TypeScriptHiddenGlobalStateReportRequest): void;
+}
+
+/** Responsibilities: _collection declarations_, _source binding resolution_. **/
+export interface TypeScriptGlobalCollectionRegistryContract {
+	binding(reference: ts.Identifier): string;
 	append_collection_declarations(statement: ts.VariableStatement, source_file: ts.SourceFile): void;
-	append_mutation(context: RuleContextContract, mutation: ts.Node): void;
-	take_mutations(context: RuleContextContract): ts.Node[];
-	report_shared_state(context: RuleContextContract, nodes: readonly ts.Node[]): void;
+	reset_source(): void;
+	reported_line(name: string, source_file: ts.SourceFile): number;
+}
+
+/** Responsibilities: _global collection reference behavior_. **/
+export interface TypeScriptGlobalCollectionReferenceContract {
+	name(): string;
+	parameter_shadowed(): boolean;
+	variable_bindings(
+		cache: WeakMap<ts.SourceFile, TypeScriptVariableBindingContract>,
+		declaration_index: TypeScriptVariableDeclarationIndexContract,
+	): TypeScriptVariableBindingContract;
+	matches_declaration(bindings: TypeScriptVariableBindingContract, expected: ts.VariableDeclaration): boolean;
 }
 
 export type CallableNodePredicate = (node: ts.Node) => boolean;

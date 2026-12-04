@@ -13,11 +13,11 @@ export class TaskReportingScenario {
 	}
 
 	/** Responsibilities: _reporting input files_. **/
-	public reporting_files(): Record<string, string> {
-		return {
-			"a.ts": "const first = 1;\nconst second = 2;\nconst third = 3;\n",
-			"b.ts": "const first = 1;\n",
-		};
+	public reporting_files(): ReadonlyMap<string, string> {
+		const files = new Map<string, string>();
+		files.set("a.ts", "const first = 1;\nconst second = 2;\nconst third = 3;\n");
+		files.set("b.ts", "const first = 1;\n");
+		return files;
 	}
 
 	/** Responsibilities: _reporting input violations_. **/
@@ -45,7 +45,7 @@ export class TaskReportingScenario {
 	}
 
 	/** Responsibilities: _reporting workspace creation_. **/
-	public create_fixture(files: Record<string, string>): TaskReportingMemoryWorkspace {
+	public create_fixture(files: ReadonlyMap<string, string>): TaskReportingMemoryWorkspace {
 		return this._fixture_factory.create(files);
 	}
 

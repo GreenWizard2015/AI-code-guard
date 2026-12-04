@@ -89,6 +89,9 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 
 	/** Responsibilities: _source package directory lookup_. **/
 	private source_directory(source_module_segments: string[]): boolean {
+		if (source_module_segments.length === 1 && source_module_segments[0] === "src") {
+			return false;
+		}
 		const root_path = join(this._project_root, ...source_module_segments);
 		if (this._path_checker.directory(root_path)) {
 			return true;

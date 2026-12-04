@@ -48,20 +48,29 @@ class PythonCallClassification:
             return PYTHON_OBJECT_SETATTR_RULE
         return ""
 
+    def _super_function(self, function: ast.AST) -> bool:
+        """Responsibilities: _super function name recognition_."""
+        match function:
+            case ast.Name():
+                return function.id == "super"
+            case _:
+                return False
+
+    def _empty_super_invocation(self, value: ast.AST) -> bool:
+        """Responsibilities: _zero argument super invocation_."""
+        match value:
+            case ast.Call():
+                if not self._super_function(value.func):
+                    return False
+                return not value.args and not value.keywords
+            case _:
+                return False
+
     def _super_setattr_call(self, super_setattr_method: ast.Attribute) -> bool:
         """Responsibilities: _base object mutation_."""
         if super_setattr_method.attr != PYTHON_SETATTR_METHOD:
             return False
-        value = super_setattr_method.value
-        if type(value) is not ast.Call:
-            return False
-        if type(value.func) is not ast.Name:
-            return False
-        if value.func.id != "super":
-            return False
-        if value.args:
-            return False
-        return not value.keywords
+        return self._empty_super_invocation(super_setattr_method.value)
 
     def _self_call_kind(
         self,
@@ -128,11 +137,13 @@ class PythonCallClassification:
         if not resolved.found():
             return ""
         expression = resolved.expression_node()
-        if type(expression) is ast.Name:
-            return self.classify_name(expression)
-        if type(expression) is ast.Attribute:
-            return self.classify_attribute(expression, indexed_invocation)
-        return ""
+        match expression:
+            case ast.Name():
+                return self.classify_name(expression)
+            case ast.Attribute():
+                return self.classify_attribute(expression, indexed_invocation)
+            case _:
+                return ""
 
     def classify_name(self, function: ast.Name) -> str:
         """Responsibilities: _named invocation category_."""
@@ -157,6 +168,8 @@ class PythonCallClassification:
 
     def kind(self, node: ast.AST) -> str:
         """Responsibilities: _special invocation category_."""
-        if type(node) is not ast.Call:
-            return ""
-        return self.resolved_kind(node, node.func)
+        match node:
+            case ast.Call():
+                return self.resolved_kind(node, node.func)
+            case _:
+                return ""

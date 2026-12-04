@@ -31,6 +31,7 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
 		const files = execution.report.violations
@@ -50,6 +51,7 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
 		const violations = execution.report.violations.filter((item) => item.rule_id() === "directory-min-size");
@@ -60,6 +62,7 @@ describe("in-memory lint project diagnostics", () => {
 
 	test("runs TypeScript file and directory diagnostics for empty source files", () => {
 		const project = new InMemoryLintProject({ "src/empty.ts": "" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
 		const violations = execution.report.violations.filter(
@@ -81,6 +84,7 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const full_options = project.options(configuration);
 		const full_run = configuration.lint_report(full_options, LintReportMode.PROJECT).report.violations;
@@ -108,12 +112,94 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
 		const violations = execution.report.violations.filter((item) => item.rule_id() === "test-file-location");
 		configuration.close_worker_session();
 
 		expect(violations.map((item) => item.file())).toEqual(["src/tests/service.test.ts"]);
+	});
+
+	test("reports pytest-collected Python tests under src using configured discovery patterns", () => {
+		const project = new InMemoryLintProject(
+			{
+				"pytest.ini": "[pytest]\ntestpaths = src\npython_files = *_spec.py\npython_classes = Region*\n",
+				"src/core/region_spec.py": [
+					"import unittest",
+					"class RegionSpec(unittest.TestCase):",
+					"    def test_north(self):",
+					"        self.assertEqual('north', 'north')",
+					"    def test_south(self):",
+					"        self.assertEqual('south', 'south')",
+				].join("\n"),
+			},
+			new InMemoryFileIO(),
+		);
+		project.initialize_sources();
+		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
+		const violations = execution.report.violations.filter((item) => item.rule_id() === "test-file-location");
+		configuration.close_worker_session();
+
+		expect(violations.map((item) => item.file())).toEqual(["src/core/region_spec.py"]);
+	});
+
+	test("reads pytest discovery settings from the pyproject pytest section", () => {
+		const project = new InMemoryLintProject(
+			{
+				"pyproject.toml": [
+					"[tool.pytest.ini_options]",
+					'testpaths = ["src"]',
+					'python_files = ["*_spec.py"]',
+					'python_classes = ["Region*"]',
+					"",
+					"[tool.other]",
+					'python_files = ["wrong_*.py"]',
+				].join("\n"),
+				"src/core/region_spec.py": [
+					"import unittest",
+					"class RegionSpec(unittest.TestCase):",
+					"    def test_north(self):",
+					"        self.assertEqual('north', 'north')",
+				].join("\n"),
+				"src/core/wrong_module.py": "def test_wrong():\n    return None\n",
+			},
+			new InMemoryFileIO(),
+		);
+		project.initialize_sources();
+		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
+		const violations = execution.report.violations.filter((item) => item.rule_id() === "test-file-location");
+		configuration.close_worker_session();
+
+		expect(violations.map((item) => item.file())).toEqual(["src/core/region_spec.py"]);
+	});
+
+	test("resolves imported boolean aliases while building project callable metadata", () => {
+		const project = new InMemoryLintProject(
+			{
+				"src/types.ts": "export type Enabled = boolean;\n",
+				"src/service.ts": [
+					'import { Enabled } from "./types";',
+					"export class Service {",
+					"    public run(enabled: Enabled): boolean {",
+					"        return enabled;",
+					"    }",
+					"}",
+				].join("\n"),
+			},
+			new InMemoryFileIO(),
+		);
+		project.initialize_sources();
+		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
+		configuration.close_worker_session();
+
+		expect({
+			type_source_linted: execution.report.files.some((file) => file.endsWith("src/types.ts")),
+			service_source_linted: execution.report.files.some((file) => file.endsWith("src/service.ts")),
+		}).toEqual({ type_source_linted: true, service_source_linted: true });
 	});
 
 	test("collects TypeScript missing-import and unused-file diagnostics through project AST verifiers", () => {
@@ -124,6 +210,7 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const options = project.options(configuration, [], ["src/entry.ts"]);
 		const execution = configuration.lint_report(options, LintReportMode.IN_MEMORY_PROJECT);
@@ -152,6 +239,7 @@ describe("in-memory lint project diagnostics", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT);
 		const files = execution.report.violations

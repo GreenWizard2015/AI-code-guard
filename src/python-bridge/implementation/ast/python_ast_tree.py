@@ -8,7 +8,10 @@ from implementation.ast.callables.python_ast_coding_issues import (
 from implementation.ast.callables.python_ast_tree_dependencies import (
     PythonAstTreeDependencies,
 )
-from implementation.ast.callables.types import PythonAstCodingIssueInputs, PythonClassNodeOptions
+from implementation.ast.callables.types import (
+    PythonAstCodingIssueInputs,
+    PythonClassNodeOptions,
+)
 from implementation.ast.class_nodes.python_class_node import (
     PythonClassNode,
 )

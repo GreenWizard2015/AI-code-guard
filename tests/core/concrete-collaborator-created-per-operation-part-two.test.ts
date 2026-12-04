@@ -5,7 +5,7 @@ import { SourceText } from "src/io/source_text";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("concrete collaborator creation", () => {
-	const negative_python_scenarios: Record<string, string> = {
+	const negative_python_scenarios = {
 		"src/__init__.py": "",
 		"src/protocols.py": [
 			"from typing import Protocol",

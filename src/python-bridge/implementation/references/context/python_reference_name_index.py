@@ -73,16 +73,19 @@ class PythonReferenceNameIndex:
         fallback_to_name: bool,
     ) -> str:
         """Responsibilities: _positioned callable output ownership_."""
-        if type(function) is not ast.Name:
-            return ""
+        match function:
+            case ast.Name(id=name):
+                pass
+            case _:
+                return ""
         for scope in self._lexical_scope.scope_chain(node):
-            owner = self._call_returns.value(f"{scope}\u0000{function.id}")
+            owner = self._call_returns.value(f"{scope}\u0000{name}")
             if owner:
                 return owner
-        owner = self._call_returns.value(function.id)
+        owner = self._call_returns.value(name)
         if owner or not fallback_to_name:
             return owner
-        return self.alias_target(function.id)
+        return self.alias_target(name)
 
     def method_return_owner(self, name: str, owner: str) -> str:
         """Responsibilities: _qualified method output ownership_."""

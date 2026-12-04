@@ -12,7 +12,7 @@ export class ImportFanOut implements ImportFanOutContract {
 		if (count <= this._max_imports) {
 			return [];
 		}
-		return [this._rule.violation(file, 1, {})];
+		return [this._rule.violation(file, 1)];
 	}
 
 	/** Responsibilities: _fan-out policy initialization_. **/

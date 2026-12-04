@@ -69,7 +69,11 @@ class PythonTemporaryResultAccess:
         receiver = self._receiver(literal_expression)
         match receiver:
             case ast.List(elts=elements):
-                return any(type(element) is ast.Starred for element in elements)
+                for element in elements:
+                    match element:
+                        case ast.Starred():
+                            return True
+                return False
             case ast.Dict(keys=keys):
                 return any(key is None for key in keys)
             case _:

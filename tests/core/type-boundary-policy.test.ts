@@ -134,7 +134,7 @@ describe("type boundary policies", () => {
 				"consumer.ts": [
 					"import type { ServicePort } from './ports';",
 					"export class Consumer {",
-					"  constructor(private readonly service: ServicePort) {}",
+					"  public constructor(private readonly service: ServicePort) {}",
 					"}",
 				].join("\n"),
 				"object.ts": ["function create_tools() {", "  return { run() { return true; } };", "}"].join("\n"),

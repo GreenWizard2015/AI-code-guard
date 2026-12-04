@@ -41,6 +41,7 @@ describe("Markdown documentation example extraction and indexing", () => {
 				"```",
 			].join("\n"),
 		});
+		fixture.initialize_sources();
 		const documentation_catalog = new RuleDocumentationCatalog(fixture._root, ["example-inline"], fixture._source_io);
 		const examples = documentation_catalog.describe_rule("example-inline");
 		let bad = examples.examples.get(ExampleKind.BAD);
@@ -91,6 +92,7 @@ describe("Markdown documentation example extraction and indexing", () => {
 				"```",
 			].join("\n"),
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-order"], fixture._source_io);
 		const document = catalog.describe_rule("example-order");
 		const bad_examples = document.examples.get(ExampleKind.BAD) ?? [];
@@ -119,7 +121,7 @@ describe("Markdown documentation example extraction and indexing", () => {
 		});
 	});
 
-	test("expands literal loops before extracting source files and removes empty loops", () => {
+	test("expands literal loops before extracting source files", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/loop-example", {
 			"docs/rules/example-loop.md": [
 				"## Bad",
@@ -130,6 +132,27 @@ describe("Markdown documentation example extraction and indexing", () => {
 				"export class Example{{item.name}} {}",
 				"{% endfor %}",
 				"```",
+			].join("\n"),
+		});
+		fixture.initialize_sources();
+		const documentation_catalog = new RuleDocumentationCatalog(fixture._root, ["example-loop"], fixture._source_io);
+		const document = documentation_catalog.describe_rule("example-loop");
+		const bad_examples = document.examples.get(ExampleKind.BAD);
+		assert.ok(bad_examples);
+		const bad_example = bad_examples[0];
+		assert.ok(bad_example);
+		expect({
+			paths: bad_example.source_files.map((file) => file.path),
+			sources: bad_example.source_files.map((file) => file.text.trim()),
+		}).toEqual({
+			paths: ["src/first.ts", "src/second.ts"],
+			sources: ["export class ExampleFirst {}", "export class ExampleSecond {}"],
+		});
+	});
+
+	test("removes empty loops before extracting source files", () => {
+		const fixture = new DocumentationProjectFixture("/virtual/empty-loop-example", {
+			"docs/rules/example-empty-loop.md": [
 				"## Good",
 				"```ts",
 				"{% const empty_examples = [] %}",
@@ -140,29 +163,20 @@ describe("Markdown documentation example extraction and indexing", () => {
 				"```",
 			].join("\n"),
 		});
-		const documentation_catalog = new RuleDocumentationCatalog(fixture._root, ["example-loop"], fixture._source_io);
-		const document = documentation_catalog.describe_rule("example-loop");
-		let bad = document.examples.get(ExampleKind.BAD);
-		if (bad === undefined) {
-			bad = [];
-		}
-		let good = document.examples.get(ExampleKind.GOOD);
-		if (good === undefined) {
-			good = [];
-		}
-		const bad_example = bad[0];
-		assert.ok(bad_example);
-		const good_example = good[0];
+		fixture.initialize_sources();
+		const documentation_catalog = new RuleDocumentationCatalog(
+			fixture._root,
+			["example-empty-loop"],
+			fixture._source_io,
+		);
+		const document = documentation_catalog.describe_rule("example-empty-loop");
+		const good_examples = document.examples.get(ExampleKind.GOOD);
+		assert.ok(good_examples);
+		const good_example = good_examples[0];
 		assert.ok(good_example);
-
-		expect({
-			bad_paths: bad_example.source_files.map((file) => file.path),
-			bad_source: bad_example.source_files.map((file) => file.text.trim()),
-			good_text: good_example.text.trim(),
-		}).toEqual({
-			bad_paths: ["src/first.ts", "src/second.ts"],
-			bad_source: ["export class ExampleFirst {}", "export class ExampleSecond {}"],
-			good_text: "const example = true;",
+		expect({ paths: good_example.source_files.map((file) => file.path), text: good_example.text.trim() }).toEqual({
+			paths: [],
+			text: "const example = true;",
 		});
 	});
 

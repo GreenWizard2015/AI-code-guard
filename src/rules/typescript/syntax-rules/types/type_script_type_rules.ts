@@ -9,17 +9,20 @@ import { TypeScriptTypeShapeRules } from "src/rules/typescript/syntax-rules/type
 import { TypeScriptStructuralRules } from "src/rules/typescript/syntax-rules/types/structural/type_script_structural_rules";
 import { TypeScriptBoundaryRuleAppender } from "src/rules/typescript/syntax-rules/types/type_script_boundary_rule_appender";
 import type { CallableRuleAppender, RuleContextContract, RuleNodeDiagnosticContextContract } from "src/types";
-import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
+import type {
+	TypeScriptBoundaryRuleAppenderContract,
+	TypeScriptVariableDeclarationIndexContract,
+} from "src/typescript_analysis_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _type syntax rules_, _conditional rule dispatch_, _type boundary rules_. **/
 export class TypeScriptTypeRules implements ASTSourceRuleContract {
+	private readonly _boundary_rules: TypeScriptBoundaryRuleAppenderContract;
 	private readonly _expression_structure: TypeScriptStructuralRules;
 	private readonly _conditional_rules: TypeScriptConditionalRules;
 	private readonly _type_shape_rules: TypeScriptTypeShapeRules;
-	private readonly _boundary_rules: TypeScriptBoundaryRuleAppender;
 	private readonly _rest_union_rule: RestUnionRule;
 
 	/** Responsibilities: _bare alias rules_. **/
@@ -87,9 +90,6 @@ export class TypeScriptTypeRules implements ASTSourceRuleContract {
 		variable_declaration_index: TypeScriptVariableDeclarationIndexContract,
 		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
 	) {
-		this._expression_structure = new TypeScriptStructuralRules(new TypeScriptOperatorPrecedence());
-		this._conditional_rules = new TypeScriptConditionalRules(variable_declaration_index);
-		this._type_shape_rules = new TypeScriptTypeShapeRules();
 		const nullable_type_rules = new NullableTypeRules(
 			new Set([
 				ts.SyntaxKind.NullKeyword,
@@ -100,12 +100,16 @@ export class TypeScriptTypeRules implements ASTSourceRuleContract {
 				ts.SyntaxKind.AnyKeyword,
 			]),
 		);
+		const composite_rules = new CompositeStateTypeRules(nullable_type_rules);
 		this._boundary_rules = new TypeScriptBoundaryRuleAppender(
 			nullable_type_rules,
-			new CompositeStateTypeRules(nullable_type_rules),
+			composite_rules,
 			variable_declaration_index,
 			declaration_index,
 		);
+		this._expression_structure = new TypeScriptStructuralRules(new TypeScriptOperatorPrecedence());
+		this._conditional_rules = new TypeScriptConditionalRules(variable_declaration_index);
+		this._type_shape_rules = new TypeScriptTypeShapeRules();
 		this._rest_union_rule = new RestUnionRule();
 	}
 

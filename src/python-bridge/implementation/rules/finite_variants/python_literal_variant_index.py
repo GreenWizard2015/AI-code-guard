@@ -47,23 +47,29 @@ class PythonLiteralVariantIndex:
 
     def _is_literal(self, annotation: ast.AST) -> bool:
         """Responsibilities: _Literal expression recognition_."""
-        if type(annotation) is ast.Name:
-            return annotation.id in self._literal_names
-        if type(annotation) is ast.Attribute and type(annotation.value) is ast.Name:
-            if annotation.value.id not in self._literal_modules:
+        match annotation:
+            case ast.Name(id=name):
+                return name in self._literal_names
+            case ast.Attribute(
+                attr=attribute_name,
+                value=ast.Name(id=module_name),
+            ) if (
+                attribute_name == PYTHON_LITERAL_NAME
+            ):
+                return module_name in self._literal_modules
+            case _:
                 return False
-            return annotation.attr == PYTHON_LITERAL_NAME
-        return False
 
     def _literal_elements(self, value: ast.AST) -> list[ast.expr]:
         """Responsibilities: _Literal argument extraction_."""
-        if type(value) is not ast.Subscript:
-            return []
-        if not self._is_literal(value.value):
-            return []
-        if type(value.slice) is ast.Tuple:
-            return value.slice.elts
-        return [value.slice]
+        match value:
+            case ast.Subscript(value=literal, slice=ast.Tuple(elts=elements)):
+                if self._is_literal(literal):
+                    return elements
+            case ast.Subscript(value=literal, slice=element):
+                if self._is_literal(literal):
+                    return [element]
+        return []
 
     def _string_members(self, elements: list[ast.expr]) -> set[str]:
         """Responsibilities: _string Literal member extraction_."""
@@ -71,9 +77,11 @@ class PythonLiteralVariantIndex:
             return set()
         members: set[str] = set()
         for element in elements:
-            if type(element) is not ast.Constant or type(element.value) is not str:
-                return set()
-            members.add(element.value)
+            match element:
+                case ast.Constant(value=str() as member):
+                    members.add(member)
+                case _:
+                    return set()
         return members
 
     def _append_literal_members(self, name: str, alias_expression: ast.AST) -> None:
@@ -87,15 +95,17 @@ class PythonLiteralVariantIndex:
         """Responsibilities: _assigned Literal alias indexing_."""
         if len(statement.targets) != 1:
             return
-        target = statement.targets[0]
-        if type(target) is ast.Name:
-            self._append_literal_members(target.id, statement.value)
+        match statement.targets[0]:
+            case ast.Name(id=name):
+                self._append_literal_members(name, statement.value)
 
     def _append_annotated_alias(self, statement: ast.AnnAssign) -> None:
         """Responsibilities: _annotated Literal alias indexing_."""
-        if statement.value is None or type(statement.target) is not ast.Name:
+        if statement.value is None:
             return
-        self._append_literal_members(statement.target.id, statement.value)
+        match statement.target:
+            case ast.Name(id=name):
+                self._append_literal_members(name, statement.value)
 
     def __init__(
         self,
@@ -113,14 +123,16 @@ class PythonLiteralVariantIndex:
         self._literal_names.clear()
         self._literal_modules.clear()
         for statement in tree.body:
-            if type(statement) is ast.ImportFrom:
-                self._append_import_from(statement)
-            if type(statement) is ast.Import:
-                self._append_module_import(statement)
+            match statement:
+                case ast.ImportFrom():
+                    self._append_import_from(statement)
+                case ast.Import():
+                    self._append_module_import(statement)
 
     def append_alias(self, alias_declaration: ast.AST) -> None:
         """Responsibilities: _Literal declaration indexing_."""
-        if type(alias_declaration) is ast.Assign:
-            self._append_assigned_alias(alias_declaration)
-        if type(alias_declaration) is ast.AnnAssign:
-            self._append_annotated_alias(alias_declaration)
+        match alias_declaration:
+            case ast.Assign():
+                self._append_assigned_alias(alias_declaration)
+            case ast.AnnAssign():
+                self._append_annotated_alias(alias_declaration)

@@ -20,15 +20,18 @@ class PythonExceptionAliasState:
 
     def _assignment_name(self, value: ast.AST) -> str:
         """Responsibilities: _assigned exception name_."""
-        if type(value) is ast.Name:
-            return value.id
-        if type(value) is ast.Attribute:
-            return value.attr
-        if type(value) is ast.Subscript:
-            resolved = self._container_values.container_value(value)
-            if resolved.found():
-                return self._assignment_name(resolved.expression_node())
-        return ""
+        match value:
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=name):
+                return name
+            case ast.Subscript():
+                resolved = self._container_values.container_value(value)
+                if resolved.found():
+                    return self._assignment_name(resolved.expression_node())
+                return ""
+            case _:
+                return ""
 
     def _configure_assignment_targets(
         self,
@@ -52,15 +55,11 @@ class PythonExceptionAliasState:
 
     def _configure_assignment(self, assignment: ast.AST) -> None:
         """Responsibilities: _exception assignment aliases_."""
-        if type(assignment) is ast.Assign:
-            self._configure_assignment_targets(assignment.targets, assignment.value)
-            return
-        if type(assignment) is ast.AnnAssign:
-            if assignment.value is not None:
-                self._configure_assignment_targets(
-                    [assignment.target],
-                    assignment.value,
-                )
+        match assignment:
+            case ast.Assign(targets=targets, value=value):
+                self._configure_assignment_targets(targets, value)
+            case ast.AnnAssign(value=value) if value is not None:
+                self._configure_assignment_targets([assignment.target], value)
 
     def _capture_scope(self, statements: list[ast.stmt]) -> None:
         """Responsibilities: _lexical exception binding snapshots_."""
@@ -86,12 +85,13 @@ class PythonExceptionAliasState:
         """Responsibilities: _exception alias traversal_."""
         if self._capture_nested_scope(syntax_node):
             return
-        if type(syntax_node) in (ast.Try, ast.TryStar):
-            multiple_names = frozenset(self._multiplicity.names())
-            self._handler_states.update({syntax_node: self._broadness.snapshot(multiple_names)})
-        if type(syntax_node) in (ast.Import, ast.ImportFrom, ast.Assign, ast.AnnAssign):
-            self.observe(syntax_node)
-        for child in self._container_aliases.state().node_index().children(syntax_node):
+        match syntax_node:
+            case ast.Try() | ast.TryStar():
+                multiple_names = frozenset(self._multiplicity.names())
+                self._handler_states.update({syntax_node: self._broadness.snapshot(multiple_names)})
+            case ast.Import() | ast.ImportFrom() | ast.Assign() | ast.AnnAssign():
+                self.observe(syntax_node)
+        for child in self._container_aliases.state().scope().node_index().children(syntax_node):
             self._capture(child)
 
     def __init__(
@@ -111,11 +111,15 @@ class PythonExceptionAliasState:
 
     def configure_imports(self, tree: ast.AST) -> None:
         """Responsibilities: _exception alias configuration_."""
-        if type(tree) is not ast.Module:
-            return
+        match tree:
+            case ast.Module(body=body):
+                pass
+            case _:
+                return
         self._container_aliases.clear()
         self._handler_states.clear()
-        for node in tree.body:
+        self._multiplicity.configure_functions(tree)
+        for node in body:
             self._capture(node)
 
     def select(self, try_statement: ast.AST) -> None:

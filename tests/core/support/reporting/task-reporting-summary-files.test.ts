@@ -22,7 +22,7 @@ describe("coding-lint task reporting summaries", () => {
 		});
 
 	test("reports priority zero diagnostics as problems", () => {
-		const fixture = fixture_factory.create({ "a.ts": "const first = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -36,7 +36,7 @@ describe("coding-lint task reporting summaries", () => {
 	});
 
 	test("reports the ten most frequent rules and aggregates the rest", () => {
-		const fixture = fixture_factory.create({ "a.ts": "const first = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -63,7 +63,7 @@ describe("coding-lint task reporting summaries", () => {
 	});
 
 	test("stores the run summary in report.md", () => {
-		const fixture = fixture_factory.create({ "a.ts": "const first = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -82,7 +82,7 @@ describe("coding-lint task reporting summaries", () => {
 	});
 
 	test("captures CLI diagnostics and performance output", () => {
-		const fixture = fixture_factory.create({ "a.ts": "const first = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,

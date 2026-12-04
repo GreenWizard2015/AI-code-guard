@@ -20,6 +20,7 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
@@ -48,6 +49,7 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
@@ -71,6 +73,7 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];

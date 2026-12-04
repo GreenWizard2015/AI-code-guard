@@ -30,6 +30,16 @@ describe("Python test framework and structure", () => {
 					"    def test_value(self):",
 					"        self.assertTrue(True)",
 				].join("\n"),
+				"tests/test_unittest_with_fixture.py": [
+					"import unittest",
+					"import pytest",
+					"@pytest.fixture(autouse=True)",
+					"def setup_value():",
+					"    return 'ready'",
+					"class TestWithFixture(unittest.TestCase):",
+					"    def test_value(self):",
+					"        self.assertEqual(setup_value(), 'ready')",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -38,6 +48,7 @@ describe("Python test framework and structure", () => {
 		expect(consistency_violations.map((item) => item.file())).toEqual([
 			"tests/test_pytest_one.py",
 			"tests/test_pytest_two.py",
+			"tests/test_unittest_with_fixture.py",
 		]);
 		expect(violations.filter((item) => item.rule_id() === "python-test-class-inheritance")).toHaveLength(0);
 	});
@@ -86,6 +97,49 @@ describe("Python test framework and structure", () => {
 			"tests/test_plain_class.py",
 			"tests/test_wrong_base.py",
 		]);
+	});
+
+	test("resolves an imported TestCase alias after local rebinding", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"src/core/token.py": ["class Token:", "    def normalized(self):", '        return "ready"'].join("\n"),
+				"tests/test_shadowed_testcase.py": [
+					"from unittest import TestCase as BaseTestCase",
+					"from src.core.token import Token",
+					"class LocalCase:",
+					"    pass",
+					"BaseTestCase = LocalCase",
+					"class TestToken(BaseTestCase):",
+					"    def test_normalized(self):",
+					'        assert Token().normalized() == "ready"',
+					"    def test_repeat(self):",
+					'        assert Token().normalized() == "ready"',
+				].join("\n"),
+				"tests/test_unittest_reference.py": [
+					"import unittest",
+					"class TestReference(unittest.TestCase):",
+					"    def test_reference(self):",
+					"        self.assertTrue(True)",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(
+			violations.filter(
+				(item) =>
+					item.file() === "tests/test_shadowed_testcase.py" && item.rule_id() === "python-test-class-inheritance",
+			),
+		).toHaveLength(1);
+		expect(
+			violations.filter(
+				(item) =>
+					item.file() === "tests/test_shadowed_testcase.py" && item.rule_id() === "python-test-framework-consistency",
+			),
+		).toHaveLength(1);
 	});
 
 	test("rejects direct, aliased, and reflected self.subTest usage", () => {

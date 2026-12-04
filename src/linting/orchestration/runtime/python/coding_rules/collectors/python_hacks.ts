@@ -47,7 +47,7 @@ export class PythonHacks implements PythonHacksContract {
 		if (first_candidate === undefined) {
 			return;
 		}
-		violations.push(this._pointless_rule.violation(file, first_candidate.line + 1, {}));
+		violations.push(this._pointless_rule.violation(file, first_candidate.line + 1));
 	}
 
 	/** Responsibilities: _classification output repeats prior_. **/

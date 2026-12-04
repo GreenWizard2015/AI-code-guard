@@ -32,21 +32,25 @@ class UndefinedCheckState:
 
     def _assignment_binding(self, node: ast.AnnAssign) -> dict[str, ast.expr]:
         """Responsibilities: _collection annotated assignment binding_."""
-        if type(node.target) is not ast.Name:
-            return {}
-        return {node.target.id: node.annotation}
+        match node.target:
+            case ast.Name(id=name):
+                return {name: node.annotation}
+            case _:
+                return {}
 
     def _alias_assignment(self, node: ast.AST) -> dict[str, str]:
         """Responsibilities: _collection instance alias assignment_."""
-        if type(node) is not ast.Assign:
-            return {}
-        if len(node.targets) != 1:
-            return {}
-        values = self._assignment_aliases.target_values(node.targets[0], node.value)
+        match node:
+            case ast.Assign(targets=[target], value=value):
+                pass
+            case _:
+                return {}
+        values = self._assignment_aliases.target_values(target, value)
         aliases: dict[str, str] = {}
-        for target, value in values.items():
-            if type(value) is ast.Name:
-                aliases[target] = value.id
+        for target_name, assigned_value in values.items():
+            match assigned_value:
+                case ast.Name(id=name):
+                    aliases[target_name] = name
         return aliases
 
     def _annotated_bindings(self, nodes: list[ast.AST]) -> dict[str, ast.expr]:
@@ -76,23 +80,26 @@ class UndefinedCheckState:
         """Responsibilities: _class declarations collection_."""
         classes: dict[str, ast.ClassDef] = {}
         for node in self._node_index.nodes(class_declaration_module):
-            if type(node) is ast.ClassDef:
-                classes[node.name] = node
+            match node:
+                case ast.ClassDef(name=name) as class_node:
+                    classes[name] = class_node
         return classes
+
+    def _class_field_annotations(self, node: ast.ClassDef) -> PythonAnnotatedFieldMap:
+        """Responsibilities: _class field annotation collection_."""
+        fields: PythonAnnotatedFieldMap = {}
+        for item in node.body:
+            match item:
+                case ast.AnnAssign(target=ast.Name(id=field_name), annotation=annotation):
+                    if annotation is not None:
+                        fields[field_name] = annotation
+        return fields
 
     def _own_fields(self, classes: dict[str, ast.ClassDef]) -> PythonClassFieldMap:
         """Responsibilities: _class field annotations collection_."""
         own_fields: PythonClassFieldMap = {}
         for name, node in classes.items():
-            fields: PythonAnnotatedFieldMap = {}
-            for item in node.body:
-                if type(item) is not ast.AnnAssign:
-                    continue
-                if type(item.target) is not ast.Name:
-                    continue
-                if item.annotation is not None:
-                    fields[item.target.id] = item.annotation
-            own_fields[name] = fields
+            own_fields[name] = self._class_field_annotations(node)
         return own_fields
 
     def __init__(

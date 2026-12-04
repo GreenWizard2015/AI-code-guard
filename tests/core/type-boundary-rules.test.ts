@@ -232,6 +232,76 @@ describe("coding-lint type boundary rules", () => {
 		});
 	});
 
+	test("rejects type predicates declared inside callable type aliases", () => {
+		const test_fixture = new TestFixture();
+		const violations = test_fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"callback-predicate.ts": [
+					"type User = { identifier: string };",
+					"type CallableUserPredicate = (candidate: unknown) => candidate is User;",
+					"class UserReader {",
+					"  private readonly _is_user: CallableUserPredicate;",
+					"  public constructor(is_user: CallableUserPredicate) { this._is_user = is_user; }",
+					"  public read(candidate: unknown): User | undefined {",
+					"    if (this._is_user(candidate)) { return candidate; }",
+					"    return undefined;",
+					"  }",
+					"}",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "typescript-type-guard")).toHaveLength(1);
+	});
+
+	test("rejects constructor equality checks as repeated runtime type checks", () => {
+		const test_fixture = new TestFixture();
+		const violations = test_fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"error-kind-reader.ts": [
+					"class ErrorKindReader {",
+					"  private readonly _error: Error;",
+					"  public constructor(error: Error) { this._error = error; }",
+					"  public is_error(): boolean { return this._error.constructor === Error; }",
+					"  public is_type_error(): boolean { return this._error.constructor === TypeError; }",
+					"}",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "typescript-instanceof")).toHaveLength(2);
+	});
+
+	test("rejects overloaded callable type signatures", () => {
+		const test_fixture = new TestFixture();
+		const violations = test_fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"src/core/callable-overload.ts": [
+					"type CallableValueEncoder = {",
+					"  (value: string): string;",
+					"  (value: number): string;",
+					"};",
+					"class ValueEncoder {",
+					"  private readonly _encode: CallableValueEncoder;",
+					"  public constructor(encode: CallableValueEncoder) { this._encode = encode; }",
+					"  public encode_text(value: string): string { return this._encode(value); }",
+					"}",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "typescript-overload")).toHaveLength(2);
+	});
+
 	test("rejects unknown parameter and aliased boundary types", () => {
 		const test_fixture = new TestFixture();
 		const violations = test_fixture.with_lint_request(

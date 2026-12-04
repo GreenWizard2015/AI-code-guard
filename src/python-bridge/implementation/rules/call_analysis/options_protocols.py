@@ -77,3 +77,19 @@ class PythonImplementationDowncastCandidateContract(Protocol):
 
     @property
     def implementation_name(self) -> str: ...
+
+
+class PythonNameBindingEventContract(Protocol):
+    """Responsibilities: _AST binding event access_."""
+
+    @property
+    def node(self) -> ast.AST: ...
+
+    @property
+    def parent_node(self) -> ast.AST: ...
+
+    @property
+    def owner(self) -> ast.AST: ...
+
+    @property
+    def scope(self) -> str: ...

@@ -19,7 +19,12 @@ class PythonDuplicateErrorTranslation:
 
     def exception_scopes(self, tree: ast.Module) -> list[ast.ExceptHandler]:
         """Responsibilities: _exception scope selection_."""
-        return [node for node in self._node_index.nodes(tree) if type(node) is ast.ExceptHandler]
+        scopes: list[ast.ExceptHandler] = []
+        for node in self._node_index.nodes(tree):
+            match node:
+                case ast.ExceptHandler():
+                    scopes.append(node)
+        return scopes
 
     def issues(self, tree: ast.Module) -> list[JsonObject]:
         """Responsibilities: _duplicate handler translation reporting_."""

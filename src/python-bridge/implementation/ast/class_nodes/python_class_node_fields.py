@@ -71,19 +71,20 @@ class PythonClassNodeFields:
         statement = PythonSlotStatement(class_member)
         if statement.metadata():
             return []
-        if type(class_member) is ast.AnnAssign:
-            if type(class_member.target) is ast.Name:
-                is_slot = class_member.target.id in self._slot_fields.fields()
+        match class_member:
+            case ast.AnnAssign(target=ast.Name(id=field_name)):
+                is_slot = field_name in self._slot_fields.fields()
                 return [
                     self._field_records.annotated_field(
                         class_member,
-                        class_member.target.id,
+                        field_name,
                         not is_slot,
                     ),
                 ]
-        if type(class_member) is ast.Assign:
-            return self._field_records.assigned_fields(class_member)
-        return []
+            case ast.Assign():
+                return self._field_records.assigned_fields(class_member)
+            case _:
+                return []
 
     def __init__(self, options: PythonClassNodeOptionsContract) -> None:
         """Responsibilities: _class field collection dependencies_."""

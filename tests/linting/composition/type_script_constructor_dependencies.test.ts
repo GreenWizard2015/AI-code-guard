@@ -45,4 +45,25 @@ describe("constructor dependency traversal", () => {
 
 		expect(classes.map((item) => collector.constructor_dependencies(item))).toEqual([["Service"], ["Other"]]);
 	});
+
+	test("resolves constructed dependencies through local variables before field assignments", () => {
+		const source = ts.createSourceFile(
+			"composition.ts",
+			"class Owner { service: Service; constructor() { const created = new Service(); " +
+				"const service = created; this.service = service; } }",
+			ts.ScriptTarget.Latest,
+			true,
+		);
+		const owner = source.statements.find(ts.isClassDeclaration);
+		const collector = new TypeScriptConstructorDependencies(new Set(["Service"]));
+		let dependencies: string[] = [];
+		if (owner !== undefined) {
+			dependencies = collector.constructor_dependencies(owner);
+		}
+
+		expect({ owner_found: owner !== undefined, dependencies }).toEqual({
+			owner_found: true,
+			dependencies: ["Service"],
+		});
+	});
 });

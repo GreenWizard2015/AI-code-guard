@@ -5,6 +5,7 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestModuleState } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_module_state";
 import type { JestBindingIndexContract, JestSuiteCollectorContract } from "src/testing_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _test time dependencies_, _test execution order dependencies_. **/
@@ -74,7 +75,7 @@ export class JestExecutionDependencyRules {
 				const region = new JestExecutionRegion(callback.body, (node) => {
 					if (this.uncontrolled_time(node)) {
 						const line = this._source_file.getLineAndCharacterOfPosition(node.getStart(this._source_file)).line + 1;
-						violations.push(this._time_dependency_rule.violation(this._file, line, {}));
+						violations.push(this._time_dependency_rule.violation(this._file, line));
 					}
 				});
 				region.visit();
@@ -93,7 +94,13 @@ export class JestExecutionDependencyRules {
 		const violations: ViolationContract[] = [];
 		for (const [name, count] of mutations) {
 			if (count > 1) {
-				violations.push(this._order_dependency_rule.violation(this._file, 1, { name }));
+				violations.push(
+					this._order_dependency_rule.parameterized_violation(
+						this._file,
+						1,
+						new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, name]])),
+					),
+				);
 			}
 		}
 		return violations;

@@ -29,27 +29,31 @@ class PythonSubtestAliasAnalysis:
 
     def _compute_target_values(self, source_assignment: PythonASTLocatedNode) -> PythonSubtestTargetValues:
         """Responsibilities: _assignment target aliases_."""
-        if type(source_assignment) is ast.Assign:
-            if len(source_assignment.targets) == 1:
+        match source_assignment:
+            case ast.Assign(targets=[target], value=value):
                 return self._options.assignment_aliases.target_values(
-                    source_assignment.targets[0],
-                    source_assignment.value,
+                    target,
+                    value,
+                    references_only=False,
                 )
-        if type(source_assignment) is ast.AnnAssign:
-            if source_assignment.value is not None:
+            case ast.Assign():
+                return {}
+            case ast.AnnAssign(value=value) if value is not None:
                 return self._options.assignment_aliases.target_values(
                     source_assignment.target,
-                    source_assignment.value,
+                    value,
+                    references_only=False,
                 )
-        return {}
+            case _:
+                return {}
 
     def _assignment_precedes(self, earlier_assignment: PythonASTLocatedNode, node: PythonASTLocatedNode) -> bool:
         """Responsibilities: _single assignment source-order comparison_."""
-        if type(earlier_assignment) is ast.Assign:
-            return (earlier_assignment.lineno, earlier_assignment.col_offset) < (node.lineno, node.col_offset)
-        if type(earlier_assignment) is ast.AnnAssign:
-            return (earlier_assignment.lineno, earlier_assignment.col_offset) < (node.lineno, node.col_offset)
-        return False
+        match earlier_assignment:
+            case ast.Assign(lineno=line, col_offset=column) | ast.AnnAssign(lineno=line, col_offset=column):
+                return (line, column) < (node.lineno, node.col_offset)
+            case _:
+                return False
 
     def _resolve(self, name: str, aliases: PythonSubtestAliasMap) -> str:
         """Responsibilities: _alias chain resolution_."""
@@ -62,44 +66,56 @@ class PythonSubtestAliasAnalysis:
 
     def _bound_getattr_subtest(self, call: ast.Call, receivers: dict[str, str]) -> bool:
         """Responsibilities: _getattr subtest classification_."""
-        if type(call.func) is not ast.Name:
-            return False
-        if call.func.id != "getattr":
-            return False
-        if len(call.args) < 2:
-            return False
-        target = call.args[0]
-        if type(target) is not ast.Name:
-            return False
-        if self._resolve(target.id, receivers) != "self":
-            return False
-        return self._options.container_keys.static_key(call.args[1]) == "subTest"
+        match call:
+            case ast.Call(
+                func=ast.Name(id="getattr"),
+                args=[ast.Name(id=target_name), key, *_],
+            ):
+                if self._resolve(target_name, receivers) != "self":
+                    return False
+                return self._options.container_keys.static_key(key) == "subTest"
+            case _:
+                return False
 
     def _bound_subtest(self, value: ast.AST, receivers: dict[str, str]) -> bool:
         """Responsibilities: _bound subtest classification_."""
-        if type(value) is ast.Attribute:
-            if value.attr != "subTest":
+        match value:
+            case ast.Attribute(attr="subTest", value=ast.Name(id=receiver)):
+                return self._resolve(receiver, receivers) == "self"
+            case ast.Call() as call:
+                if self._bound_getattr_subtest(call, receivers):
+                    return True
+                # functools.partial preserves the bound callable while returning a
+                # context-manager factory when the bound method is self.subTest.
+                if self._partial_call(call):
+                    if call.args:
+                        return self._bound_subtest(call.args[0], receivers)
                 return False
-            if type(value.value) is not ast.Name:
+            case _:
                 return False
-            return self._resolve(value.value.id, receivers) == "self"
-        if type(value) is ast.Call:
-            return self._bound_getattr_subtest(value, receivers)
-        return False
+
+    def _partial_call(self, call: ast.Call) -> bool:
+        """Responsibilities: _partial callable recognition_."""
+        match call.func:
+            case ast.Name(id="partial") | ast.Attribute(attr="partial"):
+                return True
+            case _:
+                return False
 
     def _record_target(self, target: str, value: ast.AST) -> None:
         """Responsibilities: _subtest alias transitions_."""
-        if type(value) is ast.Name:
-            if value.id in self._state.subtests:
-                self._state.subtests.add(target)
-                return
-            if self._resolve(value.id, self._state.receivers) == "self":
-                self._state.receivers.update({target: value.id})
-                return
-        else:
-            if self._bound_subtest(value, self._state.receivers):
-                self._state.subtests.add(target)
-                return
+        match value:
+            case ast.Name(id=name):
+                if name in self._state.subtests:
+                    self._state.subtests.add(target)
+                    return
+                if self._resolve(name, self._state.receivers) == "self":
+                    self._state.receivers.update({target: name})
+                    return
+            case _:
+                if self._bound_subtest(value, self._state.receivers):
+                    self._state.subtests.add(target)
+                    return
         self._state.receivers.pop(target, None)
         self._state.subtests.discard(target)
 
@@ -110,18 +126,20 @@ class PythonSubtestAliasAnalysis:
             if not self._assignment_precedes(assignment, context):
                 continue
             for target, value in self._target_values(assignment).items():
-                if type(value) is not ast.Name:
-                    continue
-                if self._resolve(value.id, receivers) == "self":
-                    receivers[target] = value.id
+                match value:
+                    case ast.Name(id=name) if self._resolve(name, receivers) == "self":
+                        receivers[target] = name
         return receivers
 
     def _context_subtest(self, context: PythonASTLocatedNode, aliases: set[str]) -> bool:
         """Responsibilities: _context subtest classification_."""
-        if type(context) is ast.Call:
-            context = context.func
-        if type(context) is ast.Name:
-            if context.id in aliases:
+        match context:
+            case ast.Call(func=function):
+                context = function
+            case _:
+                pass
+        match context:
+            case ast.Name(id=name) if name in aliases:
                 return True
         receivers = self._receiver_names(context)
         return self._bound_subtest(context, receivers)

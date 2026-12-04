@@ -83,7 +83,7 @@ export class JestTestTypeChecks {
 	private violations(lines: readonly number[]): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		for (const line of lines) {
-			violations.push(this._rule.violation(this._file, line, {}));
+			violations.push(this._rule.violation(this._file, line));
 		}
 		return violations;
 	}

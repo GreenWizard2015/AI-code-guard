@@ -5,9 +5,18 @@ import { TaskReporting } from "src/core/support/task/reporting/workspace/reports
 import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 
 describe("agent package task reporting", () => {
+	/** Responsibilities: _package file fixture generation_. **/
+	const package_files = (count: number): Map<string, string> => {
+		const files = new Map<string, string>();
+		for (let index = 0; index < count; index += 1) {
+			files.set(`src/file-${index}.ts`, "const value = 1;\n");
+		}
+		return files;
+	};
+
 	test("writes only a summary when agents mode has no policy-eligible findings", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({ "src/clean.ts": "const clean = true;\n" });
+		const fixture = scenario.create_fixture(new Map<string, string>([["src/clean.ts", "const clean = true;\n"]]));
 		const stale_package = fixture.task_path("agent-tasks/agent-01.md");
 		fixture._file_io.create_directory(stale_package.slice(0, stale_package.lastIndexOf("/")));
 		fixture._file_io.file(stale_package).write_text("stale");
@@ -33,7 +42,7 @@ describe("agent package task reporting", () => {
 
 	test("creates one package when a nonempty selection has fewer than ten findings", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const fixture = scenario.create_fixture(new Map<string, string>([["src/a.ts", "const a = 1;\n"]]));
 		const violation = scenario.violation("src/a.ts", 1, "class-size", 7);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
@@ -56,7 +65,7 @@ describe("agent package task reporting", () => {
 
 	test("keeps every finding from an included file in reports and packages", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const fixture = scenario.create_fixture(new Map<string, string>([["src/a.ts", "const a = 1;\n"]]));
 		const violations = Array.from({ length: 15 }, (_unused, index) => {
 			const priority = index < 5 ? 3 : 7;
 			return scenario.violation("src/a.ts", index + 1, "class-size", priority);
@@ -101,7 +110,7 @@ describe("agent package task reporting", () => {
 
 	test("formats package findings by rule with source context and rule documentation", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const fixture = scenario.create_fixture(new Map<string, string>([["src/a.ts", "const a = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -149,10 +158,12 @@ describe("agent package task reporting", () => {
 
 	test("links both language restrictions when a package contains both languages", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({
-			"src/a.ts": "const a = 1;\n",
-			"src/b.py": "value = 1\n",
-		});
+		const fixture = scenario.create_fixture(
+			new Map<string, string>([
+				["src/a.ts", "const a = 1;\n"],
+				["src/b.py", "value = 1\n"],
+			]),
+		);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -176,10 +187,9 @@ describe("agent package task reporting", () => {
 
 	test.each(["top-category", "all"] as const)("--batch-size counts files with %s policy", (policy) => {
 		const scenario = new TaskReportingScenario();
-		const files = Object.fromEntries(
-			Array.from({ length: 20 }, (_unused, index) => [`src/file-${index}.ts`, "const value = 1;\n"]),
-		);
-		const violations = Object.keys(files).map((file) => scenario.violation(file, 1, "class-size", 7));
+		const files = package_files(20);
+		const file_paths = [...files.keys()];
+		const violations = file_paths.map((file) => scenario.violation(file, 1, "class-size", 7));
 		const fixture = scenario.create_fixture(files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
@@ -205,10 +215,9 @@ describe("agent package task reporting", () => {
 
 	test("publishes all findings and replaces stale package files", () => {
 		const scenario = new TaskReportingScenario();
-		const files = Object.fromEntries(
-			Array.from({ length: 20 }, (_unused, index) => [`src/file-${index}.ts`, "const value = 1;\n"]),
-		);
-		const violations = Object.keys(files).map((file) => scenario.violation(file, 1, "class-size", 7));
+		const files = package_files(20);
+		const file_paths = [...files.keys()];
+		const violations = file_paths.map((file) => scenario.violation(file, 1, "class-size", 7));
 		const fixture = scenario.create_fixture(files);
 		const stale_package = fixture.task_path("agent-tasks/agent-03.md");
 		fixture._file_io.create_directory(stale_package.slice(0, stale_package.lastIndexOf("/")));
@@ -241,7 +250,7 @@ describe("agent package task reporting", () => {
 
 	test.each([true, false])("prints the --agents recommendation only for default mode (%s)", (recommend_agents) => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({ "src/a.ts": "const a = 1;\n" });
+		const fixture = scenario.create_fixture(new Map<string, string>([["src/a.ts", "const a = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -258,10 +267,9 @@ describe("agent package task reporting", () => {
 
 	test("reports complete package accounting metadata", () => {
 		const scenario = new TaskReportingScenario();
-		const files = Object.fromEntries(
-			Array.from({ length: 10 }, (_unused, index) => [`src/file-${index}.ts`, "const value = 1;\n"]),
-		);
-		const violations = Object.keys(files).map((file) => scenario.violation(file, 1, "class-size", 7));
+		const files = package_files(10);
+		const file_paths = [...files.keys()];
+		const violations = file_paths.map((file) => scenario.violation(file, 1, "class-size", 7));
 		const fixture = scenario.create_fixture(files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,

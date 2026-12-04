@@ -4,6 +4,7 @@ import type { AstClassField } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { StructuralDeclarationKind } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _contract fields identification_, _contract-field violations addition_. **/
 export class StructuralFieldRules {
@@ -52,12 +53,18 @@ export class StructuralFieldRules {
 	): void {
 		const rule = new DiagnosticRule(this._contract_rule_id);
 		field_violations.push(
-			rule.violation(source_file, field.line, {
-				kind,
-				field_policy: kind === MODULE_INTERFACE_KIND ? "any" : "mutable",
-				class_name: class_node.identity.name,
-				field_name: field.name,
-			}),
+			rule.parameterized_violation(
+				source_file,
+				field.line,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Kind, kind],
+						[RuleParameterName.FieldPolicy, kind === MODULE_INTERFACE_KIND ? "any" : "mutable"],
+						[RuleParameterName.ClassName, class_node.identity.name],
+						[RuleParameterName.FieldName, field.name],
+					]),
+				),
+			),
 		);
 	}
 

@@ -4,39 +4,13 @@ import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { DiagnosticRuleData } from "src/model/types";
 import { ViolationValue } from "src/model/violation_value";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { RuleParameters } from "src/types";
+import { type RuleParameterName, RuleParameters } from "src/types";
+import type { RuleParametersContract } from "src/types";
 
 /** Responsibilities: _rule metadata resolution_, _diagnostic violations rendering_. **/
 export class DiagnosticRule implements DiagnosticRuleContract {
 	private readonly _rule_id: string;
 	private readonly _rule_data: DiagnosticRuleData;
-
-	/** Responsibilities: _resolution diagnostic template parameter_. **/
-	private parameter_value(rule_parameters: RuleParameters, name: string): string {
-		for (const [parameter_name, value] of Object.entries(rule_parameters)) {
-			if (parameter_name !== name) {
-				continue;
-			}
-			if (value === undefined) {
-				throw new Error(`Rule "${this._rule_id}" is missing message parameter "${name}".`);
-			}
-			return String(value);
-		}
-		throw new Error(`Rule "${this._rule_id}" is missing message parameter "${name}".`);
-	}
-
-	/** Responsibilities: _diagnostic template rendering_. **/
-	private render_template(template: string, template_parameters: RuleParameters): string {
-		let rendered = template;
-		for (const match of template.matchAll(/\{([a-zA-Z0-9_]+)\}/gu)) {
-			const name = match[1];
-			if (name === undefined) {
-				continue;
-			}
-			rendered = rendered.replace(match[0], String(this.parameter_value(template_parameters, name)));
-		}
-		return rendered;
-	}
 
 	/** Responsibilities: _source file language resolution_. **/
 	private source_language(source_path: string): AstLanguage {
@@ -65,19 +39,40 @@ export class DiagnosticRule implements DiagnosticRuleContract {
 		return this.source_language(candidate_path) === language;
 	}
 
-	/** Responsibilities: _creation rendered diagnostic violation_. **/
-	public violation(target_file: string, line: number, violation_parameters: RuleParameters = {}): ViolationContract {
+	/** Responsibilities: _parameter-free violation creation_. **/
+	public violation(target_file: string, line: number): ViolationContract {
 		const language = RULE_LANGUAGE_BY_ID.get(this._rule_id);
 		if (!this.supports_file(target_file)) {
 			const file_language = this.source_language(target_file);
 			throw new Error(`Rule "${this._rule_id}" is registered for ${language}, not ${file_language}.`);
 		}
-		const message_parameters = violation_parameters;
+		const parameters = new RuleParameters(new Map<RuleParameterName, string>());
 		return new ViolationValue({
 			file: target_file,
 			line,
-			message: this.render_template(this._rule_data.message, message_parameters),
-			hint: this.render_template(this._rule_data.hint, message_parameters),
+			message: parameters.render(this._rule_data.message, this._rule_id),
+			hint: parameters.render(this._rule_data.hint, this._rule_id),
+			rule_id: this._rule_id,
+			priority: this._rule_data.priority,
+		});
+	}
+
+	/** Responsibilities: _parameterized violation creation_. **/
+	public parameterized_violation(
+		target_file: string,
+		line: number,
+		violation_parameters: RuleParametersContract,
+	): ViolationContract {
+		const language = RULE_LANGUAGE_BY_ID.get(this._rule_id);
+		if (!this.supports_file(target_file)) {
+			const file_language = this.source_language(target_file);
+			throw new Error(`Rule "${this._rule_id}" is registered for ${language}, not ${file_language}.`);
+		}
+		return new ViolationValue({
+			file: target_file,
+			line,
+			message: violation_parameters.render(this._rule_data.message, this._rule_id),
+			hint: violation_parameters.render(this._rule_data.hint, this._rule_id),
 			rule_id: this._rule_id,
 			priority: this._rule_data.priority,
 		});

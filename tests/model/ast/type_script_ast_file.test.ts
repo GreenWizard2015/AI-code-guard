@@ -175,6 +175,30 @@ describe("TypeScriptAstFile", () => {
 		]);
 	});
 
+	test("normalizes local boolean aliases in callable parameter metadata", () => {
+		const parsed = new TypeScriptAstFile(
+			"boolean-aliases.ts",
+			[
+				"type Enabled = boolean;",
+				"class Service {",
+				"  run(enabled: Enabled, label: string) {",
+				"    return `${enabled}: ${label}`;",
+				"  }",
+				"}",
+			].join("\n"),
+		);
+
+		const callable_arguments = parsed
+			.classes()
+			.flatMap((class_node) => class_node.structure.methods.map((method) => method.signature.typed_arguments));
+		expect(callable_arguments).toEqual([
+			[
+				{ name: "enabled", type: "boolean", kind: "named" },
+				{ name: "label", type: "string", kind: "basic" },
+			],
+		]);
+	});
+
 	test("collects named import aliases for reference normalization", () => {
 		const parsed = new TypeScriptAstFile(
 			"aliases.ts",

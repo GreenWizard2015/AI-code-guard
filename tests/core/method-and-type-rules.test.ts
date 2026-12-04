@@ -7,6 +7,24 @@ import { METHOD_GROUP_SOURCES, METHOD_SOURCES } from "tests/bridge/ts/core/const
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint method and type rules", () => {
+	test("reports a class-level alias assigned to the __call__ slot", () => {
+		const fixture = new TestFixture();
+		const violations: ViolationContract[] = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"call-alias.py": [
+					"class Status:",
+					"    def resolved_status(self) -> str:",
+					"        return 'ready'",
+					"    __call__ = resolved_status",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+		expect(violations.filter((item) => item.rule_id() === "python-call-method")).toHaveLength(1);
+	});
+
 	test.each([
 		{
 			name: "matches command prefixes only at a word boundary",
@@ -44,11 +62,14 @@ describe("coding-lint method and type rules", () => {
 					"",
 					"    def run(self, value):",
 					"        return value",
+					"",
+					"    def register(self, cls, topic: str) -> str:",
+					"        return f'{self.prefix}:{cls.__name__}:{topic}'",
 				].join("\n"),
 			},
 			expected_counts: {
 				"explicit-return-type": 2,
-				"python-explicit-parameter-type": 2,
+				"python-explicit-parameter-type": 3,
 				"python-explicit-field-type": 1,
 			},
 			expected_presence: [],

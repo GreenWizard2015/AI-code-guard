@@ -1,26 +1,24 @@
 from __future__ import annotations
 
 from implementation.ast.protocols import PythonCallableConditionContextContract
-from implementation.protocols import PythonCallAliasStateContract
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.aliases.python_reference_aliases import (
+    PythonReferenceAliases,
+)
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.decorator_protocols import (
     PythonAssignedDescriptorIndexContract,
 )
-from implementation.rules.call_analysis.call_rules import CallRules
-from implementation.rules.call_analysis.python_call_alias_state import (
+from implementation.rules.call_analysis.aliases.python_call_alias_state import (
     PythonCallAliasState,
 )
-from implementation.rules.call_analysis.python_call_classification import (
-    PythonCallClassification,
-)
-from implementation.rules.call_analysis.python_callable_condition_context import (
+from implementation.rules.call_analysis.aliases.python_callable_condition_context import (
     PythonCallableConditionContext,
 )
-from implementation.rules.call_analysis.types import CallRulesOptions
-from implementation.rules.coding_issues.primary_rule_protocols import PythonPrimaryCallBundleContract
+from implementation.rules.call_analysis.python_call_rules_assembly import PythonCallRulesAssembly
+from implementation.rules.coding_issues.primary_rule_protocols import (
+    PythonPrimaryCallBundleContract,
+)
 from implementation.rules.protocols import (
-    PythonCallRulesContract,
     PythonCodingIssueComponentContextContract,
     PythonDecoratorAliasStateContract,
     PythonDecoratorRuleContract,
@@ -41,29 +39,6 @@ class PythonPrimaryCallAssembly:
     _context: PythonCodingIssueComponentContextContract
     _binding_index: PythonNameBindingIndexContract
 
-    def _call_rules(
-        self,
-        aliases: PythonCallAliasStateContract,
-        condition_context: PythonCallableConditionContextContract,
-    ) -> PythonCallRulesContract:
-        """Responsibilities: _invocation classification_, _rule dependency graph_."""
-        context = self._context
-        classification = PythonCallClassification(
-            context.aliases().values.reference_aliases,
-            context.aliases().values.container_values,
-            condition_context,
-        )
-        options = CallRulesOptions(
-            context.tree(),
-            context.node_index(),
-            aliases,
-            context.aliases().values.reference_aliases,
-            classification,
-            condition_context,
-            self._binding_index,
-        )
-        return CallRules(options)
-
     def _decorator_rules(
         self,
         aliases: PythonDecoratorAliasStateContract,
@@ -71,7 +46,7 @@ class PythonPrimaryCallAssembly:
     ) -> PythonDecoratorRuleContract:
         """Responsibilities: _decorator dependency graph_."""
         return PythonDecoratorRules(
-            self._context.aliases().values.container_values,
+            aliases.container_values(),
             aliases,
             assigned_descriptors,
         )
@@ -88,19 +63,28 @@ class PythonPrimaryCallAssembly:
     def condition_context(self) -> PythonCallableConditionContextContract:
         """Responsibilities: _callable scope_, _parent indexing_."""
         context = self._context
-        nodes = context.node_index().nodes(context.tree())
-        scopes = context.node_index().scopes(context.tree())
-        parents = {id(child): node for node in nodes for child in context.node_index().children(node)}
+        source = context.source()
+        nodes = source.node_index.nodes(source.tree)
+        scopes = source.node_index.scopes(source.tree)
+        parents = {id(child): node for node in nodes for child in source.node_index.children(node)}
         return PythonCallableConditionContext(nodes, scopes, parents)
 
     def call_state(self) -> PythonPrimaryCallBundleContract:
         """Responsibilities: _invocation dependency state_."""
+        source = self._context.source()
+        decorator_container_aliases = self._context.rules().aliases.containers.decorator_container_aliases
         aliases = PythonCallAliasState()
-        call_rules = self._call_rules(aliases, self.condition_context())
+        call_rules_assembly = PythonCallRulesAssembly(
+            self._context,
+            self._binding_index,
+            aliases,
+            self.condition_context(),
+        )
+        call_rules = call_rules_assembly.assemble()
         decorator_aliases = PythonDecoratorAliasState(
-            self._context.aliases().containers.decorator_container_aliases,
+            decorator_container_aliases,
             PythonReferenceAliases(PythonReferenceAliasState()),
-            self._context.node_index(),
+            source.node_index,
         )
         decorator_rules = self._decorator_rules(
             decorator_aliases,

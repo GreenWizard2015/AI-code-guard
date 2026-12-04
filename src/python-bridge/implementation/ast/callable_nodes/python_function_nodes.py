@@ -10,9 +10,9 @@ from implementation.ast.callable_nodes.python_function_node_context import (
 from implementation.ast.callable_nodes.python_function_node_record import (
     PythonFunctionNodeRecord,
 )
-from implementation.ast.callables.callable_arguments import CallableArguments
 from implementation.ast.callables.callable_metrics import CallableMetrics
 from implementation.ast.callables.callable_statements import CallableStatements
+from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonFunctionNode,
@@ -46,7 +46,7 @@ class PythonFunctionNodes:
             options.test_assertion_data,
             CallableArguments(self._node_index, options.type_aliases),
             CallableMetrics(self._node_index),
-            CallableStatements(),
+            CallableStatements(self._node_index),
         )
 
     def nodes(self) -> list[JsonObject]:

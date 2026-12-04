@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Sequence
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.rules.coding_issues.python_patch_callable_index import PythonPatchCallableIndex
 from implementation.rules.constants import (
     PYTHON_BUILTINS_MODULE,
     PYTHON_BUILTINS_SETATTR,
@@ -22,10 +22,10 @@ from implementation.rules.constants import (
 
 
 class PythonPatchAliasIndex:
-    """Responsibilities: _callable replacement identities_, _patch API resolution_."""
+    """Responsibilities: _patch API alias indexing_, _patch call classification_."""
 
     _aliases: dict[str, str]
-    _callable_names: set[str]
+    _callables: PythonPatchCallableIndex
 
     def _import_from_aliases(self, imported_module: ast.ImportFrom) -> None:
         """Responsibilities: _imported patch identity collection_."""
@@ -48,12 +48,14 @@ class PythonPatchAliasIndex:
 
     def _alias_value(self, value: ast.expr) -> str:
         """Responsibilities: _qualified alias target resolution_."""
-        if type(value) is ast.Name:
-            return self._aliases.get(value.id, "")
-        if type(value) is ast.Attribute and type(value.value) is ast.Name:
-            owner = self._aliases.get(value.value.id, value.value.id)
-            return PYTHON_QUALIFIED_NAME_SEPARATOR.join((owner, value.attr))
-        return ""
+        match value:
+            case ast.Name(id=name):
+                return self._aliases.get(name, "")
+            case ast.Attribute(value=ast.Name(id=name), attr=attribute):
+                owner = self._aliases.get(name, name)
+                return PYTHON_QUALIFIED_NAME_SEPARATOR.join((owner, attribute))
+            case _:
+                return ""
 
     def _is_patch_alias(self, qualified_name: str) -> bool:
         """Responsibilities: _patch alias eligibility_."""
@@ -65,21 +67,21 @@ class PythonPatchAliasIndex:
         """Responsibilities: _patch alias registration_."""
         changed = False
         for target in targets:
-            if type(target) is ast.Name and target.id not in self._aliases:
-                self._aliases[target.id] = qualified_name
-                changed = True
+            match target:
+                case ast.Name(id=name) if name not in self._aliases:
+                    self._aliases[name] = qualified_name
+                    changed = True
         return changed
 
     def _alias_assignment(self, assignment: ast.AST) -> bool:
         """Responsibilities: _patch alias assignment recognition_."""
-        if type(assignment) is ast.Assign:
-            targets = assignment.targets
-            value = assignment.value
-        else:
-            if type(assignment) is not ast.AnnAssign or assignment.value is None:
+        match assignment:
+            case ast.Assign(targets=targets, value=value):
+                pass
+            case ast.AnnAssign(target=target, value=value) if value is not None:
+                targets = [target]
+            case _:
                 return False
-            targets = [assignment.target]
-            value = assignment.value
         qualified_name = self._alias_value(value)
         if not self._is_patch_alias(qualified_name):
             return False
@@ -94,105 +96,55 @@ class PythonPatchAliasIndex:
                 if self._alias_assignment(node):
                     changed = True
 
-    def _callable_assignment(self, assignment: ast.AST, names: set[str]) -> set[str]:
-        """Responsibilities: _callable alias extraction_."""
-        if type(assignment) is ast.Assign:
-            targets = assignment.targets
-            value = assignment.value
-        else:
-            if type(assignment) is not ast.AnnAssign or assignment.value is None:
-                return set()
-            targets = [assignment.target]
-            value = assignment.value
-        if not self._is_callable(value, names):
-            return set()
-        return {target.id for target in targets if type(target) is ast.Name}
-
-    def _expand_callable_names(self, assignments: Sequence[ast.AST]) -> None:
-        """Responsibilities: _callable alias closure_."""
-        changed = True
-        while changed:
-            changed = False
-            for assignment in assignments:
-                names = self._callable_assignment(assignment, self._callable_names)
-                names.difference_update(self._callable_names)
-                if names:
-                    self._callable_names.update(names)
-                    changed = True
-
-    def _collect_callable_names(self, nodes: list[ast.AST]) -> None:
-        """Responsibilities: _callable declaration collection_."""
-        for node in nodes:
-            if type(node) is ast.FunctionDef or type(node) is ast.AsyncFunctionDef:
-                self._callable_names.add(node.name)
-        self._callable_names.update(
-            name for name, qualified in self._aliases.items() if qualified in PYTHON_MOCK_FACTORIES
-        )
-        assignments = [node for node in nodes if type(node) is ast.Assign or type(node) is ast.AnnAssign]
-        self._expand_callable_names(assignments)
-
-    def _is_callable(self, callable_expression: ast.AST, known_names: set[str]) -> bool:
-        """Responsibilities: _callable expression classification_."""
-        if type(callable_expression) is ast.Lambda:
-            return True
-        if type(callable_expression) is ast.Name:
-            return callable_expression.id in known_names
-        if type(callable_expression) is not ast.Call:
-            return False
-        return self._dotted_name(callable_expression.func) in PYTHON_MOCK_FACTORIES
-
-    def _dotted_name(self, qualified_expression: ast.AST) -> str:
-        """Responsibilities: _qualified API name resolution_."""
-        parts: list[str] = []
-        current = qualified_expression
-        while type(current) is ast.Attribute:
-            parts.append(current.attr)
-            current = current.value
-        if type(current) is not ast.Name:
-            return ""
-        parts.append(current.id)
-        parts.reverse()
-        parts[0] = self._aliases.get(parts[0], parts[0])
-        return PYTHON_QUALIFIED_NAME_SEPARATOR.join(parts)
-
     def __init__(self) -> None:
         """Responsibilities: _patch alias state initialization_."""
         self._aliases = {}
-        self._callable_names = set()
+        self._callables = PythonPatchCallableIndex(self._aliases)
 
     def patch_call(self, call_expression: ast.AST) -> bool:
         """Responsibilities: _patch API call classification_."""
-        if type(call_expression) is not ast.Call:
-            return False
-        return self._is_patch_alias(self._dotted_name(call_expression.func))
+        match call_expression:
+            case ast.Call(func=function):
+                return self._is_patch_alias(self._callables.dotted_name(function))
+            case _:
+                return False
 
     def callable_replacement(self, replacement_expression: ast.AST) -> bool:
         """Responsibilities: _callable replacement classification_."""
-        if type(replacement_expression) is ast.Lambda:
-            return True
-        if type(replacement_expression) is ast.Name:
-            return replacement_expression.id in self._callable_names
-        if type(replacement_expression) is not ast.Call:
-            return False
-        return self._dotted_name(replacement_expression.func) in PYTHON_MOCK_FACTORIES
+        match replacement_expression:
+            case ast.Lambda():
+                return True
+            case ast.Name(id=name):
+                return self._callables.known_callable(name)
+            case ast.Call(func=function):
+                return self._callables.dotted_name(function) in PYTHON_MOCK_FACTORIES
+            case _:
+                return False
 
     def dynamic_replacement(self, call_expression: ast.AST) -> bool:
         """Responsibilities: _dynamic patch replacement detection_."""
-        if type(call_expression) is not ast.Call or len(call_expression.args) < 3:
-            return False
+        match call_expression:
+            case ast.Call(args=args, func=function) if len(args) >= 3:
+                pass
+            case _:
+                return False
         patch_names = {PYTHON_SETATTR, PYTHON_BUILTINS_SETATTR, PYTHON_OBJECT_SETATTR}
-        if self._dotted_name(call_expression.func) not in patch_names:
+        if self._callables.dotted_name(function) not in patch_names:
             return False
-        attribute_name = call_expression.args[1]
-        return type(attribute_name) is ast.Constant and type(attribute_name.value) is str
+        match args[1]:
+            case ast.Constant(value=str()):
+                return True
+            case _:
+                return False
 
     def collect(self, tree: ast.Module, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _patch alias index_."""
         nodes = node_index.nodes(tree)
         for node in nodes:
-            if type(node) is ast.ImportFrom:
-                self._import_from_aliases(node)
-            if type(node) is ast.Import:
-                self._import_module_aliases(node)
+            match node:
+                case ast.ImportFrom():
+                    self._import_from_aliases(node)
+                case ast.Import():
+                    self._import_module_aliases(node)
         self._propagate_patch_aliases(nodes)
-        self._collect_callable_names(nodes)
+        self._callables.collect(nodes)

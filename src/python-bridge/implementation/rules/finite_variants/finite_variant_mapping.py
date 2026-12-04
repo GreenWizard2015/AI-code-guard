@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import (
+    PythonAstNodeIndexContract,
+    PythonAstParentMapIndexContract,
+)
 from implementation.rules.finite_variants.python_finite_variant_function_types import (
     PythonFiniteVariantFunctionTypes,
 )
@@ -28,14 +31,16 @@ class FiniteVariantMapping:
     def _wildcard_fallback(self, fallback_match: ast.Match) -> ast.AST:
         """Responsibilities: _wildcard fallback expression selection_."""
         for case in fallback_match.cases:
-            if type(case.pattern) is not ast.MatchAs or case.pattern.name is not None:
-                continue
-            if len(case.body) != 1 or type(case.body[0]) is not ast.Return:
-                return fallback_match
-            fallback = case.body[0].value
-            if fallback is None:
-                return fallback_match
-            return fallback
+            match case.pattern:
+                case ast.MatchAs(name=None):
+                    pass
+                case _:
+                    continue
+            match case.body:
+                case [ast.Return(value=ast.AST() as fallback)]:
+                    return fallback
+                case _:
+                    return fallback_match
         return fallback_match
 
     def _lossy_fallback(self, match_node: ast.Match, target_name: str, discriminant: str) -> bool:
@@ -43,8 +48,8 @@ class FiniteVariantMapping:
         fallback = self._wildcard_fallback(match_node)
         if fallback is match_node:
             return False
-        if type(fallback) is ast.Name and type(match_node.subject) is ast.Name:
-            if fallback.id == match_node.subject.id:
+        match fallback, match_node.subject:
+            case ast.Name(id=fallback_name), ast.Name(id=subject_name) if fallback_name == subject_name:
                 return False
         return self._patterns.target_variant(fallback, target_name, discriminant)
 
@@ -134,11 +139,16 @@ class FiniteVariantMapping:
                 },
             )
 
-    def __init__(self, tree: ast.AST, node_index: PythonAstNodeIndexContract) -> None:
+    def __init__(
+        self,
+        tree: ast.AST,
+        node_index: PythonAstNodeIndexContract,
+        parent_maps: PythonAstParentMapIndexContract,
+    ) -> None:
         """Responsibilities: _source index ownership_."""
         self._tree = tree
         self._node_index = node_index
-        self._parents = node_index.parent_map(tree)
+        self._parents = parent_maps.parent_map(tree)
         self._type_index = PythonFiniteVariantIndex(node_index)
         self._patterns = PythonFiniteVariantPatternAnalysis(self._type_index)
         self._function_types = PythonFiniteVariantFunctionTypes(tree, self._parents)
@@ -158,6 +168,7 @@ class FiniteVariantMapping:
         """Responsibilities: _finite variant mapping diagnostics_."""
         issues: list[JsonObject] = []
         for node in self._node_index.nodes(self._tree):
-            if type(node) is ast.Match:
-                self._append_match(node, issues)
+            match node:
+                case ast.Match():
+                    self._append_match(node, issues)
         return issues

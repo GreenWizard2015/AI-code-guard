@@ -1,3 +1,4 @@
+import { AnyTypeParameterReporter } from "src/any_type_parameter_reporter";
 import type { AstCallableNode, AstClassField } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -8,6 +9,7 @@ import type {
 	AnyTypesContract,
 } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
 
 /** Responsibilities: _any parameter diagnostics_, _any field diagnostics_. **/
@@ -39,7 +41,13 @@ export class AnyTypes implements AnyTypesContract {
 			return;
 		}
 		for (const argument of typed_arguments) {
-			this.append_parameter_info({ violations, file, callable, name: argument.name, type: argument.type });
+			this.append_parameter_info({
+				violations,
+				file,
+				line: callable.identity.start + 1,
+				name: argument.name,
+				type: argument.type,
+			});
 		}
 	}
 
@@ -49,20 +57,12 @@ export class AnyTypes implements AnyTypesContract {
 		if (!this.is_generic_type(resolved_type) || this._receiver_names.has(context.name)) {
 			return;
 		}
-		const rule = new DiagnosticRule("type-info");
-		context.violations.push(
-			rule.violation(context.file, context.callable.identity.start + 1, {
-				subject: `parameter "${context.name}"`,
-				type: resolved_type,
-			}),
-		);
+		const reporter = new AnyTypeParameterReporter(context, resolved_type);
+		reporter.append_generic();
 		if (context.file.endsWith(".py") || resolved_type !== "unknown") {
 			return;
 		}
-		const unknown_rule = new DiagnosticRule("typescript-unknown-parameter-type");
-		context.violations.push(
-			unknown_rule.violation(context.file, context.callable.identity.start + 1, { name: context.name }),
-		);
+		reporter.append_unknown();
 	}
 
 	/** Responsibilities: _aggregation any diagnostic return_. **/
@@ -76,7 +76,18 @@ export class AnyTypes implements AnyTypesContract {
 			return;
 		}
 		const rule = new DiagnosticRule("type-info");
-		violations.push(rule.violation(file, callable.identity.start + 1, { subject: "return type", type: resolved_type }));
+		violations.push(
+			rule.parameterized_violation(
+				file,
+				callable.identity.start + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Subject, "return type"],
+						[RuleParameterName.Type, resolved_type],
+					]),
+				),
+			),
+		);
 	}
 
 	/** Responsibilities: _aggregation any diagnostic field_. **/
@@ -87,10 +98,16 @@ export class AnyTypes implements AnyTypesContract {
 		}
 		const rule = new DiagnosticRule("type-warning");
 		context.violations.push(
-			rule.violation(context.file, field.line + 1, {
-				subject: `field "${field.name}"`,
-				type: resolved_type,
-			}),
+			rule.parameterized_violation(
+				context.file,
+				field.line + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Subject, `field "${field.name}"`],
+						[RuleParameterName.Type, resolved_type],
+					]),
+				),
+			),
 		);
 	}
 

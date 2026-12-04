@@ -48,6 +48,8 @@ __all__ = [
     "PythonArrayTypeInspectorContract",
     "PythonAssignmentEffectsContract",
     "PythonCodingIssueFlowStateContract",
+    "PythonCodingIssueRuleContextContract",
+    "PythonCodingIssueSourceContextContract",
     "PythonControlFlowIssuesContract",
     "PythonDynamicTypeRulesContract",
     "PythonExceptionHandlerAssignmentsContract",
@@ -84,6 +86,7 @@ if TYPE_CHECKING:
     from implementation.references.decorator_protocols import (
         PythonAssignedDescriptorIndexContract,
     )
+    from implementation.references.protocols import PythonContainerValuesContract
     from implementation.rules.types import PythonTemporalReaderIndex
     from implementation.types import (
         JsonObject,
@@ -292,18 +295,37 @@ class PythonModuleIssueRuleContract(Protocol):
 class PythonCodingIssueComponentContextContract(Protocol):
     """Responsibilities: _Python coding issue context_."""
 
+    def source(self) -> PythonCodingIssueSourceContextContract: ...
+
+    def rules(self) -> PythonCodingIssueRuleContextContract: ...
+
+
+class PythonCodingIssueSourceContextContract(Protocol):
+    """Responsibilities: _Python source snapshot contract_."""
+
+    @property
     def tree(self) -> ast.AST: ...
 
+    @property
     def node_index(self) -> PythonAstNodeIndexContract: ...
 
+    @property
     def source_text(self) -> str: ...
 
+    @property
     def source_segments(self) -> PythonSourceSegmentsContract: ...
 
+
+class PythonCodingIssueRuleContextContract(Protocol):
+    """Responsibilities: _Python rule collaborator contract_."""
+
+    @property
     def expression_boundary(self) -> PythonExpressionBoundaryContract: ...
 
+    @property
     def aliases(self) -> PythonCodingIssueAliasesContract: ...
 
+    @property
     def terminal_branches(self) -> PythonTerminalBranchContract: ...
 
 
@@ -319,6 +341,8 @@ class PythonDecoratorAliasStateContract(Protocol):
     """Responsibilities: _decorator alias observation_."""
 
     def assigned_descriptors(self) -> PythonAssignedDescriptorIndexContract: ...
+
+    def container_values(self) -> PythonContainerValuesContract: ...
 
     def aliases(self) -> PythonDecoratorAliasGroups: ...
 

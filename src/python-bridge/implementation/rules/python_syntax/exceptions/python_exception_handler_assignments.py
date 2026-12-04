@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import ast
 
-from implementation.rules.protocols import PythonExceptionHandlerAssignmentsContract
 
-
-class PythonExceptionHandlerAssignments(PythonExceptionHandlerAssignmentsContract):
+class PythonExceptionHandlerAssignments:
     """Responsibilities: _handler assignment tracking_, _exception cause resolution_."""
 
     _values: dict[str, ast.AST]

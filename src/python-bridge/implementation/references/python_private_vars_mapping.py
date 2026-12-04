@@ -18,19 +18,23 @@ class PythonPrivateVarsMapping:
 
     def _is_receiver(self, value: ast.AST) -> bool:
         """Responsibilities: _receiver identity_."""
-        if type(value) is not ast.Name:
-            return False
-        return value.id in {"self", "cls"}
+        match value:
+            case ast.Name(id=name):
+                return name in {"self", "cls"}
+            case _:
+                return False
 
     def _dictionary_owner(self, value: ast.AST) -> bool:
         """Responsibilities: _dictionary owner classification_."""
-        if type(value) is not ast.Attribute:
-            return False
-        if value.attr != PYTHON_DICT_ATTRIBUTE:
-            return False
-        if type(value.value) is not ast.Name:
-            return True
-        return not self._is_receiver(value.value)
+        match value:
+            case ast.Attribute(attr=attribute_name, value=ast.Name() as owner) if (
+                attribute_name == PYTHON_DICT_ATTRIBUTE
+            ):
+                return not self._is_receiver(owner)
+            case ast.Attribute(attr=attribute_name) if attribute_name == PYTHON_DICT_ATTRIBUTE:
+                return True
+            case _:
+                return False
 
     def _vars_arguments(self, vars_expression: ast.AST) -> list[ast.expr]:
         """Responsibilities: _vars arguments_."""
@@ -53,15 +57,17 @@ class PythonPrivateVarsMapping:
 
     def _supported_vars_method(self, function: ast.AST) -> bool:
         """Responsibilities: _vars method name classification_."""
-        if type(function) is not ast.Attribute:
-            return False
-        return function.attr in {
-            "get",
-            "pop",
-            PYTHON_SETDEFAULT_METHOD,
-            "__getitem__",
-            "__delitem__",
-        }
+        match function:
+            case ast.Attribute(attr=method_name):
+                return method_name in {
+                    "get",
+                    "pop",
+                    PYTHON_SETDEFAULT_METHOD,
+                    "__getitem__",
+                    "__delitem__",
+                }
+            case _:
+                return False
 
     def _vars_method_member(self, mapping_method_call: ast.Call) -> str:
         """Responsibilities: _vars method member extraction_."""
@@ -77,15 +83,17 @@ class PythonPrivateVarsMapping:
 
     def _private_access(self, access_expression: ast.AST) -> bool:
         """Responsibilities: _private mapping ownership_."""
-        if type(access_expression) is ast.Subscript:
-            if self._dictionary_owner(access_expression.value):
-                return True
-            arguments = self._vars_arguments(access_expression.value)
-            return self._non_receiver_argument(arguments)
-        if type(access_expression) is ast.Call:
-            arguments = self._vars_method_arguments(access_expression.func)
-            return self._non_receiver_argument(arguments)
-        return False
+        match access_expression:
+            case ast.Subscript(value=value):
+                if self._dictionary_owner(value):
+                    return True
+                arguments = self._vars_arguments(value)
+                return self._non_receiver_argument(arguments)
+            case ast.Call(func=function):
+                arguments = self._vars_method_arguments(function)
+                return self._non_receiver_argument(arguments)
+            case _:
+                return False
 
     def _non_receiver_argument(self, arguments: Sequence[ast.AST]) -> bool:
         """Responsibilities: _vars argument ownership classification_."""
@@ -104,22 +112,26 @@ class PythonPrivateVarsMapping:
 
     def supports(self, candidate_expression: ast.AST) -> bool:
         """Responsibilities: _private mapping form detection_."""
-        if type(candidate_expression) is ast.Subscript:
-            return True
-        if type(candidate_expression) is ast.Call:
-            return self._vars_method_member(candidate_expression) != ""
-        return False
+        match candidate_expression:
+            case ast.Subscript():
+                return True
+            case ast.Call() as call:
+                return self._vars_method_member(call) != ""
+            case _:
+                return False
 
     def access(self, access_expression: ast.AST, members: AbstractSet[str]) -> bool:
         """Responsibilities: _private mapping access_."""
-        if type(access_expression) is ast.Subscript:
-            member = self._string_value(access_expression.slice)
-            if member not in members:
+        match access_expression:
+            case ast.Subscript(slice=member_expression) as subscript:
+                member = self._string_value(member_expression)
+                if member not in members:
+                    return False
+                return self._private_access(subscript)
+            case ast.Call() as call:
+                member = self._vars_method_member(call)
+                if member not in members:
+                    return False
+                return self._private_access(call)
+            case _:
                 return False
-            return self._private_access(access_expression)
-        if type(access_expression) is ast.Call:
-            member = self._vars_method_member(access_expression)
-            if member not in members:
-                return False
-            return self._private_access(access_expression)
-        return False

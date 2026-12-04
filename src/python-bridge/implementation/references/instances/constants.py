@@ -1,0 +1,1 @@
+PYTHON_INSTANCE_COLLECTION_CATEGORY: str = "instances"

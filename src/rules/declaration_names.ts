@@ -31,7 +31,7 @@ export class DeclarationNames {
 			if (this.allowed_name(node.identity.name, this.contract_declaration(node))) {
 				continue;
 			}
-			violations.push(this._rule.violation(this._file, node.identity.start + 1, {}));
+			violations.push(this._rule.violation(this._file, node.identity.start + 1));
 		}
 	}
 
@@ -71,7 +71,7 @@ export class DeclarationNames {
 			if (class_names.has(declaration.name) || this.allowed_name(declaration.name, false)) {
 				continue;
 			}
-			violations.push(this._rule.violation(this._file, declaration.line + 1, {}));
+			violations.push(this._rule.violation(this._file, declaration.line + 1));
 		}
 	}
 }

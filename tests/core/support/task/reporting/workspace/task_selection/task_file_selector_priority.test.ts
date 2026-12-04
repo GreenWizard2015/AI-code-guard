@@ -2,17 +2,20 @@ import { describe, expect, test } from "@jest/globals";
 import { RULE_DATA } from "src/constants";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 describe("transformation rule priority", () => {
 	test("keeps editorial source text at zero and repeated literals at style priority", () => {
 		const rule_ids = ["non-english-source-text", "repeated-literal", "literal-constant-reuse"];
 		const violations = rule_ids.map((rule_id) => {
-			let parameters = {};
+			let parameters = new RuleParameters(new Map<RuleParameterName, string>());
 			if (rule_id === "literal-constant-reuse") {
-				parameters = { constant: "SHARED_MESSAGE" };
+				parameters = new RuleParameters(
+					new Map<RuleParameterName, string>([[RuleParameterName.Constant, "SHARED_MESSAGE"]]),
+				);
 			}
 			const rule = new DiagnosticRule(rule_id);
-			return rule.violation("messages.ts", 1, parameters);
+			return rule.parameterized_violation("messages.ts", 1, parameters);
 		});
 
 		expect(violations.map((violation) => [violation.rule_id(), violation.priority()])).toEqual([
@@ -27,8 +30,28 @@ describe("transformation rule priority", () => {
 		(prefix) => {
 			const minimum = new DiagnosticRule(`${prefix}-min-size`);
 			const maximum = new DiagnosticRule(`${prefix}-max-size`);
-			const small = minimum.violation("z-small.ts", 1, { count: "1", size: "1", callable: "method" });
-			const large = maximum.violation("a-large.ts", 1, { count: "501", size: "501", callable: "method" });
+			const small = minimum.parameterized_violation(
+				"z-small.ts",
+				1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Count, "1"],
+						[RuleParameterName.Size, "1"],
+						[RuleParameterName.Callable, "method"],
+					]),
+				),
+			);
+			const large = maximum.parameterized_violation(
+				"a-large.ts",
+				1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Count, "501"],
+						[RuleParameterName.Size, "501"],
+						[RuleParameterName.Callable, "method"],
+					]),
+				),
+			);
 			const selector = new TaskFileSelector("/project");
 			const first = selector.select({ violations: [large, large, small], mode: "top-category", batch_size: 1 });
 			const next = selector.select({ violations: [large, large], mode: "top-category", batch_size: 1 });
@@ -51,16 +74,30 @@ describe("transformation rule priority", () => {
 		const placement_rule = new DiagnosticRule("module-placement");
 		const import_rule = new DiagnosticRule("missing-import");
 		const file_size_rule = new DiagnosticRule("file-max-size");
-		const relocation = placement_rule.violation("module.ts", 1, {
-			target: "module.ts",
-			members: "Module",
-			importers: "consumer.ts",
-			placement_message: "misplaced",
-			suggestions: "module/module.ts",
-			guidance: "move the module",
-		});
-		const import_error = import_rule.violation("consumer.ts", 1, { specifier: "./missing" });
-		const split_file = file_size_rule.violation("large.ts", 1, { count: "501" });
+		const relocation = placement_rule.parameterized_violation(
+			"module.ts",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Target, "module.ts"],
+					[RuleParameterName.Members, "Module"],
+					[RuleParameterName.Importers, "consumer.ts"],
+					[RuleParameterName.PlacementMessage, "misplaced"],
+					[RuleParameterName.Suggestions, "module/module.ts"],
+					[RuleParameterName.Guidance, "move the module"],
+				]),
+			),
+		);
+		const import_error = import_rule.parameterized_violation(
+			"consumer.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Specifier, "./missing"]])),
+		);
+		const split_file = file_size_rule.parameterized_violation(
+			"large.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
 		const selected = selector.select({
 			violations: [import_error, split_file, relocation],
 			mode: "top-category",
@@ -76,29 +113,57 @@ describe("transformation rule priority", () => {
 		const small_rule = new DiagnosticRule("class-min-size");
 		const large_rule = new DiagnosticRule("module-placement");
 		const lower_priority_rule = new DiagnosticRule("callable-max-size");
-		const small = small_rule.violation("small.ts", 1, { count: "1" });
+		const small = small_rule.parameterized_violation(
+			"small.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+		);
 		const large = [
-			large_rule.violation("large-a.ts", 1, {
-				target: "A",
-				members: "A",
-				importers: "consumer.ts",
-				placement_message: "misplaced",
-				suggestions: "a.ts",
-				guidance: "move it",
-			}),
-			large_rule.violation("large-b.ts", 1, {
-				target: "B",
-				members: "B",
-				importers: "consumer.ts",
-				placement_message: "misplaced",
-				suggestions: "b.ts",
-				guidance: "move it",
-			}),
+			large_rule.parameterized_violation(
+				"large-a.ts",
+				1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Target, "A"],
+						[RuleParameterName.Members, "A"],
+						[RuleParameterName.Importers, "consumer.ts"],
+						[RuleParameterName.PlacementMessage, "misplaced"],
+						[RuleParameterName.Suggestions, "a.ts"],
+						[RuleParameterName.Guidance, "move it"],
+					]),
+				),
+			),
+			large_rule.parameterized_violation(
+				"large-b.ts",
+				1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Target, "B"],
+						[RuleParameterName.Members, "B"],
+						[RuleParameterName.Importers, "consumer.ts"],
+						[RuleParameterName.PlacementMessage, "misplaced"],
+						[RuleParameterName.Suggestions, "b.ts"],
+						[RuleParameterName.Guidance, "move it"],
+					]),
+				),
+			),
 		];
 		const lower_priority = [
-			lower_priority_rule.violation("lower-a.ts", 1, { callable: "method" }),
-			lower_priority_rule.violation("lower-b.ts", 1, { callable: "method" }),
-			lower_priority_rule.violation("lower-c.ts", 1, { callable: "method" }),
+			lower_priority_rule.parameterized_violation(
+				"lower-a.ts",
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+			),
+			lower_priority_rule.parameterized_violation(
+				"lower-b.ts",
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+			),
+			lower_priority_rule.parameterized_violation(
+				"lower-c.ts",
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+			),
 		];
 		const selector = new TaskFileSelector("/project");
 		const result = selector.select({
@@ -124,15 +189,37 @@ describe("transformation rule priority", () => {
 		const callable_minimum = new DiagnosticRule("callable-min-size");
 		const callable_maximum = new DiagnosticRule("callable-max-size");
 		const naming = new DiagnosticRule("naming");
-		const class_high = class_minimum.violation("a-high.ts", 1, { count: "1" });
-		const callable_high = callable_minimum.violation("a-high.ts", 2, { callable: "method" });
-		const naming_lower = naming.violation("a-high.ts", 3, {
-			kind: "class",
-			name: "bad_name",
-			word_count: "7",
-		});
-		const other_class_high = class_minimum.violation("z-high.ts", 1, { count: "1" });
-		const callable_lower = callable_maximum.violation("m-lower.ts", 1, { callable: "method" });
+		const class_high = class_minimum.parameterized_violation(
+			"a-high.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+		);
+		const callable_high = callable_minimum.parameterized_violation(
+			"a-high.ts",
+			2,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+		);
+		const naming_lower = naming.parameterized_violation(
+			"a-high.ts",
+			3,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Kind, "class"],
+					[RuleParameterName.Name, "bad_name"],
+					[RuleParameterName.WordCount, "7"],
+				]),
+			),
+		);
+		const other_class_high = class_minimum.parameterized_violation(
+			"z-high.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+		);
+		const callable_lower = callable_maximum.parameterized_violation(
+			"m-lower.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+		);
 		const violations = [class_high, callable_high, naming_lower, other_class_high, callable_lower];
 		const selector = new TaskFileSelector("/project");
 		const complete = selector.select({ violations, mode: "all", batch_size: 10 });

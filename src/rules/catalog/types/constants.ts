@@ -181,7 +181,7 @@ export const TYPES_RULE_DATA = {
 	},
 	"typescript-explicit-visibility": {
 		message: "class members must declare visibility explicitly",
-		hint: "Add public, protected, or private explicitly to every class field and method. Do not rely on TypeScript default visibility.",
+		hint: "Add public, protected, or private explicitly to every class field, constructor, and method. Do not rely on TypeScript default visibility.",
 		priority: 5,
 	},
 	"typescript-mutable-field": {

@@ -38,10 +38,10 @@ export class PythonTestMethodAssertions {
 		const file = this._input.file_name.value();
 		const line = this._method.identity.start + 1;
 		if (this._method.test_behavior.has_unittest_assertion !== true) {
-			this._input.violations.push(this._assertion_rule.violation(file, line, {}));
+			this._input.violations.push(this._assertion_rule.violation(file, line));
 		}
 		if (this.unittest_ending_invalid()) {
-			this._input.violations.push(this._ending_rule.violation(file, line, {}));
+			this._input.violations.push(this._ending_rule.violation(file, line));
 		}
 	}
 
@@ -50,10 +50,10 @@ export class PythonTestMethodAssertions {
 		const file = this._input.file_name.value();
 		const line = this._method.identity.start + 1;
 		if (this._method.test_behavior.unittest_assertion_count >= 3) {
-			this._input.violations.push(this._grouping_rule.violation(file, line, {}));
+			this._input.violations.push(this._grouping_rule.violation(file, line));
 		}
 		if (this._method.test_behavior.unittest_assertion_count > MAX_TEST_ASSERTIONS) {
-			this._input.violations.push(this._complexity_rule.violation(file, line, {}));
+			this._input.violations.push(this._complexity_rule.violation(file, line));
 		}
 	}
 
@@ -78,7 +78,7 @@ export class PythonTestMethodAssertions {
 		}
 		if (this._method.test_behavior.test_exception_bypass === true) {
 			this._input.violations.push(
-				this._exception_only_rule.violation(this._input.file_name.value(), this._method.identity.start + 1, {}),
+				this._exception_only_rule.violation(this._input.file_name.value(), this._method.identity.start + 1),
 			);
 		}
 	}
@@ -91,12 +91,12 @@ export class PythonTestMethodAssertions {
 		this.append_assertion_presence();
 		if (this._method.test_behavior.unittest_exception_only === true) {
 			this._input.violations.push(
-				this._exception_only_rule.violation(this._input.file_name.value(), this._method.identity.start + 1, {}),
+				this._exception_only_rule.violation(this._input.file_name.value(), this._method.identity.start + 1),
 			);
 		}
 		if (this._method.test_behavior.unittest_assertion_alias === true) {
 			this._input.violations.push(
-				this._assertion_alias_rule.violation(this._input.file_name.value(), this._method.identity.start + 1, {}),
+				this._assertion_alias_rule.violation(this._input.file_name.value(), this._method.identity.start + 1),
 			);
 		}
 		this.append_assertion_count();

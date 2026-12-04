@@ -1,6 +1,8 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { NamedDeclaration } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
+import type { RuleParametersContract } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _named declaration extraction_, _prefix group diagnostics_. **/
@@ -99,27 +101,37 @@ export class TypeScriptDeclarations {
 		}
 	}
 
+	/** Responsibilities: _class-like declaration group qualification_. **/
+	private qualifies_group(group: readonly NamedDeclaration[]): boolean {
+		if (group.length < 2) {
+			return false;
+		}
+		return group.some((declaration) => !declaration.has_self);
+	}
+
+	/** Responsibilities: _class-like prefix parameters_. **/
+	private group_parameters(prefix: string, group: readonly NamedDeclaration[]): RuleParametersContract {
+		return new RuleParameters(
+			new Map<RuleParameterName, string>([
+				[RuleParameterName.Prefix, prefix],
+				[RuleParameterName.Count, String(group.length)],
+				[RuleParameterName.ClassName, prefix.slice(1, -1)],
+			]),
+		);
+	}
+
 	/** Responsibilities: _creation class-like-prefix violation declaration_. **/
 	private group_violation(file: string, prefix: string, group: NamedDeclaration[]): ViolationContract[] {
-		if (group.length < 2) {
-			return [];
-		}
-		if (group.every((declaration) => declaration.has_self)) {
+		if (!this.qualifies_group(group)) {
 			return [];
 		}
 		const first_declaration = group.at(0);
 		if (first_declaration === undefined) {
 			return [];
 		}
-		const class_name = prefix.slice(1, -1);
 		const rule = new DiagnosticRule("class-like-prefix");
-		return [
-			rule.violation(file, first_declaration.line + 1, {
-				prefix,
-				count: String(group.length),
-				class_name,
-			}),
-		];
+		const parameters = this.group_parameters(prefix, group);
+		return [rule.parameterized_violation(file, first_declaration.line + 1, parameters)];
 	}
 
 	/** Responsibilities: _collection indexed declarations_. **/

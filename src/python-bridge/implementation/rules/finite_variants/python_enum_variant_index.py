@@ -42,13 +42,34 @@ class PythonEnumVariantIndex:
 
     def _enum_base(self, base: ast.AST) -> bool:
         """Responsibilities: _standard enum base recognition_."""
-        if type(base) is ast.Name:
-            return base.id in self._enum_names
-        if type(base) is ast.Attribute and type(base.value) is ast.Name:
-            if base.value.id not in self._enum_modules:
+        match base:
+            case ast.Name():
+                return base.id in self._enum_names
+            case ast.Attribute():
+                match base.value:
+                    case ast.Name():
+                        if base.value.id not in self._enum_modules:
+                            return False
+                        return base.attr in {"Enum", "IntEnum", "StrEnum"}
+            case _:
                 return False
-            return base.attr in {"Enum", "IntEnum", "StrEnum"}
         return False
+
+    def _member_name(self, target: ast.AST) -> str:
+        """Responsibilities: _enum member target lookup_."""
+        match target:
+            case ast.Name() if not target.id.startswith("_"):
+                return target.id
+            case _:
+                return ""
+
+    def _member_identity(self, value: ast.AST) -> str:
+        """Responsibilities: _enum member value identity_."""
+        match value:
+            case ast.Constant():
+                return f"{type(value.value).__name__}:{value.value!r}"
+            case _:
+                return ""
 
     def _append_member(
         self,
@@ -58,17 +79,16 @@ class PythonEnumVariantIndex:
         values: set[str],
     ) -> bool:
         """Responsibilities: _enum member uniqueness_."""
-        if type(target) is not ast.Name:
+        name = self._member_name(target)
+        if not name:
             return False
-        if target.id.startswith("_"):
+        identity = self._member_identity(value)
+        if not identity:
             return False
-        if type(value) is not ast.Constant:
-            return False
-        identity = f"{type(value.value).__name__}:{value.value!r}"
         if identity in values:
             return False
         values.add(identity)
-        members.add(target.id)
+        members.add(name)
         return True
 
     def _append_statement(
@@ -78,18 +98,14 @@ class PythonEnumVariantIndex:
         values: set[str],
     ) -> bool:
         """Responsibilities: _enum assignment processing_."""
-        if type(statement) is ast.Assign:
-            for target in statement.targets:
-                if not self._append_member(target, statement.value, members, values):
+        match statement:
+            case ast.Assign():
+                for target in statement.targets:
+                    if not self._append_member(target, statement.value, members, values):
+                        return False
+            case ast.AnnAssign() if statement.value is not None:
+                if not self._append_member(statement.target, statement.value, members, values):
                     return False
-        if type(statement) is ast.AnnAssign and statement.value is not None:
-            if not self._append_member(
-                statement.target,
-                statement.value,
-                members,
-                values,
-            ):
-                return False
         return True
 
     def _enum_members(self, node: ast.ClassDef) -> set[str]:
@@ -112,16 +128,17 @@ class PythonEnumVariantIndex:
         self._enum_names.clear()
         self._enum_modules.clear()
         for statement in tree.body:
-            if type(statement) is ast.ImportFrom:
-                self._append_import_from(statement)
-            if type(statement) is ast.Import:
-                self._append_import(statement)
+            match statement:
+                case ast.ImportFrom():
+                    self._append_import_from(statement)
+                case ast.Import():
+                    self._append_import(statement)
 
     def append_declaration(self, node: ast.AST) -> None:
         """Responsibilities: _enum declaration indexing_."""
-        if type(node) is not ast.ClassDef:
-            return
-        if any(self._enum_base(base) for base in node.bases):
-            members = self._enum_members(node)
-            if members:
-                self._members.update({node.name: members})
+        match node:
+            case ast.ClassDef():
+                if any(self._enum_base(base) for base in node.bases):
+                    members = self._enum_members(node)
+                    if members:
+                        self._members.update({node.name: members})

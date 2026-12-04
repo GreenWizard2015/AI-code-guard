@@ -44,7 +44,9 @@ describe("coding lint language parity", () => {
 		const typescript_source = "try { run(); } catch {}\n";
 		const python_source = "try:\n    run()\nexcept Exception:\n    pass\n";
 		/** Responsibilities: _mixed language fixture execution_. **/
-		const collect = (files: Record<string, string>): ReturnType<TestFixture["collect_fixture_violations"]> =>
+		const collect = <Files extends { [File in keyof Files]: string }>(
+			files: Files,
+		): ReturnType<TestFixture["collect_fixture_violations"]> =>
 			fixture.with_lint_request(
 				configuration,
 				files,

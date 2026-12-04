@@ -37,54 +37,62 @@ class PythonSysPathAliases:
 
     def _assigned_path_values(self, path_assignment: ast.AST) -> dict[str, ast.AST]:
         """Responsibilities: _assigned path alias values_."""
-        if type(path_assignment) is ast.Assign:
-            if len(path_assignment.targets) != 1:
+        match path_assignment:
+            case ast.Assign():
+                if len(path_assignment.targets) != 1:
+                    return {}
+                return self._reference_aliases.target_values(
+                    path_assignment.targets[0],
+                    path_assignment.value,
+                    references_only=False,
+                )
+            case ast.AnnAssign():
+                if path_assignment.value is None:
+                    return {}
+                return self._reference_aliases.target_values(
+                    path_assignment.target,
+                    path_assignment.value,
+                    references_only=False,
+                )
+            case _:
                 return {}
-            return self._reference_aliases.target_values(
-                path_assignment.targets[0],
-                path_assignment.value,
-                references_only=False,
-            )
-        if type(path_assignment) is ast.AnnAssign:
-            if path_assignment.value is None:
-                return {}
-            return self._reference_aliases.target_values(
-                path_assignment.target,
-                path_assignment.value,
-                references_only=False,
-            )
-        return {}
 
     def _attribute_path_target(self, target: ast.Attribute) -> bool:
         """Responsibilities: _sys.path attribute target_."""
-        if type(target.value) is not ast.Name:
-            return False
-        if not self._import_aliases.system_name(target.value.id):
-            return False
-        return target.attr == "path"
+        match target.value:
+            case ast.Name():
+                if not self._import_aliases.system_name(target.value.id):
+                    return False
+                return target.attr == "path"
+            case _:
+                return False
 
     def _subscript_path_target(self, target: ast.Subscript) -> bool:
         """Responsibilities: _sys.path subscript target_."""
         value = target.value
-        if type(value) is ast.Name:
-            return self._import_aliases.path_name(value.id)
-        if type(value) is not ast.Attribute:
-            return False
-        if value.attr != "path":
-            return False
-        if type(value.value) is not ast.Name:
-            return False
-        return self._import_aliases.system_name(value.value.id)
+        match value:
+            case ast.Name():
+                return self._import_aliases.path_name(value.id)
+            case ast.Attribute():
+                if value.attr != "path":
+                    return False
+                match value.value:
+                    case ast.Name():
+                        return self._import_aliases.system_name(value.value.id)
+                    case _:
+                        return False
+            case _:
+                return False
 
     def _assigned_mutator(self, mutator_assignment: ast.AST) -> None:
         """Responsibilities: _sys.path mutator alias tracking_."""
         for target, value in self._assigned_path_values(mutator_assignment).items():
-            if type(value) is not ast.Attribute:
-                continue
-            if not self.path_mutating(value.attr):
-                continue
-            if self.path_target(value.value):
-                self._path_mutator_names.add(target)
+            match value:
+                case ast.Attribute():
+                    if not self.path_mutating(value.attr):
+                        continue
+                    if self.path_target(value.value):
+                        self._path_mutator_names.add(target)
 
     def _attribute_alias_record(
         self,
@@ -93,30 +101,29 @@ class PythonSysPathAliases:
         context: ast.AST,
     ) -> None:
         """Responsibilities: _attribute alias storage_."""
-        if type(target) is not ast.Attribute:
-            return
-        if not self.path_target(value):
-            return
-        self._attribute_aliases.record(target, context)
+        match target:
+            case ast.Attribute():
+                if self.path_target(value):
+                    self._attribute_aliases.record(target, context)
 
     def _collect_attribute_aliases(self, attribute_assignment: ast.AST) -> None:
         """Responsibilities: _instance path alias collection_."""
-        if type(attribute_assignment) is ast.Assign:
-            if len(attribute_assignment.targets) != 1:
-                return
-            self._attribute_alias_record(
-                attribute_assignment.targets[0],
-                attribute_assignment.value,
-                attribute_assignment,
-            )
-            return
-        if type(attribute_assignment) is ast.AnnAssign:
-            if attribute_assignment.value is not None:
+        match attribute_assignment:
+            case ast.Assign():
+                if len(attribute_assignment.targets) != 1:
+                    return
                 self._attribute_alias_record(
-                    attribute_assignment.target,
+                    attribute_assignment.targets[0],
                     attribute_assignment.value,
                     attribute_assignment,
                 )
+            case ast.AnnAssign():
+                if attribute_assignment.value is not None:
+                    self._attribute_alias_record(
+                        attribute_assignment.target,
+                        attribute_assignment.value,
+                        attribute_assignment,
+                    )
 
     def _collect_path_aliases(self, nodes: list[ast.AST]) -> None:
         """Responsibilities: _transitive path alias collection_."""
@@ -179,15 +186,17 @@ class PythonSysPathAliases:
 
     def path_target(self, target: ast.AST) -> bool:
         """Responsibilities: _sys.path target analysis_."""
-        if type(target) is ast.Name:
-            return self._import_aliases.path_name(target.id)
-        if type(target) is ast.Attribute:
-            if self._attribute_path_target(target):
-                return True
-            return self._attribute_aliases.contains(target)
-        if type(target) is ast.Subscript:
-            resolved = self._container_values.container_value(target)
-            if resolved.found():
-                return self.path_target(resolved.expression_node())
-            return self._subscript_path_target(target)
-        return False
+        match target:
+            case ast.Name():
+                return self._import_aliases.path_name(target.id)
+            case ast.Attribute():
+                if self._attribute_path_target(target):
+                    return True
+                return self._attribute_aliases.contains(target)
+            case ast.Subscript():
+                resolved = self._container_values.container_value(target)
+                if resolved.found():
+                    return self.path_target(resolved.expression_node())
+                return self._subscript_path_target(target)
+            case _:
+                return False

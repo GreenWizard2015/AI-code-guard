@@ -14,37 +14,45 @@ class PythonClassFieldRecord:
     def _annotation_root(self, annotation: ast.AST) -> ast.AST:
         """Responsibilities: _annotation root resolution_."""
         current = annotation
-        while type(current) is ast.Subscript:
-            resolved = self._container_aliases.container_values().container_value(current)
-            if resolved.found():
-                current = resolved.expression_node()
-                continue
-            current = current.value
-        return current
+        while True:
+            match current:
+                case ast.Subscript(value=value):
+                    resolved = self._container_aliases.container_values().container_value(current)
+                    if resolved.found():
+                        current = resolved.expression_node()
+                        continue
+                    current = value
+                case _:
+                    return current
 
     def _is_class_variable(self, annotation: ast.AST) -> bool:
         """Responsibilities: _ClassVar annotation classification_."""
         root = self._annotation_root(annotation)
-        if type(root) is ast.Name:
-            return root.id == PYTHON_CLASSVAR_NAME
-        if type(root) is not ast.Attribute:
-            return False
-        return root.attr == PYTHON_CLASSVAR_NAME
+        match root:
+            case ast.Name(id=name):
+                return name == PYTHON_CLASSVAR_NAME
+            case ast.Attribute(attr=name):
+                return name == PYTHON_CLASSVAR_NAME
+            case _:
+                return False
 
     def _annotation_kind(self, annotation: ast.expr) -> str:
         """Responsibilities: _field annotation category_."""
-        if type(annotation) is ast.Subscript:
-            return "generic"
-        if type(annotation) is ast.Name:
-            if annotation.id in CLASS_BUILTIN_TYPES:
+        match annotation:
+            case ast.Subscript():
+                return "generic"
+            case ast.Name(id=name) if name in CLASS_BUILTIN_TYPES:
                 return "basic"
-        return "named"
+            case _:
+                return "named"
 
     def _value_name(self, value: ast.expr) -> str:
         """Responsibilities: _source value name resolution_."""
-        if type(value) is ast.Name:
-            return value.id
-        return ""
+        match value:
+            case ast.Name(id=name):
+                return name
+            case _:
+                return ""
 
     def __init__(self, container_aliases: PythonContainerAliasesContract) -> None:
         """Responsibilities: _field record dependency ownership_."""
@@ -62,9 +70,11 @@ class PythonClassFieldRecord:
     def field_name(self, field: JsonObject) -> str:
         """Responsibilities: _field name extraction_."""
         name = field["name"]
-        if type(name) is not str:
-            raise TypeError("normalized field name must be text")
-        return name
+        match name:
+            case str() as field_name:
+                return field_name
+            case _:
+                raise TypeError("normalized field name must be text")
 
     def annotated_field(
         self,
@@ -108,18 +118,21 @@ class PythonClassFieldRecord:
 
     def assigned_fields(self, item: ast.Assign) -> list[JsonObject]:
         """Responsibilities: _assigned class field records_."""
-        return [
-            {
-                "line": item.lineno - 1,
-                "name": target.id,
-                "value_name": self._value_name(item.value),
-                "type": "",
-                "type_kind": "basic",
-                "readonly": False,
-                "class_variable": False,
-                "class_scope": True,
-                "visibility": self.visibility(target.id),
-            }
-            for target in item.targets
-            if type(target) is ast.Name
-        ]
+        fields: list[JsonObject] = []
+        for target in item.targets:
+            match target:
+                case ast.Name(id=name):
+                    fields.append(
+                        {
+                            "line": item.lineno - 1,
+                            "name": name,
+                            "value_name": self._value_name(item.value),
+                            "type": "",
+                            "type_kind": "basic",
+                            "readonly": False,
+                            "class_variable": False,
+                            "class_scope": True,
+                            "visibility": self.visibility(name),
+                        },
+                    )
+        return fields

@@ -25,13 +25,16 @@ export class ProjectSourceFixture {
 	}
 
 	/** Responsibilities: _in-memory project context creation_, _Python worker reuse_. **/
-	public with_in_memory_project<T>(
-		files: Record<string, string>,
-		callback: CallableProjectSourceAction<T>,
+	public with_in_memory_project<Result, Files extends { [Path in keyof Files]: string }>(
+		files: Files,
+		callback: CallableProjectSourceAction<Result>,
 		configuration_overrides: ReadonlyMap<string, string>,
-	): T {
+	): Result {
 		const root = `/virtual/ai-code-guard-project/${randomUUID()}`;
-		const source_texts = new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text]));
+		const source_texts = new Map<string, string>();
+		for (const [file, text] of Object.entries(files)) {
+			source_texts.set(resolve(root, file), String(text));
+		}
 		const source_paths = [...source_texts.keys()];
 		const project_files = source_paths.filter((file) =>
 			[".ts", ".tsx", ".py"].some((extension) => file.endsWith(extension)),
@@ -87,8 +90,8 @@ export class ProjectSourceFixture {
 	}
 
 	/** Responsibilities: _source scanner fixture assembly_. **/
-	public source_scanner_fixture(
-		files: Record<string, string>,
+	public source_scanner_fixture<Files extends { [Path in keyof Files]: string }>(
+		files: Files,
 		entry_files: readonly string[] = [],
 	): { root: string; scanner: ProjectSourceScanner; files: string[] } {
 		return this.with_in_memory_project(
@@ -122,9 +125,12 @@ export class ProjectSourceFixture {
 	}
 
 	/** Responsibilities: _virtual source snapshot creation_. **/
-	public fixture(files: Record<string, string>): Fixture {
+	public fixture<Files extends { [Path in keyof Files]: string }>(files: Files): Fixture {
 		const root = resolve(`/virtual/${this.placement_fixture_prefix}${randomUUID()}`);
-		const source_texts = new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text]));
+		const source_texts = new Map<string, string>();
+		for (const [file, text] of Object.entries(files)) {
+			source_texts.set(resolve(root, file), String(text));
+		}
 		return { root, paths: [...source_texts.keys()], source_texts };
 	}
 }

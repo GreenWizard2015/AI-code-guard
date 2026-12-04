@@ -183,7 +183,7 @@ export const TYPESCRIPT_FACADE_FILES = {
 	"pkg/types.ts": "export type User = { name: string };\n",
 };
 
-export const METHOD_SOURCES: Record<string, string> = {
+export const METHOD_SOURCES = {
 	"methods.py": [
 		"class Service:",
 		"    def get_user(self, user_id: str) -> str:",
@@ -212,7 +212,7 @@ export const METHOD_SOURCES: Record<string, string> = {
 	].join("\n"),
 };
 
-export const METHOD_GROUP_SOURCES: Record<string, string> = {
+export const METHOD_GROUP_SOURCES = {
 	"groups.ts": [
 		"class Catalog {",
 		'\tpublic get_item(): string { return ""; }',

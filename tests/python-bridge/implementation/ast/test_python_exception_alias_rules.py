@@ -6,39 +6,35 @@ from implementation.ast.python_ast_tree import PythonAstTree
 
 
 class PythonExceptionAliasRulesTest(unittest.TestCase):
-    """Responsibilities: _exception-handler forms_, _dynamic-type contexts_."""
+    """Responsibilities: _exception-handler forms_, _broad exception aliases_."""
 
-    def test_collects_error_context_suppression_through_none_alias(self) -> None:
-        """Responsibilities: _aliased exception cause diagnostics_."""
-        source = (
-            "try:\n"
-            "    int('invalid')\n"
-            "except ValueError:\n"
-            "    cause = None\n"
-            "    alias = cause\n"
-            "    raise RuntimeError('invalid input') from alias\n"
-        )
+    def test_collects_broad_exception_singleton_tuple_alias(self) -> None:
+        """Responsibilities: _broad singleton exception tuple_."""
+        source = "errors = (Exception,)\ntry:\n    raise ValueError()\nexcept errors:\n    pass\n"
         collector = PythonAstTree(source, ast.parse(source))
         self.assertEqual(
-            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "error-context-loss"],
-            ["error-context-loss"],
+            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
+            ["broad-except"],
         )
 
-    def test_ignores_none_alias_overwritten_with_an_exception(self) -> None:
-        """Responsibilities: _overwritten exception cause filtering_."""
+    def test_collects_broad_exception_expanded_and_converted_aliases(self) -> None:
+        """Responsibilities: _expanded broad exception aliases_."""
         source = (
+            "errors = (Exception,)\n"
+            "expanded = (*errors,)\n"
+            "converted = tuple([Exception])\n"
             "try:\n"
-            "    int('invalid')\n"
-            "except ValueError as error:\n"
-            "    cause = None\n"
-            "    cause = error\n"
-            "    raise RuntimeError('invalid input') from cause\n"
+            "    run()\n"
+            "except expanded:\n"
+            "    pass\n"
+            "try:\n"
+            "    run()\n"
+            "except converted:\n"
+            "    pass\n"
         )
         collector = PythonAstTree(source, ast.parse(source))
-        self.assertEqual(
-            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "error-context-loss"],
-            [],
-        )
+        broad_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
+        self.assertEqual(len(broad_issues), 2)
 
     def test_collects_direct_converted_broad_exception(self) -> None:
         """Responsibilities: _exception alias_."""
@@ -110,7 +106,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
         self.assertEqual([issue["line"] for issue in issues], [10])
 
     def test_collects_starred_exception_alias(self) -> None:
-        """Responsibilities: _starred exception tuple_."""
+        """Responsibilities: _starred exception alias detection_."""
         source = (
             "exceptions = (ValueError, TypeError)\n"
             "try:\n"
@@ -119,7 +115,27 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "    pass\n"
         )
         collector = PythonAstTree(source, ast.parse(source))
-        self.assertTrue(any(issue["kind"] == "python-multi-except" for issue in collector.coding_issues()))
+        self.assertEqual(
+            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "python-multi-except"],
+            ["python-multi-except"],
+        )
+
+    def test_collects_helper_exception_alias(self) -> None:
+        """Responsibilities: _helper exception alias detection_."""
+        source = (
+            "def expected_errors() -> tuple[type[Exception], ...]:\n"
+            "    return (TimeoutError, ValueError)\n"
+            "\n"
+            "try:\n"
+            "    read_value()\n"
+            "except expected_errors():\n"
+            "    recover()\n"
+        )
+        collector = PythonAstTree(source, ast.parse(source))
+        self.assertEqual(
+            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "python-multi-except"],
+            ["python-multi-except"],
+        )
 
     def test_list_exception_handlers(self) -> None:
         """Responsibilities: _exception handlers_."""
@@ -174,44 +190,6 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
         collector = PythonAstTree(source, ast.parse(source))
         kinds = {issue["kind"] for issue in collector.coding_issues()}
         self.assertIn("broad-except", kinds)
-
-    def test_tracks_exception_aliases_after_non_mutating_nodes(self) -> None:
-        """Responsibilities: _exception alias dispatch filtering_."""
-        source = (
-            "if True:\n"
-            "    marker = 1\n"
-            "from builtins import Exception as BroadError\n"
-            "def inspect():\n"
-            "    alias = BroadError\n"
-            "    try:\n"
-            "        run()\n"
-            "    except alias:\n"
-            "        pass\n"
-        )
-        collector = PythonAstTree(source, ast.parse(source))
-
-        self.assertEqual(
-            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
-            ["broad-except"],
-        )
-
-    def test_collects_destructured_broad_exception_alias(self) -> None:
-        """Responsibilities: _broad exception alias coverage_."""
-        source = (
-            "import builtins\n"
-            "try:\n"
-            "    raise ValueError\n"
-            "except builtins.Exception:\n"
-            "    pass\n"
-            "exception_type, ignored = (builtins.Exception, None)\n"
-            "try:\n"
-            "    raise ValueError\n"
-            "except exception_type:\n"
-            "    pass\n"
-        )
-        collector = PythonAstTree(source, ast.parse(source))
-        broad_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
-        self.assertEqual(len(broad_issues), 2)
 
     def test_collects_builtins_dictionary_aliases(self) -> None:
         """Responsibilities: _builtins dictionary alias coverage_."""

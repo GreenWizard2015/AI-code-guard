@@ -7,11 +7,11 @@ import { TaskReportingScenario } from "tests/core/support/task/reporting/workspa
 describe("coding-lint task reporting selection", () => {
 	test("all policy includes every finding in each selected file", () => {
 		const scenario = new TaskReportingScenario();
-		const files = {
-			"a.ts": "const a = 1;\n",
-			"b.ts": "const b = 1;\n",
-			"c.ts": "const c = 1;\n",
-		};
+		const files = new Map([
+			["a.ts", "const a = 1;\n"],
+			["b.ts", "const b = 1;\n"],
+			["c.ts", "const c = 1;\n"],
+		]);
 		const violations = [
 			scenario.violation("a.ts", 1, "parse-error", 7),
 			scenario.violation("a.ts", 1, "class-size", 7),
@@ -49,11 +49,11 @@ describe("coding-lint task reporting selection", () => {
 
 	test("policy changes selected files without changing project totals", () => {
 		const scenario = new TaskReportingScenario();
-		const files = {
-			"a.ts": "const a = 1;\n",
-			"b.ts": "const b = 1;\n",
-			"c.ts": "const c = 1;\n",
-		};
+		const files = new Map([
+			["a.ts", "const a = 1;\n"],
+			["b.ts", "const b = 1;\n"],
+			["c.ts", "const c = 1;\n"],
+		]);
 		const violations = [
 			scenario.violation("a.ts", 1, "parse-error", 7),
 			scenario.violation("a.ts", 1, "parse-error", 7),
@@ -101,10 +101,10 @@ describe("coding-lint task reporting selection", () => {
 
 	test("top-category selects files using the largest rule group at project max priority", () => {
 		const scenario = new TaskReportingScenario();
-		const files = {
-			"a.ts": "const a = 1;\n",
-			"b.ts": "const b = 1;\n",
-		};
+		const files = new Map([
+			["a.ts", "const a = 1;\n"],
+			["b.ts", "const b = 1;\n"],
+		]);
 		const violations = [
 			scenario.violation("a.ts", 1, "class-size", 7),
 			scenario.violation("b.ts", 1, "parse-error", 7),

@@ -5,6 +5,7 @@ import { DocumentationProjectFixture } from "tests/documentation_validation/docu
 describe("rule documentation catalog paths", () => {
 	test("reports a requested rule that has no documentation file", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/docs", {});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["empty-error-handler"], fixture._source_io);
 		const inventory = catalog.collect(["missing-rule"]);
 
@@ -20,6 +21,7 @@ describe("rule documentation catalog paths", () => {
 			"docs/rules/in-operator.md": "# misplaced\n",
 			"docs/rules/python/in-operator.md": "# wrong-language-copy\n",
 		});
+		fixture.initialize_sources();
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-in-operator"],
@@ -44,6 +46,7 @@ describe("rule documentation catalog paths", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/missing-language-rule", {
 			"docs/rules/placeholder.md": "",
 		});
+		fixture.initialize_sources();
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["python-test-shape"],

@@ -25,7 +25,7 @@ from implementation.rules.call_analysis.testing.python_unasserted_async_completi
 )
 
 
-class PythonAnalysisCopyRegressionsTest(unittest.TestCase):
+class AnalysisCopyRegressionCases(unittest.TestCase):
     """Responsibilities: _execution region coverage_, _binding snapshot access_."""
 
     def _helper_bindings(self, test_function: PythonFunctionNode) -> CountedBindings:

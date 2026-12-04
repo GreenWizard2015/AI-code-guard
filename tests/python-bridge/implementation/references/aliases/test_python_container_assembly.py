@@ -2,11 +2,9 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.references.aliases.python_container_assembly import (
-    PythonContainerAssembly,
-)
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
+from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 
 class PythonContainerAssemblyCacheTest(unittest.TestCase):
@@ -16,7 +14,8 @@ class PythonContainerAssemblyCacheTest(unittest.TestCase):
         """Responsibilities: _scope index reuse_."""
         tree = ast.parse("value = []\ndef read() -> None:\n    return None\n")
         node_index = PythonAstNodeIndex()
-        assembly = PythonContainerAssembly(node_index)
+        options_factory = PythonCollectorFixtureOptionsFactory()
+        assembly = options_factory.container_assembly(node_index)
         aliases = assembly.container_aliases()
         aliases.observe_all([tree, *ast.walk(tree)], tree)
         values = aliases.container_values()

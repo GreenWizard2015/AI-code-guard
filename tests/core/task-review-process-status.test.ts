@@ -66,7 +66,7 @@ describe("CLI task and review process status", () => {
 
 	test("does not request review while code diagnostics remain", async () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({ "source.ts": "const value = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["source.ts", "const value = 1;\n"]]));
 		const review_state = new TaskReportingReviewState(fixture._root, fixture._file_io);
 		const command_line_options = new CommandLineOptions(["node", "cli.ts", "--review-agent", "codex"]);
 		const options = command_line_options.value();

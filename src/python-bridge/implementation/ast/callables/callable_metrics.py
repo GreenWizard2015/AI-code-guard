@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.constants import AST_CONTROL_FLOW_NODE_TYPES
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonCallableMetricsContract,
@@ -38,6 +37,23 @@ class CallableMetrics(PythonCallableMetricsContract):
         blocks.extend(handler.body for handler in item.handlers)
         return 1 + self._blocks_sloc(*blocks)
 
+    def _control_flow_node(self, node: ast.AST) -> bool:
+        """Responsibilities: _control flow classification_."""
+        match node:
+            case (
+                ast.If()
+                | ast.For()
+                | ast.AsyncFor()
+                | ast.While()
+                | ast.Try()
+                | ast.With()
+                | ast.AsyncWith()
+                | ast.Match()
+            ):
+                return True
+            case _:
+                return False
+
     def _control_depth(self, node: ast.AST, depth: int) -> int:
         """Responsibilities: _control-flow nesting depth_."""
         pending_nodes: list[ast.AST] = [node]
@@ -46,10 +62,11 @@ class CallableMetrics(PythonCallableMetricsContract):
         while pending_nodes:
             current = pending_nodes.pop()
             current_depth = pending_depths.pop()
-            if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda):
-                maximum = max(maximum, current_depth)
-                continue
-            next_depth = current_depth + int(type(current) in AST_CONTROL_FLOW_NODE_TYPES)
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                    maximum = max(maximum, current_depth)
+                    continue
+            next_depth = current_depth + int(self._control_flow_node(current))
             maximum = max(maximum, next_depth)
             for child in self._node_index.children(current):
                 pending_nodes.append(child)
@@ -64,16 +81,13 @@ class CallableMetrics(PythonCallableMetricsContract):
                 | ast.For(body=body, orelse=orelse)
                 | ast.AsyncFor(body=body, orelse=orelse)
                 | ast.While(body=body, orelse=orelse)
-            ) if type(item) in (ast.If, ast.For, ast.AsyncFor, ast.While):
-                return 1 + self._blocks_sloc(body, orelse)
-            case ast.With(body=body) | ast.AsyncWith(body=body) if type(item) in (
-                ast.With,
-                ast.AsyncWith,
             ):
+                return 1 + self._blocks_sloc(body, orelse)
+            case ast.With(body=body) | ast.AsyncWith(body=body):
                 return 1 + self._blocks_sloc(body)
-            case ast.Try() if type(item) is ast.Try:
+            case ast.Try():
                 return self._try_sloc(item)
-            case ast.Match() if type(item) is ast.Match:
+            case ast.Match():
                 return 1 + self._match_sloc(item)
             case _:
                 return 1

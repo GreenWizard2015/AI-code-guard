@@ -5,9 +5,6 @@ from collections.abc import Mapping
 from functools import cached_property
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
-from implementation.rules.call_analysis.testing.protocols import (
-    PythonTestExecutionRegionContract,
-)
 from implementation.rules.call_analysis.testing.python_test_callable_definition import (
     PythonTestCallableDefinition,
 )
@@ -16,11 +13,8 @@ from implementation.rules.call_analysis.testing.python_test_execution_traversal 
 )
 
 
-class PythonTestExecutionRegion(PythonTestExecutionRegionContract):
+class PythonTestExecutionRegion:
     """Responsibilities: _test execution region_, _test-local bindings_."""
-
-    _function: ast.AST
-    _callables: Mapping[str, ast.AST]
 
     def _collect_nodes(self) -> list[ast.AST]:
         """Responsibilities: _test execution node collection_."""

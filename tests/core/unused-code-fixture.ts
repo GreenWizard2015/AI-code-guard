@@ -16,7 +16,10 @@ export class UnusedCodeFixture {
 	}
 
 	/** Responsibilities: _unused-source result collection_. **/
-	public collect(files: Record<string, string>, entry_files: readonly string[] = []): ViolationContract[] {
+	public collect<Files extends { [Path in keyof Files]: string }>(
+		files: Files,
+		entry_files: readonly string[] = [],
+	): ViolationContract[] {
 		return this._fixture._project_source.with_in_memory_project(
 			files,
 			({ root, context, files: paths }) => {

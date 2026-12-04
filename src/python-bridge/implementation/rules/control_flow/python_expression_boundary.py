@@ -21,19 +21,18 @@ class PythonExpressionBoundary:
                 return line[index]
         return ""
 
-    def _end_line(self, source_expression: ast.expr) -> int:
-        """Responsibilities: _identification expression end line_."""
-        end_line = source_expression.end_lineno
-        if type(end_line) is int:
-            return end_line
-        return source_expression.lineno
-
     def _next_character(self, expression_end: ast.expr) -> str:
         """Responsibilities: _character after expression access_."""
-        line = self._source_segments.line(self._end_line(expression_end))
+        end_line = expression_end.end_lineno
+        if end_line is None:
+            end_line = expression_end.lineno
+        line = self._source_segments.line(end_line)
+        end_column = expression_end.end_col_offset
+        if end_column is None:
+            end_column = 0
         index = self._source_segments.character_column(
             line,
-            self._end_column(expression_end),
+            end_column,
         )
         while index < len(line):
             if not line[index].isspace():
@@ -41,31 +40,31 @@ class PythonExpressionBoundary:
             index += 1
         return ""
 
-    def _end_column(self, source_expression: ast.expr) -> int:
-        """Responsibilities: _identification expression end column_."""
-        end_column = source_expression.end_col_offset
-        if type(end_column) is int:
-            return end_column
-        return 0
-
     def _simple_boolean_wrapper(self, wrapper: ast.expr) -> bool:
         """Responsibilities: _simple boolean wrapper_."""
-        if type(wrapper) is ast.UnaryOp and type(wrapper.op) is ast.Not:
-            return self._simple_boolean_operand(wrapper.operand)
-        if type(wrapper) is ast.Await:
-            return self._simple_boolean_operand(wrapper.value)
-        if type(wrapper) is ast.NamedExpr:
-            return self._simple_boolean_operand(wrapper.value)
-        if type(wrapper) is not ast.IfExp:
-            return False
-        if not self._simple_boolean_operand(wrapper.body):
-            return False
-        return self._simple_boolean_operand(wrapper.orelse)
+        match wrapper:
+            case ast.UnaryOp():
+                match wrapper.op:
+                    case ast.Not():
+                        return self._simple_boolean_operand(wrapper.operand)
+                    case _:
+                        return False
+            case ast.Await() | ast.NamedExpr():
+                return self._simple_boolean_operand(wrapper.value)
+            case ast.IfExp():
+                if not self._simple_boolean_operand(wrapper.body):
+                    return False
+                return self._simple_boolean_operand(wrapper.orelse)
+            case _:
+                return False
 
     def _simple_boolean_chain(self, boolean_chain: ast.BoolOp) -> bool:
         """Responsibilities: _simple boolean chain_."""
-        if type(boolean_chain.op) not in (ast.And, ast.Or):
-            return False
+        match boolean_chain.op:
+            case ast.And() | ast.Or():
+                pass
+            case _:
+                return False
         if len(boolean_chain.values) < 2:
             return False
         return all(self._simple_boolean_operand(value) for value in boolean_chain.values)
@@ -74,13 +73,19 @@ class PythonExpressionBoundary:
         """Responsibilities: _simple boolean operand_."""
         if self.parenthesized(operand):
             return False
-        if type(operand) is ast.Constant:
-            return type(operand.value) is bool
-        if type(operand) in (ast.Name, ast.Attribute, ast.Call, ast.Subscript):
-            return True
-        if type(operand) is ast.BoolOp:
-            return self._simple_boolean_chain(operand)
-        return self._simple_boolean_wrapper(operand)
+        match operand:
+            case ast.Constant():
+                match operand.value:
+                    case bool():
+                        return True
+                    case _:
+                        return False
+            case ast.Name() | ast.Attribute() | ast.Call() | ast.Subscript():
+                return True
+            case ast.BoolOp():
+                return self._simple_boolean_chain(operand)
+            case _:
+                return self._simple_boolean_wrapper(operand)
 
     def _single_complex_operand(self, expression_chain: ast.BoolOp) -> bool:
         """Responsibilities: _single complex boolean operand_."""
@@ -98,11 +103,45 @@ class PythonExpressionBoundary:
 
     def _boolean_boundary(self, boundary_expression: ast.BoolOp) -> bool:
         """Responsibilities: _boolean precedence boundary_."""
-        if type(boundary_expression.op) not in (ast.And, ast.Or):
-            return False
+        match boundary_expression.op:
+            case ast.And() | ast.Or():
+                pass
+            case _:
+                return False
         if len(boundary_expression.values) < 2:
             return False
         return self._single_complex_operand(boundary_expression)
+
+    def _not_comparison_boundary(self, negation: ast.expr) -> bool:
+        """Responsibilities: _unparenthesized negation comparison_."""
+        match negation:
+            case ast.UnaryOp():
+                match negation.op:
+                    case ast.Not():
+                        return not self.parenthesized(negation)
+            case _:
+                return False
+        return False
+
+    def _comparison_operand_boundary(self, operand: ast.expr) -> bool:
+        """Responsibilities: _comparison operand negation boundary_."""
+        match operand:
+            case ast.UnaryOp():
+                return self._not_comparison_boundary(operand)
+            case _:
+                return False
+
+    def _negated_operand_boundary(self, expression: ast.UnaryOp) -> bool:
+        """Responsibilities: _negated comparison operand boundary_."""
+        match expression.op:
+            case ast.Not():
+                match expression.operand:
+                    case ast.Compare():
+                        return not self.parenthesized(expression.operand)
+                    case _:
+                        return False
+            case _:
+                return False
 
     def __init__(self, source_segments: PythonSourceSegmentsContract) -> None:
         """Responsibilities: _expression boundary initialization_."""
@@ -110,38 +149,35 @@ class PythonExpressionBoundary:
 
     def negation_comparison_boundary(self, comparison: ast.expr) -> bool:
         """Responsibilities: _negation comparison boundary_."""
-        if type(comparison) is ast.UnaryOp and type(comparison.op) is ast.Not:
-            if type(comparison.operand) is not ast.Compare:
+        match comparison:
+            case ast.UnaryOp():
+                return self._negated_operand_boundary(comparison)
+            case ast.Compare():
+                return any(
+                    self._comparison_operand_boundary(operand) for operand in (comparison.left, *comparison.comparators)
+                )
+            case _:
                 return False
-            return not self.parenthesized(comparison.operand)
-        if type(comparison) is not ast.Compare:
-            return False
-        for operand in (comparison.left, *comparison.comparators):
-            if type(operand) is not ast.UnaryOp:
-                continue
-            if type(operand.op) is not ast.Not:
-                continue
-            if not self.parenthesized(operand):
-                return True
-        return False
 
-    def parenthesized(self, expression: ast.expr) -> bool:
+    def parenthesized(self, source_expression: ast.expr) -> bool:
         """Responsibilities: _parenthesized expressions identification_."""
-        previous = self._previous_character(expression)
-        following = self._next_character(expression)
+        previous = self._previous_character(source_expression)
+        following = self._next_character(source_expression)
         if previous != "(":
             return False
         return following == ")"
 
-    def ungrouped(self, expression: ast.expr, root_parenthesized: bool = False) -> bool:
+    def ungrouped(self, candidate: ast.expr, root_parenthesized: bool = False) -> bool:
         """Responsibilities: _ungrouped boolean boundary_."""
         parenthesized = False
         if not root_parenthesized:
-            parenthesized = self.parenthesized(expression)
+            parenthesized = self.parenthesized(candidate)
         if parenthesized:
             return False
-        if type(expression) in (ast.Compare, ast.BinOp):
-            return True
-        if type(expression) is not ast.BoolOp:
-            return False
-        return self._boolean_boundary(expression)
+        match candidate:
+            case ast.Compare() | ast.BinOp():
+                return True
+            case ast.BoolOp():
+                return self._boolean_boundary(candidate)
+            case _:
+                return False

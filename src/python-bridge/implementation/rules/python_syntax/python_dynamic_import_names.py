@@ -56,21 +56,18 @@ class PythonDynamicImportNames:
 
     def _configure_assignment(self, node: ast.AST) -> None:
         """Responsibilities: _configuration assigned dynamic aliases_."""
-        if type(node) is ast.Assign:
-            self._configure_assignment_targets(node.targets, node.value, node)
-            return
-        if type(node) is not ast.AnnAssign:
-            return
-        if node.value is None:
-            return
-        self._configure_assignment_targets([node.target], node.value, node)
+        match node:
+            case ast.Assign():
+                self._configure_assignment_targets(node.targets, node.value, node)
+            case ast.AnnAssign() if node.value is not None:
+                self._configure_assignment_targets([node.target], node.value, node)
 
     def _configure_container_target(self, target: ast.AST) -> None:
         """Responsibilities: _configuration container alias target_."""
-        if type(target) is not ast.Name:
-            return
-        self._module_aliases.pop(target.id, None)
-        self._function_aliases.pop(target.id, None)
+        match target:
+            case ast.Name():
+                self._module_aliases.pop(target.id, None)
+                self._function_aliases.pop(target.id, None)
 
     def _assignment_alias_values(
         self,
@@ -133,10 +130,11 @@ class PythonDynamicImportNames:
 
     def observe(self, node: ast.AST) -> None:
         """Responsibilities: _observation dynamic import aliases_."""
-        if type(node) is ast.Import:
-            self._configure_module_import(node)
-        if type(node) is ast.ImportFrom:
-            self._configure_function_import(node)
+        match node:
+            case ast.Import():
+                self._configure_module_import(node)
+            case ast.ImportFrom():
+                self._configure_function_import(node)
         self._configure_assignment(node)
 
     def matches(self, function: ast.AST) -> bool:

@@ -17,6 +17,11 @@ import { TypeScriptExpressionDeclarationRules } from "src/rules/typescript/synta
 import { TypeScriptExpressionTerminalRules } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_terminal_rules";
 import { TypeScriptBasicRules } from "src/rules/typescript/syntax-rules/runtime/type_script_basic_rules";
 import { UnionTypeBypass } from "src/rules/typescript/syntax-rules/types/shapes/union_type_bypass";
+import type {
+	DynamicCallRuleRequest,
+	TestExceptionRuleRequest,
+	UnionLimitRuleRequest,
+} from "src/rules/typescript/syntax-rules/types/types";
 import type { CompositeStateTypeRulesContract, NullableTypeRulesContract } from "src/runtime_protocols";
 import { TestPathKind } from "src/types";
 import type { CallableRuleAppender, RuleContextContract } from "src/types";
@@ -42,21 +47,46 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 	private readonly _union_contract_bypass: UnionTypeBypass;
 	private readonly _composite_state_type: CompositeStateTypeRulesContract;
 
+	/** Responsibilities: _count flattened union alternatives_. **/
+	private union_alternative_count(node: ts.TypeNode): number {
+		if (ts.isParenthesizedTypeNode(node)) {
+			return this.union_alternative_count(node.type);
+		}
+		if (!ts.isUnionTypeNode(node)) {
+			return 1;
+		}
+		return node.types.reduce((total, member) => total + this.union_alternative_count(member), 0);
+	}
+
 	/** Responsibilities: _aggregation callable boundary rules_. **/
 	private append_call_rules(call_candidate: ts.Node, call_context: RuleContextContract): void {
 		if (ts.isCallExpression(call_candidate)) {
-			if (!ts.isIdentifier(call_candidate.expression)) {
-				return;
-			}
-			if (this._getattr_aliases.receiver({ expression: call_candidate.expression, node: call_candidate })) {
-				call_context.for_node(call_candidate).append_rule(GETATTR);
-			}
-			if (this._setattr_aliases.receiver({ expression: call_candidate.expression, node: call_candidate })) {
-				call_context.for_node(call_candidate).append_rule(SETATTR);
-			}
+			this.append_dynamic_calls({ call: call_candidate, context: call_context });
 		}
-		if (ts.isUnionTypeNode(call_candidate) && call_candidate.types.length > this.max_union_types) {
-			call_context.for_node(call_candidate).append_rule(LARGE_UNION);
+		if (ts.isUnionTypeNode(call_candidate)) {
+			this.append_union_limit({ candidate: call_candidate, context: call_context });
+		}
+	}
+
+	/** Responsibilities: _dynamic builtin call rules_. **/
+	private append_dynamic_calls(request: DynamicCallRuleRequest): void {
+		const { call, context } = request;
+		if (!ts.isIdentifier(call.expression)) {
+			return;
+		}
+		if (this._getattr_aliases.receiver({ expression: call.expression, node: call })) {
+			context.for_node(call).append_rule(GETATTR);
+		}
+		if (this._setattr_aliases.receiver({ expression: call.expression, node: call })) {
+			context.for_node(call).append_rule(SETATTR);
+		}
+	}
+
+	/** Responsibilities: _large union rule_. **/
+	private append_union_limit(request: UnionLimitRuleRequest): void {
+		const { candidate, context } = request;
+		if (this.union_alternative_count(candidate) > this.max_union_types) {
+			context.for_node(candidate).append_rule(LARGE_UNION);
 		}
 	}
 
@@ -92,7 +122,8 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 	}
 
 	/** Responsibilities: _test exception reporting_. **/
-	private append_test_exception(candidate: ts.Node, context: RuleContextContract): void {
+	private append_test_exception(request: TestExceptionRuleRequest): void {
+		const { candidate, context } = request;
 		if (!context.state().source.path_kinds.has(TestPathKind.TestFileName)) {
 			return;
 		}
@@ -159,7 +190,7 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 			this._basic_rules.append_parameter_rules(boundary_candidate, append_rule);
 		}
 		this.append_expression_rules(boundary_candidate, append_rule, boundary_context);
-		this.append_test_exception(boundary_candidate, boundary_context);
+		this.append_test_exception({ candidate: boundary_candidate, context: boundary_context });
 		this.append_union_types(boundary_candidate, boundary_context);
 	}
 }

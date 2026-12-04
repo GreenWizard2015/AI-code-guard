@@ -7,7 +7,6 @@ import {
 } from "src/constants";
 import ts from "typescript";
 
-import type { CallableNodesContract } from "src/analysis_protocols";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
@@ -17,8 +16,8 @@ import { TypeScriptCallableData } from "src/model/ast/callables/type_script_call
 import { TypeScriptClassNodes } from "src/model/ast/declarations/type_script_class_nodes";
 import { TypeScriptAstFileMetadata } from "src/model/ast/metadata/type_script_ast_file_metadata";
 import type { AstCallableNode, AstClassNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptCallableDataContract } from "src/model/protocols";
 import type { TypeScriptAstOptions } from "src/model/types";
+import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
@@ -42,23 +41,23 @@ export class TypeScriptAstFile implements TypeScriptAstFileContract {
 	public constructor(file: string, text: string, ...provided: readonly TypeScriptAstOptions[]) {
 		const options = provided[0];
 		let project_root = dirname(file);
+		let script_kind = ts.ScriptKind.TS;
+		if (file.endsWith(".tsx")) {
+			script_kind = ts.ScriptKind.TSX;
+		}
 		let source_file: ts.SourceFile;
 		let stage_timer: LintStageTimerContract;
 		let source_resolver: SourceFileResolverContract;
 		let source_io: ProjectSourceIOContract;
 		if (options === undefined) {
-			let script_kind = ts.ScriptKind.TS;
-			if (file.endsWith(".tsx")) {
-				script_kind = ts.ScriptKind.TSX;
-			}
 			source_file = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, script_kind);
 			stage_timer = new LintStageTimer();
 			const source_file_cache = new SourceFileMapCache();
 			source_resolver = source_file_cache.for_map(new Map<string, ts.SourceFile>());
 			source_io = new InMemoryProjectSourceIO(new Map());
 		} else {
-			source_file = options.source_file;
 			project_root = options.project_root;
+			source_file = options.source_file;
 			stage_timer = options.stage_timer;
 			source_resolver = options.source_resolver;
 			source_io = options.source_io;
@@ -75,8 +74,10 @@ export class TypeScriptAstFile implements TypeScriptAstFileContract {
 			},
 		);
 		this._source_file = source_file;
-		const callable_data: TypeScriptCallableDataContract = new TypeScriptCallableData(source_file);
-		const callable_nodes: CallableNodesContract = new CallableNodes(callable_data, source_file);
+		const module_exports_context = new TypeScriptModuleExportsContext(project_root, source_resolver, false, source_io);
+		const module_resolver = module_exports_context.module_exports();
+		const callable_data = new TypeScriptCallableData(source_file, source_resolver, module_resolver);
+		const callable_nodes = new CallableNodes(callable_data, source_file);
 		this._class_nodes = new TypeScriptClassNodes(source_file, callable_nodes, traversal);
 		this._metadata = new TypeScriptAstFileMetadata(
 			{

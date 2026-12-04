@@ -8,6 +8,7 @@ import { CompositionComponents } from "src/linting/composition/components/compos
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ClassGraph, CodeClass } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _composition depth analysis_, _dependency count diagnostics_. **/
 export class CompositionAnalyzer {
@@ -23,10 +24,16 @@ export class CompositionAnalyzer {
 		}
 		const rule = new DiagnosticRule("composition-depth");
 		return [
-			rule.violation(this.relative_file(current.file), current.line + 1, {
-				depth: String(chain.length),
-				chain: chain.join(" -> "),
-			}),
+			rule.parameterized_violation(
+				this.relative_file(current.file),
+				current.line + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Depth, String(chain.length)],
+						[RuleParameterName.Chain, chain.join(" -> ")],
+					]),
+				),
+			),
 		];
 	}
 
@@ -41,9 +48,11 @@ export class CompositionAnalyzer {
 		}
 		const rule = new DiagnosticRule("constructor-dependency-count");
 		return [
-			rule.violation(this.relative_file(current.file), current.line + 1, {
-				count: String(dependencies.size),
-			}),
+			rule.parameterized_violation(
+				this.relative_file(current.file),
+				current.line + 1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(dependencies.size)]])),
+			),
 		];
 	}
 

@@ -21,6 +21,14 @@ class PythonFunctionSelector:
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
                     yield node
 
+    def _source_function(self, owner: ast.AST) -> bool:
+        """Responsibilities: _module-level callable recognition_."""
+        match owner:
+            case ast.ClassDef():
+                return False
+            case _:
+                return True
+
     def __init__(
         self,
         tree: ast.Module,
@@ -37,30 +45,17 @@ class PythonFunctionSelector:
 
     def source_nodes(self) -> list[PythonFunctionNode]:
         """Responsibilities: _source function selection_."""
-        return [node for node in self._function_nodes() if type(self._owner.resolve(node)) is not ast.ClassDef]
+        return [node for node in self._function_nodes() if self._source_function(self._owner.resolve(node))]
 
-    def nested(self, node: ast.AST) -> bool:
-        """Responsibilities: _classification nested Python function_."""
-        current: ast.AST = node
-        parents = self._node_index.parents(current)
-        while parents:
-            current = parents[0]
-            if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                return True
-            if type(current) is ast.ClassDef:
-                return False
-            parents = self._node_index.parents(current)
-        return False
+    def owner(self) -> PythonFunctionOwnerContract:
+        """Responsibilities: _function ownership access_."""
+        return self._owner
 
     def owner_name(self, node: ast.AST) -> str:
         """Responsibilities: _callable enclosing owner name_."""
         owner = self._owner.resolve(node)
-        if type(owner) is ast.Module:
-            return ""
-        if type(owner) is ast.FunctionDef:
-            return owner.name
-        if type(owner) is ast.AsyncFunctionDef:
-            return owner.name
-        if type(owner) is ast.ClassDef:
-            return owner.name
-        return ""
+        match owner:
+            case ast.Module():
+                return ""
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                return owner.name

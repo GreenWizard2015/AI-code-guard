@@ -14,12 +14,10 @@ class PythonSingleItemArrayStateRules:
     def _single_item_target(self, targets: list[ast.expr]) -> bool:
         """Responsibilities: _single-item destructuring detection_."""
         for target in targets:
-            if type(target) is ast.Tuple:
-                elements = target.elts
-            else:
-                if type(target) is ast.List:
+            match target:
+                case ast.Tuple() | ast.List():
                     elements = target.elts
-                else:
+                case _:
                     continue
             if len(elements) == 1:
                 return True

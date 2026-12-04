@@ -1,3 +1,6 @@
+import type { SourceFileResolverContract } from "src/core/project-source/types";
+import { TypeScriptBooleanTypeAliases } from "src/model/ast/callables/type_script_boolean_type_aliases";
+import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
 import { Syntax } from "src/parser/analysis/syntax";
 import ts from "typescript";
 
@@ -8,13 +11,18 @@ import type { CallableTypeData, TypedArgument } from "src/model/types";
 export class CallableParameterData implements CallableParameterDataContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _syntax: Syntax;
+	private readonly _boolean_aliases: TypeScriptBooleanTypeAliases;
 
 	/** Responsibilities: _normalization typed parameter argument_. **/
 	private typed_argument(parameter: ts.ParameterDeclaration, template_names: ReadonlySet<string>): TypedArgument[] {
 		if (!parameter.type || !ts.isIdentifier(parameter.name)) {
 			return [];
 		}
-		const type = parameter.type.getText(this._source_file);
+		const parameter_type = parameter.type.getText(this._source_file);
+		let type = parameter_type;
+		if (!template_names.has(parameter_type)) {
+			type = this._boolean_aliases.normalized_type(parameter.type, this._source_file);
+		}
 		let kind = this._syntax.type_kind(parameter.type);
 		if (template_names.has(type)) {
 			kind = "template";
@@ -72,9 +80,14 @@ export class CallableParameterData implements CallableParameterDataContract {
 	}
 
 	/** Responsibilities: _initialization source file usage_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(
+		source_file: ts.SourceFile,
+		source_resolver: SourceFileResolverContract,
+		module_resolver: TypeScriptModuleExportsContract,
+	) {
 		this._syntax = new Syntax();
 		this._source_file = source_file;
+		this._boolean_aliases = new TypeScriptBooleanTypeAliases(source_resolver, module_resolver);
 	}
 
 	/** Responsibilities: _collection normalization typed arguments_. **/

@@ -9,6 +9,7 @@ from implementation.protocols import (
 )
 from implementation.rules.constants import (
     PYTHON_CLASS_METHOD_RULE,
+    PYTHON_PROPERTY_RULE,
     PYTHON_STATIC_METHOD_RULE,
     PYTHON_TUPLE_TYPE_RULE,
 )
@@ -56,7 +57,10 @@ class TypeRules:
         self._record_rule_timings([PYTHON_TUPLE_TYPE_RULE], started)
         started = perf_counter()
         kinds = self._decorator_rules.kinds(syntax_node)
-        self._record_rule_timings([PYTHON_STATIC_METHOD_RULE, PYTHON_CLASS_METHOD_RULE], started)
+        self._record_rule_timings(
+            [PYTHON_STATIC_METHOD_RULE, PYTHON_CLASS_METHOD_RULE, PYTHON_PROPERTY_RULE],
+            started,
+        )
         issues: list[JsonObject] = [{"line": syntax_node.lineno - 1, "kind": kind} for kind in kinds]
         issues.extend(annotation_issues)
         return issues

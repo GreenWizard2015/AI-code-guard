@@ -53,10 +53,10 @@ export class JestTestShapeViolations {
 	public shape_diagnostics(): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		for (const line of this._test_shape_rule.non_arrow_lines(this._tests)) {
-			violations.push(this._test_lambda_diagnostic.violation(this._file, line, {}));
+			violations.push(this._test_lambda_diagnostic.violation(this._file, line));
 		}
 		for (const line of this._test_shape_rule.missing_expect_lines(this._tests)) {
-			violations.push(this._test_expect_diagnostic.violation(this._file, line, {}));
+			violations.push(this._test_expect_diagnostic.violation(this._file, line));
 		}
 		return violations;
 	}
@@ -65,10 +65,10 @@ export class JestTestShapeViolations {
 	public result_diagnostics(): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		for (const line of this._result_rule.shape_test_lines(this._tests)) {
-			violations.push(this._type_test_diagnostic.violation(this._file, line, {}));
+			violations.push(this._type_test_diagnostic.violation(this._file, line));
 		}
 		for (const line of this._result_rule.exception_test_lines(this._tests)) {
-			violations.push(this._exception_only_diagnostic.violation(this._file, line, {}));
+			violations.push(this._exception_only_diagnostic.violation(this._file, line));
 		}
 		return violations;
 	}
@@ -81,14 +81,14 @@ export class JestTestShapeViolations {
 			this._tests,
 			MIN_JEST_ASSERTIONS,
 		)) {
-			violations.push(this._assertion_grouping_diagnostic.violation(this._file, line, {}));
+			violations.push(this._assertion_grouping_diagnostic.violation(this._file, line));
 		}
 		for (const line of this._assertion_grouping_rule.expectation_lines(
 			this._source_file,
 			this._tests,
 			MAX_TEST_ASSERTIONS + 1,
 		)) {
-			violations.push(this._assertion_complexity_diagnostic.violation(this._file, line, {}));
+			violations.push(this._assertion_complexity_diagnostic.violation(this._file, line));
 		}
 		return violations;
 	}

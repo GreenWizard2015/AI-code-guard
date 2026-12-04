@@ -5,13 +5,13 @@ import ast
 from implementation.protocols import PythonProxyCallableAnalyzerContract
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_analyzer import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
     PythonProxyCallableAnalyzer,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_syntax import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
     PythonProxyCallableSyntax,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_receiver_aliases import (
+from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
     PythonProxyReceiverAliases,
 )
 from implementation.rules.call_analysis.python_unnecessary_undefined_check import (
@@ -42,21 +42,21 @@ class PythonCodingIssueBoundaryState:
 
     def proxy_analyzer(self) -> PythonProxyCallableAnalyzerContract:
         """Responsibilities: _proxy-call analyzer creation_."""
-        tree = self._context.tree()
+        tree = self._context.source().tree
         receiver_aliases = PythonProxyReceiverAliases(tree)
-        callable_syntax = PythonProxyCallableSyntax(receiver_aliases)
-        return PythonProxyCallableAnalyzer(callable_syntax)
+        callable_syntax = PythonProxyCallableSyntax()
+        return PythonProxyCallableAnalyzer(callable_syntax, receiver_aliases)
 
     def unnecessary_undefined_check(self) -> PythonUnnecessaryUndefinedCheckContract:
         """Responsibilities: _undefined-check analyzer creation_."""
-        tree = self._context.tree()
+        tree = self._context.source().tree
         match tree:
             case ast.Module():
                 pass
             case _:
                 raise TypeError("Undefined-check analysis requires a module tree")
         aliases = PythonReferenceAliases(PythonReferenceAliasState())
-        node_index = self._context.node_index()
+        node_index = self._context.source().node_index
         binding_state = UndefinedCheckState({}, {}, aliases, node_index)
         bindings = binding_state.bindings_for(tree)
         fields = binding_state.fields_for(tree)

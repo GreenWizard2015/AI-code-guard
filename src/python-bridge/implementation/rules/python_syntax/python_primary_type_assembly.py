@@ -1,10 +1,6 @@
 from __future__ import annotations
 
-from implementation.protocols import (
-    PythonPrimaryTypeStateContract,
-    PythonTupleTypeNamesContract,
-    PythonTypeFactoryNamesContract,
-)
+from implementation.protocols import PythonPrimaryTypeStateContract
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.coding_issues.constructor_rules import ConstructorRules
@@ -24,7 +20,6 @@ from implementation.rules.python_syntax.exceptions.python_primary_type_state imp
     PythonPrimaryTypeState,
 )
 from implementation.rules.python_syntax.exceptions.types import PythonPrimaryTypeStateOptions
-from implementation.rules.python_syntax.protocols import PythonPrimaryExceptionBundleContract
 from implementation.rules.python_syntax.python_dynamic_type_references import (
     PythonDynamicTypeReferences,
 )
@@ -33,12 +28,6 @@ from implementation.rules.python_syntax.python_dynamic_type_rules import (
 )
 from implementation.rules.python_syntax.python_primary_call_assembly import (
     PythonPrimaryCallAssembly,
-)
-from implementation.rules.python_syntax.python_tuple_type_names import (
-    PythonTupleTypeNames,
-)
-from implementation.rules.python_syntax.python_type_factory_names import (
-    PythonTypeFactoryNames,
 )
 from implementation.rules.python_syntax.types import PythonDynamicTypeRulesOptions
 
@@ -52,21 +41,22 @@ class PythonPrimaryTypeAssembly:
     def _dynamic_rules(self) -> PythonDynamicTypeRulesContract:
         """Responsibilities: _dynamic type dependencies_."""
         context = self._context
+        aliases = context.rules().aliases.containers.dynamic_container_aliases
         type_names: set[str] = {"type"}
         module_names: set[str] = {PYTHON_BUILTINS_MODULE}
         references = PythonDynamicTypeReferences(
             type_names,
             module_names,
-            context.aliases().containers.dynamic_container_aliases,
+            aliases,
         )
         return PythonDynamicTypeRules(
             PythonDynamicTypeRulesOptions(
                 type_names,
                 module_names,
                 references,
-                context.aliases().containers.dynamic_container_aliases,
-                context.aliases().containers.dynamic_container_aliases.state(),
-                context.aliases().containers.dynamic_container_aliases.container_values(),
+                aliases,
+                aliases.state(),
+                aliases.container_values(),
                 PythonReferenceAliases(PythonReferenceAliasState()),
             ),
         )
@@ -98,27 +88,14 @@ class PythonPrimaryTypeAssembly:
         self._context: PythonCodingIssueComponentContextContract = context
         self._name_binding_index = binding_index
 
-    def exception_state(self) -> PythonPrimaryExceptionBundleContract:
-        """Responsibilities: _exception rule assembly_."""
-        containers = self._context.aliases().containers.exception_container_aliases
-        return PythonExceptionRules(containers)
-
     def type_state(self) -> PythonPrimaryTypeStateContract:
         """Responsibilities: _type state assembly_."""
-        context = self._context
-        factory_names: PythonTypeFactoryNamesContract = PythonTypeFactoryNames(
-            context.aliases().containers.factory_container_aliases,
-            PythonReferenceAliases(PythonReferenceAliasState()),
-        )
-        tuple_names: PythonTupleTypeNamesContract = PythonTupleTypeNames(
-            context.aliases().containers.factory_container_aliases,
-            PythonReferenceAliases(PythonReferenceAliasState()),
-        )
-        exceptions = self.exception_state()
+        factory_aliases = self._context.rules().aliases.containers.factory_container_aliases
+        exception_aliases = self._context.rules().aliases.containers.exception_container_aliases
+        exceptions = PythonExceptionRules(exception_aliases)
         return PythonPrimaryTypeState(
             PythonPrimaryTypeStateOptions(
-                factory_names,
-                tuple_names,
+                factory_aliases,
                 self._dynamic_rules(),
                 exceptions.aliases(),
                 exceptions.rules(),

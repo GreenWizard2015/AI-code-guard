@@ -140,6 +140,7 @@ describe("import and runtime policy analysis", () => {
 				"object-hacks.ts": [
 					"const target = {};",
 					"Object.assign(target, { value: 1 });",
+					'Object.prototype.hasOwnProperty.apply(target, ["value"]);',
 					"const apis = [{ Object }];",
 					"apis[0].Object.assign({}, {});",
 					'Object.prototype.hasOwnProperty.call(target, "value");',
@@ -196,14 +197,14 @@ describe("import and runtime policy analysis", () => {
 			path_mutations: messages.filter((message) => message === "avoid sys.path mutations").length,
 			object_assign: messages.includes("avoid Object.assign"),
 			bind_calls: messages.includes("avoid .bind calls"),
-			object_call: messages.includes("avoid Object method .call"),
+			object_call: messages.filter((message) => message === "avoid Object method .call").length,
 			reflective_runtime: messages.filter((message) => message === "avoid reflective and dynamic runtime APIs").length,
 		}).toEqual({
 			path_mutations: 16,
 			object_assign: true,
 			bind_calls: true,
-			object_call: true,
-			reflective_runtime: 12,
+			object_call: 4,
+			reflective_runtime: 13,
 		});
 	});
 });

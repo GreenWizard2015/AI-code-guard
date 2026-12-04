@@ -102,7 +102,7 @@ export class JestTestRules implements JestTestRulesContract {
 	public append_violations(violations: ViolationContract[], resolver: TypeScriptModuleResolverContract): void {
 		for (const root_test of this._root_tests) {
 			const line = this._source_file.getLineAndCharacterOfPosition(root_test.getStart(this._source_file)).line + 1;
-			violations.push(this._suite_membership_rule.violation(this._file, line, {}));
+			violations.push(this._suite_membership_rule.violation(this._file, line));
 		}
 		violations.push(...this.production_usage_violations(resolver));
 		this._suite_policy.append_violations(this._suites, violations);

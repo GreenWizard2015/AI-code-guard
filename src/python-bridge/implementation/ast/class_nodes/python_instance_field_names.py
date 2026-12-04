@@ -8,6 +8,22 @@ from implementation.ast.protocols import PythonAstNodeIndexContract
 class PythonInstanceFieldNames:
     """Responsibilities: _annotated instance fields_, _instance target matching_."""
 
+    def _annotated_instance_names(self, function_node: ast.AST) -> set[str]:
+        """Responsibilities: _function annotated instance fields_."""
+        names: set[str] = set()
+        for nested in self._node_index.nodes(function_node):
+            match nested:
+                case ast.AnnAssign(
+                    target=ast.Attribute(
+                        value=ast.Name(id=("self" | "cls")),
+                        attr=name,
+                    ),
+                ):
+                    names.add(name)
+                case _:
+                    continue
+        return names
+
     def __init__(
         self,
         node: ast.ClassDef,
@@ -19,24 +35,17 @@ class PythonInstanceFieldNames:
 
     def instance_target(self, target: ast.AST) -> bool:
         """Responsibilities: _instance field target classification_."""
-        if type(target) is not ast.Attribute:
-            return False
-        if type(target.value) is not ast.Name:
-            return False
-        return target.value.id in ("self", "cls")
+        match target:
+            case ast.Attribute(value=ast.Name(id=("self" | "cls"))):
+                return True
+            case _:
+                return False
 
     def names(self) -> set[str]:
         """Responsibilities: _annotated instance field collection_."""
         names: set[str] = set()
         for item in self._node.body:
-            if type(item) not in (ast.FunctionDef, ast.AsyncFunctionDef):
-                continue
-            for nested in self._node_index.nodes(item):
-                if type(nested) is not ast.AnnAssign:
-                    continue
-                if not self.instance_target(nested.target):
-                    continue
-                target = nested.target
-                if type(target) is ast.Attribute:
-                    names.add(target.attr)
+            match item:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    names.update(self._annotated_instance_names(item))
         return names

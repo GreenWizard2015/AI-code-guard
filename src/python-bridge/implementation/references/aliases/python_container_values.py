@@ -39,6 +39,11 @@ class PythonContainerValues:
     def _call_values(self, expression: ast.Call) -> ExpandedContainerValues:
         """Responsibilities: _container constructor expansion_."""
         match expression:
+            case ast.Call(
+                func=ast.Attribute(value=container, attr="get"),
+                args=[key_node],
+            ):
+                return self._get_call_values(expression, container, key_node)
             case ast.Call(func=ast.Name(id=name), args=[argument]) if name in {
                 "list",
                 "set",
@@ -47,6 +52,22 @@ class PythonContainerValues:
                 return self.container_values(argument)
             case _:
                 return []
+
+    def _get_call_values(
+        self,
+        expression: ast.Call,
+        container: ast.expr,
+        key_node: ast.expr,
+    ) -> ExpandedContainerValues:
+        """Responsibilities: _mapping get-call expansion_."""
+        self._state.scope().select_scope_node(expression)
+        key = self._keys.static_key(key_node)
+        if not key:
+            return []
+        resolved = self._items.item(container, key)
+        if not resolved.found():
+            return []
+        return [resolved.expression_node()]
 
     def _subscript_values(self, expression: ast.Subscript) -> ExpandedContainerValues:
         """Responsibilities: _subscript element expansion_."""
@@ -68,10 +89,10 @@ class PythonContainerValues:
         """Responsibilities: _nested container item resolution_."""
         match request.expression:
             case ast.Subscript() as subscript:
-                self._state.select_scope_node(subscript)
+                self._state.scope().select_scope_node(subscript)
                 return self._nested_item(self.container_value(subscript), request.key)
             case ast.Attribute() as attribute:
-                self._state.select_scope_node(attribute)
+                self._state.scope().select_scope_node(attribute)
                 return self._nested_item(self.attribute_value(attribute), request.key)
             case ast.Call(func=ast.Name(id=name), args=[argument]) if name in {
                 "list",
@@ -99,7 +120,7 @@ class PythonContainerValues:
         key: str,
     ) -> PythonContainerLookupContract:
         """Responsibilities: _container constructor item lookup_."""
-        self._state.select_scope_node(argument)
+        self._state.scope().select_scope_node(argument)
         request = PythonContainerItemRequest(argument, key)
         return self._item_at_container(request)
 
@@ -158,7 +179,7 @@ class PythonContainerValues:
         """Responsibilities: _container value expansion_."""
         match expression:
             case ast.Name(id=name):
-                return list(self._state.alias(name).values().values())
+                return list(self._state.values(name).values())
             case ast.Dict() as dictionary:
                 return [item for item in dictionary.values if item is not None]
             case (ast.List() | ast.Tuple() | ast.Set()) as sequence:

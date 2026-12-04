@@ -66,6 +66,7 @@ export class PythonArchitectureRuleCollector {
 			classes,
 			type_declarations: this._input.source.type_declarations,
 			imports: python_imports,
+			reference_aliases: this._input.source.reference_aliases,
 		});
 		this._hacks.append_assignment_violations(violations, file, operations.callables);
 		this._metrics.append_depth_violations(operations.attribute_accesses);

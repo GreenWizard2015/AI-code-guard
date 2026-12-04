@@ -17,7 +17,13 @@ import type { ProjectSourceIOContract, SourceFileAstContract } from "src/source_
 import type { LintSourceRecordData } from "src/source_types";
 import type { SourceReference, SourceReferenceRelation } from "src/source_types";
 import type { CodingRuleSourceData } from "src/source_types";
-import type { CommentScanResult, LintRunStatistics, ParseLanguage, RuleParameters, TestPathKind } from "src/types";
+import type {
+	CommentScanResult,
+	LintRunStatistics,
+	ParseLanguage,
+	RuleParametersContract,
+	TestPathKind,
+} from "src/types";
 import type { TypeScriptTypeNameLookupContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstNodeCollection } from "src/typescript_runtime_types";
 import type ts from "typescript";
@@ -109,7 +115,7 @@ export interface PlacementAnalysisContract {
 	target(): string;
 	valid(): boolean;
 	member_location(kind: string): string;
-	parameters(members: string): RuleParameters;
+	parameters(members: string): RuleParametersContract;
 }
 
 /** Responsibilities: _source file naming_. **/
@@ -149,7 +155,7 @@ export type AnyTypeDiagnosticsContext = {
 export type AnyTypeParameterDiagnosticsContext = {
 	readonly violations: ViolationContract[];
 	readonly file: string;
-	readonly callable: AstCallableNode;
+	readonly line: number;
 	readonly name: string;
 	readonly type: string;
 };

@@ -18,7 +18,7 @@ export type PythonAstWorkerLeaseFixtureState = {
 
 export type CallableFileIOFactory<FileIO extends IOContract = InMemoryFileIO> = (
 	root: string,
-	files: Record<string, string>,
+	files: ReadonlyMap<string, string>,
 ) => FileIO;
 
 export type TaskDocuments = {

@@ -45,7 +45,7 @@ export class PythonTestProductionUsage {
 				return inside_test && this._production_import_names.has(reference.name);
 			});
 			if (!used) {
-				this._violations.push(this._production_usage_rule.violation(this._file_name, test.identity.start + 1, {}));
+				this._violations.push(this._production_usage_rule.violation(this._file_name, test.identity.start + 1));
 			}
 		}
 	}

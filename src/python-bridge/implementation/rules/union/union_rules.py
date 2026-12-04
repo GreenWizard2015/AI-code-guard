@@ -25,9 +25,10 @@ class UnionRules:
     def _observe_aliases(self, node: ast.AST) -> None:
         """Responsibilities: _typing alias context_."""
         self._container_aliases.clear()
-        if type(self._tree) is ast.Module:
-            for statement in self._declaration_annotations.module_alias_statements():
-                self._python_typing_aliases.observe(statement)
+        match self._tree:
+            case ast.Module():
+                for statement in self._declaration_annotations.module_alias_statements():
+                    self._python_typing_aliases.observe(statement)
         self._python_typing_aliases.observe(node)
 
     def __init__(self, options: UnionRulesOptionsContract) -> None:

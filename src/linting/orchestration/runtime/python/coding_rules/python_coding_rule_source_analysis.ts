@@ -17,6 +17,7 @@ import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python source analysis_, _test issue classification_. **/
 export class PythonCodingRuleSourceAnalysis {
@@ -37,8 +38,17 @@ export class PythonCodingRuleSourceAnalysis {
 			return;
 		}
 		const rule = new DiagnosticRule(ast_issue.kind);
-		const parameters = this.issue_parameters(ast_issue);
-		violations.push(rule.violation(this._source.file, ast_issue.line + 1, parameters));
+		if (ast_issue.kind === RULE_IDS.test_order_dependency) {
+			violations.push(
+				rule.parameterized_violation(
+					this._source.file,
+					ast_issue.line + 1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, ast_issue.name]])),
+				),
+			);
+			return;
+		}
+		violations.push(rule.violation(this._source.file, ast_issue.line + 1));
 	}
 
 	/** Responsibilities: _fixture method diagnostics_. **/
@@ -49,7 +59,7 @@ export class PythonCodingRuleSourceAnalysis {
 		if (method.metrics.sloc <= MAX_FUNCTION_LINES) {
 			return [];
 		}
-		return [rule.violation(this._source.file, method.identity.start + 1, {})];
+		return [rule.violation(this._source.file, method.identity.start + 1)];
 	}
 
 	/** Responsibilities: _Python test issue suppression_. **/
@@ -68,16 +78,6 @@ export class PythonCodingRuleSourceAnalysis {
 			return python_test;
 		}
 		return false;
-	}
-
-	/** Responsibilities: _diagnostic parameter creation_. **/
-	private issue_parameters(candidate_issue: AstCodingIssue): Record<string, string> {
-		const parameters: Record<string, string> = {};
-		if (candidate_issue.kind === RULE_IDS.test_order_dependency) {
-			const name_key = "name";
-			parameters[name_key] = candidate_issue.name;
-		}
-		return parameters;
 	}
 
 	/** Responsibilities: _Python source analysis initialization_. **/
@@ -125,7 +125,7 @@ export class PythonCodingRuleSourceAnalysis {
 					continue;
 				}
 				const rule = new DiagnosticRule(kind);
-				violations.push(rule.violation(this._source.file, line + 1, {}));
+				violations.push(rule.violation(this._source.file, line + 1));
 			}
 		}
 		return violations;
@@ -136,7 +136,15 @@ export class PythonCodingRuleSourceAnalysis {
 		const violations: ViolationContract[] = [];
 		const rule = new DiagnosticRule(RULE_IDS.duplicate_type_shape);
 		for (const duplicate of this._duplicate_type_shapes.python(ast.source.classes)) {
-			violations.push(rule.violation(this._source.file, duplicate.line, { names: duplicate.names.join(", ") }));
+			violations.push(
+				rule.parameterized_violation(
+					this._source.file,
+					duplicate.line,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([[RuleParameterName.Names, duplicate.names.join(", ")]]),
+					),
+				),
+			);
 		}
 		return violations;
 	}

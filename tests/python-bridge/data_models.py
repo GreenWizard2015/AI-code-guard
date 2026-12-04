@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
-from implementation.references.call_returns import CallReturns
+from implementation.references.calls.call_returns import CallReturns
 from implementation.references.python_reference_context import PythonReferenceContext
 
 
@@ -30,3 +30,11 @@ class PythonCallableConditionInputs:
     scopes: dict[ast.AST, str]
     parents: dict[int, ast.AST]
     calls: list[ast.Call]
+
+
+@dataclass(init=False, eq=False, repr=False)
+class CustomAstName(ast.Name):
+    """Responsibilities: _AST identifier state_, _expression context_."""
+
+    id: str
+    ctx: ast.expr_context

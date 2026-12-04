@@ -45,17 +45,18 @@ describe("TypeScript file worker execution", () => {
 
 	test("collects module placement imports from files assigned to other shards", () => {
 		const fixture = new TestFixture();
-		const files: Record<string, string> = {
-			"a/c/b/parser.ts": "export class Parser {}\n",
-		};
-		for (let index = 0; index < 799; index += 1) {
-			const filler_path = `a/c/fillers/filler-${index}.ts`;
-			files[filler_path] = "export {};\n";
-		}
 		const service_path = "a/c/service.ts";
 		const view_path = "a/view.ts";
-		files[service_path] = 'import { Parser } from "./b/parser";\nnew Parser();\n';
-		files[view_path] = 'import { Parser } from "./c/b/parser";\nnew Parser();\n';
+		const filler_files = Array.from(
+			{ length: 799 },
+			(_, index) => [`a/c/fillers/filler-${index}.ts`, "export {};\n"] as const,
+		);
+		const files = Object.fromEntries([
+			["a/c/b/parser.ts", "export class Parser {}\n"] as const,
+			...filler_files,
+			[service_path, 'import { Parser } from "./b/parser";\nnew Parser();\n'] as const,
+			[view_path, 'import { Parser } from "./c/b/parser";\nnew Parser();\n'] as const,
+		]);
 		const violations = fixture.with_lint_request(
 			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
 			files,

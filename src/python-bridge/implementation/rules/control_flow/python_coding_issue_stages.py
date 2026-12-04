@@ -25,26 +25,33 @@ class PythonCodingIssueStages:
 
     def _shape_name(self, shape_expression: ast.expr) -> str:
         """Responsibilities: _special result shape name_."""
-        if type(shape_expression) is ast.Name:
-            return shape_expression.id
-        if type(shape_expression) is ast.Attribute:
-            return shape_expression.attr
-        if type(shape_expression) is ast.Call:
-            if type(shape_expression.func) is not ast.Attribute:
+        match shape_expression:
+            case ast.Name():
+                return shape_expression.id
+            case ast.Attribute():
+                return shape_expression.attr
+            case ast.Call():
+                match shape_expression.func:
+                    case ast.Attribute():
+                        pass
+                    case _:
+                        return ""
+                if shape_expression.func.attr != "get" or not shape_expression.args:
+                    return ""
+                return self._container_keys.static_key(shape_expression.args[0])
+            case ast.Subscript():
+                return self._container_keys.static_key(shape_expression.slice)
+            case _:
                 return ""
-            if shape_expression.func.attr != "get" or not shape_expression.args:
-                return ""
-            return self._container_keys.static_key(shape_expression.args[0])
-        if type(shape_expression) is not ast.Subscript:
-            return ""
-        return self._container_keys.static_key(shape_expression.slice)
 
     def _implemented_body(self, body: list[ast.stmt]) -> bool:
         """Responsibilities: _property body implementation detection_."""
         for statement in body:
-            if type(statement) is ast.Expr and type(statement.value) is ast.Constant:
-                if statement.value.value is Ellipsis:
-                    continue
+            match statement:
+                case ast.Expr():
+                    match statement.value:
+                        case ast.Constant() if statement.value.value is Ellipsis:
+                            continue
             return True
         return False
 
@@ -105,9 +112,11 @@ class PythonCodingIssueStages:
 
     def exception_issues(self, raise_statement: ast.AST) -> list[JsonObject]:
         """Responsibilities: _exception-raising issue collection_."""
-        if type(raise_statement) is not ast.Raise:
-            return []
-        return [{"line": raise_statement.lineno - 1, "kind": PYTHON_EXCEPTION_RAISING_RULE}]
+        match raise_statement:
+            case ast.Raise():
+                return [{"line": raise_statement.lineno - 1, "kind": PYTHON_EXCEPTION_RAISING_RULE}]
+            case _:
+                return []
 
     def subtest_issues(self, subtest_candidate: ast.AST) -> list[JsonObject]:
         """Responsibilities: _subtest issue collection_."""

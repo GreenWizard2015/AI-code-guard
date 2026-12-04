@@ -46,6 +46,11 @@ class PythonFunctionNodeRecord:
     def _body_metadata(self) -> JsonObject:
         """Responsibilities: _callable body metrics_, _exception behavior_."""
         body = self._context.callable_statements.body_without_docstring(self._node.body)
+        exception_only = False
+        if len(body) == 1:
+            match body[0]:
+                case ast.Raise():
+                    exception_only = True
         return {
             "lines": self._body_lines(),
             "sloc": 1 + self._context.callable_metrics.statements_sloc(body),
@@ -53,7 +58,7 @@ class PythonFunctionNodeRecord:
                 body,
             ),
             PYTHON_RETURN_TYPE_KEY: "",
-            "exception_only": len(body) == 1 and type(body[0]) is ast.Raise,
+            "exception_only": exception_only,
         }
 
     def _callable_metadata(self) -> JsonObject:
@@ -63,7 +68,7 @@ class PythonFunctionNodeRecord:
         data.update(self._body_metadata())
         argument_context = self._context.callable_arguments.for_callable(node)
         data.update(argument_context.metadata(self._characters()))
-        data["nested"] = self._context.function_selector.nested(node)
+        data["nested"] = self._context.function_selector.owner().nested(node)
         return data
 
     def __init__(

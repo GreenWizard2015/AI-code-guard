@@ -21,25 +21,26 @@ class PythonContainerItems:
 
     def _dictionary_is_builtin(self, dictionary: ast.AST) -> bool:
         """Responsibilities: _builtin dictionary recognition_."""
-        if type(dictionary) is ast.Attribute:
-            if dictionary.attr != PYTHON_DICT_ATTRIBUTE:
+        match dictionary:
+            case ast.Attribute(attr=attribute, value=ast.Name(id=module_name)):
+                return attribute == PYTHON_DICT_ATTRIBUTE and module_name in self._builtin_module_names
+            case ast.Name(id=name):
+                return name in self._builtin_dictionary_names
+            case _:
                 return False
-            if type(dictionary.value) is not ast.Name:
-                return False
-            return dictionary.value.id in self._builtin_module_names
-        if type(dictionary) is not ast.Name:
-            return False
-        return dictionary.id in self._builtin_dictionary_names
 
     def _observe_alias_target(self, target: ast.AST, value: ast.AST) -> None:
         """Responsibilities: _builtin dictionary alias tracking_."""
-        if type(target) is not ast.Name:
-            return
+        match target:
+            case ast.Name(id=name):
+                pass
+            case _:
+                return
         recognized = self._dictionary_is_builtin(value)
         if recognized:
-            self._builtin_dictionary_names.add(target.id)
+            self._builtin_dictionary_names.add(name)
             return
-        self._builtin_dictionary_names.discard(target.id)
+        self._builtin_dictionary_names.discard(name)
 
     def _dictionary_items(self, expression: ast.Dict) -> ContainerItemMap:
         """Responsibilities: _dictionary key indexing_."""
@@ -65,10 +66,10 @@ class PythonContainerItems:
 
     def items(self, expression: ast.AST) -> ContainerItemMap:
         """Responsibilities: _static container entry collection_."""
-        self._state.select_scope_node(expression)
+        self._state.scope().select_scope_node(expression)
         match expression:
             case ast.Name(id=name):
-                return self._state.alias(name).values()
+                return self._state.values(name)
             case ast.Dict() as dictionary:
                 return self._dictionary_items(dictionary)
             case (ast.List() | ast.Tuple() | ast.Set()) as sequence:
@@ -78,13 +79,16 @@ class PythonContainerItems:
 
     def item(self, container: ast.AST, key: str) -> PythonContainerLookupContract:
         """Responsibilities: _static container item resolution_."""
+        fallback: ast.AST = container
         match container:
             case ast.Name(id=name):
-                return self._state.alias(name).item(key)
+                self._state.scope().select_scope_node(container)
+                item = self._state.values(name).get(key)
+                fallback = ast.Name(id=key, ctx=ast.Load())
             case _:
                 item = self.items(container).get(key)
         if item is None:
-            return PythonContainerLookup(found_value=False, expression=container)
+            return PythonContainerLookup(found_value=False, expression=fallback)
         return PythonContainerLookup(found_value=True, expression=item)
 
     def builtin_item(

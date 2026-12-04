@@ -45,7 +45,7 @@ export class LanguageParityCaseRunner implements LanguageParityCaseRunnerContrac
 	}
 
 	/** Responsibilities: _project fixture source materialization_. **/
-	private project_files(sources: ReadonlyMap<string, string>): Record<string, string> {
+	private project_files(sources: ReadonlyMap<string, string>): ReturnType<typeof Object.fromEntries<string>> {
 		return Object.fromEntries(sources);
 	}
 

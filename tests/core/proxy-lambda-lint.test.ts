@@ -105,12 +105,15 @@ describe("proxy lambda rules", () => {
 					"        return owner + expression",
 					"    def bad(self):",
 					"        return lambda expression, owner: self.dispatch(owner, expression)",
+					"    def aliases_method(self):",
+					"        dispatch = self.dispatch",
+					"        return lambda value: dispatch(value)",
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
 		);
 
-		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-lambda")).toHaveLength(2);
+		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-lambda")).toHaveLength(3);
 	});
 
 	test("rejects parenthesized proxy lambda calls", () => {

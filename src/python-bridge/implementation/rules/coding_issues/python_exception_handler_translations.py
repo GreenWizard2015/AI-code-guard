@@ -14,19 +14,11 @@ class PythonExceptionHandlerTranslations:
 
     def _assignment(self, assignment: ast.AST) -> None:
         """Responsibilities: _handler-local message alias indexing_."""
-        if type(assignment) is ast.Assign:
-            if len(assignment.targets) != 1:
-                return
-            if type(assignment.targets[0]) is not ast.Name:
-                return
-            self._record_message(assignment.targets[0].id, assignment.value)
-            return
-        if type(assignment) is ast.AnnAssign:
-            if assignment.value is None:
-                return
-            if type(assignment.target) is not ast.Name:
-                return
-            self._record_message(assignment.target.id, assignment.value)
+        match assignment:
+            case ast.Assign(targets=[ast.Name(id=name)], value=value):
+                self._record_message(name, value)
+            case ast.AnnAssign(target=ast.Name(id=name), value=ast.AST() as value):
+                self._record_message(name, value)
 
     def _translation_arguments(self, call: ast.Call) -> list[str]:
         """Responsibilities: _exception argument identity_."""
@@ -43,12 +35,13 @@ class PythonExceptionHandlerTranslations:
 
     def _exception_name(self, function: ast.AST) -> str:
         """Responsibilities: _exception class name resolution_."""
-        name = ""
-        if type(function) is ast.Name:
-            name = function.id
-        if type(function) is ast.Attribute:
-            name = function.attr
-        return name
+        match function:
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=name):
+                return name
+            case _:
+                return ""
 
     def _cause(self, statement: ast.Raise) -> str:
         """Responsibilities: _exception cause identity_."""
@@ -69,14 +62,14 @@ class PythonExceptionHandlerTranslations:
 
     def _translation_key(self, statement: ast.AST) -> str:
         """Responsibilities: _error translation key construction_."""
-        if type(statement) is not ast.Raise:
-            return ""
-        if type(statement.exc) is not ast.Call:
-            return ""
-        name = self._exception_name(statement.exc.func)
-        if not name.endswith("Error"):
-            return ""
-        return self._translation_identity(statement.exc, self._cause(statement))
+        match statement:
+            case ast.Raise(exc=ast.Call(func=function) as exception):
+                name = self._exception_name(function)
+                if name.endswith("Error"):
+                    return self._translation_identity(exception, self._cause(statement))
+            case _:
+                pass
+        return ""
 
     def _append_translation(self, current: ast.AST, keys: list[str]) -> None:
         """Responsibilities: _handler translation indexing_."""
@@ -91,23 +84,21 @@ class PythonExceptionHandlerTranslations:
 
     def message_value(self, expression: ast.AST) -> str:
         """Responsibilities: _literal exception message resolution_."""
-        if type(expression) is ast.Constant and type(expression.value) is str:
-            return expression.value
-        if type(expression) is ast.Name:
-            return self._aliases.get(expression.id, "")
-        return ""
+        match expression:
+            case ast.Constant(value=str() as message):
+                return message
+            case ast.Name(id=name):
+                return self._aliases.get(name, "")
+            case _:
+                return ""
 
     def translations(self, handler: ast.ExceptHandler) -> list[str]:
         """Responsibilities: _handler translation collection_."""
         keys: list[str] = []
         for current in ast.walk(handler):
             if current is not handler:
-                if type(current) in (
-                    ast.ExceptHandler,
-                    ast.FunctionDef,
-                    ast.AsyncFunctionDef,
-                    ast.Lambda,
-                ):
-                    continue
+                match current:
+                    case ast.ExceptHandler() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                        continue
             self._append_translation(current, keys)
         return keys

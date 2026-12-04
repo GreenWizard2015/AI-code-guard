@@ -32,18 +32,20 @@ class PythonCallReflectionIndex:
 
     def _builtin_name(self, value: ast.AST) -> str:
         """Responsibilities: _builtin reflection identity_."""
-        if type(value) is ast.Subscript:
-            resolved = self._container_aliases.container_value(value)
-            if resolved.found():
-                return self._builtin_name(resolved.expression_node())
-            return ""
-        if type(value) is ast.Name:
-            if value.id in REFLECTION_CALLS:
-                return value.id
-            return ""
-        if type(value) is ast.Attribute:
-            return self._attribute_name(value)
-        return ""
+        match value:
+            case ast.Subscript():
+                resolved = self._container_aliases.container_value(value)
+                if resolved.found():
+                    return self._builtin_name(resolved.expression_node())
+                return ""
+            case ast.Name():
+                if value.id in REFLECTION_CALLS:
+                    return value.id
+                return ""
+            case ast.Attribute():
+                return self._attribute_name(value)
+            case _:
+                return ""
 
     def _subscript_name(self, function: ast.Subscript) -> str:
         """Responsibilities: _reflection subscript identity_."""
@@ -54,8 +56,11 @@ class PythonCallReflectionIndex:
 
     def _attribute_name(self, function: ast.Attribute) -> str:
         """Responsibilities: _reflection module attribute identity_."""
-        if type(function.value) is not ast.Name:
-            return ""
+        match function.value:
+            case ast.Name():
+                pass
+            case _:
+                return ""
         if function.value.id not in self._module_names:
             return ""
         if function.attr in REFLECTION_CALLS:
@@ -64,27 +69,29 @@ class PythonCallReflectionIndex:
 
     def _observe_import(self, node: ast.AST) -> None:
         """Responsibilities: _reflection import indexing_."""
-        if type(node) is ast.ImportFrom and node.module == PYTHON_BUILTINS_MODULE:
-            for imported in node.names:
-                if imported.name in ALL_REFLECTION_CALLS:
-                    self._aliases.update({imported.asname or imported.name: imported.name})
-        if type(node) is ast.Import:
-            for imported in node.names:
-                if imported.name == PYTHON_BUILTINS_MODULE:
-                    self._module_names.add(imported.asname or imported.name)
+        match node:
+            case ast.ImportFrom() if node.module == PYTHON_BUILTINS_MODULE:
+                for imported in node.names:
+                    if imported.name in ALL_REFLECTION_CALLS:
+                        self._aliases.update({imported.asname or imported.name: imported.name})
+            case ast.Import():
+                for imported in node.names:
+                    if imported.name == PYTHON_BUILTINS_MODULE:
+                        self._module_names.add(imported.asname or imported.name)
 
     def _assignment_values(self, node: ast.AST) -> dict[str, ast.AST]:
         """Responsibilities: _reflection assignment targets_."""
         values: dict[str, ast.AST] = {}
-        if type(node) is ast.Assign:
-            for target in node.targets:
+        match node:
+            case ast.Assign():
+                for target in node.targets:
+                    values.update(
+                        self._reference_aliases.target_values(target, node.value, references_only=False),
+                    )
+            case ast.AnnAssign() if node.value is not None:
                 values.update(
-                    self._reference_aliases.target_values(target, node.value, references_only=False),
+                    self._reference_aliases.target_values(node.target, node.value, references_only=False),
                 )
-        if type(node) is ast.AnnAssign and node.value is not None:
-            values.update(
-                self._reference_aliases.target_values(node.target, node.value, references_only=False),
-            )
         return values
 
     def _resolve_assignments(self, nodes: list[ast.AST]) -> None:
@@ -112,8 +119,11 @@ class PythonCallReflectionIndex:
         self._module_names.clear()
         self._module_names.add(PYTHON_BUILTINS_MODULE)
         self._container_aliases.observe_all(nodes)
-        if type(tree) is not ast.Module:
-            return
+        match tree:
+            case ast.Module():
+                pass
+            case _:
+                return
         self._reference_aliases.collect(tree, nodes)
         for node in nodes:
             self._observe_import(node)
@@ -121,13 +131,15 @@ class PythonCallReflectionIndex:
 
     def resolve(self, function: ast.AST) -> str:
         """Responsibilities: _reflection function identity_."""
-        if type(function) is ast.Subscript:
-            return self._subscript_name(function)
-        if type(function) is ast.Name:
-            named = self._container_aliases.named_value(function.id)
-            if named.found():
-                return self.resolve(named.expression_node())
-            return self._alias_name(function.id)
-        if type(function) is ast.Attribute:
-            return self._attribute_name(function)
-        return ""
+        match function:
+            case ast.Subscript():
+                return self._subscript_name(function)
+            case ast.Name():
+                named = self._container_aliases.named_value(function.id)
+                if named.found():
+                    return self.resolve(named.expression_node())
+                return self._alias_name(function.id)
+            case ast.Attribute():
+                return self._attribute_name(function)
+            case _:
+                return ""

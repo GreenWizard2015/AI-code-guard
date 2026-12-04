@@ -12,6 +12,7 @@ import { ResponsibilityDocumentation } from "src/model/responsibility_documentat
 import type { ResponsibilityValues } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _responsibility text parsing_, _documentation rule validation_. **/
 export class ResponsibilityRules {
@@ -76,11 +77,17 @@ export class ResponsibilityRules {
 	/** Responsibilities: _responsibility violation recording_. **/
 	private append_violation(context: ResponsibilityViolationContext): void {
 		context.violations.push(
-			context.rule.violation(context.file, context.target.line + 1, {
-				kind: context.target.kind,
-				name: context.target.name,
-				issue: context.issue,
-			}),
+			context.rule.parameterized_violation(
+				context.file,
+				context.target.line + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Kind, context.target.kind],
+						[RuleParameterName.Name, context.target.name],
+						[RuleParameterName.Issue, context.issue],
+					]),
+				),
+			),
 		);
 	}
 

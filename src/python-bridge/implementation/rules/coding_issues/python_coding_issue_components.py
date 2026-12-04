@@ -76,9 +76,12 @@ class PythonCodingIssueComponents:
 
     def _module_type_issues(self) -> list[JsonObject]:
         """Responsibilities: _module type diagnostics_."""
-        tree = self._context.tree()
-        if type(tree) is not ast.Module:
-            raise TypeError("Module rule analysis requires a module tree")
+        tree = self._context.source().tree
+        match tree:
+            case ast.Module():
+                pass
+            case _:
+                raise TypeError("Module rule analysis requires a module tree")
         with self._measure_phase("rule.unbounded-type"):
             issues = self._unbounded_type_rules.issues()
         issues.extend(self._module_declaration_issues(tree))
@@ -96,14 +99,14 @@ class PythonCodingIssueComponents:
     def _module_declaration_issues(self, tree: ast.Module) -> list[JsonObject]:
         """Responsibilities: _module scopes_, _module declarations_."""
         issues: list[JsonObject] = []
-        default_parameter = PythonDefaultParameterIssues(tree, self._context.node_index())
+        default_parameter = PythonDefaultParameterIssues(tree, self._context.source().node_index)
         with self._measure_phase("rule.complex-default-parameter"):
             issues.extend(default_parameter.issues())
         with self._measure_phase("rule.test-order-dependency"):
             issues.extend(self._test_order_dependency.issues())
         with self._measure_phase("rule.callable-branch-count"):
             issues.extend(self._primary_branch_count(tree))
-        export_rules = PythonExportDeclarationRules(tree, self._context.node_index())
+        export_rules = PythonExportDeclarationRules(tree, self._context.source().node_index)
         with self._measure_phase("rule.python-all-list-assignment"):
             issues.extend(export_rules.issues())
         return issues
@@ -112,13 +115,13 @@ class PythonCodingIssueComponents:
         """Responsibilities: _container alias state preparation_."""
         container_alias_batch = PythonContainerAliasBatch(
             [
-                self._context.aliases().containers.simple_container_aliases,
-                self._context.aliases().containers.subtest_container_aliases,
-                self._context.aliases().containers.union_container_aliases,
-                self._context.aliases().containers.field_container_aliases,
+                self._context.rules().aliases.containers.simple_container_aliases,
+                self._context.rules().aliases.containers.subtest_container_aliases,
+                self._context.rules().aliases.containers.union_container_aliases,
+                self._context.rules().aliases.containers.field_container_aliases,
             ],
         )
-        container_alias_batch.observe_all(nodes, self._context.tree())
+        container_alias_batch.observe_all(nodes, self._context.source().tree)
 
     def _global_rule_issues(self) -> list[JsonObject]:
         """Responsibilities: _global rule aggregation_."""
@@ -203,11 +206,11 @@ class PythonCodingIssueComponents:
         """Responsibilities: _Python rule state preparation_."""
         self._phase_timings.clear()
         with self._measure_phase("prepare.node-index"):
-            nodes = self._context.node_index().nodes(self._context.tree())
+            nodes = self._context.source().node_index.nodes(self._context.source().tree)
         with self._measure_phase("prepare.container-aliases"):
             self._prepare_container_aliases(nodes)
         with self._measure_phase("prepare.primary-rules"):
-            self._primary_prepare(self._context.tree())
+            self._primary_prepare(self._context.source().tree)
 
     def phase_timings(self) -> dict[str, float]:
         """Responsibilities: _rule analysis timing access_."""
@@ -218,8 +221,11 @@ class PythonCodingIssueComponents:
 
     def global_issues(self) -> list[JsonObject]:
         """Responsibilities: _global Python rule analysis_."""
-        if type(self._context.tree()) is not ast.Module:
-            raise TypeError("Python issue collection requires a module tree")
+        match self._context.source().tree:
+            case ast.Module():
+                pass
+            case _:
+                raise TypeError("Python issue collection requires a module tree")
         with self._measure_phase("global-issues.module-types"):
             issues = self._module_type_issues()
         issues.extend(self._global_rule_issues())

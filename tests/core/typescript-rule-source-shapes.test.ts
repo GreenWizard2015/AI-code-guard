@@ -21,6 +21,24 @@ describe("TypeScript rule source shapes", () => {
 		expect(violations.filter((item) => item.rule_id() === "typescript-dictionary-return")).toHaveLength(1);
 	});
 
+	test("reports behavior-bearing return aliases imported from another source file", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.collect_fixture_violations_with(
+			new LintRunConfiguration(new SourceText(), new InMemoryFileIO()),
+			{
+				"contract.ts": ["export type StatusView = { label(): string };"].join("\n"),
+				"consumer.ts": [
+					'import { StatusView as ImportedStatusView } from "./contract";',
+					"export function create_status_view(): ImportedStatusView {",
+					"    return { label: () => 'ready' };",
+					"}",
+				].join("\n"),
+			},
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "typescript-dictionary-return")).toHaveLength(1);
+	});
+
 	test("reports qualified TypeScript utility type operations", () => {
 		const fixture = new TestFixture();
 		const violations = fixture.collect_fixture_violations_with(

@@ -14,6 +14,9 @@ export type JestRulePair = {
 	second: DiagnosticRuleContract;
 };
 
+export type JestNamespaceNames = ReadonlySet<string>;
+export type JestNamespaceNameIndex = WeakMap<ts.SourceFile, JestNamespaceNames>;
+
 export type JestTestSuitePolicyOptions = {
 	file: string;
 	source_file: ts.SourceFile;

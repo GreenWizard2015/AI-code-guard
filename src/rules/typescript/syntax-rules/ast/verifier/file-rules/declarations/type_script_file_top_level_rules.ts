@@ -7,6 +7,7 @@ import type {
 	ImplementationClassSummary,
 	TopLevelRuleInput,
 } from "src/rules/typescript/syntax-rules/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -141,7 +142,7 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 			return;
 		}
 		const file = context.state().source.file;
-		context.append_violation(this._error_grouping_rule.violation(file, exception_summary.line, {}));
+		context.append_violation(this._error_grouping_rule.violation(file, exception_summary.line));
 	}
 
 	/** Responsibilities: _implementation class count policy_. **/
@@ -152,9 +153,13 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 		}
 		const file = context.state().source.file;
 		context.append_violation(
-			this._class_count_rule.violation(file, implementation_summary.second_class_line, {
-				count: String(implementation_summary.count),
-			}),
+			this._class_count_rule.parameterized_violation(
+				file,
+				implementation_summary.second_class_line,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([[RuleParameterName.Count, String(implementation_summary.count)]]),
+				),
+			),
 		);
 	}
 

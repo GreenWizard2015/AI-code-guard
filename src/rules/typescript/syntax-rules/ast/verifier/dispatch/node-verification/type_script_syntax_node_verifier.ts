@@ -47,7 +47,7 @@ export class TypeScriptSyntaxNodeVerifier implements ASTSourceRuleContract {
 		if (!this._type_guard_kinds.has(node.kind)) {
 			return false;
 		}
-		if (!ts.isFunctionLike(node)) {
+		if (!ts.isFunctionLike(node) && !ts.isFunctionTypeNode(node)) {
 			return false;
 		}
 		const predicate = node.type;
@@ -132,6 +132,7 @@ export class TypeScriptSyntaxNodeVerifier implements ASTSourceRuleContract {
 			ts.SyntaxKind.FunctionExpression,
 			ts.SyntaxKind.MethodSignature,
 			ts.SyntaxKind.CallSignature,
+			ts.SyntaxKind.FunctionType,
 			ts.SyntaxKind.JSDocSignature,
 			ts.SyntaxKind.ConstructSignature,
 			ts.SyntaxKind.JSDocFunctionType,

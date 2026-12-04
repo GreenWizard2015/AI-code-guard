@@ -45,4 +45,26 @@ describe("Jest suite collection", () => {
 			{ nested: false, test_count: 1 },
 		]);
 	});
+
+	test("resolves namespace-imported describe members", () => {
+		const source_file = ts.createSourceFile(
+			"namespace-suite.test.ts",
+			[
+				'import * as jest_api from "@jest/globals";',
+				"jest_api.describe('property', () => { test('first', () => {}); });",
+				"jest_api['describe']('element', () => { test('second', () => {}); });",
+				"jest_api[`describe`]('template', () => { test('third', () => {}); });",
+			].join("\n"),
+			ts.ScriptTarget.Latest,
+			true,
+		);
+		const declarations = new TypeScriptObjectAliasDeclarationIndex();
+		const collector = new JestSuiteCollector(
+			new TypeScriptExpressionAliases("describe", declarations),
+			new TypeScriptExpressionAliases("test", declarations),
+			new TypeScriptExpressionAliases("it", declarations),
+		);
+
+		expect(collector.suites(source_file).map((suite) => suite.tests.length)).toEqual([1, 1, 1]);
+	});
 });

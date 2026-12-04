@@ -1,6 +1,7 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { CALLABLE_TYPE_NAME } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type {
 	TypeScriptFunctionTypeRuleRequest,
 	TypeScriptNodeVerificationRequest,
@@ -35,6 +36,28 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 		return owner;
 	}
 
+	/** Responsibilities: _callback size owner label_. **/
+	private callback_owner_name(owner: ts.Node): string {
+		if (ts.isTypeAliasDeclaration(owner)) {
+			return owner.name.text;
+		}
+		if (ts.isPropertySignature(owner) || ts.isPropertyDeclaration(owner)) {
+			return owner.name.getText(owner.getSourceFile());
+		}
+		throw new Error("Unsupported callback size owner.");
+	}
+
+	/** Responsibilities: _callback size owner eligibility_. **/
+	private callback_size_owner(owner: ts.Node): boolean {
+		if (ts.isTypeAliasDeclaration(owner)) {
+			return true;
+		}
+		if (ts.isPropertySignature(owner)) {
+			return true;
+		}
+		return ts.isPropertyDeclaration(owner);
+	}
+
 	/** Responsibilities: _function type rule input_. **/
 	/** Responsibilities: _callback contract size diagnosis_. **/
 	private append_callback_size(request: TypeScriptFunctionTypeRuleRequest): void {
@@ -42,18 +65,19 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 		if (node.parameters.length <= 3) {
 			return;
 		}
-		let name = "callback";
-		if (ts.isTypeAliasDeclaration(owner)) {
-			name = owner.name.text;
-		} else if (ts.isPropertySignature(owner) || ts.isPropertyDeclaration(owner)) {
-			name = owner.name.getText(owner.getSourceFile());
-		} else {
+		if (!this.callback_size_owner(owner)) {
 			return;
 		}
-		context.for_node(node).append_parameterized_rule(RULE_IDS.callback_contract_size, {
-			name,
-			count: String(node.parameters.length),
-		});
+		const name = this.callback_owner_name(owner);
+		context.for_node(node).append_parameterized_rule(
+			RULE_IDS.callback_contract_size,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Name, name],
+					[RuleParameterName.Count, String(node.parameters.length)],
+				]),
+			),
+		);
 	}
 
 	/** Responsibilities: _nested generic diagnosis_. **/

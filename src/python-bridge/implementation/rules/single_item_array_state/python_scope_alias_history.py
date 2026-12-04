@@ -1,4 +1,5 @@
 import ast
+import builtins
 from bisect import bisect_right
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
@@ -7,7 +8,6 @@ from implementation.rules.types import (
     PythonAstLocatedNodeListIndex,
     PythonScopeAliasHistories,
     PythonScopeAliasHistoryData,
-    PythonScopeTypes,
 )
 from implementation.types import JsonObject, PythonASTLocatedNode
 
@@ -24,8 +24,9 @@ class PythonScopeAliasHistory:
             if not parents:
                 return scopes
             parent = parents[0]
-            if type(parent) in self._scope_types:
-                scopes.append(parent)
+            match parent:
+                case ast.Module() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda() | ast.ClassDef():
+                    scopes.append(parent)
             current = parent
 
     def _lookup(
@@ -42,9 +43,10 @@ class PythonScopeAliasHistory:
         valid_entries: list[JsonObject] = []
         for entry in timeline:
             line = entry["line"]
-            if type(line) is int:
-                lines.append(line)
-                valid_entries.append(entry)
+            match line:
+                case builtins.int() as line_number:
+                    lines.append(line_number)
+                    valid_entries.append(entry)
         index = bisect_right(lines, use_line) - 1
         if index < 0:
             return {"found": False, "target": alias_name}
@@ -84,12 +86,10 @@ class PythonScopeAliasHistory:
     def __init__(
         self,
         node_index: PythonAstNodeIndexContract,
-        scope_types: PythonScopeTypes,
         alias_source: PythonAssignmentAliasContract,
     ) -> None:
         """Responsibilities: _alias index initialization_."""
         self._node_index: PythonAstNodeIndexContract = node_index
-        self._scope_types: PythonScopeTypes = scope_types
         self._alias_source: PythonAssignmentAliasContract = alias_source
         self._assignment_cache: PythonAstLocatedNodeListIndex = {}
         self._history_cache: PythonScopeAliasHistories = {}

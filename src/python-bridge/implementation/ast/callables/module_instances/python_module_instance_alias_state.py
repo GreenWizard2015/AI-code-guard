@@ -33,22 +33,21 @@ class PythonModuleInstanceAliasState:
         if not target_values:
             return
         for target, target_value in target_values.items():
-            if type(target_value) not in (ast.Name, ast.Attribute):
-                self._aliases.pop(target, None)
-                continue
-            self._aliases.update({target: self.resolved_alias(ast.unparse(target_value))})
+            match target_value:
+                case ast.Name() | ast.Attribute():
+                    self._aliases.update({target: self.resolved_alias(ast.unparse(target_value))})
+                case _:
+                    self._aliases.pop(target, None)
 
     def instance_records(self, value: ast.AST) -> list[JsonObject]:
         """Responsibilities: _module instance record construction_."""
-        if type(value) is ast.Constant and value.value is None:
-            return []
+        match value:
+            case ast.Constant(value=None):
+                return []
         records: list[JsonObject] = []
         for call in ast.walk(value):
-            if type(call) is not ast.Call or type(call.func) not in (
-                ast.Name,
-                ast.Attribute,
-            ):
-                continue
-            constructor = self.resolved_alias(ast.unparse(call.func))
-            records.append({"line": call.lineno - 1, "constructor": constructor})
+            match call:
+                case ast.Call(func=ast.Name() | ast.Attribute()) as instance_call:
+                    constructor = self.resolved_alias(ast.unparse(instance_call.func))
+                    records.append({"line": instance_call.lineno - 1, "constructor": constructor})
         return records

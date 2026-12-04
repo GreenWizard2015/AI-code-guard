@@ -12,12 +12,10 @@ from implementation.ast.imports.python_sys_path_references import (
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.ast.sys_path_protocols import (
     PythonSysPathImportAliasesContract,
+    PythonSysPathReferencesContract,
     PythonSysPathStateContract,
 )
 from implementation.references.protocols import PythonContainerAliasesContract
-from protocols import (
-    PythonSysPathReferencesContract,
-)
 
 
 class PythonSysPathRules:
@@ -37,29 +35,28 @@ class PythonSysPathRules:
             aliases,
             import_aliases,
             container_aliases.container_values(),
+            node_index,
         )
         self._aliases: PythonSysPathStateContract = aliases
         self._references: PythonSysPathReferencesContract = references
 
     def configure(self, tree: ast.Module) -> None:
-        """Responsibilities: _sys.path alias configuration_."""
-        if type(tree) is not ast.Module:
-            return
+        """Responsibilities: _sys.path alias setup_."""
         self._aliases.configure(tree)
+        self._references.configure(tree)
 
     def path_mutation(self, node: ast.AST) -> bool:
         """Responsibilities: _sys.path mutation classification_."""
-        if type(node) is ast.Call:
-            return self._references.path_call(node)
-        if self._references.path_alias_assignment(node):
-            return False
-        targets: list[ast.expr] = []
-        if type(node) is ast.Assign:
-            targets = node.targets
-        if type(node) is ast.Delete:
-            targets = node.targets
-        if type(node) is ast.AnnAssign:
-            targets = [node.target]
-        if type(node) is ast.AugAssign:
-            targets = [node.target]
-        return any(self._aliases.path_target(target) for target in targets)
+        match node:
+            case ast.Call():
+                return self._references.path_call(node)
+            case ast.Assign():
+                if self._references.path_alias_assignment(node):
+                    return False
+                return any(self._aliases.path_target(target) for target in node.targets)
+            case ast.Delete():
+                return any(self._aliases.path_target(target) for target in node.targets)
+            case ast.AnnAssign(target=target) | ast.AugAssign(target=target):
+                return self._aliases.path_target(target)
+            case _:
+                return False

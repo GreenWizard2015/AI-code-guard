@@ -30,9 +30,21 @@ class PythonReferenceSource:
 
     def _class_names(self, aliases: dict[str, str]) -> set[str]:
         """Responsibilities: _reference class name collection_."""
-        names = {node.name for node in self._node_index.nodes(self._tree) if type(node) is ast.ClassDef}
+        names: set[str] = set()
+        for node in self._node_index.nodes(self._tree):
+            match node:
+                case ast.ClassDef(name=name):
+                    names.add(name)
         names.update(aliases)
         return names
+
+    def _append_import_aliases(self, node: ast.AST, aliases: dict[str, str]) -> None:
+        """Responsibilities: _import alias collection_."""
+        match node:
+            case ast.ImportFrom(names=imported_names):
+                for alias in imported_names:
+                    if alias.name != "*":
+                        aliases[alias.asname or alias.name] = alias.name
 
     def __init__(
         self,
@@ -49,11 +61,7 @@ class PythonReferenceSource:
         """Responsibilities: _source import aliases_."""
         aliases: dict[str, str] = {}
         for node in self._tree.body:
-            if type(node) is not ast.ImportFrom:
-                continue
-            for alias in node.names:
-                if alias.name != "*":
-                    aliases[alias.asname or alias.name] = alias.name
+            self._append_import_aliases(node, aliases)
         return aliases
 
     def context(

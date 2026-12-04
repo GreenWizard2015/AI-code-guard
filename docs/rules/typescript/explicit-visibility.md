@@ -1,26 +1,27 @@
 # `explicit-visibility`
 
-Description: Implicit visibility on class fields and methods hides the public API. Properties in interfaces and object type aliases are public by definition; TypeScript does not allow visibility modifiers on them.
+Description: Implicit visibility on class fields, constructors, and methods hides the public API. Properties in interfaces and object type aliases are public by definition; TypeScript does not allow visibility modifiers on them.
 
-Fix: Declare `public`, `protected`, or `private` on every class field and method.
+Fix: Declare `public`, `protected`, or `private` on every class field, constructor, and method.
 
 ## Bad
 
 ```ts
 // File: src/message_queue.ts
-export class MessageQueue { // <- error
-	items: string[] = [];
-	append(item: string): void {
+export class MessageQueue {
+	items: string[] = []; // <- error
+	constructor() {} // <- error
+	append(item: string): void { // <- error
 		const normalized_item = item.trim();
 		this.items.push(normalized_item);
 	}
-	item_count(): number {
+	item_count(): number { // <- error
 		return this.items.length;
 	}
-	summary(): string {
+	summary(): string { // <- error
 		return `Queued ${this.item_count()} messages`;
 	}
-	report(): void {
+	report(): void { // <- error
 		console.log(this.summary());
 	}
 }

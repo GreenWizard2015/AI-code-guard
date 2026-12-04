@@ -24,9 +24,11 @@ class UnionRulesOptions:
         annotation_rules: PythonUnionAnnotationRulesContract,
     ) -> None:
         """Responsibilities: _union analysis input ownership_."""
-        self._tree = context.tree()
-        self._node_index = context.node_index()
-        self._container_aliases = context.aliases().containers.union_container_aliases
+        source = context.source()
+        rules = context.rules()
+        self._tree = source.tree
+        self._node_index = source.node_index
+        self._container_aliases = rules.aliases.containers.union_container_aliases
         self._typing_aliases = typing_aliases
         self._annotation_rules = annotation_rules
 

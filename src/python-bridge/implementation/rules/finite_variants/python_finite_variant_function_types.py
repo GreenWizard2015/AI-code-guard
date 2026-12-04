@@ -13,18 +13,21 @@ class PythonFiniteVariantFunctionTypes:
 
     def _name(self, node: ast.AST) -> str:
         """Responsibilities: _annotation type name extraction_."""
-        if type(node) is ast.Name:
-            return node.id
-        if type(node) is ast.Attribute:
-            return node.attr
-        return ""
+        match node:
+            case ast.Name():
+                return node.id
+            case ast.Attribute():
+                return node.attr
+            case _:
+                return ""
 
     def _function_owner(self, node: ast.AST) -> ast.AST:
         """Responsibilities: _enclosing callable lookup_."""
         current = self._parents.get(node)
         while current is not None:
-            if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                return current
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    return current
             current = self._parents.get(current)
         return self._tree
 
@@ -44,8 +47,11 @@ class PythonFiniteVariantFunctionTypes:
 
     def source_type(self, source_match: ast.Match) -> str:
         """Responsibilities: _match subject type resolution_."""
-        if type(source_match.subject) is not ast.Name:
-            return ""
+        match source_match.subject:
+            case ast.Name():
+                pass
+            case _:
+                return ""
         function = self._function_owner(source_match)
         if function is self._tree:
             return ""

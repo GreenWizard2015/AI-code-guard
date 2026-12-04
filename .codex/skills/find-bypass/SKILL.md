@@ -209,6 +209,13 @@ After finding a bypass, the temporary agent must not fix it. It records:
 - why the current AST traversal or resolver missed the code;
 - related rules that must be checked with the same pattern.
 
+Every confirmed finding in `.ai-code-guard/lint-bypass-findings.md` must include
+the complete code for every fixture source file in fenced code blocks. A path,
+one-line pattern, or partial excerpt is not sufficient. Include companion
+production/test files that are needed to reproduce scope, imports, and runtime
+behavior. Keep the full source in the append-only findings ledger even when a
+shorter example is also added to `bypass.md`.
+
 Use this compact report format:
 
 ```text

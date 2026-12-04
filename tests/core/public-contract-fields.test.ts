@@ -7,9 +7,9 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("public contract implementation fields", () => {
 	/** Responsibilities: _project lint violation collection_. **/
-	const project_violations = (
+	const project_violations = <Files extends { [File in keyof Files]: string }>(
 		configuration: LintRunConfiguration,
-		files: Record<string, string>,
+		files: Files,
 	): ViolationContract[] => {
 		const fixture = new TestFixture();
 		return fixture.with_lint_request(

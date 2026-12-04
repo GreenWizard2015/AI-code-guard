@@ -4,6 +4,7 @@ import unittest
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_sys_path_rules import PythonSysPathRules
 from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
 )
@@ -17,13 +18,13 @@ from implementation.references.aliases.python_container_keys import PythonContai
 from implementation.references.aliases.python_container_values import (
     PythonContainerValues,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_analyzer import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
     PythonProxyCallableAnalyzer,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_syntax import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
     PythonProxyCallableSyntax,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_receiver_aliases import (
+from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
     PythonProxyReceiverAliases,
 )
 from implementation.rules.import_rules import ImportRules
@@ -50,7 +51,7 @@ class PythonControlFlowTest(unittest.TestCase):
 
     def _container_aliases(self) -> PythonContainerAliases:
         """Responsibilities: _concrete container alias setup_."""
-        state = PythonContainerAliasState(self._python_ast_node_index())
+        state = PythonContainerAliasState(PythonContainerAliasScope(self._python_ast_node_index()))
         keys = PythonContainerKeys(state)
         items = PythonContainerItems(state, keys)
         values = PythonContainerValues(state, keys, items)
@@ -66,7 +67,8 @@ class PythonControlFlowTest(unittest.TestCase):
     def _proxy_count(self, tree: ast.AST) -> int:
         """Responsibilities: _proxy diagnostic count_."""
         proxy_analyzer = PythonProxyCallableAnalyzer(
-            PythonProxyCallableSyntax(PythonProxyReceiverAliases(tree)),
+            PythonProxyCallableSyntax(),
+            PythonProxyReceiverAliases(tree),
         )
         return sum(len(proxy_analyzer.analyze(node)) for node in ast.walk(tree))
 
@@ -206,6 +208,29 @@ class PythonControlFlowTest(unittest.TestCase):
         rules.configure(tree)
 
         self.assertTrue(rules.path_mutation(call))
+
+    def test_sys_path_mutation_through_helper_parameter_is_detected(self) -> None:
+        """Responsibilities: _helper parameter mutation_."""
+        source = (
+            "import sys\n"
+            "def append_search_path(paths, entry):\n"
+            "    paths.append(entry)\n"
+            "def configure(entry):\n"
+            "    append_search_path(sys.path, entry)\n"
+        )
+        tree = ast.parse(source)
+        aliases = self._container_aliases()
+        node_index = self._python_ast_node_index()
+        import_rules = ImportRules(
+            self._import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, node_index),
+            node_index,
+        )
+
+        self.assertEqual(
+            [issue["kind"] for issue in import_rules.import_issues(tree)],
+            ["sys_path_mutation"],
+        )
 
     def test_reconfiguration_clears_sys_path_mutator_aliases(self) -> None:
         """Responsibilities: _sys path alias reset_."""

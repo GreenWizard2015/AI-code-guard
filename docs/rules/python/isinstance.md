@@ -1,6 +1,6 @@
 # `isinstance`
 
-Description: Validate values at a boundary and avoid repeated `isinstance` checks in business logic.
+Description: Validate values at a boundary and avoid repeated runtime type checks in business logic.
 
 ## Bad
 

@@ -56,6 +56,7 @@ export type SharedParameterInputs = {
 	factory: TestDataFactory;
 };
 export type Fixture = { root: string; paths: string[]; source_texts: ReadonlyMap<string, string> };
+export type FixtureFileEntry = { file: string; text: string };
 type FixtureCallableShape = {
 	name: string;
 	start: number;

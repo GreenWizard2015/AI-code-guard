@@ -33,6 +33,29 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
         tree = ast.parse(source)
         return [issue for node in ast.walk(tree) for issue in control.conditional_issues(node)]
 
+    def _elif_issues(self, source: str) -> list[JsonObject]:
+        """Responsibilities: _elif branch diagnostics_."""
+        tree = ast.parse(source)
+        control = PythonControlFlowIssues(self._options(source))
+        return [issue for node in ast.walk(tree) for issue in control.elif_issues(node)]
+
+    def test_reports_elif_without_whitespace_before_parenthesis(self) -> None:
+        """Responsibilities: _elif token boundary detection_."""
+        source = (
+            "def choose(value):\n"
+            "    if value:\n"
+            "        return 1\n"
+            "    elif(value > 0):\n"
+            "        return 2\n"
+            "    return 0\n"
+        )
+        tree = ast.parse(source)
+        control = PythonControlFlowIssues(self._options(source))
+        self.assertEqual(
+            [issue["kind"] for node in ast.walk(tree) for issue in control.elif_issues(node)],
+            ["python-elif"],
+        )
+
     def test_rejects_boolean_identity_return_hacks(self) -> None:
         """Responsibilities: _boolean identity diagnostics_."""
         source = (

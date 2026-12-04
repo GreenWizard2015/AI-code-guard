@@ -8,10 +8,12 @@ import type { LintSourceRecordData } from "src/source_types";
 export class PythonTestFileDeclarations {
 	private readonly _declarations: NormalizedAstSource;
 	private readonly _identity: PythonTestFrameworkIdentity;
+	private readonly _source_text: string;
 
 	/** Responsibilities: _test declaration ownership_. **/
 	public constructor(source: LintSourceRecordData) {
 		this._declarations = source.normalized_ast.source;
+		this._source_text = source.text;
 		this._identity = new PythonTestFrameworkIdentity(
 			source.normalized_ast.references.reference_aliases,
 			source.normalized_ast.source.python_imports,
@@ -37,6 +39,12 @@ export class PythonTestFileDeclarations {
 
 	/** Responsibilities: _test framework classification_. **/
 	public framework(): PythonTestFramework {
+		const contains_pytest_fixture = this._source_text
+			.split("\n")
+			.some((line) => /^\s*@(?:pytest\.)?fixture(?:\s*\(|\s*$)/u.test(line));
+		if (contains_pytest_fixture) {
+			return "pytest";
+		}
 		for (const node of this.test_classes()) {
 			if (node.structure.base_class_names.some((name) => this._identity.resolve(name) === PYTHON_TESTCASE_BASE)) {
 				return PYTHON_UNITTEST_FRAMEWORK;

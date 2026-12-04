@@ -37,9 +37,11 @@ class PythonFunctionSymbol:
 
     def kind(self) -> str:
         """Responsibilities: _function kind classification_."""
-        if type(self._parent()) is ast.ClassDef:
-            return "method"
-        return PYTHON_FUNCTION_KIND
+        match self._parent():
+            case ast.ClassDef():
+                return "method"
+            case _:
+                return PYTHON_FUNCTION_KIND
 
     def visibility(self) -> str:
         """Responsibilities: _function visibility classification_."""
@@ -51,12 +53,9 @@ class PythonFunctionSymbol:
         """Responsibilities: _module-level function classification_."""
         current = self._parent()
         while current is not self._tree:
-            if (
-                type(current) is ast.FunctionDef
-                or type(current) is ast.AsyncFunctionDef
-                or type(current) is ast.ClassDef
-            ):
-                return False
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                    return False
             parents = self._node_index.parents(current)
             if not parents:
                 return False

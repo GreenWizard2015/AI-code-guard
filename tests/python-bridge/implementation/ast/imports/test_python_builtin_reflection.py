@@ -4,6 +4,7 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
 )
@@ -29,7 +30,7 @@ class PythonBuiltinReflectionTest(unittest.TestCase):
 
     def _container_aliases(self) -> PythonContainerAliases:
         """Responsibilities: _container alias test state_."""
-        state = PythonContainerAliasState(PythonAstNodeIndex())
+        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex()))
         keys = PythonContainerKeys(state)
         items = PythonContainerItems(state, keys)
         values = PythonContainerValues(state, keys, items)

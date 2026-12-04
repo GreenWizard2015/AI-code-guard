@@ -1,17 +1,7 @@
-import ast
-
 from implementation.rules.constants import (
     PYTHON_OPTIONAL_NAME,
     PYTHON_SEQUENCE_NAME,
     PYTHON_UNION_NAME,
-)
-
-PYTHON_INSTANCE_BINDING_NODE_TYPES = (
-    ast.FunctionDef,
-    ast.AsyncFunctionDef,
-    ast.Assign,
-    ast.AnnAssign,
-    ast.NamedExpr,
 )
 
 PYTHON_COLLECTION_TYPES: frozenset[str] = frozenset(

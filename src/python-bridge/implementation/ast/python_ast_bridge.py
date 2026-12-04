@@ -64,14 +64,18 @@ class PythonAstBridge:
     def _object_records(self, data: JsonObject, field: str) -> list[JsonObject]:
         """Responsibilities: _nested AST record extraction_."""
         records = data[field]
-        if type(records) is not list:
-            raise TypeError(AST_FIELD_RECORDS_REQUIRED.format(field=field))
-        result: list[JsonObject] = []
-        for record in records:
-            if type(record) is not dict:
-                raise TypeError(AST_FIELD_OBJECT_RECORD_REQUIRED.format(field=field))
-            result.append(record)
-        return result
+        match records:
+            case list() as record_values:
+                result: list[JsonObject] = []
+                for record in record_values:
+                    match record:
+                        case dict() as object_record:
+                            result.append(object_record)
+                        case _:
+                            raise TypeError(AST_FIELD_OBJECT_RECORD_REQUIRED.format(field=field))
+                return result
+            case _:
+                raise TypeError(AST_FIELD_RECORDS_REQUIRED.format(field=field))
 
     def _empty_syntax_collections(self) -> JsonObject:
         """Responsibilities: _syntax error collection fields_."""
@@ -218,7 +222,7 @@ class PythonAstBridge:
         """Responsibilities: _syntax tree input_, _duration measurement_."""
         parse_started = perf_counter()
         try:
-            syntax_tree = ast.parse(source_code)
+            syntax_tree = ast.parse(source_code, type_comments=True)
         except SyntaxError as error:
             duration_ms = (perf_counter() - parse_started) * 1000
             return PythonAstSyntaxErrorSource(source_code, error, duration_ms)

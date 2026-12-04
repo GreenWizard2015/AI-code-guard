@@ -44,46 +44,51 @@ class PythonExceptionBroadness:
                 local_name = imported.asname
             self._module_names.add(local_name)
 
-    def _tuple_constructor_broad(self, value: ast.Call) -> bool:
+    def _tuple_constructor_broad(self, tuple_call: ast.Call) -> bool:
         """Responsibilities: _tuple constructor classification_."""
-        if type(value.func) is not ast.Name:
+        match tuple_call.func:
+            case ast.Name():
+                pass
+            case _:
+                return False
+        if tuple_call.func.id != "tuple" or len(tuple_call.args) != 1:
             return False
-        if value.func.id != "tuple" or len(value.args) != 1:
-            return False
-        return self.broad(value.args[0])
+        return self.broad(tuple_call.args[0])
 
     def _tuple_items_broad(self, values: Sequence[ast.AST]) -> bool:
         """Responsibilities: _tuple item classification_."""
         for item in values:
-            if type(item) is ast.Starred:
-                if self.broad(item.value):
-                    return True
-                continue
+            match item:
+                case ast.Starred():
+                    if self.broad(item.value):
+                        return True
+                    continue
             if self.broad(item):
                 return True
         return False
 
-    def _broad_getattr(self, value: ast.Call) -> bool:
+    def _broad_getattr(self, getattr_call: ast.Call) -> bool:
         """Responsibilities: _reflected exception classification_."""
-        if type(value.func) is not ast.Name:
-            return False
-        if value.func.id != PYTHON_GETATTR_FUNCTION:
-            return False
-        if len(value.args) < 2:
-            return False
-        target = value.args[0]
-        if type(target) is not ast.Name:
-            return False
-        if target.id not in self._module_names:
-            return False
-        name = self._container_keys.static_key(value.args[1])
-        return name in self._broad_exception_names
+        match getattr_call:
+            case ast.Call(
+                func=ast.Name(id=function_name),
+                args=[ast.Name(id=module_name), name_expression, *_],
+            ) if (
+                function_name == PYTHON_GETATTR_FUNCTION and module_name in self._module_names
+            ):
+                name = self._container_keys.static_key(name_expression)
+                return name in self._broad_exception_names
+            case _:
+                return False
 
     def _broad_attribute(self, value: ast.Attribute) -> bool:
         """Responsibilities: _qualified exception classification_."""
         target = value.value
-        if type(target) is not ast.Name:
-            return False
+        match target:
+            case ast.Name():
+                pass
+            case _:
+                return False
         if target.id not in self._module_names:
             return False
         return value.attr in self._broad_exception_names
@@ -97,13 +102,15 @@ class PythonExceptionBroadness:
 
     def _broad_container(self, value: ast.AST) -> bool:
         """Responsibilities: _container exception classification_."""
-        if type(value) is ast.Tuple:
-            return self._tuple_items_broad(value.elts)
-        if type(value) is ast.List:
-            return any(self.broad(item) for item in value.elts)
-        if type(value) is ast.Subscript:
-            return self._broad_subscript(value)
-        return False
+        match value:
+            case ast.Tuple():
+                return self._tuple_items_broad(value.elts)
+            case ast.List():
+                return any(self.broad(item) for item in value.elts)
+            case ast.Subscript():
+                return self._broad_subscript(value)
+            case _:
+                return False
 
     def __init__(
         self,
@@ -121,10 +128,11 @@ class PythonExceptionBroadness:
 
     def observe(self, node: ast.AST) -> None:
         """Responsibilities: _exception import observation_."""
-        if type(node) is ast.ImportFrom and node.module == PYTHON_BUILTINS_MODULE:
-            self._imported_exception(node)
-        if type(node) is ast.Import:
-            self._imported_module(node)
+        match node:
+            case ast.ImportFrom() if node.module == PYTHON_BUILTINS_MODULE:
+                self._imported_exception(node)
+            case ast.Import():
+                self._imported_module(node)
 
     def observe_alias(self, source: str, target: str, broad: bool = False) -> None:
         """Responsibilities: _exception alias observation_."""
@@ -141,15 +149,17 @@ class PythonExceptionBroadness:
 
     def broad(self, value: ast.AST) -> bool:
         """Responsibilities: _broad exception lookup_."""
-        if type(value) is ast.Name:
-            return value.id in self._broad_exception_names
-        if type(value) is ast.Call:
-            if self._tuple_constructor_broad(value):
-                return True
-            return self._broad_getattr(value)
-        if type(value) is ast.Attribute:
-            return self._broad_attribute(value)
-        return self._broad_container(value)
+        match value:
+            case ast.Name():
+                return value.id in self._broad_exception_names
+            case ast.Call():
+                if self._tuple_constructor_broad(value):
+                    return True
+                return self._broad_getattr(value)
+            case ast.Attribute():
+                return self._broad_attribute(value)
+            case _:
+                return self._broad_container(value)
 
     def snapshot(
         self,

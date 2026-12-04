@@ -5,14 +5,14 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
-from implementation.references.call_returns import CallReturns
+from implementation.references.calls.call_returns import CallReturns
+from implementation.references.calls.python_call_assignment import PythonCallAssignment
+from implementation.references.calls.python_call_binding import PythonCallBinding
+from implementation.references.calls.python_call_reference_options import (
+    PythonCallReferenceOptions,
+)
 from implementation.references.instances.python_instance_collector import (
     PythonInstanceCollector,
-)
-from implementation.references.python_call_assignment import PythonCallAssignment
-from implementation.references.python_call_binding import PythonCallBinding
-from implementation.references.python_call_reference_options import (
-    PythonCallReferenceOptions,
 )
 from implementation.references.python_reference import PythonReference
 from python_reference_test_support import PythonReferenceTestSupport

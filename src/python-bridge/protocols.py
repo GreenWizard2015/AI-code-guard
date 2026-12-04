@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -92,8 +93,6 @@ class PythonBridgeInputContract(Protocol):
 
     def resolve(self, source: str) -> str: ...
 
-    def file_text(self, file_path: Path) -> str: ...
-
 
 class PythonBatchSourcesContract(Protocol):
     """Responsibilities: _worker batch identity_, _batch source mapping_."""
@@ -106,11 +105,13 @@ class PythonBatchSourcesContract(Protocol):
 
 
 class PythonBridgeFileIOContract(Protocol):
-    """Responsibilities: _bridge file membership_, _source content retrieval_."""
+    """Responsibilities: _stable path resolution_, _filesystem source access_."""
+
+    def absolute_path(self, path: Path) -> Path: ...
 
     def file_present(self, path: Path) -> bool: ...
 
-    def source_content(self, path: Path) -> str: ...
+    def source_content(self, source: os.PathLike[str]) -> str: ...
 
 
 class PythonSysPathAliasesContract(Protocol):

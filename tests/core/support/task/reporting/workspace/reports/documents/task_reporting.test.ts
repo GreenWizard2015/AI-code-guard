@@ -61,7 +61,7 @@ describe("coding-lint task reporting totals", () => {
 
 	test("skips the architecture review gate when requested", () => {
 		const scenario = new TaskReportingScenario();
-		const fixture = scenario.create_fixture({});
+		const fixture = scenario.create_fixture(new Map<string, string>());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,

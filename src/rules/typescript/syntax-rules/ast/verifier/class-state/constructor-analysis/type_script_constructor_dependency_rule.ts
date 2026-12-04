@@ -6,6 +6,7 @@ import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { CodeClass } from "src/model_types";
 import type { ClassCacheBySource } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -83,7 +84,13 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 			return;
 		}
 		const line = source_file.getLineAndCharacterOfPosition(declaration.getStart()).line + 1;
-		context.append_violation(this._rule.violation(file, line, { count: String(count) }));
+		context.append_violation(
+			this._rule.parameterized_violation(
+				file,
+				line,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(count)]])),
+			),
+		);
 	}
 
 	/** Responsibilities: _constructor dependency rule initialization_. **/

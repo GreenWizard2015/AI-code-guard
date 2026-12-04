@@ -170,6 +170,7 @@ describe("documentation example structure", () => {
 				"```",
 			].join("\n"),
 		});
+		fixture.initialize_sources();
 		const configuration = new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd()));
 		const lint_runner = new DocumentationValidationSession(configuration, configuration);
 		const validator = new CliDocumentationValidation(

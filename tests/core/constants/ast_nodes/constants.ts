@@ -5,7 +5,7 @@ export const TYPEOF_CASES = {
 		'function read(value: unknown): string {\n  if (typeof value === "string") {\n    return value;\n  }\n  if (typeof value === "number") {\n    return String(value);\n  }\n  return "";\n}',
 };
 
-export const PROTOCOL_REFERENCE_FILES: Record<string, string> = {
+export const PROTOCOL_REFERENCE_FILES = {
 	"ports.ts": "export interface ServicePort { run(): void; }",
 	"protocols.py": "from typing import Protocol\n\nclass ServicePort(Protocol):\n    def run(self) -> None: ...",
 	...Object.fromEntries(

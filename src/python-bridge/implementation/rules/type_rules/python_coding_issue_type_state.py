@@ -24,13 +24,15 @@ class PythonCodingIssueTypeState:
 
     def __init__(self, context: PythonCodingIssueComponentContextContract) -> None:
         """Responsibilities: _type state initialization_."""
+        source = context.source()
+        rules = context.rules()
         typing_aliases = PythonTypingAliases(
-            context.aliases().values.reference_aliases,
-            context.aliases().containers.union_container_aliases,
+            rules.aliases.values.reference_aliases,
+            rules.aliases.containers.union_container_aliases,
         )
         annotation_rules = UnionAnnotationRules(
             3,
-            context.node_index(),
+            source.node_index,
             typing_aliases,
         )
         options = UnionRulesOptions(
@@ -40,9 +42,9 @@ class PythonCodingIssueTypeState:
         )
         self._union_rules: PythonUnionRulesContract = UnionRules(options)
         self._unbounded_rules: PythonUnboundedTypeRulesContract = PythonUnboundedTypeRules(
-            context.tree(),
-            context.node_index(),
-            context.aliases().values.type_aliases,
+            source.tree,
+            source.node_index,
+            rules.aliases.values.type_aliases,
         )
 
     def union_rules(self) -> PythonUnionRulesContract:

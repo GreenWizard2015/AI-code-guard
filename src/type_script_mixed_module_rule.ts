@@ -35,7 +35,7 @@ export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 			return;
 		}
 		const line = test_source.getLineAndCharacterOfPosition(statement.getStart(test_source)).line + 1;
-		test_context.append_violation(this._mixed_module_rule.violation(test_file, line, {}));
+		test_context.append_violation(this._mixed_module_rule.violation(test_file, line));
 	}
 
 	/** Responsibilities: _implementation class-function mix diagnostics_. **/

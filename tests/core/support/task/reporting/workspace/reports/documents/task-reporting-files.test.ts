@@ -19,10 +19,10 @@ describe("coding-lint task reporting files", () => {
 			rule_id,
 			priority,
 		});
-	const reporting_files = {
-		"a.ts": "const first = 1;\n",
-		"b.ts": "const first = 1;\n",
-	};
+	const reporting_files = new Map([
+		["a.ts", "const first = 1;\n"],
+		["b.ts", "const first = 1;\n"],
+	]);
 
 	test("writes different hints beside their corresponding lines", () => {
 		const fixture = fixture_factory.create(reporting_files);
@@ -117,10 +117,12 @@ describe("coding-lint task reporting files", () => {
 	});
 
 	test("keeps every directory diagnostic in the task document", () => {
-		const fixture = fixture_factory.create({
-			"source/a.ts": "const a = 1;\n",
-			"source/b.ts": "const b = 2;\n",
-		});
+		const fixture = fixture_factory.create(
+			new Map([
+				["source/a.ts", "const a = 1;\n"],
+				["source/b.ts", "const b = 2;\n"],
+			]),
+		);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -154,7 +156,7 @@ describe("coding-lint task reporting files", () => {
 	});
 
 	test("copies rule documents without copying the review instruction", () => {
-		const fixture = fixture_factory.create({ "source.ts": "const result = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["source.ts", "const result = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -177,10 +179,12 @@ describe("coding-lint task reporting files", () => {
 	});
 
 	test("splits one shared rule's task diagnostics and document copies by source language", () => {
-		const fixture = fixture_factory.create({
-			"source.ts": "const value: string = 'x';\n",
-			"source.py": "value: str = 'x'\n",
-		});
+		const fixture = fixture_factory.create(
+			new Map([
+				["source.ts", "const value: string = 'x';\n"],
+				["source.py", "value: str = 'x'\n"],
+			]),
+		);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -239,7 +243,7 @@ describe("coding-lint task reporting files", () => {
 	});
 
 	test("writes unresolved review paths to issues", () => {
-		const fixture = fixture_factory.create({ "source.ts": "const result = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["source.ts", "const result = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,

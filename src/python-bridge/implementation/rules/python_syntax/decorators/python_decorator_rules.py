@@ -13,6 +13,7 @@ from implementation.rules.constants import (
     PYTHON_CLASS_METHOD_RULE,
     PYTHON_PROPERTY_DECORATOR,
     PYTHON_PROPERTY_DELETER_DECORATOR,
+    PYTHON_PROPERTY_RULE,
     PYTHON_PROPERTY_SETTER_DECORATOR,
     PYTHON_PROPERTY_SETTER_RULE,
     PYTHON_STATIC_METHOD_DECORATOR,
@@ -41,21 +42,32 @@ class PythonDecoratorRules:
             return PYTHON_STATIC_METHOD_RULE
         if attribute_node.attr == PYTHON_CLASS_METHOD_DECORATOR:
             return PYTHON_CLASS_METHOD_RULE
-        if attribute_node.attr in {PYTHON_PROPERTY_SETTER_DECORATOR, PYTHON_PROPERTY_DELETER_DECORATOR}:
+        if attribute_node.attr in {
+            PYTHON_PROPERTY_SETTER_DECORATOR,
+            PYTHON_PROPERTY_DELETER_DECORATOR,
+        }:
             return PYTHON_PROPERTY_SETTER_RULE
         return ""
 
     def _decorator_kind(self, decorator: ast.AST) -> str:
         """Responsibilities: _decorator kind classification_."""
-        if type(decorator) is ast.Name:
-            return self._name_decorator_kind(decorator)
-        if type(decorator) is ast.Attribute:
-            return self._attribute_decorator_kind(decorator)
-        if type(decorator) is ast.Subscript:
-            resolved = self._container_values.container_value(decorator)
-            if resolved.found():
-                return self._decorator_kind(resolved.expression_node())
-        return ""
+        match decorator:
+            case ast.Name():
+                return self._name_decorator_kind(decorator)
+            case ast.Attribute():
+                return self._attribute_decorator_kind(decorator)
+            case ast.Subscript():
+                resolved = self._container_values.container_value(decorator)
+                if resolved.found():
+                    return self._decorator_kind(resolved.expression_node())
+                return ""
+            case ast.Call(func=ast.Attribute(attr="get")):
+                values = self._container_values.container_values(decorator)
+                if values:
+                    return self._decorator_kind(values[0])
+                return ""
+            case _:
+                return ""
 
     def _assigned_kind(self, node: ast.AST) -> str:
         """Responsibilities: _assigned descriptor classification_."""
@@ -64,6 +76,8 @@ class PythonDecoratorRules:
             return PYTHON_STATIC_METHOD_RULE
         if assigned_kind == "class":
             return PYTHON_CLASS_METHOD_RULE
+        if assigned_kind == PYTHON_PROPERTY_DECORATOR:
+            return PYTHON_PROPERTY_RULE
         return ""
 
     def __init__(
@@ -79,27 +93,28 @@ class PythonDecoratorRules:
 
     def property_decorator(self, decorator: ast.AST) -> bool:
         """Responsibilities: _property decorator identification_."""
-        if type(decorator) is ast.Name:
-            decorator_aliases = self._aliases.aliases()
-            property_aliases = decorator_aliases[PYTHON_PROPERTY_DECORATOR]
-            return decorator.id in property_aliases
-        if type(decorator) is ast.Attribute:
-            return decorator.attr == PYTHON_PROPERTY_DECORATOR
-        if type(decorator) is ast.Subscript:
-            resolved = self._container_values.container_value(decorator)
-            if not resolved.found():
+        match decorator:
+            case ast.Name(id=name):
+                decorator_aliases = self._aliases.aliases()
+                property_aliases = decorator_aliases[PYTHON_PROPERTY_DECORATOR]
+                return name in property_aliases
+            case ast.Attribute(attr=name):
+                return name == PYTHON_PROPERTY_DECORATOR
+            case ast.Subscript():
+                resolved = self._container_values.container_value(decorator)
+                if not resolved.found():
+                    return False
+                return self.property_decorator(resolved.expression_node())
+            case _:
                 return False
-            return self.property_decorator(resolved.expression_node())
-        return False
 
     def kinds(self, node: ast.AST) -> list[str]:
         """Responsibilities: _decorator kind collection_."""
-        if type(node) is ast.FunctionDef:
-            decorators = node.decorator_list
-        else:
-            if type(node) is not ast.AsyncFunctionDef:
+        match node:
+            case ast.FunctionDef(decorator_list=decorators) | ast.AsyncFunctionDef(decorator_list=decorators):
+                pass
+            case _:
                 return []
-            decorators = node.decorator_list
         kinds: list[str] = []
         for decorator in decorators:
             kind = self._decorator_kind(decorator)

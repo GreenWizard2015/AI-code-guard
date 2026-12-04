@@ -1,4 +1,5 @@
 import { DUNDER_TESTS_DIRECTORY_NAME } from "src/constants";
+import { PythonSourceUsageIndex } from "src/linting/python_source_usage_index";
 import type { AstPythonImport, TestTargetImport } from "src/model/ast/normalized_ast_types";
 import type { TestTargetImportsContract } from "src/testing_protocols";
 import ts from "typescript";
@@ -114,20 +115,6 @@ export class TestTargetImports implements TestTargetImportsContract {
 		return [...this.default_import(clause, specifier), ...this.named_imports(clause, specifier)];
 	}
 
-	/** Responsibilities: _Python import usage indexing_. **/
-	private append_python_usage(source_lines: readonly string[]): void {
-		const content_lines = source_lines
-			.filter((line) => !/^\s*(?:from\s+\S+\s+import|import\s+|#)/.test(line))
-			.join("\n");
-		const source_names = content_lines.match(/[A-Za-z_]\w*/g);
-		if (source_names === null) {
-			return;
-		}
-		for (const name of source_names) {
-			this.increment_usage(name);
-		}
-	}
-
 	/** Responsibilities: _Python target import construction_. **/
 	private python_import(item: AstPythonImport): TestTargetImport[] {
 		const result: TestTargetImport[] = [];
@@ -174,7 +161,8 @@ export class TestTargetImports implements TestTargetImportsContract {
 	/** Responsibilities: _Python target imports_. **/
 	public python(imports: readonly AstPythonImport[], source_text: string): TestTargetImport[] {
 		this._usage_counts.clear();
-		this.append_python_usage(source_text.split("\n"));
+		const source_usage = new PythonSourceUsageIndex(this._usage_counts);
+		source_usage.append(source_text.split("\n"));
 		const result: TestTargetImport[] = [];
 		for (const item of imports) {
 			const item_imports = this.python_import(item);

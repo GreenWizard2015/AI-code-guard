@@ -1,19 +1,7 @@
 from __future__ import annotations
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
-from implementation.references.aliases.python_container_alias_state import (
-    PythonContainerAliasState,
-)
-from implementation.references.aliases.python_container_aliases import (
-    PythonContainerAliases,
-)
-from implementation.references.aliases.python_container_items import (
-    PythonContainerItems,
-)
-from implementation.references.aliases.python_container_keys import PythonContainerKeys
-from implementation.references.aliases.python_container_values import (
-    PythonContainerValues,
-)
+import ast
+
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerKeysContract,
@@ -27,17 +15,19 @@ class PythonContainerAssembly:
     _aliases: PythonContainerAliasesContract
     _values: PythonContainerValuesContract
     _keys: PythonContainerKeysContract
+    _observed_nodes: set[ast.AST]
 
-    def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
-        """Responsibilities: _container dependency initialization_."""
-        state = PythonContainerAliasState(node_index)
-        keys = PythonContainerKeys(state)
-        items = PythonContainerItems(state, keys)
-        values = PythonContainerValues(state, keys, items)
-        aliases = PythonContainerAliases(state, keys, values, items)
-        self._aliases: PythonContainerAliasesContract = aliases
-        self._values: PythonContainerValuesContract = values
-        self._keys: PythonContainerKeysContract = keys
+    def __init__(
+        self,
+        aliases: PythonContainerAliasesContract,
+        values: PythonContainerValuesContract,
+        keys: PythonContainerKeysContract,
+    ) -> None:
+        """Responsibilities: _container analysis dependencies_."""
+        self._aliases = aliases
+        self._values = values
+        self._keys = keys
+        self._observed_nodes = set()
 
     def container_aliases(self) -> PythonContainerAliasesContract:
         """Responsibilities: _container alias access_."""
@@ -50,3 +40,15 @@ class PythonContainerAssembly:
     def container_keys(self) -> PythonContainerKeysContract:
         """Responsibilities: _container key access_."""
         return self._keys
+
+    def clear(self) -> None:
+        """Responsibilities: _container alias reset_."""
+        self._aliases.clear()
+        self._observed_nodes.clear()
+
+    def observe(self, node: ast.AST) -> None:
+        """Responsibilities: _container alias observations_."""
+        if node in self._observed_nodes:
+            return
+        self._aliases.observe(node)
+        self._observed_nodes.add(node)

@@ -3,7 +3,7 @@ import unittest
 
 from data_models import PythonCallableConditionInputs
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.rules.call_analysis.python_callable_condition_context import (
+from implementation.rules.call_analysis.aliases.python_callable_condition_context import (
     PythonCallableConditionContext,
 )
 from implementation.rules.call_analysis.python_name_binding_index import (
@@ -105,7 +105,7 @@ class PythonCallableConditionContextTest(unittest.TestCase):
         options_factory = PythonCollectorFixtureOptionsFactory()
         options = options_factory.create(inputs.tree, source)
         component_context = PythonCodingIssueComponentContext(options)
-        component_context.node_index().nodes(inputs.tree)
+        component_context.source().node_index.nodes(inputs.tree)
         binding_index = PythonNameBindingIndex(inputs.tree, inputs.node_index)
         assembly = PythonPrimaryCallAssembly(component_context, binding_index)
         condition_context = assembly.condition_context()

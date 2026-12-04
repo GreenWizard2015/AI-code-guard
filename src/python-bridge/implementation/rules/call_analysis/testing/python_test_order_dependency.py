@@ -29,13 +29,13 @@ class PythonTestOrderDependency:
 
     def _mutable_value(self, value: ast.AST) -> bool:
         """Responsibilities: _module mutable value classification_."""
-        if type(value) in (ast.List, ast.Dict, ast.Set):
-            return True
-        if type(value) is not ast.Call:
-            return False
-        if type(value.func) is not ast.Name:
-            return False
-        return value.func.id in {"dict", "list", "set"}
+        match value:
+            case ast.List() | ast.Dict() | ast.Set():
+                return True
+            case ast.Call(func=ast.Name(id=name)):
+                return name in {"dict", "list", "set"}
+            case _:
+                return False
 
     def _apply_assignment(
         self,
@@ -52,9 +52,10 @@ class PythonTestOrderDependency:
             if mutable:
                 bindings[name] = value
                 continue
-            if type(value) is ast.Name and value.id in bindings:
-                bindings[name] = bindings[value.id]
-                continue
+            match value:
+                case ast.Name(id=value_name) if value_name in bindings:
+                    bindings[name] = bindings[value_name]
+                    continue
             bindings.pop(name, None)
 
     def _append_shared_mutation(
@@ -65,18 +66,15 @@ class PythonTestOrderDependency:
         writes: set[ast.AST],
     ) -> None:
         """Responsibilities: _shared mutation classification_."""
-        if type(node.func) is not ast.Attribute:
-            return
-        owner = node.func.value
-        if type(owner) is not ast.Name:
-            return
-        if node.func.attr not in self._mutation_methods:
-            return
-        if owner.id not in bindings:
-            return
-        identity = bindings[owner.id]
-        if identity in shared_objects:
-            writes.add(identity)
+        match node.func:
+            case ast.Attribute(value=ast.Name(id=owner_name), attr=method_name):
+                if method_name not in self._mutation_methods or owner_name not in bindings:
+                    return
+                identity = bindings[owner_name]
+                if identity in shared_objects:
+                    writes.add(identity)
+            case _:
+                return
 
     def _test_writes(
         self,
@@ -93,10 +91,11 @@ class PythonTestOrderDependency:
             bindings.pop(name, None)
         writes: set[ast.AST] = set()
         for node in region.nodes:
-            if type(node) in (ast.Assign, ast.AnnAssign, ast.NamedExpr):
-                self._apply_assignment(node, bindings)
-            if type(node) is ast.Call:
-                self._append_shared_mutation(node, bindings, shared_objects, writes)
+            match node:
+                case ast.Assign() | ast.AnnAssign() | ast.NamedExpr():
+                    self._apply_assignment(node, bindings)
+                case ast.Call():
+                    self._append_shared_mutation(node, bindings, shared_objects, writes)
         return writes
 
     def _test_mutations(
@@ -107,10 +106,11 @@ class PythonTestOrderDependency:
         shared_objects = set(module_bindings.values())
         writes: PythonTestMutationIndex = {}
         for node in self._node_index.nodes(self._tree):
-            if type(node) is ast.FunctionDef or type(node) is ast.AsyncFunctionDef:
-                test_name = node.name
-            else:
-                continue
+            match node:
+                case ast.FunctionDef(name=test_name) | ast.AsyncFunctionDef(name=test_name):
+                    pass
+                case _:
+                    continue
             if not test_name.startswith("test_"):
                 continue
             for identity in self._test_writes(node, module_bindings, shared_objects):

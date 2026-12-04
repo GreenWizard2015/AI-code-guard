@@ -22,9 +22,16 @@ describe("task publication owner recovery", () => {
 		const file_io = new RecoveryOwnerChangeIO();
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create_with_file_io_factory(
-			{ "a.ts": "const first = 1;\n", "b.ts": "const first = 1;\n" },
+			new Map([
+				["a.ts", "const first = 1;\n"],
+				["b.ts", "const first = 1;\n"],
+			]),
 			(root, files) => {
-				file_io.seed_files(new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text])));
+				const absolute_files = new Map<string, string>();
+				for (const [file, text] of files) {
+					absolute_files.set(resolve(root, file), text);
+				}
+				file_io.seed_files(absolute_files);
 				return file_io;
 			},
 		);
@@ -54,10 +61,12 @@ describe("task publication owner recovery", () => {
 
 	test("rejects a recovery owner change before removing the live lock", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({
-			"a.ts": "const first = 1;\n",
-			"b.ts": "const first = 1;\n",
-		});
+		const fixture = fixture_factory.create(
+			new Map([
+				["a.ts", "const first = 1;\n"],
+				["b.ts", "const first = 1;\n"],
+			]),
+		);
 		const restore = jest.fn<TaskPublicationRollbackContract["restore"]>();
 		const recovery = new OwnerChangeRecovery(fixture, restore);
 		const workspace = join(fixture._root, ".ai-code-guard");

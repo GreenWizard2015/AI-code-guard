@@ -1,11 +1,11 @@
 import ast
 import unittest
 
-from implementation.ast.callables.callable_arguments import CallableArguments
 from implementation.ast.callables.module_instances.python_module_instance_collector import (
     PythonModuleInstanceCollector,
 )
 from implementation.ast.callables.python_scoped_type_aliases import PythonScopedTypeAliases
+from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.callables.symbol_collection.python_ast_symbol_nodes import (
     PythonAstSymbolNodes,
 )
@@ -18,13 +18,13 @@ from implementation.ast.type_declarations.python_type_declaration_collector impo
     PythonTypeDeclarationCollector,
 )
 from implementation.json_value_view import JsonValueView
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_analyzer import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
     PythonProxyCallableAnalyzer,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_callable_syntax import (
+from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
     PythonProxyCallableSyntax,
 )
-from implementation.rules.call_analysis.proxy_call.python_proxy_receiver_aliases import (
+from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
     PythonProxyReceiverAliases,
 )
 
@@ -122,7 +122,7 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
         )
         tree = ast.parse(source)
         aliases = PythonProxyReceiverAliases(tree)
-        analyzer = PythonProxyCallableAnalyzer(PythonProxyCallableSyntax(aliases))
+        analyzer = PythonProxyCallableAnalyzer(PythonProxyCallableSyntax(), aliases)
         findings = [finding for node in ast.walk(tree) for finding in analyzer.analyze(node)]
         kinds = [finding["kind"] for finding in findings]
 

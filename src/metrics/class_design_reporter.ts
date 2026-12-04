@@ -1,15 +1,16 @@
 import { MAX_CLASS_INTERFACES } from "src/constants";
 import type { LintFileNameContract } from "src/core/support/protocols";
+import { ClassStateAssessor } from "src/metrics/class_state_assessor";
 import { PROCEDURAL_CLASS_JOB_TITLE_SUFFIXES } from "src/metrics/constants";
-import type { ClassStateEvidence, ClassStructureReporterOptions } from "src/metrics/types";
+import type { ClassStructureReporterOptions } from "src/metrics/types";
 import type {
 	AstClassNodeClassification,
-	AstClassNodeFieldAnalysis,
 	AstClassNodeIdentity,
 	AstClassNodeStructure,
 } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _class design diagnosis_, _class state assessment_. **/
 export class ClassDesignReporter {
@@ -18,59 +19,37 @@ export class ClassDesignReporter {
 	private readonly _class_identity: AstClassNodeIdentity;
 	private readonly _class_structure: AstClassNodeStructure;
 	private readonly _classification: AstClassNodeClassification;
-	private readonly _field_analysis: AstClassNodeFieldAnalysis;
-	private readonly _mutated_readonly_fields: ReadonlySet<string>;
 	private readonly _project_class_names: ReadonlySet<string>;
 	private readonly _project_contract_names: ReadonlySet<string>;
 	private readonly _project_alias_names: ReadonlySet<string>;
-	private readonly _class_state: ClassStateEvidence;
-
-	/** Responsibilities: _instance field state classification_. **/
-	private stateful_fields(): boolean {
-		for (const field of this._field_analysis.fields) {
-			if (field.class_variable || field.class_scope) {
-				continue;
-			}
-			if (!field.readonly || this._mutated_readonly_fields.has(field.name)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Responsibilities: _class state classification_. **/
-	private stateful(): boolean {
-		if (this.stateful_fields()) {
-			return true;
-		}
-		if (this._class_state.inherited_instance_state) {
-			return true;
-		}
-		for (const name of this._class_structure.base_class_names) {
-			if (this._class_state.inherited_state_names.has(name)) {
-				return true;
-			}
-		}
-		return this._class_state.constructor_injected_state;
-	}
+	private readonly _state_assessor: ClassStateAssessor;
 
 	/** Responsibilities: _procedural class-name diagnosis_. **/
 	private append_procedural_name(): void {
-		let singular_name = this._class_identity.name;
-		if (singular_name.endsWith("ies")) {
-			singular_name = `${singular_name.slice(0, -3)}y`;
-		} else if (singular_name.endsWith("s")) {
-			singular_name = singular_name.slice(0, -1);
-		}
-		const matches_job_title = PROCEDURAL_CLASS_JOB_TITLE_SUFFIXES.some(
-			(suffix) => this._class_identity.name.endsWith(suffix) || singular_name.endsWith(suffix),
-		);
-		if (!matches_job_title) {
+		if (!this.matches_job_title()) {
 			return;
 		}
 		const rule = new DiagnosticRule("procedural-class-name");
 		this._violations.push(
-			rule.violation(this._file_name.value(), this._class_identity.start + 1, { name: this._class_identity.name }),
+			rule.parameterized_violation(
+				this._file_name.value(),
+				this._class_identity.start + 1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, this._class_identity.name]])),
+			),
+		);
+	}
+
+	/** Responsibilities: _procedural class job-title matching_. **/
+	private matches_job_title(): boolean {
+		const name = this._class_identity.name;
+		let singular_name = name;
+		if (name.endsWith("ies")) {
+			singular_name = `${name.slice(0, -3)}y`;
+		} else if (name.endsWith("s")) {
+			singular_name = name.slice(0, -1);
+		}
+		return PROCEDURAL_CLASS_JOB_TITLE_SUFFIXES.some(
+			(suffix) => name.endsWith(suffix) || singular_name.endsWith(suffix),
 		);
 	}
 
@@ -84,7 +63,13 @@ export class ClassDesignReporter {
 				continue;
 			}
 			const rule = new DiagnosticRule("local-inheritance");
-			this._violations.push(rule.violation(this._file_name.value(), this._class_identity.start + 1, { base_name }));
+			this._violations.push(
+				rule.parameterized_violation(
+					this._file_name.value(),
+					this._class_identity.start + 1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.BaseName, base_name]])),
+				),
+			);
 			return;
 		}
 	}
@@ -110,7 +95,13 @@ export class ClassDesignReporter {
 				continue;
 			}
 			const rule = new DiagnosticRule("local-inheritance");
-			this._violations.push(rule.violation(this._file_name.value(), this._class_identity.start + 1, { base_name }));
+			this._violations.push(
+				rule.parameterized_violation(
+					this._file_name.value(),
+					this._class_identity.start + 1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.BaseName, base_name]])),
+				),
+			);
 			return true;
 		}
 		return false;
@@ -127,7 +118,11 @@ export class ClassDesignReporter {
 			}
 			const rule = new DiagnosticRule("local-inheritance");
 			this._violations.push(
-				rule.violation(this._file_name.value(), this._class_identity.start + 1, { base_name: implemented_name }),
+				rule.parameterized_violation(
+					this._file_name.value(),
+					this._class_identity.start + 1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.BaseName, implemented_name]])),
+				),
 			);
 			return;
 		}
@@ -152,12 +147,15 @@ export class ClassDesignReporter {
 		this._class_identity = options.node.identity;
 		this._class_structure = options.node.structure;
 		this._classification = options.node.classification;
-		this._field_analysis = options.node.field_analysis;
-		this._mutated_readonly_fields = options.mutated_readonly_fields;
+		this._state_assessor = new ClassStateAssessor(
+			options.node.structure,
+			options.node.field_analysis,
+			options.mutated_readonly_fields,
+			options.class_state,
+		);
 		this._project_class_names = options.project_class_names;
 		this._project_contract_names = options.project_contract_names;
 		this._project_alias_names = options.project_alias_names;
-		this._class_state = options.class_state;
 	}
 
 	/** Responsibilities: _class reporting eligibility_. **/
@@ -179,7 +177,11 @@ export class ClassDesignReporter {
 		}
 		const rule = new DiagnosticRule("class-interface-count");
 		this._violations.push(
-			rule.violation(this._file_name.value(), this._class_identity.start + 1, { count: String(interfaces.length) }),
+			rule.parameterized_violation(
+				this._file_name.value(),
+				this._class_identity.start + 1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(interfaces.length)]])),
+			),
 		);
 	}
 
@@ -192,7 +194,7 @@ export class ClassDesignReporter {
 		if (!this.reportable_class()) {
 			return;
 		}
-		if (!this.stateful() && this._class_structure.interfaces.length === 0) {
+		if (!this._state_assessor.stateful() && this._class_structure.interfaces.length === 0) {
 			const rule = new DiagnosticRule("stateless-class");
 			this._violations.push(rule.violation(this._file_name.value(), this._class_identity.start + 1));
 		}

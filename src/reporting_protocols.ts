@@ -1,6 +1,6 @@
 import type { LineDepth } from "src/model/ast/normalized_ast_types";
 import type { ViolationCounts } from "src/model_types";
-import type { MetricViolationKind, RuleParameters } from "src/types";
+import type { MetricViolationKind, RuleParametersContract } from "src/types";
 
 /** Responsibilities: _violation record data_. **/
 export interface ViolationContract {
@@ -45,7 +45,8 @@ export interface ViolationSummaryContract {
 /** Responsibilities: _define diagnostic rule contract_. **/
 export interface RuleContract {
 	supports_file(file: string): boolean;
-	violation(file: string, line: number, parameters: RuleParameters): ViolationContract;
+	violation(file: string, line: number): ViolationContract;
+	parameterized_violation(file: string, line: number, parameters: RuleParametersContract): ViolationContract;
 }
 
 /** Responsibilities: _callable metric aggregation_. **/

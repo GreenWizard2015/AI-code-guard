@@ -1,5 +1,6 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { RuleContextContract } from "src/types";
 import { TestPathKind } from "src/types";
 import type { TypeScriptTypeOperationsContract } from "src/typescript_analysis_protocols";
@@ -151,7 +152,12 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 		if (!this.contains_project_type(node, operation)) {
 			return;
 		}
-		context.for_node(node).append_parameterized_rule(RULE_IDS.typescript_type_operation, { operation });
+		context
+			.for_node(node)
+			.append_parameterized_rule(
+				RULE_IDS.typescript_type_operation,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Operation, operation]])),
+			);
 	}
 
 	/** Responsibilities: _type operation activation_. **/

@@ -7,6 +7,7 @@ from implementation.ast.protocols import (
     PythonClassFieldRecordContract,
     PythonInstanceFieldNamesContract,
 )
+from implementation.rules.constants import PYTHON_DICT_ATTRIBUTE
 from implementation.types import JsonObject
 
 
@@ -20,30 +21,65 @@ class PythonInstanceFieldRecords:
         while pending:
             current = pending.pop()
             nodes.append(current)
-            if type(current) in (
-                ast.FunctionDef,
-                ast.AsyncFunctionDef,
-                ast.ClassDef,
-                ast.Lambda,
-            ):
-                continue
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef() | ast.Lambda():
+                    continue
             pending.extend(reversed(self._node_index.children(current)))
         return nodes
 
     def _assignment_fields(self, assignment: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _assignment field record collection_."""
-        if type(assignment) is ast.Assign:
-            return self._assigned_instance_fields(assignment)
-        if type(assignment) is ast.AnnAssign:
-            return self._annotated_instance_fields(assignment)
-        return []
+        match assignment:
+            case ast.Assign():
+                return self._assigned_instance_fields(assignment)
+            case ast.AnnAssign():
+                return self._annotated_instance_fields(assignment)
+            case _:
+                return []
+
+    def _dict_update_fields(self, call: ast.Call) -> list[JsonObject]:
+        """Responsibilities: _dynamic instance field records_."""
+        if not self._instance_dictionary_update(call.func):
+            return []
+        if not call.args:
+            return []
+        match call.args[0]:
+            case ast.Dict() as dictionary:
+                return self._dictionary_field_records(call.lineno, dictionary)
+            case _:
+                return []
+
+    def _instance_dictionary_update(self, update_function: ast.expr) -> bool:
+        """Responsibilities: _instance dictionary update recognition_."""
+        match update_function:
+            case ast.Attribute(
+                attr="update",
+                value=ast.Attribute(
+                    attr=attribute_name,
+                    value=ast.Name(id=receiver_name),
+                ),
+            ) if attribute_name == PYTHON_DICT_ATTRIBUTE and receiver_name in {"self", "cls"}:
+                return True
+            case _:
+                return False
+
+    def _dictionary_field_records(self, call_line: int, dictionary: ast.Dict) -> list[JsonObject]:
+        """Responsibilities: _dictionary entry field records_."""
+        fields: list[JsonObject] = []
+        for key, value in zip(dictionary.keys, dictionary.values, strict=False):
+            match key:
+                case ast.Constant(value=str() as str_value):
+                    fields.append(
+                        self._field_records.instance_field(call_line, value, str_value),
+                    )
+        return fields
 
     def _assigned_instance_fields(self, assignment: ast.Assign) -> list[JsonObject]:
         """Responsibilities: _assigned instance field records_."""
         fields: list[JsonObject] = []
         for target in assignment.targets:
-            if type(target) is ast.Attribute:
-                if self._instance_field_names.instance_target(target):
+            match target:
+                case ast.Attribute() if self._instance_field_names.instance_target(target):
                     fields.append(
                         self._field_records.instance_field(
                             assignment.lineno,
@@ -56,8 +92,8 @@ class PythonInstanceFieldRecords:
     def _annotated_instance_fields(self, assignment: ast.AnnAssign) -> list[JsonObject]:
         """Responsibilities: _annotated instance field records_."""
         target = assignment.target
-        if type(target) is ast.Attribute:
-            if self._instance_field_names.instance_target(target):
+        match target:
+            case ast.Attribute() if self._instance_field_names.instance_target(target):
                 return [
                     self._field_records.annotated_field(
                         assignment,
@@ -65,7 +101,8 @@ class PythonInstanceFieldRecords:
                         class_scope=False,
                     ),
                 ]
-        return []
+            case _:
+                return []
 
     def __init__(
         self,
@@ -80,16 +117,18 @@ class PythonInstanceFieldRecords:
 
     def for_method(self, method: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _method instance field collection_."""
-        if type(method) is ast.FunctionDef or type(method) is ast.AsyncFunctionDef:
-            statements = method.body
-        else:
-            return []
+        match method:
+            case ast.FunctionDef(body=statements) | ast.AsyncFunctionDef(body=statements):
+                pass
+            case _:
+                return []
         fields: list[JsonObject] = []
         for node in self._method_body_nodes(statements):
-            if type(node) is ast.Assign:
-                fields.extend(self._assignment_fields(node))
-            if type(node) is ast.AnnAssign:
-                fields.extend(self._assignment_fields(node))
+            match node:
+                case ast.Assign() | ast.AnnAssign():
+                    fields.extend(self._assignment_fields(node))
+                case ast.Call():
+                    fields.extend(self._dict_update_fields(node))
         return fields
 
     def for_class(self, methods: list[ast.stmt]) -> list[JsonObject]:

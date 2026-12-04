@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from time import perf_counter
 
+from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
+from implementation.ast.protocols import PythonAstParentMapIndexContract
 from implementation.rules.call_analysis.concrete_collaborator_creation import (
     ConcreteCollaboratorCreation,
 )
@@ -42,6 +44,7 @@ class PythonGlobalIssueCollector:
 
     _timings: dict[str, float]
     _binding_index: PythonNameBindingIndexContract
+    _parent_maps: PythonAstParentMapIndexContract
 
     @contextmanager
     def _measure(self, name: str) -> Iterator[None]:
@@ -54,16 +57,22 @@ class PythonGlobalIssueCollector:
 
     def _module_tree(self) -> ast.Module:
         """Responsibilities: _module syntax access_."""
-        tree = self._context.tree()
-        if type(tree) is not ast.Module:
-            raise TypeError("Rule analysis requires a module tree")
-        return tree
+        tree = self._context.source().tree
+        match tree:
+            case ast.Module():
+                return tree
+            case _:
+                raise TypeError("Rule analysis requires a module tree")
 
     def _finite_variant_issues(self) -> list[JsonObject]:
         """Responsibilities: _finite variant analysis_."""
         with self._measure("rule.finite-variant-mapping-is-incomplete"):
             with self._measure("rule.finite-variant-mapping-is-incomplete.prepare"):
-                rule = FiniteVariantMapping(self._module_tree(), self._context.node_index())
+                rule = FiniteVariantMapping(
+                    self._module_tree(),
+                    self._context.source().node_index,
+                    self._parent_maps,
+                )
                 rule.prepare()
             with self._measure("rule.finite-variant-mapping-is-incomplete.analysis"):
                 return rule.issues()
@@ -74,7 +83,8 @@ class PythonGlobalIssueCollector:
             with self._measure("rule.concrete-collaborator-created-per-operation.prepare"):
                 rule = ConcreteCollaboratorCreation(
                     self._module_tree(),
-                    self._context.node_index(),
+                    self._context.source().node_index,
+                    self._parent_maps,
                     self._binding_index,
                 )
                 rule.prepare()
@@ -84,20 +94,20 @@ class PythonGlobalIssueCollector:
     def _global_state_issues(self) -> list[JsonObject]:
         """Responsibilities: _global state analysis_."""
         with self._measure("rule.hidden-global-state"):
-            rule = PythonHiddenGlobalStateRules(self._context.node_index())
+            rule = PythonHiddenGlobalStateRules(self._context.source().node_index)
             return rule.issues(self._module_tree())
 
     def _runtime_patching_issues(self) -> list[JsonObject]:
         """Responsibilities: _runtime patch prohibition analysis_."""
         with self._measure("rule.runtime-patching"):
             with self._measure("rule.runtime-patching.prepare"):
-                rule = PythonRuntimePatching(self._module_tree(), self._context.node_index())
+                rule = PythonRuntimePatching(self._module_tree(), self._context.source().node_index)
             with self._measure("rule.runtime-patching.analysis"):
                 return rule.issues()
 
     def _state_rule_analyzers(self) -> dict[str, PythonModuleIssueRuleContract]:
         """Responsibilities: _state rule selection_."""
-        index = self._context.node_index()
+        index = self._context.source().node_index
         temporal_coupling = PythonTemporalCoupling(index)
         error_translation = PythonDuplicateErrorTranslation(index)
         async_completion = PythonUnassertedAsyncCompletion(index)
@@ -117,6 +127,7 @@ class PythonGlobalIssueCollector:
         """Responsibilities: _project rule context ownership_."""
         self._context: PythonCodingIssueComponentContextContract = context
         self._binding_index = binding_index
+        self._parent_maps = PythonAstParentMapIndex(context.source().node_index)
         self._timings = {}
 
     def collection_issues(self) -> list[JsonObject]:

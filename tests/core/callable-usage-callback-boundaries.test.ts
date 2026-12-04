@@ -103,6 +103,39 @@ describe("coding-lint callable usage advanced - callback boundaries", () => {
 		).toBe(false);
 	});
 
+	test("counts a method passed as an argument to another method call", () => {
+		const test_fixture = new TestFixture();
+
+		const violations = test_fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"source.ts": [
+					"export class Receiver {",
+					"  methodB(): void {}",
+					"}",
+					"export class Dispatcher {",
+					"  methodA(callback: () => void): void { callback(); }",
+					"}",
+				].join("\n"),
+				"consumer.ts": [
+					"import { Dispatcher, Receiver } from './source';",
+					"const objA = new Dispatcher();",
+					"const objB = new Receiver();",
+					"objA.methodA(objB.methodB);",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(
+			violations.some(
+				(violation) =>
+					violation.rule_id() === "unused-callable" && violation.message().includes('method "Receiver.methodB"'),
+			),
+		).toBe(false);
+	});
+
 	test("counts functions used as default callback parameters", () => {
 		const test_fixture = new TestFixture();
 

@@ -15,44 +15,55 @@ class PythonCollectionMutationAnalysis:
         """Responsibilities: _nested callable boundary_."""
         if node is callable_root:
             return False
-        return type(node) in (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+        match node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                return True
+            case _:
+                return False
 
     def _mutating_call_owner(self, call: ast.Call) -> str:
         """Responsibilities: _mutating call collection owner_."""
-        if type(call.func) is not ast.Attribute:
-            return ""
-        owner = call.func.value
-        if type(owner) is not ast.Name or call.func.attr not in self._mutators:
-            return ""
-        return owner.id
+        match call.func:
+            case ast.Attribute() if call.func.attr in self._mutators:
+                owner = call.func.value
+            case _:
+                return ""
+        match owner:
+            case ast.Name():
+                return owner.id
+            case _:
+                return ""
 
     def _assigned_collection_name(self, assignment: ast.Assign) -> str:
         """Responsibilities: _assigned collection mutation_."""
         for target in assignment.targets:
-            if type(target) is ast.Subscript and type(target.value) is ast.Name:
-                if target.value.id in self._collections:
-                    return target.value.id
-            if type(target) is ast.Name and target.id in self._collections:
-                if target.id in self._global_names:
+            match target:
+                case ast.Subscript():
+                    match target.value:
+                        case ast.Name() if target.value.id in self._collections:
+                            return target.value.id
+                case ast.Name() if target.id in self._collections and target.id in self._global_names:
                     return target.id
         return ""
 
     def _mutated_name(self, expression_node: ast.AST) -> str:
         """Responsibilities: _collection mutation name_."""
-        if type(expression_node) is ast.Call:
-            owner = self._mutating_call_owner(expression_node)
-            if owner in self._collections:
-                return owner
-        if type(expression_node) is ast.Assign:
-            return self._assigned_collection_name(expression_node)
+        match expression_node:
+            case ast.Call():
+                owner = self._mutating_call_owner(expression_node)
+                if owner in self._collections:
+                    return owner
+            case ast.Assign():
+                return self._assigned_collection_name(expression_node)
         return ""
 
     def _visit(self, current_node: ast.AST, callable_root: ast.AST) -> None:
         """Responsibilities: _collection mutation traversal_."""
         if self._nested_callable(current_node, callable_root):
             return
-        if type(current_node) is ast.Global:
-            self._global_names.update(current_node.names)
+        match current_node:
+            case ast.Global():
+                self._global_names.update(current_node.names)
         mutated_name = self._mutated_name(current_node)
         if mutated_name:
             self._mutations.add(mutated_name)

@@ -34,13 +34,25 @@ class PythonProxyCallableSyntaxContract(Protocol):
 
     def owned_collection_mutation(
         self,
-        callable_definition: ast.AST,
+        arguments: ast.arguments,
         mutation_call: ast.Call,
     ) -> bool: ...
 
-    def proxy_call(self, callable_definition: ast.AST) -> bool: ...
 
-    def proxy_lambda(self, lambda_expression: ast.AST) -> bool: ...
+class PythonProxyCallableDefinitionContract(Protocol):
+    """Responsibilities: _callable declaration fields_."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def body(self) -> list[ast.stmt]: ...
+
+    @property
+    def args(self) -> ast.arguments: ...
+
+    @property
+    def lineno(self) -> int: ...
 
 
 class PythonLiteralVariantIndexContract(Protocol):
@@ -166,6 +178,8 @@ class PythonExceptionMultiplicityContract(Protocol):
     """Responsibilities: _exception multiplicity contract_."""
 
     def configure(self, targets: list[ast.AST], value: ast.AST) -> None: ...
+
+    def configure_functions(self, tree: ast.AST) -> None: ...
 
     def names(self) -> set[str]: ...
 

@@ -48,52 +48,59 @@ class PythonDiscriminatedUnionIndex:
 
     def _is_literal(self, annotation: ast.AST) -> bool:
         """Responsibilities: _Literal annotation recognition_."""
-        if type(annotation) is ast.Name:
-            return annotation.id in self._literal_names
-        if type(annotation) is ast.Attribute and type(annotation.value) is ast.Name:
-            return annotation.value.id in self._literal_modules and annotation.attr == PYTHON_LITERAL_NAME
-        return False
+        match annotation:
+            case ast.Name(id=name):
+                return name in self._literal_names
+            case ast.Attribute(
+                attr=attribute_name,
+                value=ast.Name(id=module_name),
+            ) if (
+                attribute_name == PYTHON_LITERAL_NAME
+            ):
+                return module_name in self._literal_modules
+            case _:
+                return False
 
     def _tag_value(self, annotation: ast.AST) -> str:
         """Responsibilities: _literal discriminator extraction_."""
-        if type(annotation) is not ast.Subscript:
-
-            return ""
-        if not self._is_literal(annotation.value):
-            return ""
-        values = [annotation.slice]
-        if type(annotation.slice) is ast.Tuple:
-            values = annotation.slice.elts
-        if len(values) != 1 or type(values[0]) is not ast.Constant:
-            return ""
-        if type(values[0].value) is not str:
-            return ""
-        return values[0].value
+        match annotation:
+            case ast.Subscript(value=literal, slice=ast.Tuple(elts=[ast.Constant(value=str() as tag)])):
+                if self._is_literal(literal):
+                    return tag
+                return ""
+            case ast.Subscript(value=literal, slice=ast.Constant(value=str() as tag)):
+                if self._is_literal(literal):
+                    return tag
+                return ""
+            case _:
+                return ""
 
     def _append_tag_field(self, class_node: ast.ClassDef) -> None:
         """Responsibilities: _class discriminator indexing_."""
         fields: PythonTagFieldIndex = {}
         for statement in class_node.body:
-            if type(statement) is not ast.AnnAssign or type(statement.target) is not ast.Name:
-                continue
-            value = self._tag_value(statement.annotation)
+            match statement:
+                case ast.AnnAssign(target=ast.Name(id=field_name), annotation=annotation):
+                    value = self._tag_value(annotation)
+                case _:
+                    continue
             if value:
-                fields[statement.target.id] = value
+                fields[field_name] = value
         if fields:
             self._tag_fields.update({class_node.name: fields})
 
     def _union_names(self, union_expression: ast.AST) -> list[str]:
         """Responsibilities: _finite union branch extraction_."""
-        if type(union_expression) is ast.Name:
-            return [union_expression.id]
-        if type(union_expression) is ast.BinOp:
-            if type(union_expression.op) is not ast.BitOr:
+        match union_expression:
+            case ast.Name(id=name):
+                return [name]
+            case ast.BinOp(op=ast.BitOr(), left=left, right=right):
+                return [
+                    *self._union_names(left),
+                    *self._union_names(right),
+                ]
+            case _:
                 return []
-            return [
-                *self._union_names(union_expression.left),
-                *self._union_names(union_expression.right),
-            ]
-        return []
 
     def _candidate_names(self, fields: list[PythonTagFieldIndex]) -> set[str]:
         """Responsibilities: _distinct shared discriminator selection_."""
@@ -116,21 +123,25 @@ class PythonDiscriminatedUnionIndex:
         if len(statement.targets) != 1:
             return
         target = statement.targets[0]
-        if type(target) is ast.Name:
-            self._append_alias_value(target.id, statement.value)
+        match target:
+            case ast.Name(id=name):
+                self._append_alias_value(name, statement.value)
 
     def _append_annotated_union(self, statement: ast.AnnAssign) -> None:
         """Responsibilities: _annotated tagged union indexing_."""
-        if statement.value is None or type(statement.target) is not ast.Name:
+        if statement.value is None:
             return
-        self._append_alias_value(statement.target.id, statement.value)
+        match statement.target:
+            case ast.Name(id=name):
+                self._append_alias_value(name, statement.value)
 
     def _append_discriminated_union(self, alias_declaration: ast.AST) -> None:
         """Responsibilities: _finite tagged union indexing_."""
-        if type(alias_declaration) is ast.Assign:
-            self._append_assigned_union(alias_declaration)
-        if type(alias_declaration) is ast.AnnAssign:
-            self._append_annotated_union(alias_declaration)
+        match alias_declaration:
+            case ast.Assign():
+                self._append_assigned_union(alias_declaration)
+            case ast.AnnAssign():
+                self._append_annotated_union(alias_declaration)
 
     def _register_union(self, name: str, branches: list[str]) -> None:
         """Responsibilities: _tagged union registration_."""
@@ -174,16 +185,18 @@ class PythonDiscriminatedUnionIndex:
         self._literal_modules.clear()
         self._tag_fields.clear()
         for statement in tree.body:
-            if type(statement) is ast.ImportFrom:
-                self._append_import_from(statement)
-            if type(statement) is ast.Import:
-                self._append_module_import(statement)
+            match statement:
+                case ast.ImportFrom():
+                    self._append_import_from(statement)
+                case ast.Import():
+                    self._append_module_import(statement)
 
     def add_source(self, tree: ast.Module) -> None:
         """Responsibilities: _tagged union source indexing_."""
         nodes = self._node_index.nodes(tree)
         for node in nodes:
-            if type(node) is ast.ClassDef:
-                self._append_tag_field(node)
+            match node:
+                case ast.ClassDef():
+                    self._append_tag_field(node)
         for node in nodes:
             self._append_discriminated_union(node)

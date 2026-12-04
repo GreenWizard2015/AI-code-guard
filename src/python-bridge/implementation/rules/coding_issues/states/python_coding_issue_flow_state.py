@@ -23,21 +23,23 @@ class PythonCodingIssueFlowState:
 
     def __init__(self, context: PythonCodingIssueComponentContextContract) -> None:
         """Responsibilities: _flow state initialization_."""
-        statements = CallableStatements()
+        source_context = context.source()
+        rule_context = context.rules()
+        statements = CallableStatements(source_context.node_index)
         self._control_flow: PythonControlFlowIssuesContract = PythonControlFlowIssues(
             PythonControlFlowOptions(
-                context.tree(),
-                context.source_text().splitlines(),
-                statements.assignment_value_ids(context.tree(), context.node_index()),
-                context.node_index(),
-                context.terminal_branches(),
-                context.source_segments(),
+                source_context.tree,
+                source_context.source_text.splitlines(),
+                statements.assignment_value_ids(source_context.tree),
+                source_context.node_index,
+                rule_context.terminal_branches,
+                source_context.source_segments,
             ),
         )
         self._precedence: PythonOperatorPrecedenceContract = PythonOperatorPrecedence(
-            context.tree(),
-            context.node_index(),
-            context.expression_boundary(),
+            source_context.tree,
+            source_context.node_index,
+            rule_context.expression_boundary,
         )
 
     def control_flow(self) -> PythonControlFlowIssuesContract:

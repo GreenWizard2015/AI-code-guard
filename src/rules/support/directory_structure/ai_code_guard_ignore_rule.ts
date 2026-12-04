@@ -47,6 +47,6 @@ export class AiCodeGuardIgnoreRule {
 		if (this.ignored(report_root)) {
 			return;
 		}
-		violations.push(this._rule.violation(AI_CODE_GUARD_DIRECTORY, 1, {}));
+		violations.push(this._rule.violation(AI_CODE_GUARD_DIRECTORY, 1));
 	}
 }

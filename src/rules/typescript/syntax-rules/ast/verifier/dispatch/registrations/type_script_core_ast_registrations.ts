@@ -35,6 +35,7 @@ export class TypeScriptCoreAstRegistrations {
 			ts.SyntaxKind.FunctionExpression,
 			ts.SyntaxKind.MethodSignature,
 			ts.SyntaxKind.CallSignature,
+			ts.SyntaxKind.FunctionType,
 			ts.SyntaxKind.JSDocSignature,
 			ts.SyntaxKind.ConstructSignature,
 			ts.SyntaxKind.JSDocFunctionType,
@@ -80,6 +81,7 @@ export class TypeScriptCoreAstRegistrations {
 	private register_type_declarations(type_rules: ASTSourceRuleContract): void {
 		this._registry.register(type_rules, [
 			ts.SyntaxKind.InterfaceDeclaration,
+			ts.SyntaxKind.CallSignature,
 			ts.SyntaxKind.GetAccessor,
 			ts.SyntaxKind.MethodSignature,
 			ts.SyntaxKind.PropertySignature,
@@ -90,6 +92,7 @@ export class TypeScriptCoreAstRegistrations {
 			ts.SyntaxKind.ObjectKeyword,
 			ts.SyntaxKind.TypeReference,
 			ts.SyntaxKind.IndexSignature,
+			ts.SyntaxKind.MappedType,
 			ts.SyntaxKind.TypeAliasDeclaration,
 		]);
 	}
@@ -117,6 +120,7 @@ export class TypeScriptCoreAstRegistrations {
 			ts.SyntaxKind.CatchClause,
 			ts.SyntaxKind.TypeOfExpression,
 			ts.SyntaxKind.TypeAssertionExpression,
+			ts.SyntaxKind.NonNullExpression,
 			ts.SyntaxKind.AsExpression,
 			ts.SyntaxKind.SourceFile,
 			ts.SyntaxKind.IfStatement,

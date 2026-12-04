@@ -151,7 +151,7 @@ export class PythonCollaboratorScanner {
 		}
 		file_context.reported_lines().add(line);
 		const rule = new DiagnosticRule(RULE_IDS.concrete_collaborator_created_per_operation);
-		file_context.violations().push(rule.violation(file_context.input().source_file, line + 1, {}));
+		file_context.violations().push(rule.violation(file_context.input().source_file, line + 1));
 	}
 
 	/** Responsibilities: _imported collaborator diagnostics_. **/

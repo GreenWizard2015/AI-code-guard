@@ -1,6 +1,7 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { FieldAssignment, TypeScriptClassFieldContext } from "src/model/types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -14,10 +15,16 @@ export class TypeScriptClassFieldSourceAnalysis {
 		const position = member.getStart(this._context.source_file);
 		const line = this._context.source_file.getLineAndCharacterOfPosition(position).line + 1;
 		const rule = new DiagnosticRule("class-field-import");
-		return rule.violation(this._context.relative_file, line, {
-			field: assignment.field,
-			name: assignment.name,
-		});
+		return rule.parameterized_violation(
+			this._context.relative_file,
+			line,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Field, assignment.field],
+					[RuleParameterName.Name, assignment.name],
+				]),
+			),
+		);
 	}
 
 	/** Responsibilities: _imported callable identity resolution_. **/

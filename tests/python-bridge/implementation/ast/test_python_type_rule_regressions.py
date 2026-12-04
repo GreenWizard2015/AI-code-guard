@@ -83,7 +83,11 @@ def read(value: Choice[str]) -> Choice[str]:
 
         self.assertEqual(
             [ast.unparse(statement) for statement in declarations.module_alias_statements()],
-            ["import builtins as native", "from typing import Optional as Maybe", "VALUE = 1"],
+            [
+                "import builtins as native",
+                "from typing import Optional as Maybe",
+                "VALUE = 1",
+            ],
         )
 
     def test_nested_conditional_type_alias(self) -> None:
@@ -145,7 +149,12 @@ def read(value: Choice[str]) -> Choice[str]:
                     aliases,
                 ),
             },
-            {"plain": "Payload", "generic": "Payload", "quoted": "Payload", "constructor": "Payload"},
+            {
+                "plain": "Payload",
+                "generic": "Payload",
+                "quoted": "Payload",
+                "constructor": "Payload",
+            },
         )
 
     def test_annotation_name_resolution_context_is_per_call(self) -> None:
@@ -163,10 +172,95 @@ def read(value: Choice[str]) -> Choice[str]:
         """Responsibilities: _static decorator classification_."""
         tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
+        source = (
+            "from functools import partial\n"
+            "static_alias = partial(staticmethod)\n"
+            "class Formatter:\n"
+            "    @static_alias\n"
+            "    def normalize(value: str) -> str:\n"
+            "        return value.strip().lower()\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        alias_kinds = [issue["kind"] for issue in tree.coding_issues()]
+
         self.assertIn("python-static-method", kinds)
+        self.assertIn("python-static-method", alias_kinds)
+
+    def test_recognizes_static_method_from_class_local_decorator_registry(self) -> None:
+        """Responsibilities: _container lookup decorator classification_."""
+        source = (
+            "class StatusLabel:\n"
+            "    _decorators = {'static': staticmethod}\n"
+            "\n"
+            "    @_decorators.get('static')\n"
+            "    def normalized(value: str) -> str:\n"
+            "        return value.strip().lower()\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        kinds = [issue["kind"] for issue in tree.coding_issues()]
+        self.assertIn("python-static-method", kinds)
+
+    def test_recognizes_tuple_type_inside_union_alias(self) -> None:
+        """Responsibilities: _tuple alias union traversal_."""
+        source = (
+            "CoordinateInput = tuple[int, int] | None\n"
+            "\n"
+            "def normalize(value: CoordinateInput) -> CoordinateInput:\n"
+            "    return value\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        kinds = [issue["kind"] for issue in tree.coding_issues()]
+
+        self.assertEqual(kinds.count("tuple-type"), 2)
 
     def test_recognizes_class_method_aliases(self) -> None:
         """Responsibilities: _class decorator classification_."""
         tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
         self.assertEqual(kinds.count("python-class-method"), 3)
+
+    def test_recognizes_class_local_decorators_that_return_classmethod(self) -> None:
+        """Responsibilities: _class-local descriptor decorator classification_."""
+        source = (
+            "class Token:\n"
+            "    def _class_level(function):\n"
+            "        return classmethod(function)\n"
+            "\n"
+            "    def _class_level_alias(function):\n"
+            "        descriptor = classmethod(function)\n"
+            "        return descriptor\n"
+            "\n"
+            "    @_class_level\n"
+            "    def from_text(cls, value: str):\n"
+            "        return cls(value.strip())\n"
+            "\n"
+            "    @_class_level_alias\n"
+            "    def from_text_alias(cls, value: str):\n"
+            "        return cls(value.strip())\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        kinds = [issue["kind"] for issue in tree.coding_issues()]
+
+        self.assertEqual(kinds.count("python-class-method"), 2)
+
+    def test_recognizes_property_descriptors_assigned_from_getters(self) -> None:
+        """Responsibilities: _assigned property descriptor classification_."""
+        source = (
+            "from builtins import property as visible_property\n"
+            "\n"
+            "class StatusValue:\n"
+            "    def _normalized_status(self) -> str:\n"
+            "        return self._raw_status.strip().lower()\n"
+            "\n"
+            "    status = property(_normalized_status)\n"
+            "\n"
+            "class ProfileValue:\n"
+            "    def _normalized_name(self) -> str:\n"
+            "        return self._raw_name.strip()\n"
+            "\n"
+            "    name = visible_property(_normalized_name)\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        kinds = [issue["kind"] for issue in tree.coding_issues()]
+
+        self.assertEqual(kinds.count("python-property"), 2)

@@ -1,12 +1,13 @@
-import type { NamingValidationContract } from "src/analysis_protocols";
+import type { NamingSourceLocation, NamingValidationContract } from "src/analysis_protocols";
 import { MODULE_CONSTANT_KIND, MODULE_TYPE_KIND, TYPE_ALIAS_KIND, TYPE_FIELD_SYMBOL_KIND } from "src/constants";
-import { RULE_IDS } from "src/linting/constants";
 import type { NamedSymbol } from "src/model/ast/normalized_ast_types";
 import type { NamedLine } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import type { ViolationContent } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MAX_NAME_WORDS, PASCAL_CASE_PATTERN, SNAKE_CASE_PATTERN, UPPER_CASE_PATTERN } from "src/rules/constants";
+import { NamingValidationCandidate } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/naming_validation_candidate";
+import type { NamingValidationCandidateContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/naming_validation_types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _symbol naming validation_, _name-specific diagnostic reporting_. **/
 export class NamingValidation implements NamingValidationContract {
@@ -71,29 +72,6 @@ export class NamingValidation implements NamingValidationContract {
 		return underscore_kind === "method" && (/^__.*__$/u.test(underscore_candidate) || visibility === "private");
 	}
 
-	/** Responsibilities: _construction naming violation message_. **/
-	private naming_content(display_name: string, display_kind: string, word_count: number): ViolationContent {
-		let normalized_kind = display_kind;
-		if (display_kind === TYPE_FIELD_SYMBOL_KIND) {
-			normalized_kind = "field";
-		}
-		const is_type = normalized_kind === MODULE_TYPE_KIND || normalized_kind === TYPE_ALIAS_KIND;
-		if (is_type) {
-			let label = "type alias";
-			if (normalized_kind === "type") {
-				label = "type";
-			}
-			return {
-				rule_id: RULE_IDS.naming_type,
-				parameters: { label, name: display_name },
-			};
-		}
-		return {
-			rule_id: RULE_IDS.naming,
-			parameters: { kind: normalized_kind, name: display_name, word_count: String(word_count) },
-		};
-	}
-
 	/** Responsibilities: _reporting symbol name satisfies_. **/
 	private valid_name(
 		candidate_name: string,
@@ -115,17 +93,26 @@ export class NamingValidation implements NamingValidationContract {
 		return this.valid_symbol_name(candidate_name, candidate_kind, is_module_constant, words);
 	}
 
-	/** Responsibilities: _creation naming violation invalid_. **/
-	private naming_violation(
-		diagnostic_file: string,
-		diagnostic_line: number,
-		name: string,
-		violation_kind: string,
-		word_count: number,
+	/** Responsibilities: _private field naming violation_. **/
+	private private_field_violation(name: string, location: NamingSourceLocation): ViolationContract {
+		const rule = new DiagnosticRule("naming-private");
+		const parameters = new RuleParameters(
+			new Map<RuleParameterName, string>([
+				[RuleParameterName.Label, "field"],
+				[RuleParameterName.Name, name],
+			]),
+		);
+		return rule.parameterized_violation(this._file, location.line + 1, parameters);
+	}
+
+	/** Responsibilities: _invalid symbol naming violation_. **/
+	private invalid_symbol_violation(
+		candidate: NamingValidationCandidateContract,
+		location: NamingSourceLocation,
 	): ViolationContract {
-		const content = this.naming_content(name, violation_kind, word_count);
+		const content = candidate.violation_content();
 		const rule = new DiagnosticRule(content.rule_id);
-		return rule.violation(diagnostic_file, diagnostic_line + 1, content.parameters);
+		return rule.parameterized_violation(this._file, location.line + 1, content.parameters);
 	}
 
 	/** Responsibilities: _naming analysis cache initialization_. **/
@@ -154,16 +141,17 @@ export class NamingValidation implements NamingValidationContract {
 
 	/** Responsibilities: _standard symbol naming violations_. **/
 	public append_standard_violation(violations: ViolationContract[], symbol: NamedSymbol): void {
+		const location: NamingSourceLocation = { line: symbol.line };
 		if (symbol.kind === TYPE_FIELD_SYMBOL_KIND && symbol.name.startsWith("_")) {
-			const rule = new DiagnosticRule("naming-private");
-			violations.push(rule.violation(this._file, symbol.line + 1, { label: "field", name: symbol.name }));
+			violations.push(this.private_field_violation(symbol.name, location));
 			return;
 		}
 		const words = this.name_words(symbol.name);
 		if (this.valid_name(symbol.name, symbol.kind, symbol.is_module_constant, words, symbol.visibility)) {
 			return;
 		}
-		violations.push(this.naming_violation(this._file, symbol.line, symbol.name, symbol.kind, words.length));
+		const candidate = new NamingValidationCandidate(symbol.name, symbol.kind, words.length);
+		violations.push(this.invalid_symbol_violation(candidate, location));
 	}
 
 	/** Responsibilities: _type declaration name diagnostics_. **/
@@ -172,12 +160,9 @@ export class NamingValidation implements NamingValidationContract {
 		if (this.valid_name(declaration.name, "type", false, words)) {
 			return;
 		}
-		violations.push(this.naming_violation(this._file, declaration.line, declaration.name, "type", words.length));
-	}
-
-	/** Responsibilities: _creation numeric name violation_. **/
-	public numeric_name_violation(line: number): ViolationContract {
-		const rule = new DiagnosticRule("numeric-name");
-		return rule.violation(this._file, line + 1);
+		const candidate = new NamingValidationCandidate(declaration.name, "type", words.length);
+		const content = candidate.violation_content();
+		const rule = new DiagnosticRule(content.rule_id);
+		violations.push(rule.parameterized_violation(this._file, declaration.line + 1, content.parameters));
 	}
 }

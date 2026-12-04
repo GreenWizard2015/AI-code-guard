@@ -126,7 +126,7 @@ export class ObjectIntrinsicModel implements ObjectValueRulesContract {
 		if (!ts.isPropertyAccessExpression(expression) && !ts.isElementAccessExpression(expression)) {
 			return false;
 		}
-		if (this._member_model.member_name(expression, method_candidate) !== "call") {
+		if (!["call", "apply"].includes(this._member_model.member_name(expression, method_candidate))) {
 			return false;
 		}
 		return this._member_model.object_chain(expression.expression, method_candidate);

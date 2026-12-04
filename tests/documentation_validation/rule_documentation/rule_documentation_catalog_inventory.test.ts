@@ -31,6 +31,7 @@ describe("rule documentation catalog inventory", () => {
 				"```",
 			].join("\n"),
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["empty-error-handler"], fixture._source_io);
 		const inventory = catalog.collect(["empty-error-handler"]);
 		const bad_examples = inventory.documents.flatMap((document) => {
@@ -66,6 +67,7 @@ describe("rule documentation catalog inventory", () => {
 			"docs/rules/typescript/in-operator.md": "# in-operator\n",
 			"docs/rules/python/test-shape.md": "# test-shape\n",
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-in-operator", "python-test-shape"],
@@ -111,6 +113,7 @@ describe("rule documentation catalog inventory", () => {
 				"```",
 			].join("\n"),
 		});
+		fixture.initialize_sources();
 		const catalog = new RuleDocumentationCatalog(fixture._root, ["empty-error-handler"], fixture._source_io);
 		const inventory = catalog.collect([]);
 		expect({
@@ -141,6 +144,7 @@ describe("rule documentation catalog inventory", () => {
 		const typescript_fixture = new DocumentationProjectFixture("/virtual/typescript-only", {
 			"docs/rules/typescript/empty-error-handler.md": "# empty-error-handler\n",
 		});
+		typescript_fixture.initialize_sources();
 		const typescript_catalog = new RuleDocumentationCatalog(
 			typescript_fixture._root,
 			["empty-error-handler"],
@@ -150,6 +154,7 @@ describe("rule documentation catalog inventory", () => {
 		const python_fixture = new DocumentationProjectFixture("/virtual/python-only", {
 			"docs/rules/python/empty-error-handler.md": "# empty-error-handler\n",
 		});
+		python_fixture.initialize_sources();
 		const python_catalog = new RuleDocumentationCatalog(
 			python_fixture._root,
 			["empty-error-handler"],

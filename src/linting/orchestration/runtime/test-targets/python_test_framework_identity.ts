@@ -30,18 +30,21 @@ export class PythonTestFrameworkIdentity {
 
 	/** Responsibilities: _alias-chain resolution_. **/
 	public resolve(name: string): string {
-		let resolved = this.resolve_import(name);
+		let resolved = name;
 		const seen = new Set<string>();
 		while (!seen.has(resolved)) {
 			seen.add(resolved);
-			const alias = this._aliases.find(
-				(candidate) => resolved === candidate.name || resolved.startsWith(`${candidate.name}.`),
-			);
+			let alias: AstReferenceAlias | undefined;
+			for (const candidate of this._aliases) {
+				if (resolved === candidate.name || resolved.startsWith(`${candidate.name}.`)) {
+					alias = candidate;
+				}
+			}
 			if (alias === undefined) {
-				return resolved;
+				break;
 			}
 			resolved = `${alias.target}${resolved.slice(alias.name.length)}`;
 		}
-		return resolved;
+		return this.resolve_import(resolved);
 	}
 }

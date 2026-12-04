@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol, TypeAlias
 from implementation.references.alias_types import CallablePythonReferenceOperation
 from implementation.references.reference_alias_protocols import (
     PythonAssignmentAliasContract,
-    PythonContainerAliasContract,
     PythonContainerAliasesContract,
+    PythonContainerAliasScopeContract,
     PythonContainerAliasStateContract,
     PythonContainerAssemblyContract,
     PythonContainerItemRequestContract,
@@ -30,7 +30,8 @@ from implementation.types import JsonObject, PythonASTLocatedNode
 __all__ = [
     "CallablePythonReferenceOperation",
     "PythonAssignmentAliasContract",
-    "PythonContainerAliasContract",
+    "PythonCollectionElementRecordContract",
+    "PythonContainerAliasScopeContract",
     "PythonContainerAliasStateContract",
     "PythonContainerAliasesContract",
     "PythonContainerAssemblyContract",
@@ -42,10 +43,14 @@ __all__ = [
     "PythonDynamicTypeReferencesContract",
     "PythonExceptionAliasSnapshotContract",
     "PythonExceptionAliasStateContract",
+    "PythonPropertyAssignmentContract",
+    "PythonPropertyOwnerQueryContract",
+    "PythonPropertyTypeRecordContract",
     "PythonProxyReceiverAliasesContract",
     "PythonProxyScopeAliasIndexContract",
     "PythonReferenceAliasStateContract",
     "PythonReferenceAliasesContract",
+    "PythonReferenceLocationContract",
     "PythonScopeAliasHistoryContract",
     "PythonTestAssertionAliasOptionsContract",
 ]
@@ -183,16 +188,78 @@ class PythonReferenceBindingsContract(Protocol):
     def collection_state(self) -> PythonScopedOwnerStateContract: ...
 
 
+class PythonReferenceLocationContract(Protocol):
+    """Responsibilities: _reference AST location_."""
+
+    @property
+    def node(self) -> ast.AST: ...
+
+
+class PythonPropertyOwnerQueryContract(Protocol):
+    """Responsibilities: _property owner query_."""
+
+    @property
+    def owner(self) -> str: ...
+
+    @property
+    def property_name(self) -> str: ...
+
+    @property
+    def location(self) -> PythonReferenceLocationContract: ...
+
+
+class PythonPropertyAssignmentContract(Protocol):
+    """Responsibilities: _property assignment data_."""
+
+    @property
+    def owner(self) -> str: ...
+
+    @property
+    def property_name(self) -> str: ...
+
+    @property
+    def value(self) -> str: ...
+
+    @property
+    def location(self) -> PythonReferenceLocationContract: ...
+
+
+class PythonPropertyTypeRecordContract(Protocol):
+    """Responsibilities: _property type record_."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def owner(self) -> str: ...
+
+    @property
+    def location(self) -> PythonReferenceLocationContract: ...
+
+
+class PythonCollectionElementRecordContract(Protocol):
+    """Responsibilities: _collection element record_."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def element_type(self) -> str: ...
+
+    @property
+    def location(self) -> PythonReferenceLocationContract: ...
+
+
 class PythonReferencePropertiesContract(Protocol):
     """Responsibilities: _property type ownership operations_."""
 
-    def owner(self, owner: str, property_name: str, node: ast.AST) -> str: ...
+    def owner(self, request: PythonPropertyOwnerQueryContract) -> str: ...
 
-    def record(self, owner: str, property_name: str, value: str, node: ast.AST) -> None: ...
+    def record(self, request: PythonPropertyAssignmentContract) -> None: ...
 
-    def record_type(self, name: str, owner: str, node: ast.AST) -> None: ...
+    def record_type(self, request: PythonPropertyTypeRecordContract) -> None: ...
 
-    def record_elements(self, name: str, element_type: str, node: ast.AST) -> None: ...
+    def record_elements(self, request: PythonCollectionElementRecordContract) -> None: ...
 
 
 class PythonReferenceOwnershipOptionsContract(Protocol):

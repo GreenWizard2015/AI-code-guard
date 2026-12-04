@@ -9,34 +9,47 @@ from pathlib import Path
 from scripts.diagnostics_to_zero.diagnostic_finding import DiagnosticFinding
 from scripts.diagnostics_to_zero.protocols import (
     DiagnosticFindingContract,
-    DiagnosticReportContract,
 )
+from scripts.diagnostics_to_zero.types import JsonValue
 
 
-class DiagnosticReport(DiagnosticReportContract):
+class DiagnosticReport:
     """Responsibilities: _report JSON decoding_, _record shape validation_."""
+
+    FINDINGS_LIST_ERROR: str = "must be a findings list of objects"
 
     def _decode_findings(self, content: str) -> list[DiagnosticFindingContract]:
         """Responsibilities: _report record decoding_, _record schema validation_."""
         try:
-            payload = json.loads(content)
+            decoded = json.loads(content)
         except json.JSONDecodeError as error:
             raise ValueError(f"Invalid JSON report {self._path}: {error}") from error
-        if type(payload) is dict:
-            payload = next(
-                (
-                    payload.get(name)
-                    for name in ("violations", "findings", "diagnostics")
-                    if type(payload.get(name)) is list
-                ),
-                None,
-            )
-        if type(payload) is not list or any(type(item) is not dict for item in payload):
-            raise ValueError(f"{self._path} must be a findings list of objects")
-        return [
-            DiagnosticFinding({name: str(value) for name, value in item.items() if type(name) is str and value})
-            for item in payload
-        ]
+        match decoded:
+            case dict() as report:
+                payload = self._finding_list(report)
+            case list() as findings:
+                payload = findings
+            case _:
+                raise ValueError(f"{self._path} {self.FINDINGS_LIST_ERROR}")
+        return [self._finding(item) for item in payload]
+
+    def _finding_list(self, report: dict[str, JsonValue]) -> list[JsonValue]:
+        """Responsibilities: _report findings collection selection_."""
+        for name in ("violations", "findings", "diagnostics"):
+            match report.get(name):
+                case list() as findings:
+                    return findings
+        raise ValueError(f"{self._path} {self.FINDINGS_LIST_ERROR}")
+
+    def _finding(self, value: JsonValue) -> DiagnosticFindingContract:
+        """Responsibilities: _diagnostic record decoding_."""
+        match value:
+            case dict() as item:
+                return DiagnosticFinding(
+                    {name: str(field) for name, field in item.items() if field},
+                )
+            case _:
+                raise ValueError(f"{self._path} {self.FINDINGS_LIST_ERROR}")
 
     def __init__(self, path: Path) -> None:
         """Responsibilities: _diagnostic report path initialization_."""

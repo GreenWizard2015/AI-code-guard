@@ -4,6 +4,7 @@ import type { PythonTestFramework, TestFrameworkFile } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python test frameworks classification_, _report framework inconsistencies_. **/
 export class TestFrameworkConsistency {
@@ -41,7 +42,15 @@ export class TestFrameworkConsistency {
 		}
 		return files
 			.filter((file) => file.framework !== PYTHON_UNITTEST_FRAMEWORK)
-			.map((file) => this._rule.violation(file.source.relative_path, 1, { framework: PYTHON_UNITTEST_FRAMEWORK }));
+			.map((file) =>
+				this._rule.parameterized_violation(
+					file.source.relative_path,
+					1,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([[RuleParameterName.Framework, PYTHON_UNITTEST_FRAMEWORK]]),
+					),
+				),
+			);
 	}
 
 	/** Responsibilities: _Python test-file selection_. **/

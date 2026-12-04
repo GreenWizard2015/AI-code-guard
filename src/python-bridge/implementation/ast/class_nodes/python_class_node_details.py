@@ -28,12 +28,11 @@ class PythonClassNodeDetails:
         """Responsibilities: _output class body nested_."""
         body: list[ast.stmt] = []
         for item in self._node.body:
-            is_string_expression = False
-            if type(item) is ast.Expr and type(item.value) is ast.Constant:
-                is_string_expression = type(item.value.value) is str
-            if is_string_expression:
-                continue
-            body.append(item)
+            match item:
+                case ast.Expr(value=ast.Constant(value=str())):
+                    continue
+                case _:
+                    body.append(item)
         return body
 
     def _class_sloc(self, method_nodes: list[NodeData]) -> int:
@@ -42,9 +41,11 @@ class PythonClassNodeDetails:
         for item in method_nodes:
             start = item["start"]
             sloc = item["sloc"]
-            if type(start) is not int or type(sloc) is not int:
-                raise TypeError("method source metrics must be integers")
-            method_sloc[start] = sloc
+            match start, sloc:
+                case int() as line_number, int() as source_lines:
+                    method_sloc[line_number] = source_lines
+                case _:
+                    raise TypeError("method source metrics must be integers")
         total = 1 + len(self._node.decorator_list)
         for statement in self._callable_statements.body_without_docstring(
             self._node.body,
@@ -63,38 +64,68 @@ class PythonClassNodeDetails:
         last_line = body[-1].end_lineno
         if last_line is None:
             last_line = body[-1].lineno
-        return self._callable_statements.count_non_docstring_lines(
+        return self._callable_statements.count_code_lines(
             self._node,
-            self._node_index,
             first_line,
             last_line,
         )
 
     def _is_dataclass(self) -> bool:
         """Responsibilities: _detection dataclass decorators class_."""
+        aliases = self._dataclass_import_aliases()
         for decorator in self._node.decorator_list:
-            value = decorator
-            if type(decorator) is ast.Call:
-                value = decorator.func
-            if self._is_dataclass_name(value):
+            match decorator:
+                case ast.Call(func=function):
+                    value = function
+                case _:
+                    value = decorator
+            if self._is_dataclass_name(value, aliases):
                 return True
         return False
 
-    def _is_dataclass_name(self, value: ast.AST) -> bool:
+    def _module_dataclass_aliases(self, module: ast.Module) -> set[str]:
+        """Responsibilities: _module dataclass aliases_."""
+        aliases: set[str] = set()
+        for statement in module.body:
+            match statement:
+                case ast.ImportFrom(module="dataclasses") as import_statement:
+                    aliases.update(
+                        imported.asname or imported.name
+                        for imported in import_statement.names
+                        if imported.name == PYTHON_DATACLASS_DECORATOR
+                    )
+        return aliases
+
+    def _dataclass_import_aliases(self) -> set[str]:
+        """Responsibilities: _dataclass import aliases_."""
+        current: ast.AST = self._node
+        while True:
+            parents = self._node_index.parents(current)
+            if not parents:
+                return set()
+            parent = parents[-1]
+            match parent:
+                case ast.Module() as module:
+                    return self._module_dataclass_aliases(module)
+                case _:
+                    current = parent
+
+    def _is_dataclass_name(self, value: ast.AST, aliases: set[str]) -> bool:
         """Responsibilities: _classification decorator expression dataclass_."""
-        if type(value) is ast.Name:
-            return value.id == PYTHON_DATACLASS_DECORATOR
-        if type(value) is ast.Attribute:
-            return value.attr == PYTHON_DATACLASS_DECORATOR
-        return False
+        match value:
+            case ast.Name(id=name):
+                return name == PYTHON_DATACLASS_DECORATOR or name in aliases
+            case ast.Attribute(attr=name):
+                return name == PYTHON_DATACLASS_DECORATOR
+            case _:
+                return False
 
     def _is_protocol(self) -> bool:
         """Responsibilities: _detection Protocol inheritance class_."""
         for base in self._node.bases:
-            if type(base) is ast.Name and base.id == PYTHON_PROTOCOL_NAME:
-                return True
-            if type(base) is ast.Attribute and base.attr == PYTHON_PROTOCOL_NAME:
-                return True
+            match base:
+                case ast.Name(id=name) | ast.Attribute(attr=name) if name == PYTHON_PROTOCOL_NAME:
+                    return True
         return False
 
     def _is_type_contract(self) -> bool:
@@ -102,26 +133,31 @@ class PythonClassNodeDetails:
         body = self._class_body()
         if not body:
             return False
-        return all(type(item) is ast.AnnAssign for item in body)
+        for item in body:
+            match item:
+                case ast.AnnAssign():
+                    continue
+                case _:
+                    return False
+        return True
 
     def _constructor_nodes(self) -> list[ast.AST]:
         """Responsibilities: _collection constructor nodes_."""
         for item in self._node.body:
-            if type(item) is ast.FunctionDef and item.name == PYTHON_INIT_METHOD:
-                return self._node_index.nodes(item)
-            if type(item) is ast.AsyncFunctionDef and item.name == PYTHON_INIT_METHOD:
-                return self._node_index.nodes(item)
+            match item:
+                case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) if name == PYTHON_INIT_METHOD:
+                    return self._node_index.nodes(item)
         return []
 
     def _field_nodes(self) -> list[ast.AST]:
         """Responsibilities: _collection class field nodes_."""
         nodes: list[ast.AST] = []
         for item in self._node.body:
-            value = None
-            if type(item) is ast.AnnAssign or type(item) is ast.Assign:
-                value = item.value
-            if value is not None:
-                nodes.extend(self._node_index.nodes(value))
+            match item:
+                case ast.AnnAssign(value=value) if value is not None:
+                    nodes.extend(self._node_index.nodes(value))
+                case ast.Assign(value=value):
+                    nodes.extend(self._node_index.nodes(value))
         return nodes
 
     def __init__(
@@ -139,7 +175,12 @@ class PythonClassNodeDetails:
         """Responsibilities: _collection construction dependencies_."""
         nodes = self._constructor_nodes()
         nodes.extend(self._field_nodes())
-        return [item.func.id for item in nodes if type(item) is ast.Call and type(item.func) is ast.Name]
+        dependencies: list[str] = []
+        for item in nodes:
+            match item:
+                case ast.Call(func=ast.Name(id=name)):
+                    dependencies.append(name)
+        return dependencies
 
     def metadata(self, method_nodes: list[NodeData]) -> NodeData:
         """Responsibilities: _normalization class identity assembly_."""

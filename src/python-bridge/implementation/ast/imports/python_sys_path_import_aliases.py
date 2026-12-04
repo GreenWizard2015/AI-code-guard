@@ -10,19 +10,19 @@ class PythonSysPathImportAliases:
 
     def _import_system_aliases(self, node: ast.AST) -> None:
         """Responsibilities: _sys import aliases_."""
-        if type(node) is not ast.Import:
-            return
-        for imported in node.names:
-            if imported.name == "sys":
-                self._system_names.add(imported.asname or imported.name)
+        match node:
+            case ast.Import(names=imports):
+                for imported in imports:
+                    if imported.name == "sys":
+                        self._system_names.add(imported.asname or imported.name)
 
     def _import_path_aliases(self, node: ast.AST) -> None:
         """Responsibilities: _sys.path import aliases_."""
-        if type(node) is not ast.ImportFrom or node.module != "sys":
-            return
-        for imported in node.names:
-            if imported.name == "path":
-                self._path_names.add(imported.asname or imported.name)
+        match node:
+            case ast.ImportFrom(module="sys", names=imports):
+                for imported in imports:
+                    if imported.name == "path":
+                        self._path_names.add(imported.asname or imported.name)
 
     def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _sys path alias state_."""

@@ -1,15 +1,6 @@
 import ast
 from collections.abc import Sequence
 
-IMPORT_OBSERVER_NODE_TYPES = (ast.Import, ast.ImportFrom, ast.Assign, ast.AnnAssign)
-SYS_PATH_MUTATION_NODE_TYPES = (
-    ast.Call,
-    ast.Assign,
-    ast.Delete,
-    ast.AnnAssign,
-    ast.AugAssign,
-)
-
 PYTHON_ISINSTANCE_FUNCTION = "isinstance"
 PYTHON_ISSUBCLASS_FUNCTION = "issubclass"
 PYTHON_TYPE_FUNCTION = "type"
@@ -48,7 +39,8 @@ CALLABLE_FEATURE_DETECTION_RULE = "callable-feature-detection"
 SYS_PATH_INSTANCE_OWNER = "instance"
 PYTHON_ATTRIBUTE_REFLECTION_CALLS: frozenset[str] = frozenset({"getattr", "setattr"})
 REFLECTION_CALLS: frozenset[str] = (
-    frozenset({PYTHON_ISINSTANCE_FUNCTION, PYTHON_CALLABLE_FUNCTION}) | PYTHON_ATTRIBUTE_REFLECTION_CALLS
+    frozenset({PYTHON_ISINSTANCE_FUNCTION, PYTHON_CALLABLE_FUNCTION, PYTHON_TYPE_FUNCTION})
+    | PYTHON_ATTRIBUTE_REFLECTION_CALLS
 )
 PYTHON_DYNAMIC_IMPORT_FUNCTION = "__import__"
 PYTHON_IMPORT_MODULE_FUNCTION = "import_module"
@@ -199,19 +191,6 @@ PYTHON_SEQUENCE_NAME = "Sequence"
 PYTHON_CLASSVAR_NAME = "ClassVar"
 PYTHON_RETURN_TYPE_KEY = "return_type"
 PYTHON_STATEMENTS_KEY = "statements"
-PYTHON_MODULE_NESTED_STATEMENT_TYPES: frozenset[type[ast.AST]] = frozenset(
-    {
-        ast.If,
-        ast.For,
-        ast.AsyncFor,
-        ast.While,
-        ast.With,
-        ast.AsyncWith,
-        ast.Try,
-        ast.TryStar,
-        ast.Match,
-    },
-)
 PYTHON_VALUE_NAME_KEY = "value_name"
 PYTHON_PARSE_ISSUES_KEY = "parse_issues"
 PYTHON_OPERATOR_PRECEDENCE_STAGE = "rule.operator-precedence"
@@ -273,7 +252,7 @@ CALLABLE_STAGE_TYPES: dict[type[ast.AST], Sequence[int]] = {
 }
 STATEMENT_STAGE_TYPES: dict[type[ast.AST], Sequence[int]] = {
     ast.ImportFrom: (1,),
-    ast.Assign: (1, 6, 12, 13, 14, 16),
+    ast.Assign: (1, 4, 6, 12, 13, 14, 16),
     ast.AnnAssign: (1, 6, 12, 13, 14, 16),
     ast.Return: (6,),
     ast.Expr: (1, 6),

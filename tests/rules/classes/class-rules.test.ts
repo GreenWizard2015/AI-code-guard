@@ -130,7 +130,7 @@ describe("coding-lint class rules", () => {
 	});
 
 	test("reports production class member policy from class rules", () => {
-		const source_text = 'class Service { value = ""; run(): void {} }';
+		const source_text = 'class Service { value = ""; constructor() {} run(): void {} }';
 		const ast_file = new TypeScriptAstFile("src/service.ts", source_text);
 		const source_ast = new SourceFileAst(
 			{ file: "src/service.ts", text: source_text },
@@ -148,5 +148,6 @@ describe("coding-lint class rules", () => {
 		const rule_ids = violations.map((violation) => violation.rule_id());
 
 		expect(rule_ids).toEqual(expect.arrayContaining(["typescript-explicit-visibility", "typescript-mutable-field"]));
+		expect(rule_ids.filter((rule_id) => rule_id === "typescript-explicit-visibility")).toHaveLength(3);
 	});
 });

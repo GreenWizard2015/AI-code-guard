@@ -17,6 +17,7 @@ import type {
 	SourceReferenceIndexContract,
 } from "src/shared_services_protocols";
 import type { CallableOwnershipResolver } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _callable usage aggregation_, _unused callable diagnostics_. **/
 export class CallableDefinitionUsage implements CallableDefinitionUsageContract {
@@ -63,12 +64,18 @@ export class CallableDefinitionUsage implements CallableDefinitionUsageContract 
 	private insufficient_usage_violation(count: number): ViolationContract[] {
 		const rule = new DiagnosticRule("unused-callable");
 		return [
-			rule.violation(this._definition.file, this._callable_node.identity.start + 1, {
-				kind: this._definition.kind,
-				label: this.usage_label(),
-				count: String(count),
-				file_word: count === 1 ? "file" : "files",
-			}),
+			rule.parameterized_violation(
+				this._definition.file,
+				this._callable_node.identity.start + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Kind, this._definition.kind],
+						[RuleParameterName.Label, this.usage_label()],
+						[RuleParameterName.Count, String(count)],
+						[RuleParameterName.FileWord, count === 1 ? "file" : "files"],
+					]),
+				),
+			),
 		];
 	}
 
@@ -80,10 +87,16 @@ export class CallableDefinitionUsage implements CallableDefinitionUsageContract 
 		}
 		const rule = new DiagnosticRule("test-only-usage");
 		return [
-			rule.violation(this._definition.file, this._callable_node.identity.start + 1, {
-				kind: this._definition.kind,
-				label: this.usage_label(),
-			}),
+			rule.parameterized_violation(
+				this._definition.file,
+				this._callable_node.identity.start + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Kind, this._definition.kind],
+						[RuleParameterName.Label, this.usage_label()],
+					]),
+				),
+			),
 		];
 	}
 

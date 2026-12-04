@@ -46,4 +46,23 @@ describe("Python string type annotations", () => {
 			execution.report.violations.filter((violation) => violation.rule_id() === "python-string-type-annotation"),
 		).toHaveLength(0);
 	});
+
+	test("reports quoted types in legacy function type comments", () => {
+		const fixture = new TestFixture();
+		const execution = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"formatter.py": [
+					"class Formatter:",
+					'    def format(self, value):  # type: ("str") -> "str"',
+					"        return value.strip()",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+		);
+
+		expect(
+			execution.report.violations.filter((violation) => violation.rule_id() === "python-string-type-annotation"),
+		).toHaveLength(2);
+	});
 });

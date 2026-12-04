@@ -43,17 +43,17 @@ class PythonAstReferenceContent:
 
     def _main_guard_node(self, node: ast.AST) -> bool:
         """Responsibilities: _main guard node classification_."""
-        if type(node) is not ast.If:
-            return False
-        test = node.test
-        if type(test) is not ast.Compare or len(test.ops) != 1:
-            return False
-        if type(test.ops[0]) is not ast.Eq or len(test.comparators) != 1:
-            return False
-        if type(test.left) is not ast.Name or test.left.id != PYTHON_MAIN_NAME:
-            return False
-        comparator = test.comparators[0]
-        return type(comparator) is ast.Constant and comparator.value == PYTHON_MAIN_VALUE
+        match node:
+            case ast.If(
+                test=ast.Compare(
+                    left=ast.Name(id=left_name),
+                    ops=[ast.Eq()],
+                    comparators=[ast.Constant(value=module_name)],
+                ),
+            ):
+                return left_name == PYTHON_MAIN_NAME and module_name == PYTHON_MAIN_VALUE
+            case _:
+                return False
 
     def _module_reference_data(self) -> JsonObject:
         """Responsibilities: _module reference metadata_."""
@@ -134,10 +134,13 @@ class PythonAstReferenceContent:
         """Responsibilities: _named symbol usage collection_."""
         references: list[JsonObject] = []
         for node in self._tree.analysis_state().core().source_dependencies().node_index().nodes(self._tree.tree()):
-            if type(node) is ast.Name and type(node.ctx) is ast.Load:
-                references.append({"name": node.id, "line": node.lineno - 1})
-            if type(node) is ast.Attribute:
-                references.append({"name": node.attr, "line": node.lineno - 1})
+            match node:
+                case ast.Name():
+                    match node.ctx:
+                        case ast.Load():
+                            references.append({"name": node.id, "line": node.lineno - 1})
+                case ast.Attribute():
+                    references.append({"name": node.attr, "line": node.lineno - 1})
         return references
 
     def collect(self) -> JsonObject:

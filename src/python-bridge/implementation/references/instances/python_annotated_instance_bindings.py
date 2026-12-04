@@ -9,6 +9,11 @@ from implementation.references.protocols import (
     PythonInstanceOwnerContract,
     PythonReferenceContextContract,
 )
+from implementation.references.request_values import (
+    PythonCollectionElementRecord,
+    PythonPropertyTypeRecord,
+    PythonReferenceLocation,
+)
 from implementation.rules.constants import PYTHON_STATIC_METHOD_DECORATOR
 
 
@@ -164,12 +169,12 @@ class PythonAnnotatedInstanceBindings(PythonAnnotatedInstanceBindingsContract):
                 return
         ownership = self._context
         property_name = f"{owner}.{attribute_name}"
-        ownership.properties().record_type(property_name, element.id, node)
-        ownership.properties().record_elements(
-            property_name,
-            ownership.name_resolver().alias_target(element.id),
-            node,
-        )
+        location = PythonReferenceLocation(node)
+        type_record = PythonPropertyTypeRecord(property_name, element.id, location)
+        ownership.properties().record_type(type_record)
+        element_type = ownership.name_resolver().alias_target(element.id)
+        element_record = PythonCollectionElementRecord(property_name, element_type, location)
+        ownership.properties().record_elements(element_record)
 
     def collect_function_parameters(
         self,

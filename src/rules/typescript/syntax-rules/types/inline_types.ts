@@ -3,6 +3,7 @@ import { RULE_IDS } from "src/linting/constants";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { RuleContextContract } from "src/types";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -133,7 +134,14 @@ export class InlineTypes implements ASTSourceRuleContract {
 			context.for_node(node).append_rule(this._generic_rule_id);
 		}
 		if (flags.field_count > 10) {
-			context.for_node(node).append_parameterized_rule(this._field_count_id, { count: String(flags.field_count) });
+			context
+				.for_node(node)
+				.append_parameterized_rule(
+					this._field_count_id,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([[RuleParameterName.Count, String(flags.field_count)]]),
+					),
+				);
 		}
 	}
 
@@ -161,6 +169,7 @@ export class InlineTypes implements ASTSourceRuleContract {
 			ts.isMethodSignature,
 			ts.isFunctionDeclaration,
 			ts.isMethodDeclaration,
+			ts.isFunctionTypeNode,
 			ts.isArrowFunction,
 			ts.isFunctionExpression,
 			ts.isVariableDeclaration,

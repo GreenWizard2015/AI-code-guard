@@ -71,6 +71,9 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 		if (ts.isMethodSignature(node)) {
 			return this._overload_rules.interface_method_overload(node);
 		}
+		if (ts.isCallSignatureDeclaration(node)) {
+			return this._overload_rules.call_signature_overload(node);
+		}
 		return false;
 	}
 

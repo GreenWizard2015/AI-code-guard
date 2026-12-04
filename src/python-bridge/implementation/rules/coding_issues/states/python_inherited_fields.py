@@ -27,9 +27,13 @@ class PythonInheritedFields:
     def _prepare_cycles(self) -> None:
         """Responsibilities: _inheritance cycle preparation_."""
         state = self._state
-        state.edges.update(
-            {name: [base.id for base in node.bases if type(base) is ast.Name] for name, node in state.classes.items()},
-        )
+        for name, node in state.classes.items():
+            base_names: list[str] = []
+            for base in node.bases:
+                match base:
+                    case ast.Name(id=base_name):
+                        base_names.append(base_name)
+            state.edges.update({name: base_names})
         for name in state.classes:
             self._append_cycle_member(name)
 
@@ -41,8 +45,9 @@ class PythonInheritedFields:
         """Responsibilities: _base field collection_."""
         result: PythonAnnotatedFieldMap = {}
         for base in current.bases:
-            if type(base) is ast.Name:
-                result.update(self._inherited_fields(base.id, seen))
+            match base:
+                case ast.Name(id=base_name):
+                    result.update(self._inherited_fields(base_name, seen))
         return result
 
     def _inherited_fields(

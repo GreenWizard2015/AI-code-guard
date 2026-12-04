@@ -7,6 +7,7 @@ import type {
 	ModulePlacementContext,
 	PlacementFunctionNode,
 } from "src/rules/architecture/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _free function placement_, _domain class placement_, _entry point function count_. **/
 export class FunctionPlacementRules implements FunctionPlacementRulesContract {
@@ -24,7 +25,15 @@ export class FunctionPlacementRules implements FunctionPlacementRulesContract {
 		}
 		const rule = new DiagnosticRule(rule_name);
 		for (const node of functions) {
-			violations.push(rule.violation(file, node.identity.start + 1, { ext: extname(file).slice(1) }));
+			violations.push(
+				rule.parameterized_violation(
+					file,
+					node.identity.start + 1,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([[RuleParameterName.Extension, extname(file).slice(1)]]),
+					),
+				),
+			);
 		}
 	}
 

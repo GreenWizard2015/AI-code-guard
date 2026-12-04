@@ -8,7 +8,10 @@ import { TaskPublicationFailureIO } from "tests/bridge/ts/core/support/report_pu
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("task reporting first publication", () => {
-	const files = { "a.ts": "const first = 1;\n", "b.ts": "const first = 1;\n" };
+	const files = new Map([
+		["a.ts", "const first = 1;\n"],
+		["b.ts", "const first = 1;\n"],
+	]);
 	const violation: ViolationContract = new ViolationValue({
 		file: "a.ts",
 		line: 1,
@@ -36,7 +39,10 @@ describe("task reporting first publication", () => {
 		let io: TaskPublicationFailureIO | undefined;
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create_with_file_io_factory(files, (root, source_files) => {
-			const absolute_files = new Map(Object.entries(source_files).map(([file, text]) => [resolve(root, file), text]));
+			const absolute_files = new Map<string, string>();
+			for (const [file, text] of source_files) {
+				absolute_files.set(resolve(root, file), text);
+			}
 			io = new TaskPublicationFailureIO(root);
 			io.seed_files(absolute_files);
 			return io;
@@ -65,7 +71,10 @@ describe("task reporting first publication", () => {
 		let io: TaskPublicationFailureIO | undefined;
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create_with_file_io_factory(files, (root, source_files) => {
-			const absolute_files = new Map(Object.entries(source_files).map(([file, text]) => [resolve(root, file), text]));
+			const absolute_files = new Map<string, string>();
+			for (const [file, text] of source_files) {
+				absolute_files.set(resolve(root, file), text);
+			}
 			io = new TaskPublicationFailureIO(root);
 			io.seed_files(absolute_files);
 			return io;

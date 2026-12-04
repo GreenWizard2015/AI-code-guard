@@ -9,7 +9,7 @@ from implementation.rules.call_analysis.python_temporary_result_access import (
 )
 
 
-class PythonTemporaryResultAccessTest(unittest.TestCase):
+class TemporaryResultAccessCases(unittest.TestCase):
     """Responsibilities: _temporary call access_, _spread access classification_."""
 
     def test_flags_function_call_indexing(self) -> None:

@@ -28,21 +28,30 @@ class PythonResponsibilityTargets:
     def _is_protocol(self, node: ast.ClassDef) -> bool:
         """Responsibilities: _Python declarations classification_."""
         for base in node.bases:
-            if type(base) is ast.Name and base.id == PYTHON_PROTOCOL_NAME:
-                return True
-            if type(base) is ast.Attribute and base.attr == PYTHON_PROTOCOL_NAME:
-                return True
+            match base:
+                case ast.Name(id=name) if name == PYTHON_PROTOCOL_NAME:
+                    return True
+                case ast.Attribute(attr=name) if name == PYTHON_PROTOCOL_NAME:
+                    return True
         return False
 
     def _is_field_record(self, node: ast.ClassDef) -> bool:
         """Responsibilities: _field-only class recognition_."""
         body = node.body
-        if body and type(body[0]) is ast.Expr and type(body[0].value) is ast.Constant:
-            if type(body[0].value.value) is str:
+        match body:
+            case [ast.Expr(value=ast.Constant(value=str())), *_]:
                 body = body[1:]
+            case _:
+                pass
         if not body:
             return False
-        return all(type(statement) is ast.AnnAssign for statement in body)
+        for statement in body:
+            match statement:
+                case ast.AnnAssign():
+                    continue
+                case _:
+                    return False
+        return True
 
     def _target(
         self,
@@ -59,6 +68,27 @@ class PythonResponsibilityTargets:
             "documentation": documentation,
         }
 
+    def _record_method_target(
+        self,
+        callable_node: ast.AST,
+        parent: ast.ClassDef,
+    ) -> None:
+        """Responsibilities: _class method target recording_."""
+        match callable_node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                pass
+            case _:
+                return
+        if self._is_protocol(parent):
+            return
+        target = self._target(
+            "method",
+            callable_node.name,
+            callable_node,
+            self._documentation(callable_node),
+        )
+        self._targets.append(target)
+
     def _class_method_target(self, callable_candidate: ast.AST) -> bool:
         """Responsibilities: _class method target collection_."""
         match callable_candidate:
@@ -67,19 +97,12 @@ class PythonResponsibilityTargets:
             case _:
                 return False
         parents = self._node_index.parents(callable_node)
-        if not parents or type(parents[0]) is not ast.ClassDef:
-            return False
-        parent = parents[0]
-        if not self._is_protocol(parent):
-            self._targets.append(
-                self._target(
-                    "method",
-                    callable_node.name,
-                    callable_node,
-                    self._documentation(callable_node),
-                ),
-            )
-        return True
+        match parents:
+            case [ast.ClassDef() as parent, *_]:
+                self._record_method_target(callable_node, parent)
+                return True
+            case _:
+                return False
 
     def _append_callable_target(self, callable_candidate: ast.AST) -> None:
         """Responsibilities: _aggregation Python callable responsibility_."""
@@ -101,22 +124,22 @@ class PythonResponsibilityTargets:
 
     def _append_node_target(self, visited_node: ast.AST) -> None:
         """Responsibilities: _Python responsibility targets collection_."""
-        if type(visited_node) is ast.ClassDef:
-            kind = "interface" if self._is_protocol(visited_node) else "class"
-            if kind == "class":
-                if self._is_field_record(visited_node):
-                    kind = "record"
-            self._targets.append(
-                self._target(
-                    kind,
-                    visited_node.name,
-                    visited_node,
-                    self._documentation(visited_node),
-                ),
-            )
-            return
-        if type(visited_node) is ast.FunctionDef or type(visited_node) is ast.AsyncFunctionDef:
-            self._append_callable_target(visited_node)
+        match visited_node:
+            case ast.ClassDef(name=name) as class_node:
+                kind = "interface" if self._is_protocol(class_node) else "class"
+                if kind == "class":
+                    if self._is_field_record(class_node):
+                        kind = "record"
+                self._targets.append(
+                    self._target(
+                        kind,
+                        name,
+                        class_node,
+                        self._documentation(class_node),
+                    ),
+                )
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                self._append_callable_target(visited_node)
 
     def __init__(
         self,

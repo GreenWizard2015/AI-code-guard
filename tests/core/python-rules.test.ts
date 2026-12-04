@@ -20,6 +20,30 @@ describe("Python-specific coding rules", () => {
 		expect(violations.filter((item) => item.rule_id() === "field-in-constructor")).toHaveLength(2);
 	});
 
+	test("rejects object construction in conditional class fields", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"conditional-field.py": [
+					"import platform",
+					"class Shell:",
+					"    def execute(self, command: str) -> str:",
+					"        return command.strip()",
+					"class Service:",
+					"    if platform.system() == 'Windows':",
+					"        _shell = Shell()",
+					"    def execute(self, command: str) -> str:",
+					"        return self._shell.execute(command)",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "field-in-constructor")).toHaveLength(1);
+	});
+
 	test("allows immutable Final class marker factories", () => {
 		const fixture = new TestFixture();
 		const violations = fixture.with_lint_request(
@@ -49,11 +73,55 @@ describe("Python-specific coding rules", () => {
 					"    def normalize(self):",
 					"        return self.name.strip()",
 				].join("\n"),
+				"aliased-data-class.py": [
+					"from dataclasses import dataclass as value_record",
+					"",
+					"@value_record",
+					"class UserProfile:",
+					"    name: str",
+					"    def display_name(self) -> str:",
+					"        return self.name.strip()",
+					"    def location_label(self) -> str:",
+					"        return self.name.upper()",
+					"    def contact_label(self) -> str:",
+					"        return self.name.lower()",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
-		expect(violations.filter((item) => item.rule_id() === "python-data-class-method")).toHaveLength(1);
+		expect(violations.filter((item) => item.rule_id() === "python-data-class-method")).toHaveLength(4);
+	});
+
+	test("reports repeated type identity checks in production Python logic", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"value-reader.py": [
+					"from builtins import type as runtime_type",
+					"class ValueReader:",
+					"    def __init__(self, value: object) -> None:",
+					"        self._value = value",
+					"    def value_text(self) -> str:",
+					"        if type(self._value) is str:",
+					"            return self._value",
+					"        if type(self._value) is int:",
+					"            return str(self._value)",
+					"        return 'unsupported'",
+					"    def value_kind(self) -> str:",
+					"        if runtime_type(self._value) is str:",
+					"            return 'text'",
+					"        if runtime_type(self._value) is int:",
+					"            return 'number'",
+					"        return 'other'",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(violations.filter((item) => item.rule_id() === "python-isinstance")).toHaveLength(4);
 	});
 
 	test("replaces ABCs with Protocols, including aliases", () => {
@@ -73,12 +141,19 @@ describe("Python-specific coding rules", () => {
 					"    @required",
 					"    def close(self):",
 					"        ...",
+					"",
+					"AbstractBase = ABC",
+					"Required = abstractmethod",
+					"class LocalAliasContract(AbstractBase):",
+					"    @Required",
+					"    def save(self):",
+					"        ...",
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
-		expect(violations.filter((item) => item.rule_id() === "python-abstract-class")).toHaveLength(2);
+		expect(violations.filter((item) => item.rule_id() === "python-abstract-class")).toHaveLength(3);
 	});
 
 	test("requires Python test functions to be class methods", () => {

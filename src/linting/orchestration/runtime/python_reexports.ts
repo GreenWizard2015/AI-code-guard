@@ -6,6 +6,7 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptReexportsContract } from "src/typescript_runtime_protocols";
 
 /** Responsibilities: _Python facade detection_, _reexport violation reporting_. **/
@@ -93,9 +94,15 @@ export class PythonReexports implements ReexportsContract {
 			const line = this.facade_line(text, source.normalized_ast);
 			if (line >= 0) {
 				violations.push(
-					this.reexport_rule().violation(file, line + 1, {
-						reason: "use the defining module directly instead of a re-export facade",
-					}),
+					this.reexport_rule().parameterized_violation(
+						file,
+						line + 1,
+						new RuleParameters(
+							new Map<RuleParameterName, string>([
+								[RuleParameterName.Reason, "use the defining module directly instead of a re-export facade"],
+							]),
+						),
+					),
 				);
 			}
 			return;

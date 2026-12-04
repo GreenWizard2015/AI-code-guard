@@ -11,8 +11,50 @@ from implementation.references.protocols import (
 from implementation.types import JsonObject
 
 
-class PythonReferenceAliases:
+class PythonReferenceAliases(ast.NodeVisitor):
     """Responsibilities: _source alias collection_, _reference target resolution_."""
+
+    def generic_visit(self, node: ast.AST) -> None:
+        """Responsibilities: _non-alias AST dispatch_."""
+        _ = node
+
+    def visit_Import(self, node: ast.Import) -> None:
+        """Responsibilities: _plain import alias dispatch_."""
+        for item in node.names:
+            if item.asname:
+                self._state.aliases.append({"name": item.asname, "target": item.name})
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        """Responsibilities: _from import alias dispatch_."""
+        for item in node.names:
+            if item.name == "*":
+                continue
+            alias_name = item.asname or item.name
+            self._state.aliases.append({"name": alias_name, "target": item.name})
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        """Responsibilities: _assignment alias dispatch_."""
+        if self._assignment_alias_enabled and len(node.targets) == 1:
+            self._append_assignment_aliases(self.target_values(node.targets[0], node.value))
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        """Responsibilities: _annotated alias dispatch_."""
+        if self._assignment_alias_enabled and node.value is not None:
+            self._append_assignment_aliases(self.target_values(node.target, node.value))
+
+    def visit_Name(self, node: ast.Name) -> str:
+        """Responsibilities: _name reference dispatch_."""
+        return node.id
+
+    def visit_Attribute(self, node: ast.Attribute) -> str:
+        """Responsibilities: _attribute reference dispatch_."""
+        _ = node
+        return "reference"
+
+    def visit_Starred(self, node: ast.Starred) -> str:
+        """Responsibilities: _starred target dispatch_."""
+        _ = node
+        return "starred"
 
     def _rebuild_alias_index(self) -> None:
         """Responsibilities: _ordered alias index construction_."""
@@ -23,36 +65,8 @@ class PythonReferenceAliases:
             if name not in self._state.alias_index:
                 self._state.alias_index.update({name: str(alias["target"])})
 
-    def _collect_import_aliases(self, node: ast.AST) -> None:
-        """Responsibilities: _collection imported reference aliases_."""
-        if type(node) is ast.Import:
-            self._plain_aliases(node)
-            return
-        if type(node) is not ast.ImportFrom:
-            return
-        self._from_aliases(node)
-
-    def _plain_aliases(self, node: ast.Import) -> None:
-        """Responsibilities: _collection plain import aliases_."""
-        for item in node.names:
-            if item.asname:
-                self._state.aliases.append({"name": item.asname, "target": item.name})
-
-    def _from_aliases(self, node: ast.ImportFrom) -> None:
-        """Responsibilities: _collection from import aliases_."""
-        for item in node.names:
-            if item.name == "*":
-                continue
-            alias_name = item.asname or item.name
-            self._state.aliases.append({"name": alias_name, "target": item.name})
-
-    def _collect_assignment_alias(self, node: ast.AST) -> None:
-        """Responsibilities: _collection assigned reference aliases_."""
-        target_values: dict[str, ast.AST] = {}
-        if type(node) is ast.Assign and len(node.targets) == 1:
-            target_values = self.target_values(node.targets[0], node.value)
-        if type(node) is ast.AnnAssign and node.value is not None:
-            target_values = self.target_values(node.target, node.value)
+    def _append_assignment_aliases(self, target_values: dict[str, ast.AST]) -> None:
+        """Responsibilities: _assigned reference alias publication_."""
         for target, value in target_values.items():
             self._state.aliases.append({"name": target, "target": ast.unparse(value)})
 
@@ -107,7 +121,7 @@ class PythonReferenceAliases:
             case _:
                 target_items = self._unpack_elements(assignment_target)
         value_items = self._unpack_elements(assigned_value)
-        starred = [index for index, item in enumerate(target_items) if type(item) is ast.Starred]
+        starred = [index for index, item in enumerate(target_items) if self.visit(item) == "starred"]
         if len(starred) > 1:
             return {}
         if starred:
@@ -142,6 +156,7 @@ class PythonReferenceAliases:
     def __init__(self, state: PythonReferenceAliasStateContract) -> None:
         """Responsibilities: _alias state ownership_."""
         self._state: PythonReferenceAliasStateContract = state
+        self._assignment_alias_enabled: bool = False
 
     def target_values(
         self,
@@ -153,11 +168,7 @@ class PythonReferenceAliases:
         values = self._assignment_values(target_expression, value_expression)
         if not references_only:
             return values
-        return {
-            name: target_value
-            for name, target_value in values.items()
-            if type(target_value) in (ast.Name, ast.Attribute)
-        }
+        return {name: target_value for name, target_value in values.items() if self.visit(target_value)}
 
     def collect(self, tree: ast.Module, nodes: list[ast.AST]) -> list[JsonObject]:
         """Responsibilities: _collection source reference aliases_."""
@@ -168,9 +179,9 @@ class PythonReferenceAliases:
             return self._state.aliases
         type_alias_collector = PythonAnnotatedTypeAliasCollector(self._state.aliases)
         for node in nodes:
-            self._collect_import_aliases(node)
-            if not type_alias_collector.append_type_alias(node):
-                self._collect_assignment_alias(node)
+            self._assignment_alias_enabled = not type_alias_collector.append_type_alias(node)
+            self.visit(node)
+        self._assignment_alias_enabled = False
         self._state.tree_cache.update({tree: tuple(self._state.aliases)})
         self._rebuild_alias_index()
         return self._state.aliases

@@ -20,7 +20,9 @@ class PythonCodingIssueTiming:
         """Responsibilities: _node-stage timing publication_."""
         elapsed_ms = (perf_counter() - started) * 1000
         proxy_elapsed_ms = proxy_duration * 1000
-        self._timings.update({"proxy-analysis": proxy_elapsed_ms, PYTHON_NODE_RULE_ANALYSIS_STAGE: elapsed_ms})
+        self._timings.update(
+            {self._proxy_analysis_stage: proxy_elapsed_ms, PYTHON_NODE_RULE_ANALYSIS_STAGE: elapsed_ms},
+        )
 
     def _collect_node_stage(
         self,
@@ -55,6 +57,8 @@ class PythonCodingIssueTiming:
         self._node_analysis: CallablePythonDispatchedNodeAnalysis = node_analysis
         self._node_dispatch: PythonRuleNodeDispatchIndex = node_dispatch
         self._timings: dict[str, float] = {}
+        self._proxy_analysis_stage: str = "proxy-analysis"
+        self._rule_dispatch_overhead_stage: str = "rule-dispatch-overhead"
 
     def collect(
         self,
@@ -66,8 +70,10 @@ class PythonCodingIssueTiming:
         self._collect_node_stage(nodes, proxy_issue_output, rule_issue_output)
         rule_time = sum(duration for name, duration in self._timings.items() if name.startswith("rule."))
         analysis_time = self._timings.get(PYTHON_NODE_RULE_ANALYSIS_STAGE, 0.0)
-        proxy_time = self._timings.get("proxy-analysis", 0.0)
-        self._timings.update({"rule-dispatch-overhead": max(0.0, analysis_time - rule_time - proxy_time)})
+        proxy_time = self._timings.get(self._proxy_analysis_stage, 0.0)
+        self._timings.update(
+            {self._rule_dispatch_overhead_stage: max(0.0, analysis_time - rule_time - proxy_time)},
+        )
 
     def add_duration(self, name: str, elapsed_ms: float) -> None:
         """Responsibilities: _rule stage duration accumulation_."""

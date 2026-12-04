@@ -20,32 +20,42 @@ class PythonPrivateAccessCollector:
 
     def _member_name(self, member: ast.AST) -> str:
         """Responsibilities: _resolution attribute member name_."""
-        if type(member) is ast.FunctionDef:
-            return member.name
-        if type(member) is ast.AsyncFunctionDef:
-            return member.name
-        if type(member) is not ast.AnnAssign:
-            return ""
-        if type(member.target) is ast.Name:
-            return member.target.id
+        match member:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                return member.name
+            case ast.AnnAssign():
+                match member.target:
+                    case ast.Name():
+                        return member.target.id
+            case _:
+                return ""
+        return ""
+
+    def _private_receiver(self, receiver: ast.AST) -> bool:
+        """Responsibilities: _receiver identity detection_."""
+        match receiver:
+            case ast.Name():
+                return receiver.id in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}
+            case _:
+                return False
+
+    def _stored_attribute_member(self, node: ast.Attribute) -> str:
+        """Responsibilities: _private attribute assignment recognition_."""
+        match node.ctx:
+            case ast.Store():
+                if self._private_receiver(node.value):
+                    return self._private_member_name(node.attr)
+            case _:
+                pass
         return ""
 
     def _stored_member(self, node: ast.AST) -> str:
         """Responsibilities: _resolution member name storage_."""
-        if type(node) is not ast.Attribute:
-            return ""
-        if type(node.ctx) is not ast.Store:
-            return ""
-        if type(node.value) is not ast.Name:
-            return ""
-        if node.value.id not in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}:
-            return ""
-        if node.attr.startswith("__"):
-            if node.attr.endswith("__"):
+        match node:
+            case ast.Attribute():
+                return self._stored_attribute_member(node)
+            case _:
                 return ""
-        if node.attr.startswith("_"):
-            return node.attr
-        return ""
 
     def _private_member_name(self, name: str) -> str:
         """Responsibilities: _private member name filtering_."""
@@ -80,8 +90,9 @@ class PythonPrivateAccessCollector:
         classifier = PythonPrivateAccessClassifier(self._options, members)
         for node in nodes:
             lines.update(classifier.attribute_lines(node))
-            if type(node) is ast.Attribute:
-                continue
+            match node:
+                case ast.Attribute():
+                    continue
             match node:
                 case ast.expr(lineno=line) as access_expression if classifier.private_access(access_expression):
                     lines.add(line - 1)
@@ -99,8 +110,9 @@ class PythonPrivateAccessCollector:
         node_index = self._options.node_index
         tree = self._options.tree
         for node in node_index.nodes(tree):
-            if type(node) is ast.ClassDef:
-                result.update(self._class_members(node))
+            match node:
+                case ast.ClassDef():
+                    result.update(self._class_members(node))
         return result
 
     def accesses(self, members: set[str]) -> list[JsonObject]:

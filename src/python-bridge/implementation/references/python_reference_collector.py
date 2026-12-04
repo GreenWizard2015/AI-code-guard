@@ -6,7 +6,13 @@ from time import perf_counter
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.alias_types import CallablePythonReferenceOperation
+from implementation.references.calls.python_call_assignment import PythonCallAssignment
+from implementation.references.calls.python_call_binding import PythonCallBinding
+from implementation.references.calls.python_call_reference_options import (
+    PythonCallReferenceOptions,
+)
 from implementation.references.data_models import PythonReferenceState
+from implementation.references.instances.constants import PYTHON_INSTANCE_COLLECTION_CATEGORY
 from implementation.references.instances.python_instance_collector import (
     PythonInstanceCollector,
 )
@@ -17,11 +23,6 @@ from implementation.references.protocols import (
     PythonReferenceBuilderContract,
     PythonReferenceContextContract,
     PythonReferenceSourceContract,
-)
-from implementation.references.python_call_assignment import PythonCallAssignment
-from implementation.references.python_call_binding import PythonCallBinding
-from implementation.references.python_call_reference_options import (
-    PythonCallReferenceOptions,
 )
 from implementation.references.python_reference import PythonReference
 from implementation.references.python_reference_source import (
@@ -51,12 +52,11 @@ class PythonReferenceCollector:
 
     def _append_call_args(self, call_expression: ast.AST) -> None:
         """Responsibilities: _collection references invocation arguments_."""
-        if type(call_expression) is not ast.Call:
-            return
-        values: list[ast.expr] = [
-            *call_expression.args,
-            *(item.value for item in call_expression.keywords),
-        ]
+        match call_expression:
+            case ast.Call(args=args, keywords=keywords):
+                values: list[ast.expr] = [*args, *(item.value for item in keywords)]
+            case _:
+                return
         for value in values:
             reference = self.python_reference().for_expression(
                 value,
@@ -67,15 +67,13 @@ class PythonReferenceCollector:
 
     def _container_values(self, container_expression: ast.AST) -> list[ast.expr]:
         """Responsibilities: _extraction values supported container_."""
-        if type(container_expression) is ast.Dict:
-            return [value for value in container_expression.values if value is not None]
-        if type(container_expression) is ast.List:
-            return container_expression.elts
-        if type(container_expression) is ast.Set:
-            return container_expression.elts
-        if type(container_expression) is ast.Tuple:
-            return container_expression.elts
-        return []
+        match container_expression:
+            case ast.Dict(values=values):
+                return [value for value in values if value is not None]
+            case ast.List(elts=elements) | ast.Set(elts=elements) | ast.Tuple(elts=elements):
+                return elements
+            case _:
+                return []
 
     def _append_container(self, container_expression: ast.AST) -> None:
         """Responsibilities: _collection references nested container_."""
@@ -136,12 +134,13 @@ class PythonReferenceCollector:
             if not parents:
                 return False
             current = parents[-1]
-            if type(current) is ast.Lambda:
-                return True
-            if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                callable_count += 1
-                if callable_count > 1:
+            match current:
+                case ast.Lambda():
                     return True
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    callable_count += 1
+                    if callable_count > 1:
+                        return True
 
     def _collect_references(self, source_node: ast.AST) -> None:
         """Responsibilities: _ordered reference traversal_, _class owner restoration_."""
@@ -150,10 +149,11 @@ class PythonReferenceCollector:
         try:
             while pending:
                 current, owner = pending.pop()
-                if type(current) is ast.ClassDef:
-                    self._state.current_owner = current.name
-                else:
-                    self._state.current_owner = owner
+                match current:
+                    case ast.ClassDef(name=name):
+                        self._state.current_owner = name
+                    case _:
+                        self._state.current_owner = owner
                 self._append_node(current)
                 pending.extend(
                     (child, self._state.current_owner) for child in reversed(self._node_index.children(current))
@@ -172,7 +172,7 @@ class PythonReferenceCollector:
             lambda: self._call_returns.collect_call_returns(self._tree, self.context()),
         )
         self._timed(
-            "instances",
+            PYTHON_INSTANCE_COLLECTION_CATEGORY,
             lambda: instances.collect_instances(annotation_resolver),
         )
         self._timed("instance-aliases", instances.collect_for_aliases)

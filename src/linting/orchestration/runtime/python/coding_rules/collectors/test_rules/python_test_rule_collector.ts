@@ -7,8 +7,9 @@ import type { PythonRuleInput } from "src/linting/types";
 import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonTestRuleCollectorContract } from "src/python_protocols";
-import type { RuleContract } from "src/reporting_protocols";
+import type { RuleContract, ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python test assertion checks_, _production usage checks_. **/
 export class PythonTestRuleCollector implements PythonTestRuleCollectorContract {
@@ -27,12 +28,12 @@ export class PythonTestRuleCollector implements PythonTestRuleCollectorContract 
 		const size = test.metrics.sloc;
 		if (size < MIN_TEST_LINES) {
 			this._input.violations.push(
-				this._min_size_rule.violation(this._input.file_name.value(), test.identity.start + 1, {}),
+				this._min_size_rule.violation(this._input.file_name.value(), test.identity.start + 1),
 			);
 		}
 		if (size > MAX_TEST_LINES) {
 			this._input.violations.push(
-				this._max_size_rule.violation(this._input.file_name.value(), test.identity.start + 1, {}),
+				this._max_size_rule.violation(this._input.file_name.value(), test.identity.start + 1),
 			);
 		}
 	}
@@ -63,11 +64,20 @@ export class PythonTestRuleCollector implements PythonTestRuleCollectorContract 
 		const line = class_node.identity.start + 1;
 		const count = String(test_count);
 		if (test_count < MIN_TESTS_PER_SUITE) {
-			violations.push(this._min_count_rule.violation(file_name.value(), line, { count }));
+			violations.push(this.count_violation(this._min_count_rule, file_name.value(), line, count));
 		}
 		if (test_count > MAX_TESTS_PER_SUITE) {
-			violations.push(this._max_count_rule.violation(file_name.value(), line, { count }));
+			violations.push(this.count_violation(this._max_count_rule, file_name.value(), line, count));
 		}
+	}
+
+	/** Responsibilities: _test count diagnostic parameters_. **/
+	private count_violation(rule: RuleContract, file_name: string, line: number, count: string): ViolationContract {
+		return rule.parameterized_violation(
+			file_name,
+			line,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, count]])),
+		);
 	}
 
 	/** Responsibilities: _parameterized test case count_. **/
@@ -99,7 +109,7 @@ export class PythonTestRuleCollector implements PythonTestRuleCollectorContract 
 			);
 			if (has_test_method && !this.is_unittest_class(node)) {
 				this._input.violations.push(
-					this._inheritance_rule.violation(this._input.file_name.value(), node.identity.start + 1, {}),
+					this._inheritance_rule.violation(this._input.file_name.value(), node.identity.start + 1),
 				);
 			}
 		}
@@ -120,7 +130,7 @@ export class PythonTestRuleCollector implements PythonTestRuleCollectorContract 
 		const rule = new DiagnosticRule("python-test-shape");
 		for (const node of operations.functions) {
 			if (node.identity.name.startsWith("test_") && !node.declaration.decorators.includes("fixture")) {
-				this._input.violations.push(rule.violation(file_name.value(), node.identity.start + 1, {}));
+				this._input.violations.push(rule.violation(file_name.value(), node.identity.start + 1));
 			}
 		}
 	}

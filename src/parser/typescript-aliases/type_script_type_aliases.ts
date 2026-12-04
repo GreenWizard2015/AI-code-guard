@@ -68,6 +68,8 @@ export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 	public constructor() {
 		this._aliases = new Map<string, string>();
 		this._keyword_type_kinds = new Set([
+			ts.SyntaxKind.StringKeyword,
+			ts.SyntaxKind.NumberKeyword,
 			ts.SyntaxKind.AnyKeyword,
 			ts.SyntaxKind.UnknownKeyword,
 			ts.SyntaxKind.ObjectKeyword,

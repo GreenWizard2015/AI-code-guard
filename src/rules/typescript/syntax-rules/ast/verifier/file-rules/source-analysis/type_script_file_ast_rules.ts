@@ -7,6 +7,7 @@ import { TypeScriptFileSemanticRules } from "src/rules/typescript/syntax-rules/a
 import { TypeScriptFileTextRules } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/type_script_file_text_rules";
 import { TypeScriptProjectFileRules } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_file_rules";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { RuleContextContract } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
@@ -30,7 +31,15 @@ export class TypeScriptFileAstRules implements ASTSourceRuleContract {
 			const duplicates = shape_analyzer.typescript(source_file);
 			const rule = new DiagnosticRule(RULE_IDS.duplicate_type_shape);
 			for (const duplicate of duplicates) {
-				context.append_violation(rule.violation(file, duplicate.line, { names: duplicate.names.join(", ") }));
+				context.append_violation(
+					rule.parameterized_violation(
+						file,
+						duplicate.line,
+						new RuleParameters(
+							new Map<RuleParameterName, string>([[RuleParameterName.Names, duplicate.names.join(", ")]]),
+						),
+					),
+				);
 			}
 		});
 	}

@@ -38,9 +38,10 @@ class PythonFunctionOwner:
         parents = self._node_index.parents(current)
         while parents:
             current = parents[0]
-            if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                return True
-            if type(current) is ast.ClassDef:
-                return False
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    return True
+                case ast.ClassDef():
+                    return False
             parents = self._node_index.parents(current)
         return False

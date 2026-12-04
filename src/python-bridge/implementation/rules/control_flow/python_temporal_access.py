@@ -44,18 +44,31 @@ class PythonTemporalAccess:
 
     def _assignment_targets(self, statement: ast.stmt) -> list[ast.expr]:
         """Responsibilities: _assignment target selection_."""
-        if type(statement) is ast.Assign:
-            return statement.targets
-        if type(statement) is ast.AnnAssign:
-            return [statement.target]
-        if type(statement) is ast.AugAssign:
-            return [statement.target]
-        return []
+        match statement:
+            case ast.Assign():
+                return statement.targets
+            case ast.AnnAssign() | ast.AugAssign():
+                return [statement.target]
+            case _:
+                return []
+
+    def _receiver_store_classification(self, target_node: ast.AST) -> bool:
+        """Responsibilities: _receiver assignment target_."""
+        match target_node:
+            case ast.Name():
+                if target_node.id != "self":
+                    return False
+                match target_node.ctx:
+                    case ast.Store():
+                        return True
+            case _:
+                return False
+        return False
 
     def _receiver_reassigned(self, statement: ast.stmt) -> bool:
         """Responsibilities: _receiver assignment targets_."""
         return any(
-            type(target_node) is ast.Name and target_node.id == "self" and type(target_node.ctx) is ast.Store
+            self._receiver_store_classification(target_node)
             for target in self._assignment_targets(statement)
             for target_node in ast.walk(target)
         )
@@ -87,10 +100,12 @@ class PythonTemporalAccess:
     ) -> None:
         """Responsibilities: _method field access roles_."""
         field = self.field_name(current)
-        if field and boundaries and type(current) is ast.Attribute:
-            access_position: PythonSourcePosition = (current.lineno, current.col_offset)
-            if any(boundary < access_position for boundary in boundaries):
-                return
+        if field and boundaries:
+            match current:
+                case ast.Attribute():
+                    access_position: PythonSourcePosition = (current.lineno, current.col_offset)
+                    if any(boundary < access_position for boundary in boundaries):
+                        return
         if not field:
             return
         effects = self.field_access_effects(current)
@@ -106,8 +121,9 @@ class PythonTemporalAccess:
         accesses: PythonFieldAccessMap,
     ) -> None:
         """Responsibilities: _method AST field traversal_."""
-        if type(current) in (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef):
-            return
+        match current:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda() | ast.ClassDef():
+                return
         self._append_field_access(current, boundaries, accesses)
         for child in self._node_index.children(current):
             self._append_accesses(child, boundaries, accesses)
@@ -115,12 +131,10 @@ class PythonTemporalAccess:
     def _method_field_accesses(self, definition: ast.AST) -> PythonFieldAccessMap:
         """Responsibilities: _method field access state_."""
         accesses: PythonFieldAccessMap = {"reads": set(), "writes": set()}
-        if type(definition) is ast.FunctionDef:
-            boundaries = self._first_receiver_boundary(definition.args, definition.body)
-        else:
-            if type(definition) is ast.AsyncFunctionDef:
+        match definition:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
                 boundaries = self._first_receiver_boundary(definition.args, definition.body)
-            else:
+            case _:
                 boundaries = []
         for child in self._node_index.children(definition):
             self._append_accesses(child, boundaries, accesses)
@@ -132,13 +146,14 @@ class PythonTemporalAccess:
 
     def field_name(self, attribute: ast.AST) -> str:
         """Responsibilities: _receiver field names_."""
-        if type(attribute) is not ast.Attribute:
-            return ""
-        if type(attribute.value) is not ast.Name:
-            return ""
-        if attribute.value.id != "self":
-            return ""
-        return attribute.attr
+        match attribute:
+            case ast.Attribute():
+                match attribute.value:
+                    case ast.Name() if attribute.value.id == "self":
+                        return attribute.attr
+            case _:
+                return ""
+        return ""
 
     def field_access_effects(self, field_reference: ast.AST) -> frozenset[str]:
         """Responsibilities: _field access roles_."""
@@ -146,13 +161,15 @@ class PythonTemporalAccess:
         if len(parents) == 0:
             return PYTHON_FIELD_READ_EFFECTS
         parent = parents[0]
-        if type(parent) is ast.Assign:
-            return self._assignment_effects(field_reference, parent)
-        if type(parent) is ast.AnnAssign:
-            return self._annotation_assignment_effects(field_reference, parent)
-        if type(parent) is ast.AugAssign and parent.target is field_reference:
-            return PYTHON_FIELD_READ_WRITE_EFFECTS
-        return PYTHON_FIELD_READ_EFFECTS
+        match parent:
+            case ast.Assign():
+                return self._assignment_effects(field_reference, parent)
+            case ast.AnnAssign():
+                return self._annotation_assignment_effects(field_reference, parent)
+            case ast.AugAssign() if parent.target is field_reference:
+                return PYTHON_FIELD_READ_WRITE_EFFECTS
+            case _:
+                return PYTHON_FIELD_READ_EFFECTS
 
     def method_record(
         self,

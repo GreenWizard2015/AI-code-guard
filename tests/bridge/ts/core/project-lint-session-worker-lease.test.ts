@@ -20,6 +20,7 @@ import { TestFixture } from "tests/core/test-fixture";
 describe("project lint session worker lease", () => {
 	test("replaces a closed session and resumes Python lint", async () => {
 		const project = new InMemoryLintProject({ "module.py": "value = 1\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const closed_session = configuration.active_worker_session();
 		await closed_session.close();
@@ -78,6 +79,7 @@ describe("project lint session worker lease", () => {
 
 	test("reuses its worker across two analyses", async () => {
 		const project = new InMemoryLintProject({ "source.py": "value = 1\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const worker = configuration.active_worker_session().worker();
 		const options = project.options(configuration);

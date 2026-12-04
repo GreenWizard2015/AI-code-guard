@@ -71,6 +71,31 @@ describe("AST-detectable implementation hacks", () => {
 		);
 	});
 
+	test("counts namespace-qualified top-level Jest describes", () => {
+		const source_file = ts.createSourceFile(
+			"tests/jest-namespace-structure.test.ts",
+			[
+				"import * as jest_globals from '@jest/globals';",
+				"describe('recognized', () => { test('first', () => {}); });",
+				"jest_globals.describe('namespace-qualified', () => {});",
+				"jest_globals['describe']('computed namespace-qualified', () => {});",
+			].join("\n"),
+			ts.ScriptTarget.Latest,
+			true,
+			ts.ScriptKind.TS,
+		);
+		const violations: ViolationContract[] = [];
+		const rules = new JestTestRules(
+			source_file.fileName,
+			source_file,
+			new JestBindingIndex(source_file),
+			new LintStageTimer(),
+		);
+		rules.append_violations(violations, new TestModuleResolver());
+
+		expect(violations.filter((violation) => violation.rule_id() === "typescript-jest-describe-count")).toHaveLength(1);
+	});
+
 	test("keeps per-test diagnostics active when suite structure is invalid", () => {
 		const test_lines = [
 			"describe('first', () => { test('short', () => {}); });",

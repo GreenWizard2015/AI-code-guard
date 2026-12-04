@@ -33,11 +33,17 @@ class PythonTestTimeDependency:
 
     def time_call(self, function: ast.expr) -> bool:
         """Responsibilities: _time invocation identity_."""
-        if type(function) is not ast.Attribute:
-            return False
+        match function:
+            case ast.Attribute():
+                pass
+            case _:
+                return False
         owner = function.value
-        if type(owner) is not ast.Name:
-            return False
+        match owner:
+            case ast.Name():
+                pass
+            case _:
+                return False
         if PythonTimeName(owner.id, function.attr) in self._time_names:
             return True
         resolved_owner = self._reference_aliases.resolved_name(

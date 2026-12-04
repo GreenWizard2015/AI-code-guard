@@ -15,9 +15,22 @@ describe("cross-language expression diagnostics", () => {
 				"function append_first(): void { entries.push('first'); const deferred = () => nested.add('first'); function append_nested(): void { nested.delete('first'); } append_nested(); }",
 				"function append_second(): void { entries.push('second'); nested.clear(); }",
 			].join("\n"),
+			"shared-collection-alias.ts": [
+				"const pending_requests = new Map<string, string>();",
+				"const request_alias = pending_requests;",
+				"const shared_requests = request_alias;",
+				"function enqueue_request(key: string, value: string): void { shared_requests.set(key, value); }",
+				"function cancel_request(key: string): void { shared_requests.delete(key); }",
+			].join("\n"),
+			"shadowed-collection-alias.ts": [
+				"const shared_values = new Map<string, string>();",
+				"const value_alias = shared_values;",
+				"function append_local(value_alias: Map<string, string>, value: string): void { value_alias.set(value, value); }",
+				"function clear_local(value_alias: Map<string, string>, value: string): void { value_alias.delete(value); }",
+			].join("\n"),
 		});
 
-		expect(violations.filter((item) => item.rule_id() === "hidden-global-state")).toHaveLength(2);
+		expect(violations.filter((item) => item.rule_id() === "hidden-global-state")).toHaveLength(3);
 	});
 
 	test("reports error handling defects with source locations", () => {
@@ -243,6 +256,16 @@ describe("cross-language expression diagnostics", () => {
 					"def publish(notify: ModeFlag, dry_run: ModeFlag) -> None:",
 					"    return None",
 				].join("\n"),
+				"publication-flag.ts": "export type PublicationFlag = boolean;",
+				"aliased-flags.ts": [
+					"import type { PublicationFlag } from './publication-flag';",
+					"type NotificationFlag = PublicationFlag;",
+					"function publish(article: string, notify: NotificationFlag, dry_run: PublicationFlag): string {",
+					"  if (dry_run) { return article; }",
+					"  if (notify) { return article; }",
+					"  return article;",
+					"}",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -251,6 +274,6 @@ describe("cross-language expression diagnostics", () => {
 			async_completion: violations.filter((item) => item.rule_id() === "unasserted-async-completion").length,
 			retry: violations.filter((item) => item.rule_id() === "retry-without-ownership").length,
 			boolean_flags: violations.filter((item) => item.rule_id() === "boolean-flag-parameter").length,
-		}).toEqual({ async_completion: 1, retry: 4, boolean_flags: 3 });
+		}).toEqual({ async_completion: 1, retry: 4, boolean_flags: 4 });
 	});
 });

@@ -34,6 +34,8 @@ export class TypeScriptProjectFileRules {
 		const collector: TestFileViolationCollectorContract = new TestFileViolationCollector(
 			new ProjectTestTargetImportPaths(scope.root(), scope.context()),
 			source_paths,
+			scope.root(),
+			scope.context().source_io(),
 		);
 		const prepared = { collector, sources };
 		this._test_rule_cache.set(scope, prepared);

@@ -1,5 +1,6 @@
 import { TYPESCRIPT_PROTOTYPE_NAME } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
+import { CONSTRUCTOR_NAME } from "src/metrics/constants";
 import { INSTANCEOF } from "src/parser/internals/constants";
 import { TypeScriptConditionExpression } from "src/parser/internals/type_script_condition_expression";
 import { TypeScriptCallableFeatureDetection } from "src/rules/typescript/syntax-rules/callables/type_script_callable_feature_detection";
@@ -78,6 +79,29 @@ export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRu
 		return this.prototype_member(call.expression.expression);
 	}
 
+	/** Responsibilities: _constructor identity operand classification_. **/
+	private constructor_comparison(left: ts.Expression, right: ts.Expression): boolean {
+		if (!ts.isPropertyAccessExpression(left)) {
+			return false;
+		}
+		if (left.name.text !== CONSTRUCTOR_NAME) {
+			return false;
+		}
+		return ts.isIdentifier(right) && right.text.length > 0;
+	}
+
+	/** Responsibilities: _constructor identity comparison classification_. **/
+	private constructor_identity_comparison(candidate: ts.BinaryExpression): boolean {
+		const strict_equality = candidate.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken;
+		const strict_inequality = candidate.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken;
+		if (!strict_equality && !strict_inequality) {
+			return false;
+		}
+		const left_comparison = this.constructor_comparison(candidate.left, candidate.right);
+		const right_comparison = this.constructor_comparison(candidate.right, candidate.left);
+		return left_comparison || right_comparison;
+	}
+
 	/** Responsibilities: _callable feature presence_. **/
 	private has_callable_feature(feature_candidate: ts.Node): boolean {
 		if (!this._callable_feature_kinds.has(feature_candidate.kind)) {
@@ -152,6 +176,9 @@ export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRu
 		});
 		if (this.append_instanceof_rule(candidate, append_rule, stage_timer)) {
 			return;
+		}
+		if (ts.isBinaryExpression(candidate) && this.constructor_identity_comparison(candidate)) {
+			append_rule(candidate, INSTANCEOF);
 		}
 		if (ts.isCallExpression(candidate) && this.prototype_check(candidate)) {
 			append_rule(candidate, INSTANCEOF);

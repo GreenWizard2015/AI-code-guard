@@ -7,8 +7,13 @@ import type { PythonArchitectureContract } from "src/python_protocols";
 import type { ArchitectureInput } from "src/rules/architecture/types";
 import { StructuralFieldRules } from "src/rules/classes/structural_field_rules";
 import { DeclarationNames } from "src/rules/declaration_names";
+import type {
+	AbstractBaseQuery,
+	AbstractClassQuery,
+	AbstractMethodQuery,
+	AliasNameQuery,
+} from "src/rules/python/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-
 /** Responsibilities: _contract shape analysis_, _class design diagnostics_. **/
 export class PythonArchitecture implements PythonArchitectureContract {
 	private readonly _empty_contract_rule: string;
@@ -61,15 +66,26 @@ export class PythonArchitecture implements PythonArchitectureContract {
 		}
 	}
 
-	/** Responsibilities: _classification abstract class bases_. **/
-	private abstract_base(candidate_class: AstClassNode, base_names: ReadonlySet<string>): boolean {
-		for (const base_name of candidate_class.structure.base_class_names) {
-			const separator = base_name.lastIndexOf(".");
-			let name = base_name;
-			if (separator >= 0) {
-				name = base_name.slice(separator + 1);
+	/** Responsibilities: _alias name resolution_. **/
+	private resolved_name(query: AliasNameQuery): string {
+		let resolved = query.name;
+		const seen = new Set<string>();
+		while (!seen.has(resolved)) {
+			seen.add(resolved);
+			const alias = query.references.find((candidate) => candidate.name === resolved);
+			if (alias === undefined) {
+				break;
 			}
-			if (base_names.has(name)) {
+			resolved = alias.target;
+		}
+		return resolved.slice(resolved.lastIndexOf(".") + 1);
+	}
+
+	/** Responsibilities: _classification abstract class bases_. **/
+	private abstract_base(query: AbstractBaseQuery): boolean {
+		for (const base_name of query.candidate_class.structure.base_class_names) {
+			const name = this.resolved_name({ name: base_name, references: query.references });
+			if (query.base_names.has(name)) {
 				return true;
 			}
 		}
@@ -77,10 +93,11 @@ export class PythonArchitecture implements PythonArchitectureContract {
 	}
 
 	/** Responsibilities: _classification abstract method decorators_. **/
-	private abstract_method(method_owner: AstClassNode, decorator_names: ReadonlySet<string>): boolean {
-		for (const method of method_owner.structure.methods) {
+	private abstract_method(query: AbstractMethodQuery): boolean {
+		for (const method of query.method_owner.structure.methods) {
 			for (const decorator of method.declaration.decorators) {
-				if (decorator_names.has(decorator)) {
+				const resolved_decorator = this.resolved_name({ name: decorator, references: query.references });
+				if (query.decorator_names.has(resolved_decorator)) {
 					return true;
 				}
 			}
@@ -89,13 +106,23 @@ export class PythonArchitecture implements PythonArchitectureContract {
 	}
 
 	/** Responsibilities: _classification abstract Python classes_. **/
-	private abstract_class(class_declaration: AstClassNode, imports: readonly AstPythonImport[]): boolean {
-		const base_names = this.imported_names(imports, ["ABC", "ABCMeta"]);
-		if (this.abstract_base(class_declaration, base_names)) {
+	private abstract_class(query: AbstractClassQuery): boolean {
+		const base_names = this.imported_names(query.imports, ["ABC", "ABCMeta"]);
+		if (
+			this.abstract_base({
+				candidate_class: query.declaration,
+				base_names,
+				references: query.references,
+			})
+		) {
 			return true;
 		}
-		const decorator_names = this.imported_names(imports, [PYTHON_ABSTRACT_METHOD]);
-		return this.abstract_method(class_declaration, decorator_names);
+		const decorator_names = this.imported_names(query.imports, [PYTHON_ABSTRACT_METHOD]);
+		return this.abstract_method({
+			method_owner: query.declaration,
+			decorator_names,
+			references: query.references,
+		});
 	}
 
 	/** Responsibilities: _classification allowed data-class methods_. **/
@@ -109,7 +136,13 @@ export class PythonArchitecture implements PythonArchitectureContract {
 	/** Responsibilities: _aggregation abstract class violations_. **/
 	private append_abstract_classes(abstract_input: ArchitectureInput): void {
 		for (const node of abstract_input.classes) {
-			if (!this.abstract_class(node, abstract_input.imports)) {
+			if (
+				!this.abstract_class({
+					declaration: node,
+					imports: abstract_input.imports,
+					references: abstract_input.reference_aliases,
+				})
+			) {
 				continue;
 			}
 			this.append_violation(abstract_input, node.identity.start + 1, this._abstract_class_rule);

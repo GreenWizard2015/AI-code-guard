@@ -61,7 +61,9 @@ class PythonClassNode:
         """Responsibilities: _class AST normalization state_."""
         self._node: ast.ClassDef = options.node
         self._options: PythonClassNodeOptionsContract = options
-        self._callable_statements: PythonCallableStatementsContract = CallableStatements()
+        self._callable_statements: PythonCallableStatementsContract = CallableStatements(
+            options.node_index,
+        )
         self._field_details: PythonClassNodeFieldsContract = PythonClassNodeFields(
             options,
         )
@@ -76,12 +78,10 @@ class PythonClassNode:
         """Responsibilities: _method node serialization_."""
         methods: list[JsonObject] = []
         for item in self._node.body:
-            if type(item) is ast.FunctionDef:
-                method_node = PythonClassMethodNode(item, self._options)
-                methods.append(method_node.result())
-            if type(item) is ast.AsyncFunctionDef:
-                method_node = PythonClassMethodNode(item, self._options)
-                methods.append(method_node.result())
+            match item:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    method_node = PythonClassMethodNode(item, self._options)
+                    methods.append(method_node.result())
         return methods
 
     @cached_property

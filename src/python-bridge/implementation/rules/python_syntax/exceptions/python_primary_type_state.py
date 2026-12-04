@@ -4,10 +4,19 @@ from implementation.protocols import (
     PythonTupleTypeNamesContract,
     PythonTypeFactoryNamesContract,
 )
+from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import PythonExceptionAliasStateContract
 from implementation.rules.protocols import (
     PythonDynamicTypeRulesContract,
     PythonExceptionRulesContract,
+)
+from implementation.rules.python_syntax.exceptions.python_tuple_type_names import (
+    PythonTupleTypeNames,
+)
+from implementation.rules.python_syntax.exceptions.python_type_factory_names import (
+    PythonTypeFactoryNames,
 )
 from implementation.rules.python_syntax.protocols import PythonPrimaryTypeStateOptionsContract
 
@@ -17,8 +26,20 @@ class PythonPrimaryTypeState:
 
     def __init__(self, options: PythonPrimaryTypeStateOptionsContract) -> None:
         """Responsibilities: _type state initialization_."""
-        self._type_factory_names: PythonTypeFactoryNamesContract = options.type_factory_names
-        self._tuple_type_names: PythonTupleTypeNamesContract = options.tuple_type_names
+        aliases = options.factory_container_aliases
+        factory_assembly = PythonContainerAssembly(
+            aliases,
+            aliases.container_values(),
+            aliases.container_keys(),
+        )
+        self._type_factory_names: PythonTypeFactoryNamesContract = PythonTypeFactoryNames(
+            factory_assembly,
+            PythonReferenceAliases(PythonReferenceAliasState()),
+        )
+        self._tuple_type_names: PythonTupleTypeNamesContract = PythonTupleTypeNames(
+            factory_assembly,
+            PythonReferenceAliases(PythonReferenceAliasState()),
+        )
         self._dynamic_rules: PythonDynamicTypeRulesContract = options.dynamic_rules
         self._exception_aliases: PythonExceptionAliasStateContract = options.exception_aliases
         self._exception_rules: PythonExceptionRulesContract = options.exception_rules

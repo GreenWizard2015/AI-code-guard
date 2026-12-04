@@ -14,6 +14,7 @@ import { DIRECTORY_RULE_IDS } from "src/rules/constants";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _source directory indexing_, _source subdirectory diagnostics_. **/
 export class DirectorySourceStructure {
@@ -99,10 +100,16 @@ export class DirectorySourceStructure {
 			}
 			const rule = new DiagnosticRule(DIRECTORY_RULE_IDS.test_production_mix);
 			violations.push(
-				rule.violation(relative(request.diagnostic_root, directory), 1, {
-					test_count: String(counts.test_count),
-					production_count: String(counts.production_count),
-				}),
+				rule.parameterized_violation(
+					relative(request.diagnostic_root, directory),
+					1,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([
+							[RuleParameterName.TestCount, String(counts.test_count)],
+							[RuleParameterName.ProductionCount, String(counts.production_count)],
+						]),
+					),
+				),
 			);
 		}
 		return violations;
@@ -152,7 +159,13 @@ export class DirectorySourceStructure {
 			return [];
 		}
 		const rule = new DiagnosticRule(DIRECTORY_RULE_IDS.source_subdirectories_maximum);
-		return [rule.violation(relative(request.diagnostic_root, request.directory), 1, { count: String(count) })];
+		return [
+			rule.parameterized_violation(
+				relative(request.diagnostic_root, request.directory),
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(count)]])),
+			),
+		];
 	}
 
 	/** Responsibilities: _source directory separation analysis_. **/

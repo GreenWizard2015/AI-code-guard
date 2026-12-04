@@ -14,9 +14,22 @@ class PythonExportDeclarationRules:
 
     def _literal_export_value(self, value: ast.expr) -> bool:
         """Responsibilities: _literal export value validation_."""
-        if type(value) is not ast.List:
-            return False
-        return all(not (type(item) is not ast.Constant or type(item.value) is not str) for item in value.elts)
+        match value:
+            case ast.List():
+                return all(self._string_constant(item) for item in value.elts)
+            case _:
+                return False
+
+    def _string_constant(self, value: ast.expr) -> bool:
+        """Responsibilities: _string export element validation_."""
+        match value:
+            case ast.Constant():
+                match value.value:
+                    case str():
+                        return True
+            case _:
+                return False
+        return False
 
     def _reference_issues(
         self,
@@ -26,8 +39,12 @@ class PythonExportDeclarationRules:
         """Responsibilities: _invalid export reference reporting_."""
         issues: list[JsonObject] = []
         for node in self._node_index.nodes(statement):
-            if type(node) is not ast.Name or node.id != "__all__":
-                continue
+            match node:
+                case ast.Name():
+                    if node.id != "__all__":
+                        continue
+                case _:
+                    continue
             line = node.lineno - 1
             if line in reported_lines:
                 continue
@@ -42,14 +59,20 @@ class PythonExportDeclarationRules:
 
     def valid_assignment(self, statement: ast.stmt) -> bool:
         """Responsibilities: _literal export declaration classification_."""
-        if type(statement) is not ast.Assign:
-            return False
-        if len(statement.targets) != 1:
-            return False
-        target = statement.targets[0]
-        if type(target) is not ast.Name or target.id != "__all__":
-            return False
-        return self._literal_export_value(statement.value)
+        match statement:
+            case ast.Assign():
+                if len(statement.targets) != 1:
+                    return False
+                target = statement.targets[0]
+                match target:
+                    case ast.Name():
+                        if target.id != "__all__":
+                            return False
+                    case _:
+                        return False
+                return self._literal_export_value(statement.value)
+            case _:
+                return False
 
     def issues(self) -> list[JsonObject]:
         """Responsibilities: _export declaration diagnostics_."""

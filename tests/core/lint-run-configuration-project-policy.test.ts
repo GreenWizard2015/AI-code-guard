@@ -23,6 +23,7 @@ describe("in-memory lint project policy", () => {
 
 	test("omits configured entry classes from unused-symbol diagnostics", () => {
 		const project = new InMemoryLintProject({ "bootstrap.ts": "export class Bootstrap {}\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration, [], ["bootstrap.ts"]);
 		const execution = configuration.lint_report(options, LintReportMode.IN_MEMORY_PROJECT);
@@ -34,6 +35,7 @@ describe("in-memory lint project policy", () => {
 
 	test("reports unused files when no entry file is configured", async () => {
 		const project = new InMemoryLintProject({ "src/feature.ts": "export const feature = 1;\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const execution = configuration.lint_report({ ...options, entry_files: [] }, LintReportMode.PROJECT);
@@ -47,6 +49,7 @@ describe("in-memory lint project policy", () => {
 
 	test("omits unused-file diagnostics for a configured entry file", async () => {
 		const project = new InMemoryLintProject({ "src/feature.ts": "export const feature = 1;\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const execution = configuration.lint_report(
@@ -70,6 +73,7 @@ describe("in-memory lint project policy", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const ignored_options = {
@@ -95,6 +99,7 @@ describe("in-memory lint project policy", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const before = configuration.lint_report(options, LintReportMode.PROJECT).report.violations;
@@ -123,6 +128,7 @@ describe("in-memory lint project policy", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const before = configuration.lint_report(options, LintReportMode.PROJECT).report.violations;
@@ -148,6 +154,7 @@ describe("in-memory lint project policy", () => {
 			{ ".gitignore": ".ai-code-guard/\n", "src/a.ts": "export class A {}\n" },
 			file_io,
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, file_io);
 		const execution = configuration.lint_report(project.options(configuration), LintReportMode.PROJECT);
 		const files = execution.report.violations
@@ -164,6 +171,7 @@ describe("in-memory lint project policy", () => {
 			{ ".gitignore": ".ai-code-guard/\n", "src/a.ts": "export class A {}\n" },
 			file_io,
 		);
+		initial_project.initialize_sources();
 		const initial_configuration = new LintRunConfiguration(initial_project._source_io, file_io);
 		const initial_report = initial_configuration.lint_report(
 			initial_project.options(initial_configuration),
@@ -174,6 +182,7 @@ describe("in-memory lint project policy", () => {
 			.map((item) => item.file());
 		await initial_configuration.close_worker_session();
 		const updated_project = new InMemoryLintProject({ ".gitignore": "", "src/a.ts": "export class A {}\n" }, file_io);
+		updated_project.initialize_sources();
 		const updated_configuration = new LintRunConfiguration(updated_project._source_io, file_io);
 		const updated_report = updated_configuration.lint_report(
 			updated_project.options(updated_configuration),

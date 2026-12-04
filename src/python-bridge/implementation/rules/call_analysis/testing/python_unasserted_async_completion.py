@@ -34,13 +34,11 @@ class PythonUnassertedAsyncCompletion:
         issues: list[JsonObject],
     ) -> None:
         """Responsibilities: _unasserted async call reporting_."""
-        if type(node) is not ast.Expr:
-            return
-        name = async_names.async_call_name(node)
-        if name:
-            issues.append(
-                {"line": node.lineno - 1, "kind": self._rule_id, "name": name},
-            )
+        match node:
+            case ast.Expr(lineno=line):
+                name = async_names.async_call_name(node)
+                if name:
+                    issues.append({"line": line - 1, "kind": self._rule_id, "name": name})
 
     def _function_issues(
         self,

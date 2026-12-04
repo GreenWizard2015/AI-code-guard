@@ -23,18 +23,11 @@ from implementation.rules.python_syntax.exceptions.python_exception_handler_anal
 )
 from implementation.rules.python_syntax.exceptions.python_exception_multiplicity import PythonExceptionMultiplicity
 from implementation.rules.python_syntax.exceptions.types import PythonExceptionHandlerAnalysisOptions
-from implementation.rules.python_syntax.protocols import PythonPrimaryExceptionBundleContract
 from implementation.types import JsonObject
 
 
-class PythonExceptionRules(PythonExceptionRulesContract, PythonPrimaryExceptionBundleContract):
+class PythonExceptionRules:
     """Responsibilities: _exception traversal_, _handler analysis coordination_."""
-
-    _aliases: PythonExceptionAliasStateContract
-    _broadness: PythonExceptionBroadnessContract
-    _multiplicity: PythonExceptionMultiplicityContract
-    _container_values: PythonContainerValuesContract
-    _timings: dict[str, float]
 
     def __init__(self, containers: PythonContainerAliasesContract) -> None:
         """Responsibilities: _exception rule dependency assembly_."""
@@ -45,11 +38,16 @@ class PythonExceptionRules(PythonExceptionRulesContract, PythonPrimaryExceptionB
             PythonReferenceAliases(PythonReferenceAliasState()),
             set(),
         )
-        self._aliases = PythonExceptionAliasState(containers, broadness, container_values, multiplicity)
-        self._broadness = broadness
-        self._multiplicity = multiplicity
-        self._container_values = container_values
-        self._timings = {}
+        self._aliases: PythonExceptionAliasStateContract = PythonExceptionAliasState(
+            containers,
+            broadness,
+            container_values,
+            multiplicity,
+        )
+        self._broadness: PythonExceptionBroadnessContract = broadness
+        self._multiplicity: PythonExceptionMultiplicityContract = multiplicity
+        self._container_values: PythonContainerValuesContract = container_values
+        self._timings: dict[str, float] = {}
 
     def aliases(self) -> PythonExceptionAliasStateContract:
         """Responsibilities: _exception alias contract_."""

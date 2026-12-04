@@ -6,10 +6,9 @@ from dataclasses import dataclass
 from implementation.protocols import (
     PythonExceptionBroadnessContract,
     PythonExceptionMultiplicityContract,
-    PythonTupleTypeNamesContract,
-    PythonTypeFactoryNamesContract,
 )
 from implementation.references.protocols import (
+    PythonContainerAliasesContract,
     PythonContainerValuesContract,
     PythonExceptionAliasStateContract,
 )
@@ -35,8 +34,7 @@ class PythonExceptionHandlerAnalysisOptions:
 class PythonPrimaryTypeStateOptions:
     """Responsibilities: _primary type analyzer dependencies_."""
 
-    type_factory_names: PythonTypeFactoryNamesContract
-    tuple_type_names: PythonTupleTypeNamesContract
+    factory_container_aliases: PythonContainerAliasesContract
     dynamic_rules: PythonDynamicTypeRulesContract
     exception_aliases: PythonExceptionAliasStateContract
     exception_rules: PythonExceptionRulesContract

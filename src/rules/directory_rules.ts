@@ -27,6 +27,7 @@ import type {
 } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _directory structure_, _directory diagnostics_. **/
 export class DirectoryRules implements DirectoryRulesContract {
@@ -47,9 +48,11 @@ export class DirectoryRules implements DirectoryRulesContract {
 			return;
 		}
 		violations.push(
-			this._file_max_rule.violation(file, 1, {
-				count: String(raw_line_count),
-			}),
+			this._file_max_rule.parameterized_violation(
+				file,
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(raw_line_count)]])),
+			),
 		);
 	}
 
@@ -66,7 +69,7 @@ export class DirectoryRules implements DirectoryRulesContract {
 		if (line_count >= this._min_file_lines) {
 			return;
 		}
-		violations.push(this._file_size_rule.violation(file, 1, {}));
+		violations.push(this._file_size_rule.violation(file, 1));
 	}
 
 	/** Responsibilities: _aggregation configuration file-size diagnostics_. **/

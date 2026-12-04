@@ -19,6 +19,14 @@ describe("tuple type rules", () => {
 					"def prepare() -> PreparedFileHttpRequest:",
 					"    return None",
 				].join("\n"),
+				"python-union-alias.py": [
+					"from __future__ import annotations",
+					"",
+					"CoordinateInput = tuple[int, int] | None",
+					"",
+					"def normalize(value: CoordinateInput) -> CoordinateInput:",
+					"    return value",
+				].join("\n"),
 				"tests/proxy/files/runtime/files_test_runtime.py": [
 					"import http.client",
 					"PreparedFileHttpRequest = tuple[http.client.HTTPConnection, str, bytes, dict[str, str]]",
@@ -84,6 +92,8 @@ describe("tuple type rules", () => {
 				"python-native-forms.py:16",
 				"python-native-forms.py:18",
 				"python-native-alias.py:3",
+				"python-union-alias.py:5",
+				"python-union-alias.py:5",
 				"tests/proxy/files/runtime/files_test_runtime.py:3",
 				"python-tuple.py:1",
 				"readonly.ts:1",

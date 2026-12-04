@@ -9,6 +9,7 @@ from implementation.references.aliases.python_reference_aliases import PythonRef
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.test_assertions.data_models import PythonTestAssertionAliasOptions
 from implementation.references.test_assertions.python_test_assertion_aliases import PythonTestAssertionAliases
+from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 from python_reference_test_support import PythonReferenceTestSupport
 
 from tests.python.constants import (
@@ -22,6 +23,33 @@ class PythonCallRulesTest(unittest.TestCase):
     """Responsibilities: _alias rules_, _rule diagnostics_."""
 
     """Responsibilities: _Python alias rules_."""
+
+    def _assertion_options(self) -> PythonTestAssertionAliasOptions:
+        """Responsibilities: _assertion alias scenario setup_."""
+        tree = ast.parse(
+            """\
+def exercise(self):
+    methods = {"assert": self.assertEqual}
+    methods["assert"](1, 1)
+""",
+        )
+        node_index = PythonAstNodeIndex()
+        node_index.nodes(tree)
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        container_assembly = fixture_factory.container_assembly(node_index)
+        container_aliases = container_assembly.container_aliases()
+        container_aliases.state().scope().configure_scope_tree(tree)
+        function_selector = PythonFunctionSelector(tree, node_index)
+        function_nodes = function_selector.nodes()
+        function_node = function_nodes[0]
+        return PythonTestAssertionAliasOptions(
+            function_node,
+            node_index,
+            container_aliases,
+            container_aliases.container_keys(),
+            container_aliases.container_values(),
+            PythonReferenceAliases(PythonReferenceAliasState()),
+        )
 
     def test_annotated_class_init_alias(self) -> None:
         """Responsibilities: _annotated class initializer aliases_."""
@@ -120,44 +148,34 @@ def observe_capability(client: ClientContract) -> None:
 
         self.assertEqual(second, first)
 
-    def test_resolves_assertion_through_local_container_alias(self) -> None:
-        """Responsibilities: _assertion alias result_."""
-        tree = ast.parse(
-            """\
-def exercise(self):
-    methods = {"assert": self.assertEqual}
-    methods["assert"](1, 1)
-""",
+    def test_container_state_access_is_stable(self) -> None:
+        """Responsibilities: _container state stability_."""
+        options = self._assertion_options()
+        assembly = PythonContainerAssembly(
+            options.container_aliases,
+            options.container_values,
+            options.container_keys,
         )
-        node_index = PythonAstNodeIndex()
-        node_index.nodes(tree)
-        container_assembly = PythonContainerAssembly(node_index)
-        container_aliases = container_assembly.container_aliases()
-        container_aliases.state().configure_scope_tree(tree)
-        function_selector = PythonFunctionSelector(tree, node_index)
-        function_nodes = function_selector.nodes()
-        function_node = function_nodes[0]
-        support = PythonReferenceTestSupport()
-        calls = support.call_nodes(function_node)
-        assertion_call = calls[0]
-        aliases = PythonTestAssertionAliases(
-            PythonTestAssertionAliasOptions(
-                function_node,
-                node_index,
-                container_aliases,
-                container_aliases.container_keys(),
-                container_aliases.container_values(),
-                PythonReferenceAliases(PythonReferenceAliasState()),
-            ),
-        )
-
+        container_aliases = assembly.container_aliases()
+        state = container_aliases.state()
         self.assertEqual(
             {
-                "state_access_is_stable": container_aliases.state() is container_aliases.state(),
-                "assertion_is_resolved": aliases.assertion_call(assertion_call),
+                "state_access_is_stable": state is container_aliases.state(),
+                "scope_is_configured": state.scope().current_scope() == "module",
             },
+            {"state_access_is_stable": True, "scope_is_configured": True},
+        )
+
+    def test_assertion_call_resolves_through_local_container_alias(self) -> None:
+        """Responsibilities: _assertion alias result_."""
+        options = self._assertion_options()
+        aliases = PythonTestAssertionAliases(options)
+        support = PythonReferenceTestSupport()
+        calls = support.call_nodes(options.node)
+        self.assertEqual(
             {
-                "state_access_is_stable": True,
-                "assertion_is_resolved": True,
+                "call_count": len(calls),
+                "assertion_is_resolved": aliases.assertion_call(calls[0]),
             },
+            {"call_count": 1, "assertion_is_resolved": True},
         )

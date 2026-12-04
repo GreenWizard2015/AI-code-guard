@@ -14,7 +14,7 @@ export class TestPathSyntax implements TestPathSyntaxContract {
 
 	/** Responsibilities: _Python test filename_. **/
 	private standard_python_test(file_name: string): boolean {
-		if (file_name.startsWith("test_") && file_name.endsWith(".py")) {
+		if (file_name.startsWith("test") && file_name.endsWith(".py")) {
 			return true;
 		}
 		return this._suffixes.python.some((suffix) => file_name.endsWith(suffix));

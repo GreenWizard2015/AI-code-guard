@@ -1,84 +1,78 @@
 import type { StringNumberSetMap } from "src/analysis_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { TypeScriptHiddenGlobalStateIndexContract } from "src/rules/typescript/syntax-rules/types";
+import type {
+	TypeScriptGlobalCollectionRegistryContract,
+	TypeScriptHiddenGlobalStateIndexContract,
+	TypeScriptHiddenGlobalStateMutationRequest,
+	TypeScriptHiddenGlobalStateReadRequest,
+	TypeScriptHiddenGlobalStateReportRequest,
+} from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
 import ts from "typescript";
 
-/** Responsibilities: _module collection indexing_, _shared mutation ownership_. **/
+/** Responsibilities: _shared mutation ownership_, _hidden state reporting_. **/
 export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalStateIndexContract {
+	private readonly _registry: TypeScriptGlobalCollectionRegistryContract;
 	private readonly _collection_mutators: ReadonlySet<string>;
-	private readonly _collection_types: ReadonlySet<string>;
 	private readonly _assignment_kinds: ReadonlySet<ts.SyntaxKind>;
-	private readonly _collections: Map<string, number>;
 	private readonly _hidden_global_rule: DiagnosticRuleContract;
 	private readonly _mutations_by_context: WeakMap<RuleContextContract, ts.Node[]>;
 
-	/** Responsibilities: _collection initializer classification_. **/
-	private collection_initializer(node: ts.Expression): boolean {
-		if (ts.isArrayLiteralExpression(node) || ts.isObjectLiteralExpression(node)) {
-			return true;
-		}
-		if (!ts.isNewExpression(node) || !ts.isIdentifier(node.expression)) {
-			return false;
-		}
-		return this._collection_types.has(node.expression.text);
-	}
-
 	/** Responsibilities: _named callable classification_. **/
-	private named_callable(node: ts.SignatureDeclaration): boolean {
-		if (ts.isFunctionDeclaration(node)) {
+	private named_callable(candidate: ts.SignatureDeclaration): boolean {
+		if (ts.isFunctionDeclaration(candidate)) {
 			return true;
 		}
-		if (ts.isMethodDeclaration(node)) {
+		if (ts.isMethodDeclaration(candidate)) {
 			return true;
 		}
-		if (ts.isConstructorDeclaration(node)) {
+		if (ts.isConstructorDeclaration(candidate)) {
 			return true;
 		}
-		return ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node);
+		return ts.isGetAccessorDeclaration(candidate) || ts.isSetAccessorDeclaration(candidate);
 	}
 
 	/** Responsibilities: _collection assignment mutation_. **/
-	private mutated_assignment(node: ts.BinaryExpression): string {
-		if (!this._assignment_kinds.has(node.operatorToken.kind)) {
+	private mutated_assignment(candidate: ts.BinaryExpression): string {
+		if (!this._assignment_kinds.has(candidate.operatorToken.kind)) {
 			return "";
 		}
-		if (!ts.isIdentifier(node.left) || !this._collections.has(node.left.text)) {
+		if (!ts.isIdentifier(candidate.left)) {
 			return "";
 		}
-		return node.left.text;
+		return this._registry.binding(candidate.left);
 	}
 
 	/** Responsibilities: _collection method mutation_. **/
-	private mutated_call(node: ts.CallExpression): string {
-		if (!ts.isPropertyAccessExpression(node.expression)) {
+	private mutated_call(candidate: ts.CallExpression): string {
+		if (!ts.isPropertyAccessExpression(candidate.expression)) {
 			return "";
 		}
-		if (!ts.isIdentifier(node.expression.expression)) {
+		if (!ts.isIdentifier(candidate.expression.expression)) {
 			return "";
 		}
-		const collection = node.expression.expression.text;
-		if (!this._collections.has(collection) || !this._collection_mutators.has(node.expression.name.text)) {
+		const collection = this._registry.binding(candidate.expression.expression);
+		if (!collection || !this._collection_mutators.has(candidate.expression.name.text)) {
 			return "";
 		}
 		return collection;
 	}
 
 	/** Responsibilities: _collection mutation lookup_. **/
-	private mutated_collection(classification_node: ts.Node): string {
-		if (ts.isBinaryExpression(classification_node)) {
-			return this.mutated_assignment(classification_node);
+	private mutated_collection(candidate: ts.Node): string {
+		if (ts.isBinaryExpression(candidate)) {
+			return this.mutated_assignment(candidate);
 		}
-		if (ts.isCallExpression(classification_node)) {
-			return this.mutated_call(classification_node);
+		if (ts.isCallExpression(candidate)) {
+			return this.mutated_call(candidate);
 		}
 		return "";
 	}
 
 	/** Responsibilities: _named callable ownership_. **/
-	private append_named_owner(callable_candidate: ts.Node, owners: StringNumberSetMap, collection: string): boolean {
-		if (!ts.isFunctionLike(callable_candidate) || !this.named_callable(callable_candidate)) {
+	private append_named_owner(candidate: ts.Node, owners: StringNumberSetMap, collection: string): boolean {
+		if (!ts.isFunctionLike(candidate) || !this.named_callable(candidate)) {
 			return false;
 		}
 		let callable_owners = owners.get(collection);
@@ -86,13 +80,13 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 			callable_owners = new Set<number>();
 			owners.set(collection, callable_owners);
 		}
-		callable_owners.add(callable_candidate.getStart());
+		callable_owners.add(candidate.getStart());
 		return true;
 	}
 
 	/** Responsibilities: _collection callable ownership_. **/
-	private append_owner(owner_lookup_target: ts.Node, owners: StringNumberSetMap, collection: string): void {
-		let current = owner_lookup_target;
+	private append_owner(target: ts.Node, owners: StringNumberSetMap, collection: string): void {
+		let current = target;
 		while (!ts.isSourceFile(current)) {
 			if (this.append_named_owner(current, owners, collection)) {
 				return;
@@ -105,8 +99,8 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 		}
 	}
 
-	/** Responsibilities: _shared collection owner discovery_. **/
-	private owners(nodes: readonly ts.Node[]): StringNumberSetMap {
+	/** Responsibilities: _shared collection owner index_. **/
+	private collection_owners(nodes: readonly ts.Node[]): StringNumberSetMap {
 		const owners: StringNumberSetMap = new Map();
 		for (const node of nodes) {
 			const collection = this.mutated_collection(node);
@@ -117,10 +111,28 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 		return owners;
 	}
 
-	/** Responsibilities: _hidden global index configuration_. **/
-	public constructor() {
+	/** Responsibilities: _shared state violation emission_. **/
+	private shared_state_violation(
+		context: RuleContextContract,
+		file: string,
+		source_file: ts.SourceFile,
+		name: string,
+		callable_owners: ReadonlySet<number>,
+	): void {
+		if (callable_owners.size < 2) {
+			return;
+		}
+		const line = this._registry.reported_line(name, source_file);
+		if (line === 0) {
+			return;
+		}
+		context.append_violation(this._hidden_global_rule.violation(file, line));
+	}
+
+	/** Responsibilities: _mutation index initialization_. **/
+	public constructor(registry: TypeScriptGlobalCollectionRegistryContract) {
+		this._registry = registry;
 		this._collection_mutators = new Set(["add", "clear", "delete", "pop", "push", "set", "shift", "splice", "unshift"]);
-		this._collection_types = new Set(["Map", "Set", "WeakMap", "WeakSet"]);
 		this._assignment_kinds = new Set([
 			ts.SyntaxKind.EqualsToken,
 			ts.SyntaxKind.PlusEqualsToken,
@@ -128,67 +140,38 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 			ts.SyntaxKind.AsteriskEqualsToken,
 			ts.SyntaxKind.SlashEqualsToken,
 		]);
-		this._collections = new Map<string, number>();
 		this._hidden_global_rule = new DiagnosticRule("hidden-global-state");
 		this._mutations_by_context = new WeakMap();
 	}
 
-	/** Responsibilities: _module collection declaration accumulation_. **/
-	public append_collection_declarations(statement: ts.VariableStatement, source_file: ts.SourceFile): void {
-		if (statement.parent !== source_file) {
-			return;
-		}
-		for (const declaration of statement.declarationList.declarations) {
-			if (!ts.isIdentifier(declaration.name)) {
-				continue;
-			}
-			if (declaration.initializer === undefined) {
-				continue;
-			}
-			if (this.collection_initializer(declaration.initializer)) {
-				this._collections.set(declaration.name.text, statement.getStart(source_file));
-			}
-		}
-	}
-
-	/** Responsibilities: _source collection index reset_. **/
-	public reset_source(): void {
-		this._collections.clear();
-	}
-
-	/** Responsibilities: _source mutation node accumulation_. **/
-	public append_mutation(source_accumulation_context: RuleContextContract, recorded_mutation: ts.Node): void {
-		let mutations = this._mutations_by_context.get(source_accumulation_context);
+	/** Responsibilities: _source mutation accumulation_. **/
+	public append_mutation(request: TypeScriptHiddenGlobalStateMutationRequest): void {
+		const { context, mutation } = request;
+		let mutations = this._mutations_by_context.get(context);
 		if (mutations === undefined) {
 			mutations = [];
-			this._mutations_by_context.set(source_accumulation_context, mutations);
+			this._mutations_by_context.set(context, mutations);
 		}
-		mutations.push(recorded_mutation);
+		mutations.push(mutation);
 	}
 
-	/** Responsibilities: _source mutation node transfer_. **/
-	public take_mutations(source_take_context: RuleContextContract): ts.Node[] {
-		const mutations = this._mutations_by_context.get(source_take_context) ?? [];
-		this._mutations_by_context.delete(source_take_context);
+	/** Responsibilities: _source mutation retrieval_. **/
+	public take_mutations(request: TypeScriptHiddenGlobalStateReadRequest): ts.Node[] {
+		const { context } = request;
+		const mutations = this._mutations_by_context.get(context) ?? [];
+		this._mutations_by_context.delete(context);
 		return mutations;
 	}
 
 	/** Responsibilities: _shared state violation reporting_. **/
-	public report_shared_state(report_context: RuleContextContract, nodes: readonly ts.Node[]): void {
+	public report_shared_state(request: TypeScriptHiddenGlobalStateReportRequest): void {
+		const { context, nodes } = request;
 		const {
 			source: { file, source_file },
-		} = report_context.state();
-		const owners = this.owners(nodes);
+		} = context.state();
+		const owners = this.collection_owners(nodes);
 		for (const [name, callable_owners] of owners) {
-			if (callable_owners.size < 2) {
-				continue;
-			}
-			const position = this._collections.get(name);
-			if (position === undefined) {
-				continue;
-			}
-			const line = source_file.getLineAndCharacterOfPosition(position).line + 1;
-			report_context.append_violation(this._hidden_global_rule.violation(file, line, {}));
+			this.shared_state_violation(context, file, source_file, name, callable_owners);
 		}
 	}
 }

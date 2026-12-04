@@ -20,6 +20,14 @@ class PythonPrivateAccessClassifier:
 
     _member_names: frozenset[str]
 
+    def _receiver_reference(self, target: ast.AST) -> bool:
+        """Responsibilities: _receiver identity detection_."""
+        match target:
+            case ast.Name():
+                return target.id in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}
+            case _:
+                return False
+
     def _builtin_call(self, reflection_call: ast.Call) -> bool:
         """Responsibilities: _classification builtin access targets_."""
         if len(reflection_call.args) < 2:
@@ -28,10 +36,7 @@ class PythonPrivateAccessClassifier:
         if member not in self._member_names:
             return False
         target = reflection_call.args[0]
-        if type(target) is ast.Name:
-            if target.id in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}:
-                return False
-        return True
+        return not self._receiver_reference(target)
 
     def _attribute_call(self, attribute_call: ast.Call, target: ast.AST) -> bool:
         """Responsibilities: _classification attribute invocation access_."""
@@ -40,15 +45,15 @@ class PythonPrivateAccessClassifier:
         member = self._options.container_keys.string_value(attribute_call.args[0])
         if member not in self._member_names:
             return False
-        if type(target) is ast.Name:
-            if target.id in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}:
-                return False
-        return True
+        return not self._receiver_reference(target)
 
     def _private_call(self, access_expression: ast.AST) -> bool:
         """Responsibilities: _classification direct invocation private_."""
-        if type(access_expression) is not ast.Call:
-            return False
+        match access_expression:
+            case ast.Call():
+                pass
+            case _:
+                return False
         reflection_names = self._options.reflection_names
         if self._reflection_call(access_expression, reflection_names):
             return True
@@ -71,8 +76,11 @@ class PythonPrivateAccessClassifier:
     def _attribute_reflection_call(self, method_invocation: ast.Call) -> bool:
         """Responsibilities: _attribute reflection invocation classification_."""
         function = method_invocation.func
-        if type(function) is not ast.Attribute:
-            return False
+        match function:
+            case ast.Attribute():
+                pass
+            case _:
+                return False
         if function.attr not in {PYTHON_GETATTRIBUTE_METHOD, PYTHON_SETATTR_METHOD}:
             return False
         return self._attribute_call(method_invocation, function.value)
@@ -95,13 +103,13 @@ class PythonPrivateAccessClassifier:
 
     def attribute_lines(self, attribute_access: ast.AST) -> set[int]:
         """Responsibilities: _private attribute lines_."""
-        if type(attribute_access) is not ast.Attribute:
-            return set()
+        match attribute_access:
+            case ast.Attribute():
+                pass
+            case _:
+                return set()
         if attribute_access.attr not in self._member_names:
             return set()
-        is_instance_access = type(attribute_access.value) is ast.Name and (
-            attribute_access.value.id in {PYTHON_SELF_NAME, PYTHON_CLASS_NAME}
-        )
-        if is_instance_access:
+        if self._receiver_reference(attribute_access.value):
             return set()
         return {attribute_access.lineno - 1}

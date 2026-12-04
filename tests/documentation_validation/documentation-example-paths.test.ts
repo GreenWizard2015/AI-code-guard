@@ -131,6 +131,7 @@ describe("documentation example paths", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/cli-order", {
 			"docs/rules/cli-order.md": CLI_FILE_ORDER_EXAMPLES,
 		});
+		fixture.initialize_sources();
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
 			lint: (_project_root, source_path, _rule_id, source_files) => {
@@ -188,6 +189,7 @@ describe("documentation example paths", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/multi-file-example", {
 			"docs/rules/typescript-multi-file-example.md": MULTI_FILE_MARKDOWN_EXAMPLE,
 		});
+		fixture.initialize_sources();
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-multi-file-example"],
@@ -207,6 +209,7 @@ describe("documentation example paths", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/multi-file-paths", {
 			"docs/rules/typescript-multi-file-example.md": MULTI_FILE_MARKDOWN_EXAMPLE,
 		});
+		fixture.initialize_sources();
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-multi-file-example"],

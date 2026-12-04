@@ -15,6 +15,7 @@ import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { RuleContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import { EMPTY_PROJECT_NAMES } from "tests/core/constants";
 import { TestFixture } from "tests/core/test-fixture";
 
@@ -22,8 +23,8 @@ describe("coding lint rule contracts", () => {
 	const source_file_map_cache = new SourceFileMapCache();
 	test("exposes coding rules through the RuleContract interface", () => {
 		const rule: RuleContract = new DiagnosticRule("typescript-console-mock-in-test");
-		const expected_violation = rule.violation("fixture.ts", 1, {});
-		const contract_violation = rule.violation("fixture.ts", 1, {});
+		const expected_violation = rule.violation("fixture.ts", 1);
+		const contract_violation = rule.violation("fixture.ts", 1);
 		expect({
 			contract_result: [contract_violation.message(), contract_violation.hint(), contract_violation.rule_id()],
 			created_result: [expected_violation.message(), expected_violation.hint(), expected_violation.rule_id()],
@@ -43,7 +44,11 @@ describe("coding lint rule contracts", () => {
 
 	test("renders message templates when creating violations", () => {
 		const rule = new DiagnosticRule("class-size");
-		const violation = rule.violation("fixture.ts", 3, { count: "4" });
+		const violation = rule.parameterized_violation(
+			"fixture.ts",
+			3,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "4"]])),
+		);
 		expect({
 			file: violation.file(),
 			line: violation.line(),
@@ -105,8 +110,26 @@ describe("coding lint rule contracts", () => {
 	test("uses distinct rule IDs for informational and warning variants", () => {
 		const info_rule = new DiagnosticRule("type-info");
 		const warning_rule = new DiagnosticRule("type-warning");
-		const info = info_rule.violation("fixture.ts", 1, { subject: "return type", type: "unknown" });
-		const warning = warning_rule.violation("fixture.ts", 2, { subject: 'field "value"', type: "unknown" });
+		const info = info_rule.parameterized_violation(
+			"fixture.ts",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Subject, "return type"],
+					[RuleParameterName.Type, "unknown"],
+				]),
+			),
+		);
+		const warning = warning_rule.parameterized_violation(
+			"fixture.ts",
+			2,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Subject, 'field "value"'],
+					[RuleParameterName.Type, "unknown"],
+				]),
+			),
+		);
 		expect([info.rule_id(), info.priority()]).toEqual(["type-info", 5]);
 		expect([warning.rule_id(), warning.priority()]).toEqual(["type-warning", 5]);
 	});

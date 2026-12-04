@@ -14,31 +14,27 @@ class PythonTestIssueStages:
 
     def _assertion_statement(self, assertion_candidate: ast.stmt) -> bool:
         """Responsibilities: _test assertion statement_."""
-        if type(assertion_candidate) is ast.Assert:
-            return True
-        if type(assertion_candidate) is not ast.Expr or type(assertion_candidate.value) is not ast.Call:
-            return False
-        function = assertion_candidate.value.func
-        if type(function) is not ast.Attribute:
-            return False
-        return function.attr.startswith(self._assertion_prefix)
+        match assertion_candidate:
+            case ast.Assert():
+                return True
+            case ast.Expr(value=ast.Call(func=ast.Attribute(attr=attribute))):
+                return attribute.startswith(self._assertion_prefix)
+            case _:
+                return False
 
     def _setup_key(self, setup_candidate: ast.stmt) -> str:
         """Responsibilities: _setup statement identity_."""
-        targets: list[ast.expr] = []
-        value: ast.expr | None = None
-        if type(setup_candidate) is ast.Assign:
-            targets = setup_candidate.targets
-            value = setup_candidate.value
-        else:
-            if type(setup_candidate) is ast.AnnAssign:
-                targets = [setup_candidate.target]
-                value = setup_candidate.value
-        if not targets or value is None:
+        match setup_candidate:
+            case ast.Assign(targets=targets, value=value):
+                assignment_targets = targets
+            case ast.AnnAssign(target=target, value=value):
+                assignment_targets = [target]
+            case _:
+                return ast.dump(setup_candidate, include_attributes=False)
+        if not assignment_targets or value is None:
             return ast.dump(setup_candidate, include_attributes=False)
-        target_keys = tuple(ast.dump(target, include_attributes=False) for target in targets)
-        value_key = ast.dump(value, include_attributes=False)
-        return repr((target_keys, value_key))
+        target_keys = tuple(ast.dump(target, include_attributes=False) for target in assignment_targets)
+        return repr((target_keys, ast.dump(value, include_attributes=False)))
 
     def _duplicate_setup_pair(self, previous: ast.stmt, current: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _duplicate setup pair_."""
@@ -48,38 +44,28 @@ class PythonTestIssueStages:
 
     def _object_assignment(self, assignment_candidate: ast.stmt) -> str:
         """Responsibilities: _object literal assignment name_."""
-        target: ast.expr | None = None
-        value: ast.expr | None = None
-        if type(assignment_candidate) is ast.Assign:
-            if len(assignment_candidate.targets) != 1:
+        match assignment_candidate:
+            case ast.Assign(targets=[ast.Name(id=name)], value=ast.Dict()):
+                return name
+            case ast.AnnAssign(target=ast.Name(id=name), value=ast.Dict()):
+                return name
+            case _:
                 return ""
-            target = assignment_candidate.targets[0]
-            value = assignment_candidate.value
-        else:
-            if type(assignment_candidate) is not ast.AnnAssign:
-                return ""
-            target = assignment_candidate.target
-            value = assignment_candidate.value
-        if type(target) is not ast.Name or type(value) is not ast.Dict:
-            return ""
-        return target.id
 
     def _equality_names(self, equality_candidate: ast.stmt) -> list[str]:
         """Responsibilities: _equality assertion names_."""
-        if type(equality_candidate) is not ast.Expr or type(equality_candidate.value) is not ast.Call:
-            return []
-        call = equality_candidate.value
-        if type(call.func) is not ast.Attribute:
-            return []
-        if call.func.attr not in {"assertEqual", "assertDictEqual"} or len(call.args) < 2:
-            return []
-        actual = call.args[0]
-        expected = call.args[1]
-        if type(actual) is not ast.Name or type(expected) is not ast.Name:
-            return []
-        if actual.id == expected.id:
-            return []
-        return [actual.id, expected.id]
+        match equality_candidate:
+            case ast.Expr(
+                value=ast.Call(
+                    func=ast.Attribute(attr=method_name),
+                    args=[ast.Name(id=actual), ast.Name(id=expected), *_],
+                ),
+            ) if (
+                method_name in {"assertEqual", "assertDictEqual"} and actual != expected
+            ):
+                return [actual, expected]
+            case _:
+                return []
 
     def _object_assignments(self, assignment_statements: list[ast.stmt]) -> dict[str, int]:
         """Responsibilities: _object literal assignment locations_."""
@@ -95,10 +81,11 @@ class PythonTestIssueStages:
         counts: Counter[PythonNameAccessKey] = Counter()
         for statement in body_statements:
             for candidate in ast.walk(statement):
-                if type(candidate) is not ast.Name:
-                    continue
-                access = "read" if type(candidate.ctx) is ast.Load else "write"
-                counts[(candidate.id, access)] += 1
+                match candidate:
+                    case ast.Name(id=name, ctx=ast.Load()):
+                        counts[(name, "read")] += 1
+                    case ast.Name(id=name):
+                        counts[(name, "write")] += 1
         return counts
 
     def _inline_assertion_line(

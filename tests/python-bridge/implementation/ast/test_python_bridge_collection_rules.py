@@ -4,14 +4,12 @@ import unittest
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
 )
 from implementation.references.aliases.python_container_aliases import (
     PythonContainerAliases,
-)
-from implementation.references.aliases.python_container_assembly import (
-    PythonContainerAssembly,
 )
 from implementation.references.aliases.python_container_items import (
     PythonContainerItems,
@@ -21,6 +19,7 @@ from implementation.references.aliases.python_container_values import (
     PythonContainerValues,
 )
 from implementation.references.protocols import PythonContainerAliasesContract
+from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 
 class PythonBridgeCollectionRuleTest(unittest.TestCase):
@@ -34,7 +33,8 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
         index: PythonAstNodeIndex,
     ) -> PythonContainerAliasesContract:
         """Responsibilities: _container alias fixture_."""
-        assembly = PythonContainerAssembly(index)
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        assembly = fixture_factory.container_assembly(index)
         aliases = assembly.container_aliases()
         aliases.observe_all([tree, *ast.walk(tree)], tree)
         return aliases
@@ -68,7 +68,7 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_container_point_lookup_returns_the_recorded_expression(self) -> None:
         """Responsibilities: _container point lookup result_."""
-        state = PythonContainerAliasState(PythonAstNodeIndex())
+        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex()))
         keys = PythonContainerKeys(state)
         items = PythonContainerItems(state, keys)
         values = PythonContainerValues(state, keys, items)
@@ -95,16 +95,17 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_container_state_owns_recorded_alias_values(self) -> None:
         """Responsibilities: _container alias value ownership_."""
-        state = PythonContainerAliasState(PythonAstNodeIndex())
+        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex()))
         item_map: dict[str, ast.AST] = {
             "target": ast.Name(id="resolved", ctx=ast.Load()),
         }
         state.record_alias("registry", "", item_map)
         item_map.clear()
-        alias = state.alias("registry")
-        lookup = alias.item("target")
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys)
+        lookup = items.item(ast.Name(id="registry", ctx=ast.Load()), "target")
 
-        self.assertTrue(lookup.found())
+        self.assertEqual((lookup.found(), ast.unparse(lookup.expression_node())), (True, "resolved"))
 
     def test_container_alias_observation_preserves_final_scope(self) -> None:
         """Responsibilities: _final container alias scope_."""
@@ -117,7 +118,7 @@ def last():
         tree = ast.parse(source)
         index = PythonAstNodeIndex()
         aliases = self._container_alias_fixture(tree, index)
-        last_scope_values = aliases.state().alias("registry").values()
+        last_scope_values = aliases.state().values("registry")
 
         self.assertEqual(list(last_scope_values), [])
 
@@ -132,8 +133,8 @@ def last():
         functions = function_selector.nodes()
         first_function = functions[0]
         first_assignment = first_function.body[0]
-        aliases.state().select_scope_node(first_assignment)
-        first_scope_values = aliases.state().alias("registry").values()
+        aliases.state().scope().select_scope_node(first_assignment)
+        first_scope_values = aliases.state().values("registry")
 
         self.assertEqual(list(first_scope_values), ["first"])
 
@@ -141,15 +142,15 @@ def last():
         """Responsibilities: _local container alias scope_."""
         tree = ast.parse("def run():\n    value = 1\n")
         node_index = PythonAstNodeIndex()
-        state = PythonContainerAliasState(node_index)
-        state.configure_scope_tree(tree)
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        state.scope().configure_scope_tree(tree)
         function_selector = PythonFunctionSelector(tree, node_index)
         functions = function_selector.nodes()
         function = functions[0]
         assignment = function.body[0]
-        state.select_scope_node(assignment)
+        state.scope().select_scope_node(assignment)
         state.record_alias("registry", "", {"local": assignment})
-        local_values = list(state.alias("registry").values())
+        local_values = list(state.values("registry"))
 
         self.assertEqual(local_values, ["local"])
 
@@ -157,11 +158,11 @@ def last():
         """Responsibilities: _module container alias scope_."""
         tree = ast.parse("def run():\n    value = 1\n")
         node_index = PythonAstNodeIndex()
-        state = PythonContainerAliasState(node_index)
-        state.configure_scope_tree(tree)
-        state.select_scope_node(tree)
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        state.scope().configure_scope_tree(tree)
+        state.scope().select_scope_node(tree)
         state.record_alias("registry", "", {"module": tree})
-        module_values = list(state.alias("registry").values())
+        module_values = list(state.values("registry"))
 
         self.assertEqual(module_values, ["module"])
 

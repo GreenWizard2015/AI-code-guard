@@ -1,6 +1,7 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import { UPPER_SNAKE_CASE_PATTERN } from "src/rules/constants";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { RuleContextContract } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
@@ -14,7 +15,18 @@ export class TypeScriptModuleDeclarationNaming implements ASTSourceRuleContract 
 			return false;
 		}
 		const statement = declaration_list.parent;
-		return ts.isVariableStatement(statement) && ts.isSourceFile(statement.parent);
+		if (!ts.isVariableStatement(statement)) {
+			return false;
+		}
+
+		let container: ts.Node = statement.parent;
+		while (!ts.isSourceFile(container)) {
+			if (!ts.isModuleBlock(container) && !ts.isModuleDeclaration(container)) {
+				return false;
+			}
+			container = container.parent;
+		}
+		return true;
 	}
 
 	/** Responsibilities: _binding name collection_. **/
@@ -38,12 +50,20 @@ export class TypeScriptModuleDeclarationNaming implements ASTSourceRuleContract 
 				if (!UPPER_SNAKE_CASE_PATTERN.test(name.text) && !name.text.startsWith("_")) {
 					context
 						.for_node(name)
-						.append_parameterized_rule(RULE_IDS.typescript_module_constant_case, { name: name.text });
+						.append_parameterized_rule(
+							RULE_IDS.typescript_module_constant_case,
+							new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, name.text]])),
+						);
 				}
 			});
 			return;
 		}
-		context.for_node(name).append_parameterized_rule(RULE_IDS.typescript_module_variable, { name: name.text });
+		context
+			.for_node(name)
+			.append_parameterized_rule(
+				RULE_IDS.typescript_module_variable,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, name.text]])),
+			);
 	}
 
 	/** Responsibilities: _module naming activation_. **/

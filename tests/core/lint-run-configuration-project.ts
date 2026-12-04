@@ -7,19 +7,45 @@ import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _virtual lint source inventory_, _in-memory report options_. **/
-export class InMemoryLintProject {
+export class InMemoryLintProject<Files extends { [Path in keyof Files]: string }> {
 	public readonly root = "/virtual/lint-run-project";
+	private readonly _files: Files;
+	private readonly _source_text_store: Map<string, string>;
+	private _sources_initialized = false;
 	public readonly _source_texts: ReadonlyMap<string, string>;
 	public readonly _source_io: ProjectSourceIOContract;
 	public readonly _file_io: InMemoryFileIO;
 
+	/** Responsibilities: _absolute source fixture mapping_. **/
+	private absolute_sources(files: Files): Map<string, string> {
+		const sources = new Map<string, string>();
+		for (const [file, text] of Object.entries(files)) {
+			sources.set(resolve(this.root, file), String(text));
+		}
+		return sources;
+	}
+
 	/** Responsibilities: _virtual source snapshot construction_. **/
-	public constructor(files: Record<string, string>, file_io: InMemoryFileIO) {
-		const absolute_sources = new Map(Object.entries(files).map(([file, text]) => [resolve(this.root, file), text]));
-		this._source_texts = absolute_sources;
-		this._source_io = new InMemoryProjectSourceIO(absolute_sources);
+	public constructor(files: Files, file_io: InMemoryFileIO) {
+		this._files = files;
+		const source_text_store = new Map<string, string>();
+		this._source_text_store = source_text_store;
+		this._source_texts = source_text_store;
+		this._source_io = new InMemoryProjectSourceIO(source_text_store);
 		this._file_io = file_io;
+	}
+
+	/** Responsibilities: _source fixture initialization_. **/
+	public initialize_sources(): void {
+		if (this._sources_initialized) {
+			return;
+		}
+		const absolute_sources = this.absolute_sources(this._files);
+		for (const [file, text] of absolute_sources) {
+			this._source_text_store.set(file, text);
+		}
 		this._file_io.seed_files(absolute_sources);
+		this._sources_initialized = true;
 	}
 
 	/** Responsibilities: _lint request preparation_. **/

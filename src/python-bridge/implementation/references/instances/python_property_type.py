@@ -15,12 +15,6 @@ from implementation.rules.protocols import PythonAssignmentEffectsContract
 class PythonPropertyType:
     """Responsibilities: _annotation type resolution_, _assignment target inference_."""
 
-    def _is_self_name(self, target: ast.AST) -> bool:
-        """Responsibilities: _classification target self attribute_."""
-        if type(target) is not ast.Name:
-            return False
-        return target.id == "self"
-
     def _runtime_assignment_type(
         self,
         effects: PythonAssignmentEffectsContract,
@@ -28,10 +22,13 @@ class PythonPropertyType:
     ) -> str:
         """Responsibilities: _runtime assignment type resolution_."""
         assigned_value = effects.assigned_value()
-        if type(assigned_value) is ast.Name:
-            argument_type = arguments.get(assigned_value.id, "")
-            if argument_type:
-                return argument_type
+        match assigned_value:
+            case ast.Name():
+                argument_type = arguments.get(assigned_value.id, "")
+            case _:
+                argument_type = ""
+        if argument_type:
+            return argument_type
         if not effects.runtime_value_present():
             return ""
         return self._annotation_resolver.resolve_constructor(
@@ -64,13 +61,11 @@ class PythonPropertyType:
 
     def init_arguments(self, node: ast.AST) -> dict[str, str]:
         """Responsibilities: _index constructor parameter annotations_."""
-        if type(node) is ast.FunctionDef:
-            function_arguments = node.args
-        else:
-            if type(node) is not ast.AsyncFunctionDef:
+        match node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                arguments = [*node.args.args, *node.args.kwonlyargs]
+            case _:
                 return {}
-            function_arguments = node.args
-        arguments = [*function_arguments.args, *function_arguments.kwonlyargs]
         result: dict[str, str] = {}
         for argument in arguments:
             if argument.annotation is None:
@@ -89,6 +84,12 @@ class PythonPropertyType:
 
     def instance_target(self, target: ast.AST) -> bool:
         """Responsibilities: _classification target assigns instance_."""
-        if type(target) is not ast.Attribute:
-            return False
-        return self._is_self_name(target.value)
+        match target:
+            case ast.Attribute():
+                match target.value:
+                    case ast.Name():
+                        return target.value.id == "self"
+                    case _:
+                        return False
+            case _:
+                return False

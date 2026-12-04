@@ -79,42 +79,6 @@ class PythonAstNodeIndexTest(unittest.TestCase):
             {"assignment": [module], "expression": [assignment]},
         )
 
-    def test_reuses_root_parent_map_for_shared_consumers(self) -> None:
-        """Responsibilities: _shared root parent-map cache_."""
-        module = ast.parse("def run():\n    value = left + right\n")
-        index = PythonAstNodeIndex()
-        parent_map = index.parent_map(module)
-        repeated_parent_map = index.parent_map(module)
-
-        self.assertIs(repeated_parent_map, parent_map)
-
-    def test_parent_map_includes_direct_root_children(self) -> None:
-        """Responsibilities: _root-relative parent lookup_."""
-        module = ast.parse("def run():\n    value = left + right\n")
-        index = PythonAstNodeIndex()
-        function_selector = PythonFunctionSelector(module, index)
-        functions = function_selector.nodes()
-        function = functions[0]
-        parent_map = index.parent_map(module)
-
-        self.assertIs(parent_map[function], module)
-
-    def test_parent_map_excludes_parent_outside_requested_subtree(self) -> None:
-        """Responsibilities: _subtree-relative parent lookup_."""
-        module = ast.parse("def run():\n    value = left + right\n")
-        index = PythonAstNodeIndex()
-        function_selector = PythonFunctionSelector(module, index)
-        functions = function_selector.nodes()
-        function = functions[0]
-        subtree_parent_map = index.parent_map(function)
-        self.assertEqual(
-            {
-                "assignment_parent": subtree_parent_map[function.body[0]],
-                "includes_module_parent": module in subtree_parent_map.values(),
-            },
-            {"assignment_parent": function, "includes_module_parent": False},
-        )
-
     def test_keeps_all_parents_for_a_shared_node(self) -> None:
         """Responsibilities: _shared AST parent relationships_."""
         shared_name = ast.Name(id="value", ctx=ast.Load())
@@ -125,10 +89,9 @@ class PythonAstNodeIndexTest(unittest.TestCase):
         index.nodes(module)
 
         shared_parents = index.parents(shared_name)
-        parent_map = index.parent_map(module)
         self.assertEqual(
-            {"shared_parents": shared_parents, "parent_map_parent": parent_map[shared_name]},
-            {"shared_parents": [first_expression, second_expression], "parent_map_parent": second_expression},
+            {"shared_parents": shared_parents},
+            {"shared_parents": [first_expression, second_expression]},
         )
 
     def test_reuses_cached_children_for_repeated_lookups(self) -> None:

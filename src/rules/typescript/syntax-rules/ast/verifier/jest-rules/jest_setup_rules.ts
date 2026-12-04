@@ -42,7 +42,6 @@ export class JestSetupRules implements JestSetupRulesContract {
 			this._duplicate_setup_rule.violation(
 				this._file,
 				this._source_file.getLineAndCharacterOfPosition(current.getStart(this._source_file)).line + 1,
-				{},
 			),
 		];
 	}
@@ -102,7 +101,7 @@ export class JestSetupRules implements JestSetupRulesContract {
 				return;
 			}
 			const line = this._source_file.getLineAndCharacterOfPosition(node.getStart(this._source_file)).line + 1;
-			violations.push(this._fixture_complexity_rule.violation(this._file, line, {}));
+			violations.push(this._fixture_complexity_rule.violation(this._file, line));
 		});
 		return violations;
 	}

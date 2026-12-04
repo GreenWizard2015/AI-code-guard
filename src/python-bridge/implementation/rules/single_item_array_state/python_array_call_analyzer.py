@@ -15,7 +15,7 @@ from implementation.rules.single_item_array_state.options_protocols import Pytho
 from implementation.rules.single_item_array_state.python_scope_alias_history import (
     PythonScopeAliasHistory,
 )
-from implementation.types import PythonAstCallableDeclarations, PythonAstNodeTypeSet
+from implementation.types import PythonAstCallableDeclarations
 
 
 class PythonArrayCallAnalyzer:
@@ -23,21 +23,25 @@ class PythonArrayCallAnalyzer:
 
     def _value_name(self, value: ast.AST) -> str:
         """Responsibilities: _resolution alias target names_."""
-        if type(value) is ast.Call:
-            return self._call_name(value)
-        if type(value) is ast.Name:
-            return value.id
-        if type(value) is ast.Attribute:
-            return value.attr
-        return ""
+        match value:
+            case ast.Call():
+                return self._call_name(value)
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=name):
+                return name
+            case _:
+                return ""
 
     def _call_name(self, node: ast.Call) -> str:
         """Responsibilities: _resolution invocation function name_."""
-        if type(node.func) is ast.Name:
-            return node.func.id
-        if type(node.func) is ast.Attribute:
-            return node.func.attr
-        return ""
+        match node.func:
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=name):
+                return name
+            case _:
+                return ""
 
     def _callable_declarations(self, name: str) -> list[ast.AST]:
         """Responsibilities: _collection callable declarations matching_."""
@@ -47,10 +51,11 @@ class PythonArrayCallAnalyzer:
 
     def _is_array_declaration(self, declaration: ast.AST) -> bool:
         """Responsibilities: _classification callable output array-like_."""
-        if type(declaration) is ast.FunctionDef or type(declaration) is ast.AsyncFunctionDef:
-            annotation = declaration.returns
-        else:
-            return False
+        match declaration:
+            case ast.FunctionDef(returns=annotation) | ast.AsyncFunctionDef(returns=annotation):
+                pass
+            case _:
+                return False
         if annotation is None:
             return False
         if not self._type_inspector.array_type(annotation):
@@ -59,13 +64,13 @@ class PythonArrayCallAnalyzer:
 
     def _array_value_name(self, indexed_expression: ast.Subscript) -> str:
         """Responsibilities: _resolution indexed callable alias_."""
-        if type(indexed_expression.value) is ast.Call:
-            if type(indexed_expression.value.func) is ast.Name:
-                return indexed_expression.value.func.id
-            return ""
-        if type(indexed_expression.value) is ast.Name:
-            return indexed_expression.value.id
-        return ""
+        match indexed_expression.value:
+            case ast.Call(func=ast.Name(id=name)):
+                return name
+            case ast.Name(id=name):
+                return name
+            case _:
+                return ""
 
     def _resolved_aliases(self, target_values: dict[str, ast.AST]) -> dict[str, str]:
         """Responsibilities: _callable alias resolution_."""
@@ -84,24 +89,17 @@ class PythonArrayCallAnalyzer:
         self._return_analyzer: PythonReturnArrayAnalyzerContract = options.return_analyzer
         self._reference_aliases: PythonReferenceAliasesContract = options.assignment_aliases
         self._callable_declarations_by_name: PythonAstCallableDeclarations = options.callable_declarations
-        scope_types: PythonAstNodeTypeSet = {
-            ast.Module,
-            ast.FunctionDef,
-            ast.AsyncFunctionDef,
-            ast.Lambda,
-            ast.ClassDef,
-        }
         self._scope_history: PythonScopeAliasHistoryContract = PythonScopeAliasHistory(
             self._node_index,
-            scope_types,
             self,
         )
 
     def array_call_name(self, expression: ast.Subscript) -> str:
         """Responsibilities: _resolution function name usage_."""
         call_name = ""
-        if type(expression.value) is ast.Call:
-            call_name = self._call_name(expression.value)
+        match expression.value:
+            case ast.Call() as call:
+                call_name = self._call_name(call)
         value_name = self._array_value_name(expression)
         if not value_name:
             return call_name
@@ -123,17 +121,15 @@ class PythonArrayCallAnalyzer:
 
     def assignment_aliases(self, assignment: ast.AST) -> dict[str, str]:
         """Responsibilities: _resolution assignment callable aliases_."""
-        if type(assignment) is ast.Assign:
-            if len(assignment.targets) != 1:
+        match assignment:
+            case ast.Assign(targets=[target], value=value):
+                pass
+            case ast.AnnAssign(value=value) if value is not None:
+                target = assignment.target
+            case _:
                 return {}
-            target = assignment.targets[0]
-            value = assignment.value
-        else:
-            if type(assignment) is not ast.AnnAssign or assignment.value is None:
-                return {}
-            target = assignment.target
-            value = assignment.value
-        if type(target) is ast.Name and type(value) is ast.Call:
-            return {target.id: self._call_name(value)}
+        match target, value:
+            case ast.Name(id=name), ast.Call() as call:
+                return {name: self._call_name(call)}
         target_values = self._reference_aliases.target_values(target, value)
         return self._resolved_aliases(target_values)

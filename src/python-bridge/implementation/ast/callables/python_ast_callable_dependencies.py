@@ -7,10 +7,10 @@ from implementation.ast.callable_nodes.python_function_selector import (
     PythonFunctionSelector,
 )
 from implementation.ast.callable_nodes.types import PythonFunctionNodesOptions
-from implementation.ast.callables.callable_arguments import CallableArguments
 from implementation.ast.callables.module_instances.python_module_instance_collector import (
     PythonModuleInstanceCollector,
 )
+from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.callables.symbol_collection.python_ast_symbol_nodes import (
     PythonAstSymbolNodes,
 )

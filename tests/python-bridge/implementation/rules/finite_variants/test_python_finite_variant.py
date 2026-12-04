@@ -3,7 +3,9 @@ from __future__ import annotations
 import ast
 import unittest
 
+from derived_module_fixture import DerivedModule
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
 from implementation.rules.finite_variants.finite_variant_mapping import FiniteVariantMapping
 from implementation.rules.finite_variants.python_finite_variant_index import (
     PythonFiniteVariantIndex,
@@ -32,6 +34,34 @@ class PythonFiniteVariantTest(unittest.TestCase):
                 "supports": variant.supports(),
             },
             {"members": {"READY", "FAILED"}, "discriminant": "", "supports": True},
+        )
+
+    def test_indexes_module_subclasses_at_the_ast_boundary(self) -> None:
+        """Responsibilities: _derived module variant indexing_."""
+        tree = DerivedModule(body=[], type_ignores=[])
+        tree.add_import("enum")
+        tree.add_class(
+            "Status",
+            [ast.Attribute(value=ast.Name(id="enum", ctx=ast.Load()), attr="Enum", ctx=ast.Load())],
+            [
+                ast.Assign(
+                    targets=[ast.Name(id="READY", ctx=ast.Store())],
+                    value=ast.Constant(value=1),
+                ),
+            ],
+        )
+        index = PythonFiniteVariantIndex(PythonAstNodeIndex())
+
+        index.add_source(tree)
+
+        variant = index.variant("Status")
+
+        self.assertEqual(
+            {
+                "members": variant.members(),
+                "supports": variant.supports(),
+            },
+            {"members": {"READY"}, "supports": True},
         )
 
     def test_unknown_variant_has_no_members_or_discriminant(self) -> None:
@@ -67,7 +97,7 @@ class PythonFiniteVariantTest(unittest.TestCase):
         )
         node_index = PythonAstNodeIndex()
         node_index.nodes(tree)
-        analysis = FiniteVariantMapping(tree, node_index)
+        analysis = FiniteVariantMapping(tree, node_index, PythonAstParentMapIndex(node_index))
 
         analysis.prepare()
         issues = analysis.issues()

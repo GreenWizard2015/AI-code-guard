@@ -6,7 +6,7 @@ import { TestPathKind } from "src/types";
 describe("coding-lint test file location rule", () => {
 	test("requires test-suffixed files to be below tests", () => {
 		const syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
-		const paths = ["feature.test.ts", "feature.spec.ts", "feature_test.py", "test_feature.py"];
+		const paths = ["feature.test.ts", "feature.spec.ts", "feature_test.py", "test_feature.py", "testRegion.py"];
 		const location_violations = paths.filter(
 			(path) =>
 				syntax.classify(path).has(TestPathKind.TestFile) && !syntax.classify(path).has(TestPathKind.RootTestsFile),
@@ -15,7 +15,10 @@ describe("coding-lint test file location rule", () => {
 		expect({
 			count: location_violations.length,
 			files: location_violations.map((path) => path.split("/").pop()).sort(),
-		}).toEqual({ count: 4, files: ["feature.spec.ts", "feature.test.ts", "feature_test.py", "test_feature.py"] });
+		}).toEqual({
+			count: 5,
+			files: ["feature.spec.ts", "feature.test.ts", "feature_test.py", "testRegion.py", "test_feature.py"],
+		});
 	});
 
 	test("accepts only root tests and __tests__ directories", () => {

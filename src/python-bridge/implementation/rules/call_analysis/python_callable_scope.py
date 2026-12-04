@@ -38,17 +38,22 @@ class PythonCallableScope:
 
     def _creation_class(self, value: ast.AST) -> str:
         """Responsibilities: _class identity for construction_."""
-        if type(value) is ast.Call and type(value.func) is ast.Name:
-            return value.func.id
-        return ""
+        match value:
+            case ast.Call(func=ast.Name(id=class_name)):
+                return class_name
+            case _:
+                return ""
 
     def _contract_annotation(self, assignment: ast.AnnAssign) -> str:
         """Responsibilities: _contract annotation recognition_."""
-        if type(assignment.target) is not ast.Name:
-            return ""
-        if type(assignment.annotation) is not ast.Name:
-            return ""
-        contract_name = assignment.annotation.id
+        match assignment:
+            case ast.AnnAssign(
+                target=ast.Name(),
+                annotation=ast.Name(id=contract_name),
+            ):
+                pass
+            case _:
+                return ""
         if not self._contracts.contains(contract_name):
             return ""
         return contract_name
@@ -60,18 +65,22 @@ class PythonCallableScope:
         implementations: PythonNameSetIndex,
     ) -> bool:
         """Responsibilities: _compatible contract method usage_."""
-        if type(assignment_candidate) is not ast.AnnAssign:
-            return False
-        if assignment_candidate.value is not creation:
-            return False
-        contract_name = self._contract_annotation(assignment_candidate)
+        match assignment_candidate:
+            case ast.AnnAssign(
+                value=assignment_value,
+                target=ast.Name(id=target_name),
+            ) as assignment if (
+                assignment_value is creation
+            ):
+                pass
+            case _:
+                return False
+        contract_name = self._contract_annotation(assignment)
         if not contract_name:
             return False
         if contract_name not in implementations:
             return False
-        if type(assignment_candidate.target) is not ast.Name:
-            return False
-        called_methods = self._methods_by_receiver.get(assignment_candidate.target.id, set())
+        called_methods = self._methods_by_receiver.get(target_name, set())
         return not called_methods.isdisjoint(self._contracts.members(contract_name))
 
     def _contract_use(self, creation: ast.Call) -> bool:
@@ -104,12 +113,14 @@ class PythonCallableScope:
 
     def _call_issue(self, call_candidate: ast.AST) -> JsonObject:
         """Responsibilities: _concrete collaborator call diagnostic_."""
-        if type(call_candidate) is not ast.Call:
-            return {}
-        class_name = self._creation_class(call_candidate)
-        if not self._contracts.implementation_contracts(class_name):
-            return {}
-        return self._creation_issue(call_candidate)
+        match call_candidate:
+            case ast.Call() as call:
+                class_name = self._creation_class(call)
+                if not self._contracts.implementation_contracts(class_name):
+                    return {}
+                return self._creation_issue(call)
+            case _:
+                return {}
 
     def _ignored_method(self) -> bool:
         """Responsibilities: _construction lifecycle exclusion_."""
@@ -123,7 +134,11 @@ class PythonCallableScope:
                     return True
             case _:
                 return True
-        return type(self._parents.get(definition)) is not ast.ClassDef
+        match self._parents.get(definition):
+            case ast.ClassDef():
+                return False
+            case _:
+                return True
 
     def _collect_nodes(self) -> None:
         """Responsibilities: _callable-owned AST node collection_."""
@@ -131,24 +146,26 @@ class PythonCallableScope:
         while pending:
             candidate = pending.popleft()
             self._nodes.append(candidate)
-            if type(candidate) in (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda):
-                continue
+            match candidate:
+                case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                    continue
             pending.extend(self._node_index.children(candidate))
 
     def _index_assignments(self) -> None:
         """Responsibilities: _annotated collaborator creation indexing_."""
         for candidate in self._nodes:
-            if type(candidate) is ast.AnnAssign and type(candidate.value) is ast.Call:
-                self._assignments_by_creation.setdefault(candidate.value, []).append(candidate)
+            match candidate:
+                case ast.AnnAssign(value=ast.Call() as creation):
+                    self._assignments_by_creation.setdefault(creation, []).append(candidate)
 
     def _index_receiver_methods(self) -> None:
         """Responsibilities: _receiver method call indexing_."""
         for candidate in self._nodes:
-            if type(candidate) is not ast.Call or type(candidate.func) is not ast.Attribute:
-                continue
-            if type(candidate.func.value) is ast.Name:
-                receiver = candidate.func.value.id
-                self._methods_by_receiver.setdefault(receiver, set()).add(candidate.func.attr)
+            match candidate:
+                case ast.Call(
+                    func=ast.Attribute(value=ast.Name(id=receiver), attr=method_name),
+                ):
+                    self._methods_by_receiver.setdefault(receiver, set()).add(method_name)
 
     def __init__(self, options: PythonCallableScopeOptionsContract) -> None:
         """Responsibilities: _callable analysis state setup_."""

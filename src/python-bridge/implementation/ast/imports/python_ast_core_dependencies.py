@@ -18,7 +18,6 @@ class PythonAstCoreDependencies:
     """Responsibilities: _core AST service construction_, _dependency access_."""
 
     _tree: ast.Module
-    _source: str
     _node_index: PythonAstNodeIndexContract
     _import_nodes: PythonImportNodesContract
     _source_segments: PythonSourceSegmentsContract
@@ -26,7 +25,6 @@ class PythonAstCoreDependencies:
 
     def __init__(self, source: str, syntax_tree: ast.Module) -> None:
         """Responsibilities: _core AST dependency initialization_."""
-        self._source = source
         self._tree: ast.Module = syntax_tree
         self._node_index: PythonAstNodeIndexContract = PythonAstNodeIndex()
         self._import_nodes: PythonImportNodesContract = PythonImportNodes(
@@ -41,10 +39,6 @@ class PythonAstCoreDependencies:
     def syntax_tree(self) -> ast.Module:
         """Responsibilities: _syntax tree access_."""
         return self._tree
-
-    def source_text(self) -> str:
-        """Responsibilities: _source text access_."""
-        return self._source
 
     def node_index(self) -> PythonAstNodeIndexContract:
         """Responsibilities: _node index access_."""

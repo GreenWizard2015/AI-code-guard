@@ -6,7 +6,7 @@ from implementation.ast.python_ast_tree import PythonAstTree
 from implementation.types import JsonObject
 
 
-class PythonAstTreeProcessProbe(PythonAstTree):
+class PythonAstTreeProcessEvidence(PythonAstTree):
     """Responsibilities: _AST execution identity_, _analysis issue evidence_."""
 
     def _analysis_issue_count(self) -> int:
@@ -25,3 +25,6 @@ class PythonAstTreeProcessProbe(PythonAstTree):
         result = super().ast()
         result.update(self._analysis_process_evidence())
         return result
+
+
+PythonAstTreeProcessProbe = PythonAstTreeProcessEvidence

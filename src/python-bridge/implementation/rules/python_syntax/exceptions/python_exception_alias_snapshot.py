@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from implementation.protocols import PythonExceptionBroadnessContract
-from implementation.references.protocols import PythonExceptionAliasSnapshotContract
 
 
-class PythonExceptionAliasSnapshot(PythonExceptionAliasSnapshotContract):
+class PythonExceptionAliasSnapshot:
     """Responsibilities: _exception alias snapshots_, _lexical state restoration_."""
 
     def __init__(

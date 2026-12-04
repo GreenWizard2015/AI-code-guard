@@ -17,29 +17,17 @@ from implementation.ast.python_ast_callable_state import PythonAstCallableState
 from implementation.ast.python_ast_core_state import PythonAstCoreState
 from implementation.ast.python_ast_import_state import PythonAstImportState
 from implementation.ast.python_ast_tree_state import PythonAstTreeState
-from implementation.references.aliases.python_container_alias_state import (
-    PythonContainerAliasState,
-)
-from implementation.references.aliases.python_container_aliases import (
-    PythonContainerAliases,
-)
-from implementation.references.aliases.python_container_items import (
-    PythonContainerItems,
-)
+from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
+from implementation.references.aliases.python_container_alias_state import PythonContainerAliasState
+from implementation.references.aliases.python_container_aliases import PythonContainerAliases
+from implementation.references.aliases.python_container_items import PythonContainerItems
 from implementation.references.aliases.python_container_keys import PythonContainerKeys
-from implementation.references.aliases.python_container_values import (
-    PythonContainerValues,
-)
+from implementation.references.aliases.python_container_values import PythonContainerValues
 from implementation.references.aliases.python_reference_aliases import (
     PythonReferenceAliases,
 )
 from implementation.references.data_models import PythonReferenceAliasState
-from implementation.references.protocols import (
-    PythonContainerAliasesContract,
-    PythonContainerKeysContract,
-    PythonContainerValuesContract,
-    PythonScopedTypeAliasesContract,
-)
+from implementation.references.protocols import PythonScopedTypeAliasesContract
 
 
 class PythonAstTreeAssembler:
@@ -47,9 +35,6 @@ class PythonAstTreeAssembler:
 
     _core_dependencies: PythonAstCoreDependenciesContract
     _type_aliases: PythonScopedTypeAliasesContract
-    _container_aliases: PythonContainerAliasesContract
-    _container_keys: PythonContainerKeysContract
-    _container_values: PythonContainerValuesContract
 
     def _callable_state(
         self,
@@ -92,30 +77,20 @@ class PythonAstTreeAssembler:
         self._core_dependencies: PythonAstCoreDependenciesContract = core_dependencies
         self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
         self._callable_statements: PythonCallableStatementsContract = callable_statements
-        alias_state = PythonContainerAliasState(self._core_dependencies.node_index())
-        self._container_keys: PythonContainerKeysContract = PythonContainerKeys(
-            alias_state,
-        )
-        container_items = PythonContainerItems(alias_state, self._container_keys)
-        self._container_values: PythonContainerValuesContract = PythonContainerValues(
-            alias_state,
-            self._container_keys,
-            container_items,
-        )
-        self._container_aliases: PythonContainerAliasesContract = PythonContainerAliases(
-            alias_state,
-            self._container_keys,
-            self._container_values,
-            container_items,
-        )
 
     def core_state(self) -> PythonAstCoreStateContract:
         """Responsibilities: _AST core state assembly_."""
+        alias_scope = PythonContainerAliasScope(self._core_dependencies.node_index())
+        alias_state = PythonContainerAliasState(alias_scope)
+        container_keys = PythonContainerKeys(alias_state)
+        container_items = PythonContainerItems(alias_state, container_keys)
+        container_values = PythonContainerValues(alias_state, container_keys, container_items)
+        container_aliases = PythonContainerAliases(alias_state, container_keys, container_values, container_items)
         return PythonAstCoreState(
             self._core_dependencies,
-            self._container_aliases,
-            self._container_values,
-            self._container_keys,
+            container_aliases,
+            container_values,
+            container_keys,
         )
 
     def state(

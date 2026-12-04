@@ -114,6 +114,22 @@ class PythonDynamicRulesTest(unittest.TestCase):
 
         self.assertEqual([issue["line"] for issue in subtest_issues], [4])
 
+    def test_collects_subtest_wrapped_in_partial(self) -> None:
+        """Responsibilities: _partial-bound subtest context detection_."""
+        source = (
+            "import unittest\n"
+            "from functools import partial\n"
+            "class Tests(unittest.TestCase):\n"
+            "    def test_case(self):\n"
+            "        context = partial(self.subTest, value=1)\n"
+            "        with context():\n"
+            "            self.assertEqual(1, 1)\n"
+        )
+        collector = PythonAstTree(source, ast.parse(source))
+        subtest_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "python-test-subtest"]
+
+        self.assertEqual([issue["line"] for issue in subtest_issues], [5])
+
     def test_collects_dynamic_type_in_raise(self) -> None:
         """Responsibilities: _dynamic type exception_."""
         source = 'raise type("DynamicError", (Exception,), {})("failure")\n'
@@ -132,8 +148,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             ["dynamic-type"],
         )
 
-    def test_collects_dynamic_type_with_unpacked_arguments(self) -> None:
-        """Responsibilities: _dynamic type unpacking_."""
+    def test_collects_dynamic_type_with_list_unpack_arguments(self) -> None:
+        """Responsibilities: _starred-list argument support_."""
         source = 'created = type("Created", *[(), {}])\n'
         collector = PythonAstTree(source, ast.parse(source))
         self.assertEqual(
@@ -141,13 +157,10 @@ class PythonDynamicRulesTest(unittest.TestCase):
             ["dynamic-type"],
         )
 
-    def test_collects_dynamic_type_with_unpacked_tuple_arguments(self) -> None:
-        """Responsibilities: _tuple-unpacked dynamic type result_."""
-        collector = PythonAstTree(
-            'created = type("Created", *((), {}))\n',
-            ast.parse('created = type("Created", *((), {}))\n'),
-        )
-
+    def test_collects_dynamic_type_with_tuple_unpack_arguments(self) -> None:
+        """Responsibilities: _tuple unpack type detection_."""
+        source = 'created = type("Created", *((), {}))\n'
+        collector = PythonAstTree(source, ast.parse(source))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -191,31 +204,3 @@ class PythonDynamicRulesTest(unittest.TestCase):
         source = 'import builtins\ncreated = getattr(builtins, "type")("Created", (), {})\n'
         collector = PythonAstTree(source, ast.parse(source))
         self.assertIn("dynamic-type", [issue["kind"] for issue in collector.coding_issues()])
-
-    def test_collects_broad_exception_singleton_tuple_alias(self) -> None:
-        """Responsibilities: _broad singleton exception tuple_."""
-        source = "errors = (Exception,)\ntry:\n    raise ValueError()\nexcept errors:\n    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
-        self.assertEqual(
-            [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
-            ["broad-except"],
-        )
-
-    def test_collects_broad_exception_expanded_and_converted_aliases(self) -> None:
-        """Responsibilities: _expanded broad exception aliases_."""
-        source = (
-            "errors = (Exception,)\n"
-            "expanded = (*errors,)\n"
-            "converted = tuple([Exception])\n"
-            "try:\n"
-            "    run()\n"
-            "except expanded:\n"
-            "    pass\n"
-            "try:\n"
-            "    run()\n"
-            "except converted:\n"
-            "    pass\n"
-        )
-        collector = PythonAstTree(source, ast.parse(source))
-        broad_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
-        self.assertEqual(len(broad_issues), 2)

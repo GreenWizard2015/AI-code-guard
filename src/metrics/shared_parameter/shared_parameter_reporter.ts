@@ -3,7 +3,8 @@ import { RULE_IDS } from "src/linting/constants";
 import type { CallableLocation, SharedCallableKind, SharedParameterCandidate } from "src/metrics/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { RuleParameters } from "src/types";
+import type { RuleParametersContract } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _diagnostic message formatting_, _violation construction_. **/
 export class SharedParameterReporter {
@@ -26,22 +27,24 @@ export class SharedParameterReporter {
 	}
 
 	/** Responsibilities: _construction diagnostic parameters shared-parameter_. **/
-	private message_parameters(candidate: SharedParameterCandidate): RuleParameters {
+	private message_parameters(candidate: SharedParameterCandidate): RuleParametersContract {
 		const parameters = candidate.nodes.map((node) => node.identity).join(", ");
 		const candidates = candidate.locations.map((location) => this.location_label(candidate.kind, location)).join("; ");
-		return {
-			noun: this.noun(candidate.kind),
-			parameters,
-			support: String(candidate.support),
-			candidates,
-		};
+		return new RuleParameters(
+			new Map<RuleParameterName, string>([
+				[RuleParameterName.Noun, this.noun(candidate.kind)],
+				[RuleParameterName.Parameters, parameters],
+				[RuleParameterName.Support, String(candidate.support)],
+				[RuleParameterName.Candidates, candidates],
+			]),
+		);
 	}
 
 	/** Responsibilities: _creation violation shared-parameter candidate_. **/
 	private violation(candidate: SharedParameterCandidate): ViolationContract {
 		const rule = new DiagnosticRule(RULE_IDS.shared_parameter);
 		for (const location of candidate.locations) {
-			return rule.violation(location.file, location.line, this.message_parameters(candidate));
+			return rule.parameterized_violation(location.file, location.line, this.message_parameters(candidate));
 		}
 		throw new Error("Shared parameter candidate has no callable locations.");
 	}

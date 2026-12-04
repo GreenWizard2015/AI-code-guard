@@ -34,51 +34,58 @@ class PythonTypeDeclarationCollector:
         """Responsibilities: _qualified TypeAliasType factory resolution_."""
         if function.attr != PYTHON_TYPE_ALIAS_FACTORY_NAME:
             return ""
-        if type(function.value) is not ast.Name:
-            return ""
-        if function.value.id not in {
-            PYTHON_TYPING_MODULE,
-            PYTHON_TYPING_EXTENSIONS_MODULE,
-        }:
-            return ""
-        return PYTHON_TYPE_ALIAS_FACTORY_NAME
+        match function.value:
+            case ast.Name(id=module_name) if module_name in {
+                PYTHON_TYPING_MODULE,
+                PYTHON_TYPING_EXTENSIONS_MODULE,
+            }:
+                return PYTHON_TYPE_ALIAS_FACTORY_NAME
+            case _:
+                return ""
 
     def _factory_name(self, function: ast.AST) -> str:
         """Responsibilities: _TypeAliasType factory name resolution_."""
-        if type(function) is ast.Name:
-            return self._named_factory_name(function.id)
-        if type(function) is not ast.Attribute:
-            return ""
-        return self._attribute_factory_name(function)
+        match function:
+            case ast.Name(id=name):
+                return self._named_factory_name(name)
+            case ast.Attribute():
+                return self._attribute_factory_name(function)
+            case _:
+                return ""
 
     def _type_alias_factory(self, value: ast.AST) -> bool:
         """Responsibilities: _classification TypeAliasType factory_."""
-        if type(value) is not ast.Call:
-            return False
-        return self._factory_name(value.func) != ""
+        match value:
+            case ast.Call(func=function):
+                return self._factory_name(function) != ""
+            case _:
+                return False
 
     def _factory_in_value(self, value: ast.AST) -> bool:
         """Responsibilities: _classification nested TypeAliasType factory_."""
         pending = deque([value])
         while pending:
             node = pending.popleft()
-            if type(node) is ast.Call:
-                if self._type_alias_factory(node):
+            match node:
+                case ast.Call() if self._type_alias_factory(node):
                     return True
             pending.extend(self._node_index.children(node))
         return False
 
     def _annotated_declaration(self, node: ast.AnnAssign) -> list[JsonObject]:
         """Responsibilities: _collection annotated type declaration_."""
-        if type(node.target) is not ast.Name:
-            return []
+        match node.target:
+            case ast.Name(id=name):
+                pass
+            case _:
+                return []
         is_alias_annotation = self.type_alias_annotation(node.annotation)
         is_factory = False
         if node.value is not None:
             is_factory = self._factory_in_value(node.value)
         if not is_alias_annotation and not is_factory:
             return []
-        return [{"name": node.target.id, "line": node.lineno - 1}]
+        return [{"name": name, "line": node.lineno - 1}]
 
     def _structural_declaration(
         self,
@@ -86,13 +93,15 @@ class PythonTypeDeclarationCollector:
         target: ast.AST,
     ) -> list[JsonObject]:
         """Responsibilities: _structural type declaration_."""
-        if len(node.targets) != 1 or type(target) is not ast.Name:
+        if len(node.targets) != 1:
             return []
-        if not target.id[:1].isupper():
-            return []
-        if not self._callable_arguments.structural_type(node.value):
-            return []
-        return [{"name": target.id, "line": node.lineno - 1}]
+        match target:
+            case ast.Name(id=name) if name[:1].isupper():
+                if not self._callable_arguments.structural_type(node.value):
+                    return []
+                return [{"name": name, "line": node.lineno - 1}]
+            case _:
+                return []
 
     def _assigned_declaration(self, node: ast.Assign) -> list[JsonObject]:
         """Responsibilities: _collection assigned type declaration_."""
@@ -123,31 +132,35 @@ class PythonTypeDeclarationCollector:
 
     def type_alias_annotation(self, annotation: ast.AST) -> bool:
         """Responsibilities: _classification type alias annotation_."""
-        if type(annotation) is ast.Name:
-            return bool(
-                self.aliases.resolved_name(
-                    annotation.id,
-                    frozenset({PYTHON_TYPE_ALIAS_NAME}),
-                ),
-            )
-        if type(annotation) is not ast.Attribute or annotation.attr != PYTHON_TYPE_ALIAS_NAME:
-            return False
-        if type(annotation.value) is not ast.Name:
-            return False
-        return annotation.value.id in {
-            PYTHON_TYPING_MODULE,
-            PYTHON_TYPING_EXTENSIONS_MODULE,
-        }
+        match annotation:
+            case ast.Name(id=name):
+                return bool(
+                    self.aliases.resolved_name(
+                        name,
+                        frozenset({PYTHON_TYPE_ALIAS_NAME}),
+                    ),
+                )
+            case ast.Attribute(
+                attr=attribute_name,
+                value=ast.Name(id=module_name),
+            ) if (
+                attribute_name == PYTHON_TYPE_ALIAS_NAME
+            ):
+                return module_name in {PYTHON_TYPING_MODULE, PYTHON_TYPING_EXTENSIONS_MODULE}
+            case _:
+                return False
 
     def declaration(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _classification type declaration_."""
-        if type(node) is ast.ClassDef:
-            return [{"name": node.name, "line": node.lineno - 1}]
-        if type(node) is ast.AnnAssign:
-            return self._annotated_declaration(node)
-        if type(node) is ast.Assign:
-            return self._assigned_declaration(node)
-        return []
+        match node:
+            case ast.ClassDef(name=name, lineno=line):
+                return [{"name": name, "line": line - 1}]
+            case ast.AnnAssign():
+                return self._annotated_declaration(node)
+            case ast.Assign():
+                return self._assigned_declaration(node)
+            case _:
+                return []
 
     def declarations(self, nodes: Iterable[ast.AST]) -> list[JsonObject]:
         """Responsibilities: _collection type declarations_."""

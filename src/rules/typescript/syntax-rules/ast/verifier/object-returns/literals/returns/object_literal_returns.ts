@@ -111,7 +111,7 @@ export class ObjectLiteralReturns implements ObjectLiteralReturnsContract {
 			return;
 		}
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
-		violations.push(this._rule.violation(file, line, {}));
+		violations.push(this._rule.violation(file, line));
 	}
 
 	/** Responsibilities: _initialization source context contract_. **/

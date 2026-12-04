@@ -49,7 +49,7 @@ class PythonCodingIssueStructureState:
         control_flow = self.flow().control_flow()
         precedence = self.flow().precedence()
         simple_stages = self.tests().simple_stages()
-        source_nodes = self._context.node_index().nodes(self._context.tree())
+        source_nodes = self._context.source().node_index.nodes(self._context.source().tree)
         test_order = self.tests().test_order()
         return PythonCodingIssueStructureBundle(
             subtest_aliases,

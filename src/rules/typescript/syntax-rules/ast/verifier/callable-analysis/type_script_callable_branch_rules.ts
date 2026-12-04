@@ -60,7 +60,7 @@ export class TypeScriptCallableBranchRules implements ASTSourceRuleContract {
 		}
 		const source_file = context.state().source.source_file;
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
-		const violation = this._rule.violation(context.state().source.file, line, {});
+		const violation = this._rule.violation(context.state().source.file, line);
 		context.append_violation(violation);
 	}
 

@@ -1,6 +1,7 @@
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _class nesting_, _source boundaries_. **/
@@ -124,6 +125,22 @@ export class ClassStructure {
 		return ts.isClassExpression(node);
 	}
 
+	/** Responsibilities: _nested-class diagnostic emission_. **/
+	private append_nested_violation(violations: ViolationContract[], indexes: number[]): void {
+		if (indexes.length === 0) {
+			return;
+		}
+		const first_index = indexes.at(0);
+		if (first_index === undefined) {
+			return;
+		}
+		const rule = new DiagnosticRule("nested-class");
+		const parameters = new RuleParameters(
+			new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]]),
+		);
+		violations.push(rule.parameterized_violation(this._file, first_index + 1, parameters));
+	}
+
 	/** Responsibilities: _source-file structure analysis initialization_. **/
 	public constructor(file: string, lines: string[], python: boolean, parsed_indexes: number[]) {
 		this._file = file;
@@ -138,7 +155,12 @@ export class ClassStructure {
 		]);
 	}
 
-	/** Responsibilities: _aggregation nested-class violations source_. **/
+	/** Responsibilities: _output top-level class indexing_. **/
+	public class_indexes(): number[] {
+		return this._parsed_indexes;
+	}
+
+	/** Responsibilities: _nested-class diagnostics_. **/
 	public append_nested_class(violations: ViolationContract[]): void {
 		let indexes: number[];
 		if (this._python) {
@@ -146,18 +168,6 @@ export class ClassStructure {
 		} else {
 			indexes = this.nested_typescript_classes();
 		}
-		if (indexes.length === 0) {
-			return;
-		}
-		const rule = new DiagnosticRule("nested-class");
-		const first_index = indexes.at(0);
-		if (first_index !== undefined) {
-			violations.push(rule.violation(this._file, first_index + 1, { count: String(indexes.length) }));
-		}
-	}
-
-	/** Responsibilities: _output top-level class indexing_. **/
-	public class_indexes(): number[] {
-		return this._parsed_indexes;
+		this.append_nested_violation(violations, indexes);
 	}
 }

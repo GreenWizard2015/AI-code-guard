@@ -54,7 +54,7 @@ export class JestAsyncCompletionRules implements JestAsyncCompletionRulesContrac
 				return;
 			}
 			const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
-			violations.push(this._rule.violation(file, line, {}));
+			violations.push(this._rule.violation(file, line));
 		});
 		region.visit();
 	}

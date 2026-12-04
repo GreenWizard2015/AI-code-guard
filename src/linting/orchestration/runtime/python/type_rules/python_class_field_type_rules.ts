@@ -6,6 +6,7 @@ import type { ProjectTypeBoundaryNames } from "src/metrics/types";
 import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python field typing_, _project type boundaries_. **/
 export class PythonClassFieldTypeRules {
@@ -41,7 +42,7 @@ export class PythonClassFieldTypeRules {
 			if (!this.mutable_collection_field(field.type)) {
 				continue;
 			}
-			this._input.violations.push(this._public_state_rule.violation(this._input.file_name.value(), field.line + 1, {}));
+			this._input.violations.push(this._public_state_rule.violation(this._input.file_name.value(), field.line + 1));
 		}
 	}
 
@@ -95,9 +96,11 @@ export class PythonClassFieldTypeRules {
 			const count = node.field_analysis.fields.length;
 			if (count > 10) {
 				this._input.violations.push(
-					this._type_field_rule.violation(this._input.file_name.value(), node.identity.start + 1, {
-						count: String(count),
-					}),
+					this._type_field_rule.parameterized_violation(
+						this._input.file_name.value(),
+						node.identity.start + 1,
+						new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(count)]])),
+					),
 				);
 			}
 		}
@@ -108,7 +111,11 @@ export class PythonClassFieldTypeRules {
 		for (const node of this._input.source.classes) {
 			for (const field of node.field_analysis.untyped_fields) {
 				this._input.violations.push(
-					this._field_type_rule.violation(this._input.file_name.value(), field.line + 1, { name: field.name }),
+					this._field_type_rule.parameterized_violation(
+						this._input.file_name.value(),
+						field.line + 1,
+						new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, field.name]])),
+					),
 				);
 			}
 		}

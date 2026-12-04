@@ -7,8 +7,6 @@ if TYPE_CHECKING:
     from implementation.protocols import (
         PythonExceptionBroadnessContract,
         PythonExceptionMultiplicityContract,
-        PythonTupleTypeNamesContract,
-        PythonTypeFactoryNamesContract,
     )
     from implementation.references.protocols import (
         PythonContainerAliasesContract,
@@ -141,10 +139,7 @@ class PythonPrimaryTypeStateOptionsContract(Protocol):
     """Responsibilities: _primary type names_, _type validation rules_."""
 
     @property
-    def type_factory_names(self) -> PythonTypeFactoryNamesContract: ...
-
-    @property
-    def tuple_type_names(self) -> PythonTupleTypeNamesContract: ...
+    def factory_container_aliases(self) -> PythonContainerAliasesContract: ...
 
     @property
     def dynamic_rules(self) -> PythonDynamicTypeRulesContract: ...

@@ -14,6 +14,7 @@ describe("TypeScript documentation template handling", () => {
 	const fixture = new DocumentationProjectFixture("/virtual/template-run", {
 		"docs/rules/typescript/empty-error-handler.md": TYPESCRIPT_TEMPLATE_RUN_MARKDOWN,
 	});
+	fixture.initialize_sources();
 
 	test("expands templates before linting source files", () => {
 		const linted_source_texts: string[] = [];

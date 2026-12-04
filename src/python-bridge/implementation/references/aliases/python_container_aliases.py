@@ -18,20 +18,25 @@ class PythonContainerAliases:
 
     def _container_alias_items(self, container_value: ast.AST) -> ContainerItemMap:
         """Responsibilities: _container alias item selection_."""
-        if type(container_value) in (ast.Dict, ast.List, ast.Tuple):
-            return self._items(container_value)
-        if type(container_value) is ast.Name:
-            return self._state.alias(container_value.id).values()
-        return {}
+        match container_value:
+            case ast.Dict() | ast.List() | ast.Tuple():
+                return self._items(container_value)
+            case ast.Name():
+                return self._state.values(container_value.id)
+            case _:
+                return {}
 
     def _record_target(self, target: ast.AST, target_value: ast.AST) -> None:
         """Responsibilities: _container alias target tracking_."""
-        if type(target) is not ast.Name:
-            return
-        static_value = self.container_keys().static_key(target_value)
-        values = self._container_alias_items(target_value)
-        self._state.select_scope_node(target)
-        self._state.record_alias(target.id, static_value, values)
+        match target:
+            case ast.Name():
+                name = target.id
+                static_value = self.container_keys().static_key(target_value)
+                values = self._container_alias_items(target_value)
+                self._state.scope().select_scope_node(target)
+                self._state.record_alias(name, static_value, values)
+            case _:
+                return
 
     def _dictionary_items(self, value: ast.Dict) -> ContainerItemMap:
         """Responsibilities: _dictionary item resolution_."""
@@ -46,60 +51,66 @@ class PythonContainerAliases:
 
     def _call_items(self, value: ast.Call) -> ContainerItemMap:
         """Responsibilities: _container constructor item mapping_."""
-        if type(value.func) is not ast.Name:
-            return {}
-        if value.func.id not in {"list", "set", "tuple"}:
-            return {}
+        match value.func:
+            case ast.Name():
+                if value.func.id not in {"list", "set", "tuple"}:
+                    return {}
+            case _:
+                return {}
         if len(value.args) != 1:
             return {}
         return self._items(value.args[0])
 
     def _resolved_items(self, nested_value: ast.AST) -> ContainerItemMap:
         """Responsibilities: _nested container item mapping_."""
-        if type(nested_value) is ast.Subscript:
-            resolved = self.container_values().container_value(nested_value)
-            if not resolved.found():
+        match nested_value:
+            case ast.Subscript():
+                resolved = self.container_values().container_value(nested_value)
+            case ast.Attribute():
+                resolved = self.container_values().attribute_value(nested_value)
+            case _:
                 return {}
-            return self._items(resolved.expression_node())
-        if type(nested_value) is ast.Attribute:
-            resolved = self.container_values().attribute_value(nested_value)
-            if not resolved.found():
-                return {}
-            return self._items(resolved.expression_node())
-        return {}
+        if not resolved.found():
+            return {}
+        return self._items(resolved.expression_node())
 
     def _literal_items(self, expression: ast.AST) -> ContainerItemMap:
         """Responsibilities: _literal container item mapping_."""
-        if type(expression) is ast.Dict:
-            return self._dictionary_items(expression)
-        if type(expression) in (ast.List, ast.Tuple, ast.Set):
-            return {str(index): item for index, item in enumerate(ast.iter_child_nodes(expression))}
-        return {}
+        match expression:
+            case ast.Dict():
+                return self._dictionary_items(expression)
+            case ast.List() | ast.Tuple() | ast.Set():
+                return {str(index): item for index, item in enumerate(ast.iter_child_nodes(expression))}
+            case _:
+                return {}
 
     def _items(self, container_expression: ast.AST) -> ContainerItemMap:
         """Responsibilities: _static container item collection_."""
-        self._state.select_scope_node(container_expression)
-        if type(container_expression) is ast.Name:
-            return self._state.alias(container_expression.id).values()
-        if type(container_expression) in (ast.Dict, ast.List, ast.Tuple, ast.Set):
-            return self._literal_items(container_expression)
-        if type(container_expression) is ast.Call:
-            return self._call_items(container_expression)
-        if type(container_expression) in (ast.Subscript, ast.Attribute):
-            return self._resolved_items(container_expression)
-        return {}
+        self._state.scope().select_scope_node(container_expression)
+        match container_expression:
+            case ast.Name():
+                return self._state.values(container_expression.id)
+            case ast.Dict() | ast.List() | ast.Tuple() | ast.Set():
+                return self._literal_items(container_expression)
+            case ast.Call():
+                return self._call_items(container_expression)
+            case ast.Subscript() | ast.Attribute():
+                return self._resolved_items(container_expression)
+            case _:
+                return {}
 
     def _observe_assignment(self, node: ast.AST) -> None:
         """Responsibilities: _assignment alias observation_."""
-        if type(node) is ast.Assign:
-            self._container_items.observe_builtin_aliases(node)
-            for target in node.targets:
-                self._record_target(target, node.value)
-            return
-        if type(node) is not ast.AnnAssign or node.value is None:
-            return
-        self._container_items.observe_builtin_aliases(node)
-        self._record_target(node.target, node.value)
+        match node:
+            case ast.Assign() as assignment:
+                self._container_items.observe_builtin_aliases(assignment)
+                for target in assignment.targets:
+                    self._record_target(target, assignment.value)
+            case ast.AnnAssign() as annotated if annotated.value is not None:
+                self._container_items.observe_builtin_aliases(annotated)
+                self._record_target(annotated.target, annotated.value)
+            case _:
+                return
 
     def __init__(
         self,
@@ -133,19 +144,19 @@ class PythonContainerAliases:
 
     def observe(self, node: ast.AST) -> None:
         """Responsibilities: _container assignment observation_."""
-        self._state.select_scope_node(node)
-        if type(node) is ast.Import:
-            self._container_items.observe_builtin_aliases(node)
-            return
-        if type(node) is ast.Assign or type(node) is ast.AnnAssign:
-            self._observe_assignment(node)
+        self._state.scope().select_scope_node(node)
+        match node:
+            case ast.Import() as import_node:
+                self._container_items.observe_builtin_aliases(import_node)
+            case ast.Assign() | ast.AnnAssign():
+                self._observe_assignment(node)
 
     def observe_all(self, nodes: list[ast.AST], tree: ast.AST) -> None:
         """Responsibilities: _container assignment batch observation_."""
         self.clear()
-        self._state.configure_scope_tree(tree)
-        alias_nodes = self._state.node_index().alias_event_nodes(tree, nodes)
+        self._state.scope().configure_scope_tree(tree)
+        alias_nodes = self._state.scope().node_index().alias_event_nodes(tree, nodes)
         for node in alias_nodes:
             self.observe(node)
         if nodes:
-            self._state.select_scope_node(nodes[-1])
+            self._state.scope().select_scope_node(nodes[-1])

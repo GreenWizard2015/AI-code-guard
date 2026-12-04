@@ -104,4 +104,19 @@ export class TypeScriptOverloadRules {
 		this._overload_cache.set(node, result);
 		return result;
 	}
+
+	/** Responsibilities: _call signature overload detection_. **/
+	public call_signature_overload(node: ts.CallSignatureDeclaration): boolean {
+		const parent = node.parent;
+		if (!ts.isInterfaceDeclaration(parent) && !ts.isTypeLiteralNode(parent)) {
+			return false;
+		}
+		let count = 0;
+		for (const member of parent.members) {
+			if (ts.isCallSignatureDeclaration(member)) {
+				count += 1;
+			}
+		}
+		return count > 1;
+	}
 }

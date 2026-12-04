@@ -22,11 +22,13 @@ class PythonUnboundedTypeRules:
 
     def _is_unbounded_node(self, item: ast.AST, context: ast.expr) -> bool:
         """Responsibilities: _classification annotation node unbounded_."""
-        if type(item) is ast.Name:
-            return self._is_unbounded_name(item.id, context)
-        if type(item) is ast.Attribute:
-            return self._is_unbounded_name(ast.unparse(item), context)
-        return False
+        match item:
+            case ast.Name(id=name):
+                return self._is_unbounded_name(name, context)
+            case ast.Attribute():
+                return self._is_unbounded_name(ast.unparse(item), context)
+            case _:
+                return False
 
     def _callable_arguments(self, parameters: ast.arguments) -> list[ast.arg]:
         """Responsibilities: _callable annotation arguments_."""
@@ -44,12 +46,10 @@ class PythonUnboundedTypeRules:
     def _signature_annotations(self, callable_node: ast.AST) -> list[ast.expr]:
         """Responsibilities: _callable signature annotation collection_."""
         match callable_node:
-            case ast.FunctionDef() if type(callable_node) is ast.FunctionDef:
-                parameters = callable_node.args
-                return_annotation = callable_node.returns
-            case ast.AsyncFunctionDef() if type(callable_node) is ast.AsyncFunctionDef:
-                parameters = callable_node.args
-                return_annotation = callable_node.returns
+            case ast.FunctionDef(args=parameters, returns=return_annotation):
+                pass
+            case ast.AsyncFunctionDef(args=parameters, returns=return_annotation):
+                pass
             case _:
                 return []
         arguments = self._callable_arguments(parameters)
@@ -75,18 +75,21 @@ class PythonUnboundedTypeRules:
             if parent in visited:
                 continue
             visited.add(parent)
-            if type(parent) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                return True
+            match parent:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    return True
             pending.extend(self._node_index.parents(parent))
         return False
 
     def _type_expression(self, expression: ast.expr) -> bool:
         """Responsibilities: _identification assignments define type_."""
-        if type(expression) in (ast.Name, ast.Attribute, ast.Subscript):
-            return True
-        if type(expression) is not ast.BinOp:
-            return False
-        return type(expression.op) is ast.BitOr
+        match expression:
+            case ast.Name() | ast.Attribute() | ast.Subscript():
+                return True
+            case ast.BinOp(op=ast.BitOr()):
+                return True
+            case _:
+                return False
 
     def _module_annotation_issues(
         self,
@@ -148,11 +151,11 @@ class PythonUnboundedTypeRules:
         """Responsibilities: _collection unbounded annotation issues_."""
         issues: list[JsonObject] = []
         for node in self._node_index.nodes(self._tree):
-            if type(node) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                issues.extend(self._callable_issues(node))
-                continue
-            if type(node) is ast.AnnAssign:
-                issues.extend(self._module_annotation_issues(node))
-            if type(node) is ast.Assign:
-                issues.extend(self._module_assignment_issues(node))
+            match node:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    issues.extend(self._callable_issues(node))
+                case ast.AnnAssign():
+                    issues.extend(self._module_annotation_issues(node))
+                case ast.Assign():
+                    issues.extend(self._module_assignment_issues(node))
         return issues

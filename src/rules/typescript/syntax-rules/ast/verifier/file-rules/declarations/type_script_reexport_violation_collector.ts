@@ -1,5 +1,6 @@
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _import alias analysis_, _reexport classification_, _diagnostic emission_. **/
@@ -108,9 +109,15 @@ export class TypeScriptReexportViolationCollector {
 	private append_violation(statement: ts.Statement): void {
 		const line = this._source_file.getLineAndCharacterOfPosition(statement.getStart(this._source_file)).line + 1;
 		this._violations.push(
-			this._rule.violation(this._file, line, {
-				reason: "use the defining module directly instead of re-exporting it",
-			}),
+			this._rule.parameterized_violation(
+				this._file,
+				line,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Reason, "use the defining module directly instead of re-exporting it"],
+					]),
+				),
+			),
 		);
 	}
 

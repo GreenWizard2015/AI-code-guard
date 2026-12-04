@@ -48,61 +48,80 @@ class PythonStructuralMemberIndex:
 
     def _append_typing_imports(self) -> None:
         """Responsibilities: _typing Protocol import bindings_."""
-        if type(self._tree) is not ast.Module:
-            return
-        for statement in self._tree.body:
-            if type(statement) is ast.ImportFrom:
-                self._append_from_import(statement)
-            if type(statement) is ast.Import:
-                self._append_module_import(statement)
+        match self._tree:
+            case ast.Module(body=statements):
+                for statement in statements:
+                    match statement:
+                        case ast.ImportFrom():
+                            self._append_from_import(statement)
+                        case ast.Import():
+                            self._append_module_import(statement)
 
     def _protocol_base(self, base: ast.AST) -> bool:
         """Responsibilities: _typing Protocol inheritance classification_."""
-        if type(base) is ast.Name:
-            return base.id in self._protocol_names
-        if type(base) is not ast.Attribute:
-            return False
-        if type(base.value) is ast.Name:
-            module_is_protocol = base.value.id in self._protocol_modules
-            if module_is_protocol:
-                return base.attr == PYTHON_PROTOCOL_NAME
-        return False
+        match base:
+            case ast.Name(id=name):
+                return name in self._protocol_names
+            case ast.Attribute(
+                attr=attribute_name,
+                value=ast.Name(id=module_name),
+            ) if (
+                attribute_name == PYTHON_PROTOCOL_NAME
+            ):
+                return module_name in self._protocol_modules
+            case _:
+                return False
 
     def _callable_member_names(self, members: list[ast.stmt]) -> set[str]:
         """Responsibilities: _protocol callable member names_."""
         names: set[str] = set()
         for member in members:
-            if type(member) is ast.FunctionDef:
-                names.add(member.name)
-            if type(member) is ast.AsyncFunctionDef:
-                names.add(member.name)
+            match member:
+                case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
+                    names.add(name)
         return names
 
     def _append_protocols(self) -> None:
         """Responsibilities: _project Protocol member collection_."""
         for node in self._node_index.nodes(self._tree):
-            if type(node) is not ast.ClassDef:
-                continue
-            if not any(self._protocol_base(base) for base in node.bases):
-                continue
-            self._protocol_members.update({node.name: self._callable_member_names(node.body)})
+            match node:
+                case ast.ClassDef(name=name, bases=bases, body=body) if any(
+                    self._protocol_base(base) for base in bases
+                ):
+                    self._protocol_members.update({name: self._callable_member_names(body)})
+
+    def _append_named_implementation(
+        self,
+        class_name: str,
+        base: ast.AST,
+        members: set[str],
+    ) -> None:
+        """Responsibilities: _named Protocol implementation indexing_."""
+        match base:
+            case ast.Name():
+                base_name = base.id
+            case _:
+                return
+        contract = self._protocol_members.get(base_name)
+        if contract is None:
+            return
+        if not contract.issubset(members):
+            return
+        implementations = self._implementations.setdefault(class_name, {})
+        implementations[base_name] = contract
+
+    def _append_class_implementations(self, node: ast.ClassDef) -> None:
+        """Responsibilities: _class Protocol implementation indexing_."""
+        members = self._callable_member_names(node.body)
+        for base in node.bases:
+            self._append_named_implementation(node.name, base, members)
 
     def _append_implementations(self) -> None:
         """Responsibilities: _concrete Protocol implementation indexing_."""
         for node in self._node_index.nodes(self._tree):
-            if type(node) is not ast.ClassDef:
-                continue
-            members = self._callable_member_names(node.body)
-            for base in node.bases:
-                if type(base) is not ast.Name:
-                    continue
-                contract = self._protocol_members.get(base.id)
-                if contract is None:
-                    continue
-                if not contract.issubset(members):
-                    continue
-                implementations = self._implementations.setdefault(node.name, {})
-                implementations[base.id] = contract
+            match node:
+                case ast.ClassDef():
+                    self._append_class_implementations(node)
 
     def __init__(self, tree: ast.AST, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _source-bound Protocol index construction_."""
@@ -115,9 +134,11 @@ class PythonStructuralMemberIndex:
 
     def prepare(self) -> None:
         """Responsibilities: _source Protocol contract indexing_."""
-        tree = self._tree
-        if type(tree) is not ast.Module:
-            return
+        match self._tree:
+            case ast.Module():
+                pass
+            case _:
+                return
         self._append_typing_imports()
         self._append_protocols()
         self._append_implementations()

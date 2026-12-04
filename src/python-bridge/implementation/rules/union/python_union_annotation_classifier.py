@@ -15,11 +15,13 @@ class PythonUnionAnnotationClassifier:
         name = self._python_typing_aliases.expression_name(name_expression)
         if name:
             return name
-        if type(name_expression) is ast.Name:
-            return name_expression.id
-        if type(name_expression) is ast.Attribute:
-            return name_expression.attr
-        return ""
+        match name_expression:
+            case ast.Name(id=identifier):
+                return identifier
+            case ast.Attribute(attr=attribute):
+                return attribute
+            case _:
+                return ""
 
     def _flatten_types(
         self,
@@ -27,35 +29,50 @@ class PythonUnionAnnotationClassifier:
         operation: type[ast.operator],
     ) -> list[ast.expr]:
         """Responsibilities: _binary annotation type flattening_."""
-        if type(node) is not ast.BinOp or type(node.op) is not operation:
-            return [node]
-        flattened = self._flatten_types(node.left, operation)
-        flattened.extend(self._flatten_types(node.right, operation))
-        return flattened
+        match node:
+            case ast.BinOp(left=left, op=ast.BitOr(), right=right) if operation is ast.BitOr:
+                return self._flatten_types(left, operation) + self._flatten_types(right, operation)
+            case ast.BinOp(left=left, op=ast.BitAnd(), right=right) if operation is ast.BitAnd:
+                return self._flatten_types(left, operation) + self._flatten_types(right, operation)
+            case _:
+                return [node]
 
     def _annotation_union_types(self, union_annotation: ast.expr) -> list[ast.expr]:
         """Responsibilities: _annotation union member collection_."""
-        if type(union_annotation) is ast.BinOp and type(union_annotation.op) is ast.BitOr:
-            return self._flatten_types(union_annotation, ast.BitOr)
-        if type(union_annotation) is not ast.Subscript:
-            return [union_annotation]
-        name = self._annotation_name(union_annotation.value)
-        if not self._python_typing_aliases.matches_union(name):
-            return [union_annotation]
-        if type(union_annotation.slice) is ast.Tuple:
-            members: list[ast.expr] = []
-            members.extend(union_annotation.slice.elts)
-            return members
-        return [union_annotation.slice]
+        match union_annotation:
+            case ast.BinOp(op=ast.BitOr()):
+                return self._flatten_types(union_annotation, ast.BitOr)
+            case ast.Subscript(value=value, slice=ast.Tuple(elts=members)):
+                name = self._annotation_name(value)
+                if self._python_typing_aliases.matches_union(name):
+                    return list(members)
+                return [union_annotation]
+            case ast.Subscript(value=value, slice=member):
+                name = self._annotation_name(value)
+                if self._python_typing_aliases.matches_union(name):
+                    return [member]
+                return [union_annotation]
+            case _:
+                return [union_annotation]
 
     def _annotation_intersection_types(
         self,
         intersection_annotation: ast.expr,
     ) -> list[ast.expr]:
         """Responsibilities: _annotation intersection member collection_."""
-        if type(intersection_annotation) is ast.BinOp and type(intersection_annotation.op) is ast.BitAnd:
-            return self._flatten_types(intersection_annotation, ast.BitAnd)
-        return [intersection_annotation]
+        match intersection_annotation:
+            case ast.BinOp(op=ast.BitAnd()):
+                return self._flatten_types(intersection_annotation, ast.BitAnd)
+            case _:
+                return [intersection_annotation]
+
+    def _is_none(self, expression: ast.expr) -> bool:
+        """Responsibilities: _None union member identification_."""
+        match expression:
+            case ast.Constant(value=None):
+                return True
+            case _:
+                return False
 
     def __init__(
         self,
@@ -78,25 +95,32 @@ class PythonUnionAnnotationClassifier:
 
     def optional_type(self, optional_annotation: ast.AST) -> bool:
         """Responsibilities: _optional annotation types identification_."""
-        if type(optional_annotation) is not ast.Subscript:
-            return False
-        name = self._annotation_name(optional_annotation.value)
-        if self._python_typing_aliases.matches_optional(name):
-            return optional_annotation.slice is not None
-        if name != PYTHON_UNION_NAME or type(optional_annotation.slice) is not ast.Tuple:
-            return False
-        values = list(optional_annotation.slice.elts)
-        contains_none = any(type(item) is ast.Constant and item.value is None for item in values)
-        contains_value = any(not (type(item) is ast.Constant and item.value is None) for item in values)
-        return contains_none and contains_value
+        match optional_annotation:
+            case ast.Subscript(value=value, slice=slice_node):
+                name = self._annotation_name(value)
+                if self._python_typing_aliases.matches_optional(name):
+                    return slice_node is not None
+                if name != PYTHON_UNION_NAME:
+                    return False
+                match slice_node:
+                    case ast.Tuple(elts=values):
+                        contains_none = any(self._is_none(item) for item in values)
+                        contains_value = any(not self._is_none(item) for item in values)
+                        return contains_none and contains_value
+                    case _:
+                        return False
+            case _:
+                return False
 
     def nullish_type(self, result_annotation: ast.AST) -> bool:
         """Responsibilities: _nullish annotation types identification_."""
-        if type(result_annotation) is ast.Constant and result_annotation.value is None:
-            return True
-        if type(result_annotation) is ast.Name:
-            return result_annotation.id in {"Never", "NoReturn", "undefined"}
-        return False
+        match result_annotation:
+            case ast.Constant(value=None):
+                return True
+            case ast.Name(id=name):
+                return name in {"Never", "NoReturn", "undefined"}
+            case _:
+                return False
 
     def contains_union(self, annotation: ast.expr) -> bool:
         """Responsibilities: _composite annotation identification_."""

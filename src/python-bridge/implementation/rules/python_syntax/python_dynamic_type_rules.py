@@ -36,23 +36,22 @@ class PythonDynamicTypeRules:
 
     def _configure_assignment(self, assignment: ast.AST) -> None:
         """Responsibilities: _configuration type alias assignments_."""
-        if type(assignment) is ast.Assign:
-            self._configure_assignment_targets(assignment.targets, assignment.value)
-            return
-        if type(assignment) is ast.AnnAssign:
-            if assignment.value is not None:
+        match assignment:
+            case ast.Assign():
                 self._configure_assignment_targets(
-                    [assignment.target],
+                    assignment.targets,
                     assignment.value,
                 )
+            case ast.AnnAssign() if assignment.value is not None:
+                self._configure_assignment_targets([assignment.target], assignment.value)
 
     def _observe(self, observed_node: ast.AST) -> None:
         """Responsibilities: _observation dynamic type aliases_."""
         self._options.container_aliases.observe(observed_node)
-        if type(observed_node) is ast.Import:
-            self._configure_module_alias(observed_node)
-        if type(observed_node) is ast.ImportFrom:
-            if observed_node.module == PYTHON_BUILTINS_MODULE:
+        match observed_node:
+            case ast.Import():
+                self._configure_module_alias(observed_node)
+            case ast.ImportFrom() if observed_node.module == PYTHON_BUILTINS_MODULE:
                 for imported in observed_node.names:
                     self._configure_type_alias(imported)
         self._configure_assignment(observed_node)
@@ -87,11 +86,11 @@ class PythonDynamicTypeRules:
         self._options.module_names.clear()
         self._options.module_names.add(PYTHON_BUILTINS_MODULE)
         self._options.container_aliases.clear()
-        self._options.container_state.configure_scope_tree(tree)
-        if type(tree) is not ast.Module:
-            return
-        for node in tree.body:
-            self._observe(node)
+        self._options.container_state.scope().configure_scope_tree(tree)
+        match tree:
+            case ast.Module():
+                for node in tree.body:
+                    self._observe(node)
 
     def issues(self, statement: ast.AST) -> list[JsonObject]:
         """Responsibilities: _reporting dynamic type usage_."""

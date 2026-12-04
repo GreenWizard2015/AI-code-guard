@@ -1,5 +1,11 @@
 import type { AstCallableIdentity } from "src/model/ast/normalized_ast_types";
-import type { AstClassNode, AstPythonImport, LineOnly, NamedLine } from "src/model/ast/normalized_ast_types";
+import type {
+	AstClassNode,
+	AstPythonImport,
+	AstReferenceAlias,
+	LineOnly,
+	NamedLine,
+} from "src/model/ast/normalized_ast_types";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _function placement AST input_. **/
@@ -28,4 +34,5 @@ export type ArchitectureInput = {
 	classes: AstClassNode[];
 	type_declarations: readonly NamedLine[];
 	imports: readonly AstPythonImport[];
+	reference_aliases: readonly AstReferenceAlias[];
 };

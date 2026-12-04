@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.types import JsonObject
@@ -11,29 +12,51 @@ class PythonDefaultParameterIssues:
 
     def _signed_numeric_default(self, value: ast.UnaryOp) -> bool:
         """Responsibilities: _signed numeric default classification_."""
-        if type(value.op) not in (ast.UAdd, ast.USub):
-            return False
-        if type(value.operand) is not ast.Constant:
-            return False
-        return type(value.operand.value) in (int, float, complex)
+        match value.op:
+            case ast.UAdd() | ast.USub():
+                pass
+            case _:
+                return False
+        match value.operand:
+            case ast.Constant():
+                match value.operand.value:
+                    case builtins.int() | builtins.float() | builtins.complex():
+                        return True
+                    case _:
+                        return False
+            case _:
+                return False
 
     def _constant_default(self, value: ast.Constant) -> bool:
         """Responsibilities: _constant default classification_."""
         if value.value is None:
             return True
-        return type(value.value) in (bool, int, float, complex, str, bytes)
+        match value.value:
+            case (
+                builtins.bool()
+                | builtins.int()
+                | builtins.float()
+                | builtins.complex()
+                | builtins.str()
+                | builtins.bytes()
+            ):
+                return True
+            case _:
+                return False
 
     def _is_primitive_default(self, value: ast.AST) -> bool:
         """Responsibilities: _primitive default values classification_."""
-        if type(value) is ast.List:
-            return not value.elts
-        if type(value) is ast.Dict:
-            return not value.keys and not value.values
-        if type(value) is ast.UnaryOp:
-            return self._signed_numeric_default(value)
-        if type(value) is ast.Constant:
-            return self._constant_default(value)
-        return False
+        match value:
+            case ast.List():
+                return not value.elts
+            case ast.Dict():
+                return not value.keys and not value.values
+            case ast.UnaryOp():
+                return self._signed_numeric_default(value)
+            case ast.Constant():
+                return self._constant_default(value)
+            case _:
+                return False
 
     def __init__(self, tree: ast.AST, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _default-parameter analysis state initialization_."""

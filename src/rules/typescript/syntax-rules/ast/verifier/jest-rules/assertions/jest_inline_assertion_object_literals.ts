@@ -217,7 +217,7 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 			}
 			const line = this.invalid_assertion_line(callback.body);
 			if (line > 0) {
-				violations.push(this._rule.violation(this._file, line, {}));
+				violations.push(this._rule.violation(this._file, line));
 			}
 		});
 		return violations;

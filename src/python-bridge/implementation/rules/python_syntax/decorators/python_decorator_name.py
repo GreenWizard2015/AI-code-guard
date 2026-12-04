@@ -15,16 +15,21 @@ class PythonDecoratorName(PythonDecoratorNameContract):
 
     def expression_name(self, value: ast.AST) -> str:
         """Responsibilities: _decorator expression name resolution_."""
-        if type(value) is ast.Name:
-            return value.id
-        if type(value) is ast.Attribute:
-            return value.attr
-        if type(value) is ast.Subscript:
-            resolved = self._container_values.container_value(value)
-            if resolved.found():
-                return self.expression_name(resolved.expression_node())
-        if type(value) is ast.Call and type(value.func) is ast.Name:
-            return value.func.id
+        match value:
+            case ast.Name():
+                return value.id
+            case ast.Attribute():
+                return value.attr
+            case ast.Subscript():
+                resolved = self._container_values.container_value(value)
+                if resolved.found():
+                    return self.expression_name(resolved.expression_node())
+            case ast.Call():
+                match value.func:
+                    case ast.Name():
+                        return value.func.id
+            case _:
+                return ""
         return ""
 
     def imported_name(self, imported: ast.alias) -> str:

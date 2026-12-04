@@ -30,47 +30,59 @@ class PythonRuntimePatching:
             if not parents:
                 return False
             current = parents[0]
-            if type(current) is ast.ClassDef:
-                if type(target.value) is not ast.Name or target.value.id != receiver_name:
-                    return False
-                return target.attr not in self._class_method_names(current)
+            match current:
+                case ast.ClassDef() as class_node:
+                    match target.value:
+                        case ast.Name(id=name) if name == receiver_name:
+                            return target.attr not in self._class_method_names(class_node)
+                        case _:
+                            return False
 
     def _constructor_assignment(self, constructor: ast.AST, target: ast.Attribute) -> bool:
         """Responsibilities: _constructor callback assignment_."""
-        if type(constructor) is not ast.FunctionDef and type(constructor) is not ast.AsyncFunctionDef:
-            return False
-        if constructor.name != PYTHON_INIT_METHOD:
-            return False
-        parameters = [*constructor.args.posonlyargs, *constructor.args.args]
+        match constructor:
+            case ast.FunctionDef(name=method_name) as function if method_name == PYTHON_INIT_METHOD:
+                parameters = [*function.args.posonlyargs, *function.args.args]
+            case ast.AsyncFunctionDef(name=method_name) as function if method_name == PYTHON_INIT_METHOD:
+                parameters = [*function.args.posonlyargs, *function.args.args]
+            case _:
+                return False
         if not parameters:
             return False
         receiver_name = parameters[0].arg
-        if type(target.value) is not ast.Name or receiver_name != target.value.id:
-            return False
-        return self._constructor_owner_field(constructor, target, receiver_name)
+        match target.value:
+            case ast.Name(id=name) if name == receiver_name:
+                return self._constructor_owner_field(function, target, receiver_name)
+            case _:
+                return False
 
     def _constructor_field_initialization(self, assignment: ast.AST, target: ast.AST) -> bool:
         """Responsibilities: _constructor field initialization_."""
-        if type(target) is not ast.Attribute:
-            return False
+        match target:
+            case ast.Attribute():
+                pass
+            case _:
+                return False
         current = assignment
         while True:
             parents = self._node_index.parents(current)
             if not parents:
                 return False
             current = parents[0]
-            if type(current) is ast.FunctionDef or type(current) is ast.AsyncFunctionDef:
-                return self._constructor_assignment(current, target)
-            if type(current) is ast.ClassDef:
-                return False
+            match current:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    return self._constructor_assignment(current, target)
+                case ast.ClassDef():
+                    return False
 
     def _class_method_names(self, class_node: ast.ClassDef) -> set[str]:
         """Responsibilities: _class callable name collection_."""
-        return {
-            member.name
-            for member in class_node.body
-            if type(member) is ast.FunctionDef or type(member) is ast.AsyncFunctionDef
-        }
+        method_names: set[str] = set()
+        for member in class_node.body:
+            match member:
+                case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
+                    method_names.add(name)
+        return method_names
 
     def _callable_assignment(
         self,
@@ -82,19 +94,23 @@ class PythonRuntimePatching:
         if not self._aliases.callable_replacement(value):
             return False
         for target in targets:
-            if type(target) is not ast.Attribute:
-                continue
-            if self._constructor_field_initialization(assignment_node, target):
-                continue
-            return True
+            match target:
+                case ast.Attribute() as attribute:
+                    if self._constructor_field_initialization(assignment_node, attribute):
+                        continue
+                    return True
         return False
 
     def _issue_line(self, issue: JsonObject) -> int:
         """Responsibilities: _diagnostic source ordering_."""
         line = issue.get(PYTHON_LINE_KEY)
-        if type(line) is int:
-            return line
-        return -1
+        match line:
+            case bool():
+                return -1
+            case int() as line_number:
+                return line_number
+            case _:
+                return -1
 
     def _issues_for_node(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _patch diagnostic entries_."""
@@ -117,11 +133,13 @@ class PythonRuntimePatching:
 
     def callable_replacement(self, assignment_node: ast.AST) -> bool:
         """Responsibilities: _attribute callable replacement classification_."""
-        if type(assignment_node) is ast.Assign:
-            return self._callable_assignment(assignment_node, assignment_node.targets, assignment_node.value)
-        if type(assignment_node) is not ast.AnnAssign or assignment_node.value is None:
-            return False
-        return self._callable_assignment(assignment_node, [assignment_node.target], assignment_node.value)
+        match assignment_node:
+            case ast.Assign(targets=targets, value=value):
+                return self._callable_assignment(assignment_node, targets, value)
+            case ast.AnnAssign(value=value) if value is not None:
+                return self._callable_assignment(assignment_node, [assignment_node.target], value)
+            case _:
+                return False
 
     def issues(self) -> list[JsonObject]:
         """Responsibilities: _patch diagnostics_."""

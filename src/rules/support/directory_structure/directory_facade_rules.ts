@@ -27,7 +27,7 @@ export class DirectoryFacadeRules {
 		if (!this.declarations(source_ast)) {
 			return [];
 		}
-		return [this._facade_rule.violation(relative(repo_root, file), 1, {})];
+		return [this._facade_rule.violation(relative(repo_root, file), 1)];
 	}
 
 	/** Responsibilities: _named declaration detection_. **/

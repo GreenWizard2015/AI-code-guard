@@ -56,7 +56,7 @@ export class PythonNestedGenericTypeRules {
 			if (!callable.signature.typed_arguments.some((argument) => this.has_nested_generic(argument.type))) {
 				continue;
 			}
-			this._input.violations.push(this._rule.violation(this._input.file_name.value(), callable.identity.start + 1, {}));
+			this._input.violations.push(this._rule.violation(this._input.file_name.value(), callable.identity.start + 1));
 		}
 	}
 
@@ -64,7 +64,7 @@ export class PythonNestedGenericTypeRules {
 	public append_fields(): void {
 		for (const field of this._classes.flatMap((node) => node.field_analysis.fields)) {
 			if (this.has_nested_generic(field.type)) {
-				this._input.violations.push(this._rule.violation(this._input.file_name.value(), field.line + 1, {}));
+				this._input.violations.push(this._rule.violation(this._input.file_name.value(), field.line + 1));
 			}
 		}
 	}

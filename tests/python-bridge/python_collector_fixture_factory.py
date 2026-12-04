@@ -15,11 +15,29 @@ from implementation.ast.callables.coding_issue_options import (
 from implementation.ast.callables.python_scoped_type_aliases import PythonScopedTypeAliases
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.source_segments import SourceSegments
+from implementation.references.aliases.python_container_alias_scope import (
+    PythonContainerAliasScope,
+)
+from implementation.references.aliases.python_container_alias_state import (
+    PythonContainerAliasState,
+)
+from implementation.references.aliases.python_container_aliases import (
+    PythonContainerAliases,
+)
 from implementation.references.aliases.python_container_assembly import (
     PythonContainerAssembly,
 )
+from implementation.references.aliases.python_container_items import (
+    PythonContainerItems,
+)
+from implementation.references.aliases.python_container_keys import PythonContainerKeys
+from implementation.references.aliases.python_container_values import (
+    PythonContainerValues,
+)
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
+from implementation.references.data_models import (
+    PythonReferenceAliasState,
+)
 from implementation.references.protocols import PythonContainerAliasesContract
 from implementation.rules.control_flow.python_terminal_branch_rules import (
     PythonTerminalBranchRules,
@@ -34,7 +52,7 @@ class PythonCollectorFixtureOptionsFactory:
     def _assemblies(self) -> list[PythonContainerAssembly]:
         """Responsibilities: _container assembly creation_."""
         index = PythonAstNodeIndex()
-        return [PythonContainerAssembly(index) for _ in range(9)]
+        return [self.container_assembly(index) for _ in range(9)]
 
     def _container_aliases(
         self,
@@ -90,3 +108,13 @@ class PythonCollectorFixtureOptionsFactory:
             ),
             PythonCodingIssueRules(PythonTerminalBranchRules()),
         )
+
+    def container_assembly(self, index: PythonAstNodeIndex) -> PythonContainerAssembly:
+        """Responsibilities: _container analyzer fixture assembly_."""
+        scope = PythonContainerAliasScope(index)
+        state = PythonContainerAliasState(scope)
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys)
+        values = PythonContainerValues(state, keys, items)
+        aliases = PythonContainerAliases(state, keys, values, items)
+        return PythonContainerAssembly(aliases, values, keys)

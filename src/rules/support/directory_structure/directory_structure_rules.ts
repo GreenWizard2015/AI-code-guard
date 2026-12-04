@@ -11,6 +11,7 @@ import { DirectoryFacadeRules } from "src/rules/support/directory_structure/dire
 import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
 import { DirectorySourceStructure } from "src/rules/support/directory_structure/directory_source_structure";
 import type { ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _directory source classification_, _directory size diagnostics_. **/
 export class DirectoryStructureRules {
@@ -114,9 +115,11 @@ export class DirectoryStructureRules {
 		}
 		const rule = new DiagnosticRule(rule_id);
 		return [
-			rule.violation(relative(class_root, class_directory), 1, {
-				count: String(class_count),
-			}),
+			rule.parameterized_violation(
+				relative(class_root, class_directory),
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(class_count)]])),
+			),
 		];
 	}
 
@@ -166,9 +169,11 @@ export class DirectoryStructureRules {
 		}
 		const rule = new DiagnosticRule(rule_id);
 		return [
-			rule.violation(relative(repo_root, directory), 1, {
-				count: String(file_count),
-			}),
+			rule.parameterized_violation(
+				relative(repo_root, directory),
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(file_count)]])),
+			),
 		];
 	}
 

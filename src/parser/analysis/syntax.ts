@@ -3,6 +3,7 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptTypeNode } from "src/model/typescript/type_script_type_node";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { SyntaxContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { ParseLanguage } from "src/types";
 import type ts from "typescript";
 
@@ -21,10 +22,16 @@ export class Syntax implements SyntaxContract {
 	): void {
 		const rule = new DiagnosticRule("parse-error");
 		violations.push(
-			rule.violation(file, issue.line + 1, {
-				language,
-				message: issue.message,
-			}),
+			rule.parameterized_violation(
+				file,
+				issue.line + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Language, language],
+						[RuleParameterName.Message, issue.message],
+					]),
+				),
+			),
 		);
 	}
 

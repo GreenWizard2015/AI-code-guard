@@ -5,7 +5,7 @@ import { SourceText } from "src/io/source_text";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("cross-language conditional execution policy", () => {
-	const disallowed_syntax_files: Record<string, string> = {
+	const disallowed_syntax_files = {
 		"conditional.ts": [
 			'const label = ready ? "yes" : "no";',
 			"ready && submit();",
@@ -70,7 +70,7 @@ describe("cross-language conditional execution policy", () => {
 		].join("\n"),
 	};
 
-	const allowed_syntax_files: Record<string, string> = {
+	const allowed_syntax_files = {
 		"standalone.ts": "true && false;\ntrue || false;",
 		"standalone.py": "True and False\nTrue or False",
 		"boolean-conditions.ts": [

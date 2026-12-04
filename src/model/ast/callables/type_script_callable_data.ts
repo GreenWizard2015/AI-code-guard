@@ -1,5 +1,6 @@
 import ts from "typescript";
 
+import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { CallableBodyMetrics } from "src/model/ast/callables/callable_body_metrics";
 import { CallableParameterData } from "src/model/ast/callables/callable_parameter_data";
 import type {
@@ -12,6 +13,7 @@ import type {
 } from "src/model/ast/normalized_ast_types";
 import type { CallableParameterDataContract, TypeScriptCallableDataContract } from "src/model/protocols";
 import type { CallableNodeMetrics, SourceLineRange } from "src/model/types";
+import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
 import type { CallableBodyMetricsContract } from "src/runtime_protocols";
 import type { CallableMetricComponents, CallableNodeOptions, CallableOptions } from "src/types";
 import type { CallableTypeScriptNodeVisitor } from "src/typescript_analysis_types";
@@ -171,11 +173,15 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 	}
 
 	/** Responsibilities: _initialization source metrics parameter-data_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(
+		source_file: ts.SourceFile,
+		source_resolver: SourceFileResolverContract,
+		module_resolver: TypeScriptModuleExportsContract,
+	) {
 		this._source_file = source_file;
 		this._property_name_kinds = new Set([ts.SyntaxKind.PropertyAccessExpression, ts.SyntaxKind.PropertyAssignment]);
 		this._body_metrics = new CallableBodyMetrics(source_file);
-		this._parameter_data = new CallableParameterData(source_file);
+		this._parameter_data = new CallableParameterData(source_file, source_resolver, module_resolver);
 	}
 
 	/** Responsibilities: _calculation source line range_. **/

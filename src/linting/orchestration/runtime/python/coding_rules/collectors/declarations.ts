@@ -3,6 +3,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 
 import type { NamedDeclaration } from "src/model_types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _import declaration grouping_, _class prefix diagnostics_. **/
 export class Declarations {
@@ -78,11 +79,17 @@ export class Declarations {
 		const declaration_line = declaration.line + 1;
 		const group_size = group.length;
 		const class_name = prefix.slice(1, -1);
-		return this._class_prefix_rule.violation(file, declaration_line, {
-			prefix,
-			count: String(group_size),
-			class_name,
-		});
+		return this._class_prefix_rule.parameterized_violation(
+			file,
+			declaration_line,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Prefix, prefix],
+					[RuleParameterName.Count, String(group_size)],
+					[RuleParameterName.ClassName, class_name],
+				]),
+			),
+		);
 	}
 
 	/** Responsibilities: _class-prefix rule setup_. **/

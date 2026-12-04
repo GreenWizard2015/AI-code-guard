@@ -1,4 +1,3 @@
-import { PUBLIC_FIELD_KIND } from "src/constants";
 import type { UnusedSymbolReferenceIndexContract } from "src/contracts/protocols/global_analysis_protocols";
 import type { UnusedSymbolKind } from "src/core/types";
 import type { UnusedSymbolDefinition } from "src/core/types";
@@ -7,6 +6,7 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { UnusedSymbolDefinitionCollector } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_definition_collector";
 import { UnusedSymbolReferenceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_reference_index";
+import { UnusedSymbolDefinitionReporter } from "src/rules/unused_symbol_definition_reporter";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
@@ -42,36 +42,17 @@ export class UnusedSymbolRules {
 	): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		for (const definition of definitions) {
-			this.append_definition_violations(violations, definition, production_index, test_reference_index);
+			const reporter = new UnusedSymbolDefinitionReporter({
+				violations,
+				definition,
+				production_index,
+				test_reference_index,
+				rules: this._rules,
+				test_only_rule: this._test_only_rule,
+			});
+			reporter.append();
 		}
 		return violations;
-	}
-
-	/** Responsibilities: _single unused definition reporting_. **/
-	private append_definition_violations(
-		violations: ViolationContract[],
-		definition: UnusedSymbolDefinition,
-		production_index: UnusedSymbolReferenceIndexContract,
-		test_reference_index: UnusedSymbolReferenceIndexContract,
-	): void {
-		if (production_index.usage_present(definition)) {
-			return;
-		}
-		if (definition.kind === PUBLIC_FIELD_KIND) {
-			if (test_reference_index.usage_present(definition)) {
-				violations.push(
-					this._test_only_rule.violation(definition.file, definition.line, {
-						kind: PUBLIC_FIELD_KIND,
-						label: `${definition.owner}.${definition.name}`,
-					}),
-				);
-				return;
-			}
-		}
-		const rule = this._rules.get(definition.kind);
-		if (rule !== undefined) {
-			violations.push(rule.violation(definition.file, definition.line, { name: definition.name }));
-		}
 	}
 
 	/** Responsibilities: _production symbol definition collection_. **/

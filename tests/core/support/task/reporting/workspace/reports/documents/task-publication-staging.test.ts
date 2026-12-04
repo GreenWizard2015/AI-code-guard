@@ -9,7 +9,10 @@ import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-re
 
 describe("task publication staging", () => {
 	const fixture_factory = new TaskReportingMemoryFixture();
-	const reporting_files = { "a.ts": "const first = 1;\n", "b.ts": "const first = 1;\n" };
+	const reporting_files = new Map([
+		["a.ts", "const first = 1;\n"],
+		["b.ts", "const first = 1;\n"],
+	]);
 	/** Responsibilities: _report violation fixture creation_. **/
 	const violation = (file: string, line: number, rule_id: string, priority: number): ViolationValue =>
 		new ViolationValue({
@@ -73,7 +76,10 @@ describe("task publication staging", () => {
 	test("restores every previous task document when report publication fails", () => {
 		let file_io: TaskPublicationFailureIO | undefined;
 		const fixture = fixture_factory.create_with_file_io_factory(reporting_files, (root, files) => {
-			const absolute_files = new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text]));
+			const absolute_files = new Map<string, string>();
+			for (const [file, text] of files) {
+				absolute_files.set(resolve(root, file), text);
+			}
 			file_io = new TaskPublicationFailureIO(root);
 			file_io.seed_files(absolute_files);
 			return file_io;
@@ -113,7 +119,10 @@ describe("task publication staging", () => {
 	test("recovers a failed rollback on the next publication in the same process", async () => {
 		let file_io: TaskPublicationFailureIO | undefined;
 		const fixture = fixture_factory.create_with_file_io_factory(reporting_files, (root, files) => {
-			const absolute_files = new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text]));
+			const absolute_files = new Map<string, string>();
+			for (const [file, text] of files) {
+				absolute_files.set(resolve(root, file), text);
+			}
 			file_io = new TaskPublicationFailureIO(root);
 			file_io.seed_files(absolute_files);
 			return file_io;

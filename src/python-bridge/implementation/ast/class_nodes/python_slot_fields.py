@@ -17,6 +17,14 @@ class PythonSlotFields:
     _node: ast.ClassDef
     _module_body: list[ast.stmt]
 
+    def _is_unset(self, value: ast.expr) -> bool:
+        """Responsibilities: _slot unset classification_."""
+        match value:
+            case ast.Constant(value=None):
+                return True
+            case _:
+                return False
+
     def _module_bindings(self) -> dict[str, ast.expr]:
         """Responsibilities: _module slot alias collection_."""
         bindings: dict[str, ast.expr] = {}
@@ -26,8 +34,11 @@ class PythonSlotFields:
             statement = PythonSlotStatement(item)
             name = statement.binding_name()
             value = statement.binding_value()
-            if name and not (type(value) is ast.Constant and value.value is None):
-                bindings[name] = value
+            if not name:
+                continue
+            if self._is_unset(value):
+                continue
+            bindings[name] = value
         return bindings
 
     def _bindings_before(
@@ -43,8 +54,11 @@ class PythonSlotFields:
             statement = PythonSlotStatement(item)
             name = statement.binding_name()
             value = statement.binding_value()
-            if name and not (type(value) is ast.Constant and value.value is None):
-                bindings[name] = value
+            if not name:
+                continue
+            if self._is_unset(value):
+                continue
+            bindings[name] = value
         return bindings
 
     def __init__(self, node: ast.ClassDef, module_body: list[ast.stmt]) -> None:
@@ -59,7 +73,7 @@ class PythonSlotFields:
         for item in self._node.body:
             statement = PythonSlotStatement(item)
             value = statement.slot_value()
-            if type(value) is ast.Constant and value.value is None:
+            if self._is_unset(value):
                 continue
             bindings = self._bindings_before(item, module_bindings)
             expression = PythonSlotExpression(value, bindings, set())

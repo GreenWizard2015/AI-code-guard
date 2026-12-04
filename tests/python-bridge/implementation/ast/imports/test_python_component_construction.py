@@ -66,7 +66,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
 
     def test_builds_statement_shapes(self) -> None:
         """Responsibilities: _statement shapes verification_."""
-        statements = CallableStatements()
+        statements = CallableStatements(PythonAstNodeIndex())
         assignment_tree = ast.parse("left = right", mode="exec")
         assignment = assignment_tree.body[0]
         destructured_tree = ast.parse("left, other = values", mode="exec")

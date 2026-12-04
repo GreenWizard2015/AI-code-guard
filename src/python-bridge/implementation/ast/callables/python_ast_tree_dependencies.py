@@ -24,7 +24,7 @@ class PythonAstTreeDependencies:
         node_index: PythonAstNodeIndexContract,
     ) -> None:
         """Responsibilities: _tree dependency initialization_."""
-        self._callable_statements: PythonCallableStatementsContract = CallableStatements()
+        self._callable_statements: PythonCallableStatementsContract = CallableStatements(node_index)
         self._type_aliases: PythonScopedTypeAliasesContract = PythonScopedTypeAliases(
             tree,
             node_index,

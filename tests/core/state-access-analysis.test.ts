@@ -5,7 +5,7 @@ import { SourceText } from "src/io/source_text";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("TypeScript state access analysis", () => {
-	const files: Record<string, string> = {
+	const files = {
 		"constructor-if.ts": [
 			"class Consumer {",
 			"  private readonly value: string;",

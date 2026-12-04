@@ -21,11 +21,13 @@ class PythonTypeCheckIssueStage:
 
     def _call_name(self, function: ast.expr) -> str:
         """Responsibilities: _type probe name resolution_."""
-        if type(function) is ast.Name:
-            return function.id
-        if type(function) is ast.Attribute:
-            return function.attr
-        return ""
+        match function:
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=name):
+                return name
+            case _:
+                return ""
 
     def _type_probe_call(self, node: ast.Call) -> bool:
         """Responsibilities: _runtime type probe calls_."""
@@ -38,14 +40,11 @@ class PythonTypeCheckIssueStage:
 
     def _type_comparison(self, node: ast.Compare) -> bool:
         """Responsibilities: _runtime type comparisons_."""
-        left = node.left
-        if type(left) is not ast.Call:
-            return False
-        if type(left.func) is not ast.Name:
-            return False
-        if left.func.id != PYTHON_TYPE_FUNCTION:
-            return False
-        return len(left.args) == 1
+        match node.left:
+            case ast.Call(func=ast.Name(id=name), args=[_]) if name == PYTHON_TYPE_FUNCTION:
+                return True
+            case _:
+                return False
 
     def _expression_lines(self, statement: ast.stmt) -> set[int]:
         """Responsibilities: _type-check source location collection_."""
@@ -67,15 +66,17 @@ class PythonTypeCheckIssueStage:
 
     def type_check_expression(self, candidate_node: ast.AST) -> bool:
         """Responsibilities: _runtime type probe classification_."""
-        if type(candidate_node) is ast.MatchClass:
-            return True
-        if type(candidate_node) is ast.Call:
-            return self._type_probe_call(candidate_node)
-        if type(candidate_node) is ast.Attribute:
-            return candidate_node.attr == "__class__"
-        if type(candidate_node) is ast.Compare:
-            return self._type_comparison(candidate_node)
-        return False
+        match candidate_node:
+            case ast.MatchClass():
+                return True
+            case ast.Call():
+                return self._type_probe_call(candidate_node)
+            case ast.Attribute(attr=name):
+                return name == "__class__"
+            case ast.Compare():
+                return self._type_comparison(candidate_node)
+            case _:
+                return False
 
     def type_check_issues(self, function_statements: list[ast.stmt]) -> list[JsonObject]:
         """Responsibilities: _runtime type check findings_."""

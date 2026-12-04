@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import unittest
 
+from derived_class_def_fixture import DerivedClassDef
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.instances.python_property_type import PythonPropertyType
@@ -30,6 +31,28 @@ class PythonPropertyTypeCollectionTest(unittest.TestCase):
             },
             {"current": "Model", "model": "Model"},
         )
+
+    def test_collects_class_definition_subclasses(self) -> None:
+        """Responsibilities: _derived class property collection_."""
+        derived_class = DerivedClassDef(
+            name="Service",
+            bases=[],
+            keywords=[],
+            body=[],
+            decorator_list=[],
+        )
+        derived_class.add_base("BaseService")
+        derived_class.add_decorator("service")
+        derived_class.add_annotated_field("current", "Alias")
+        derived_class.add_method("read", [ast.Return(value=ast.Name(id="current", ctx=ast.Load()))])
+        source = ast.Module(body=[derived_class], type_ignores=[])
+        index = PythonAstNodeIndex()
+        names = AnnotationNames(index)
+        index.nodes(source)
+        property_types = PythonPropertyType({}, {"Service", "Alias"}, names)
+        collector = PythonPropertyTypeCollector(source, property_types, index)
+
+        self.assertEqual(collector.collect_properties(), {"Service.current": "Alias"})
 
     def test_infers_initialized_property_from_parameter_annotation(self) -> None:
         """Responsibilities: _initializer property type inference_."""

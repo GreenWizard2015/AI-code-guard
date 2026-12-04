@@ -14,39 +14,46 @@ class PythonSlotStatement:
 
     def binding_name(self) -> str:
         """Responsibilities: _slot binding name extraction_."""
-        if type(self._node) is ast.Assign and len(self._node.targets) == 1:
-            target = self._node.targets[0]
-            if type(target) is ast.Name:
-                return target.id
-        if type(self._node) is ast.AnnAssign and type(self._node.target) is ast.Name:
-            return self._node.target.id
-        return ""
+        match self._node:
+            case ast.Assign(targets=[ast.Name(id=name)]):
+                return name
+            case ast.AnnAssign(target=ast.Name(id=name)):
+                return name
+            case _:
+                return ""
 
     def binding_value(self) -> ast.expr:
         """Responsibilities: _slot binding expression extraction_."""
-        if type(self._node) is ast.Assign and len(self._node.targets) == 1:
-            return self._node.value
-        if type(self._node) is ast.AnnAssign and self._node.value is not None:
-            return self._node.value
-        return ast.Constant(value=None)
+        match self._node:
+            case ast.Assign(targets=[_]):
+                return self._node.value
+            case ast.AnnAssign(value=value) if value is not None:
+                return value
+            case _:
+                return ast.Constant(value=None)
 
     def slot_value(self) -> ast.expr:
         """Responsibilities: _slot declaration extraction_."""
-        if type(self._node) is ast.Assign:
-            for target in self._node.targets:
-                if type(target) is ast.Name and target.id == PYTHON_SLOTS_ATTRIBUTE:
-                    return self._node.value
-        if type(self._node) is ast.AnnAssign and type(self._node.target) is ast.Name:
-            if self._node.target.id == PYTHON_SLOTS_ATTRIBUTE:
+        match self._node:
+            case ast.Assign(targets=targets, value=value):
+                for target in targets:
+                    match target:
+                        case ast.Name(id=name) if name == PYTHON_SLOTS_ATTRIBUTE:
+                            return value
+            case ast.AnnAssign(target=ast.Name(id=name)) if name == PYTHON_SLOTS_ATTRIBUTE:
                 return self.binding_value()
         return ast.Constant(value=None)
 
     def metadata(self) -> bool:
         """Responsibilities: _slot metadata classification_."""
-        if type(self._node) is ast.Assign:
-            for target in self._node.targets:
-                if type(target) is ast.Name and target.id == PYTHON_SLOTS_ATTRIBUTE:
-                    return True
-        if type(self._node) is ast.AnnAssign and type(self._node.target) is ast.Name:
-            return self._node.target.id == PYTHON_SLOTS_ATTRIBUTE
-        return False
+        match self._node:
+            case ast.Assign(targets=targets):
+                for target in targets:
+                    match target:
+                        case ast.Name(id=name) if name == PYTHON_SLOTS_ATTRIBUTE:
+                            return True
+                return False
+            case ast.AnnAssign(target=ast.Name(id=name)):
+                return name == PYTHON_SLOTS_ATTRIBUTE
+            case _:
+                return False

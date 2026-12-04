@@ -46,7 +46,7 @@ export class ProjectTypeBoundary {
 	private append_callable_violations(): void {
 		for (const callable of this._source.callables) {
 			if (this.violates(callable)) {
-				this._source.violations.push(this._rule.violation(this._source.file, callable.identity.start + 1, {}));
+				this._source.violations.push(this._rule.violation(this._source.file, callable.identity.start + 1));
 			}
 		}
 	}
@@ -57,7 +57,7 @@ export class ProjectTypeBoundary {
 			if (!this.field_boundary_allowed(field) || !this.forbidden_type(field.type.trim())) {
 				continue;
 			}
-			this._source.violations.push(this._rule.violation(this._source.file, field.line, {}));
+			this._source.violations.push(this._rule.violation(this._source.file, field.line));
 		}
 	}
 

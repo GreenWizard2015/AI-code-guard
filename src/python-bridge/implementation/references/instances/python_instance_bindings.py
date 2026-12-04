@@ -3,7 +3,6 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
-from implementation.references.constants import PYTHON_INSTANCE_BINDING_NODE_TYPES
 from implementation.references.data_models import PythonInstanceBindingSource
 from implementation.references.instances.python_annotated_instance_bindings import (
     PythonAnnotatedInstanceBindings,
@@ -89,8 +88,11 @@ class PythonInstanceBindings:
                 pass
             case _:
                 return
-        if type(target) is not ast.Name:
-            return
+        match target:
+            case ast.Name():
+                pass
+            case _:
+                return
         binding_node = self._binding_node(current)
         self._bind_loop_element(target.id, iterable, owner, binding_node)
 
@@ -102,8 +104,11 @@ class PythonInstanceBindings:
         receiver_owner: str = "",
     ) -> None:
         """Responsibilities: _record current instance bindings_."""
-        if type(current) not in PYTHON_INSTANCE_BINDING_NODE_TYPES:
-            return
+        match current:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Assign() | ast.AnnAssign() | ast.NamedExpr():
+                pass
+            case _:
+                return
         source = PythonInstanceBindingSource(current, owner, annotation_resolver)
         analysis = PythonInstanceBindingAnalysis(
             source,

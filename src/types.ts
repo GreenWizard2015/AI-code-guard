@@ -97,7 +97,7 @@ export type RuleAnalysisState = {
 /** Responsibilities: _node-scoped rule diagnostics_. **/
 export interface RuleNodeDiagnosticContextContract {
 	append_rule(rule_id: string): void;
-	append_parameterized_rule(rule_id: string, parameters: RuleParameters): void;
+	append_parameterized_rule(rule_id: string, parameters: RuleParametersContract): void;
 	append_diagnostic_rule(rule: RuleContract): void;
 }
 /** Responsibilities: _rule source state_, _project scope_, _analysis services_. **/
@@ -174,7 +174,108 @@ export type CallableMetricComponents = {
 	typed_arguments: TypedArgument[];
 };
 
-export type RuleParameters = Record<string, string>;
+export enum RuleParameterName {
+	BaseName = "base_name",
+	Callable = "callable",
+	Candidates = "candidates",
+	Chain = "chain",
+	ClassName = "class_name",
+	Constant = "constant",
+	Count = "count",
+	Depth = "depth",
+	ExpectedName = "expected_name",
+	Extension = "ext",
+	Field = "field",
+	FieldName = "field_name",
+	FieldPolicy = "field_policy",
+	FileWord = "file_word",
+	Framework = "framework",
+	Guidance = "guidance",
+	Importers = "importers",
+	Issue = "issue",
+	Kind = "kind",
+	Label = "label",
+	Language = "language",
+	Members = "members",
+	Message = "message",
+	Name = "name",
+	Names = "names",
+	Noun = "noun",
+	Operation = "operation",
+	Parameters = "parameters",
+	PlacementMessage = "placement_message",
+	Prefix = "prefix",
+	ProductionCount = "production_count",
+	Reason = "reason",
+	Size = "size",
+	Specifier = "specifier",
+	Subject = "subject",
+	Suggestions = "suggestions",
+	Support = "support",
+	Target = "target",
+	TestCount = "test_count",
+	Type = "type",
+	Visibility = "visibility",
+	WordCount = "word_count",
+}
+
+/** Responsibilities: _diagnostic message parameter behavior_. **/
+export interface RuleParametersContract {
+	value(name: RuleParameterName, rule_id: string): string;
+	render(template: string, rule_id: string): string;
+}
+
+/** Responsibilities: _finite diagnostic parameter storage_, _message parameter lookup_. **/
+export class RuleParameters implements RuleParametersContract {
+	private readonly _parameters: ReadonlyMap<RuleParameterName, string>;
+
+	/** Responsibilities: _unknown parameter rejection_. **/
+	private validate_keys(): void {
+		for (const name of this._parameters.keys()) {
+			this.parameter_name(name);
+		}
+	}
+
+	/** Responsibilities: _template parameter domain lookup_. **/
+	private parameter_name(name: string): RuleParameterName {
+		for (const parameter_name of Object.values(RuleParameterName)) {
+			if (parameter_name === name) {
+				return parameter_name;
+			}
+		}
+		throw new Error(`Unknown rule template parameter "${name}".`);
+	}
+
+	/** Responsibilities: _finite sparse parameter assignment_. **/
+	public constructor(parameters: ReadonlyMap<RuleParameterName, string>) {
+		this._parameters = new Map(parameters);
+	}
+
+	/** Responsibilities: _diagnostic parameter lookup_, _missing parameter failure_. **/
+	public value(name: RuleParameterName, rule_id: string): string {
+		const value = this._parameters.get(name);
+		if (value === undefined) {
+			throw new Error(`Rule "${rule_id}" is missing message parameter "${name}".`);
+		}
+		return value;
+	}
+
+	/** Responsibilities: _message template parameter expansion_, _runtime key validation_. **/
+	public render(template: string, rule_id: string): string {
+		this.validate_keys();
+		let rendered = template;
+		for (const match of template.matchAll(/\{([a-zA-Z0-9_]+)\}/gu)) {
+			const name = match[1];
+			if (name === undefined) {
+				continue;
+			}
+			const parameter_name = this.parameter_name(name);
+			rendered = rendered.replace(match[0], this.value(parameter_name, rule_id));
+		}
+		return rendered;
+	}
+}
+
 export type ParseLanguage = "python" | "typescript";
 export type CallbackCounts = { readonly total: number; readonly inline: number };
 export type CallbackKind = "none" | "typed" | "inline";

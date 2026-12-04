@@ -5,6 +5,7 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _literal reference indexing_, _constant reuse findings_. **/
 export class LiteralConstantReferenceIndex {
@@ -26,7 +27,7 @@ export class LiteralConstantReferenceIndex {
 			if (usage_count < 2) {
 				return;
 			}
-			violations.push(this._repeated_rule.violation(source.file_name.value(), line, {}));
+			violations.push(this._repeated_rule.violation(source.file_name.value(), line));
 		});
 	}
 
@@ -46,7 +47,13 @@ export class LiteralConstantReferenceIndex {
 				return;
 			}
 			if (implementations.length > 0) {
-				violations.push(this._rule.violation(source.file_name.value(), reference.line + 1, { constant: name }));
+				violations.push(
+					this._rule.parameterized_violation(
+						source.file_name.value(),
+						reference.line + 1,
+						new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Constant, name]])),
+					),
+				);
 			}
 		});
 	}

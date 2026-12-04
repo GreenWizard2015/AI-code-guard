@@ -51,6 +51,14 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
         self._json_reader.read(source["parse_issues"])
         return self._json_reader.array()
 
+    def _worker_batch_error(self, entrypoint: PythonBridgeEntrypoint, request: JsonObject) -> str:
+        """Responsibilities: _worker batch failure result_."""
+        try:
+            entrypoint._batch_sources(request)
+        except ValueError as error:
+            return str(error)
+        return ""
+
     def _first_parse_issue_line(self, result: JsonObject) -> int:
         """Responsibilities: _syntax diagnostic line lookup_."""
         issues = self._parse_issues(result)
@@ -89,7 +97,7 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
             path = Path(temporary_directory) / "item.py"
             path.write_text("class Item:\n    pass\n", encoding="utf-8")
             source = PythonBridgeInput(PathPythonBridgeFileIO(Path(temporary_directory)))
-            content = source.file_text(path)
+            content = source.resolve(f"File:{path}")
         self.assertEqual(content, "class Item:\n    pass\n")
 
     def test_runs_file_source_mode(self) -> None:
@@ -146,6 +154,31 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
                 "parse_issues": [[], []],
                 "class": "First",
                 "function": "second",
+            },
+        )
+
+    def test_rejects_worker_batch_values_with_invalid_json_shapes(self) -> None:
+        """Responsibilities: _worker batch input validation_."""
+        entrypoint = PythonBridgeEntrypoint(
+            PythonAstBridge(PythonAstTree),
+            io.StringIO(),
+            io.StringIO(),
+            PythonBridgeInput(PathPythonBridgeFileIO(Path())),
+        )
+        actual_errors = {
+            "batch_id": self._worker_batch_error(entrypoint, {"batch_id": 1, "sources": {}}),
+            "sources": self._worker_batch_error(entrypoint, {"batch_id": "batch", "sources": []}),
+            "source_value": self._worker_batch_error(
+                entrypoint,
+                {"batch_id": "batch", "sources": {"file.py": 1}},
+            ),
+        }
+        self.assertEqual(
+            actual_errors,
+            {
+                "batch_id": "Worker batch request requires a string batch_id.",
+                "sources": "Worker batch request requires a sources object.",
+                "source_value": "Worker batch sources must contain string values.",
             },
         )
 

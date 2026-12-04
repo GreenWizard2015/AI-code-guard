@@ -106,11 +106,12 @@ class PythonScopedOwnerState:
             positioned_site.col_offset,
             owner,
         )
-        if type(binding_site) is ast.AnnAssign:
-            self._annotations.setdefault(key, []).append(write)
-            return
-        self._writes.setdefault(key, []).append(write)
-        self._owners.update({key: owner})
+        match positioned_site:
+            case ast.AnnAssign():
+                self._annotations.setdefault(key, []).append(write)
+            case _:
+                self._writes.setdefault(key, []).append(write)
+                self._owners.update({key: owner})
 
     def owner_resolution(
         self,

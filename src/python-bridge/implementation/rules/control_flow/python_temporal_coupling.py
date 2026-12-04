@@ -23,10 +23,14 @@ class PythonTemporalCoupling:
     def _declared_fields(self, item: ast.AST) -> set[str]:
         """Responsibilities: _class-level field declarations_."""
         fields: set[str] = set()
-        if type(item) is ast.Assign:
-            fields.update(target.id for target in item.targets if type(target) is ast.Name)
-        if type(item) is ast.AnnAssign and item.value is not None and type(item.target) is ast.Name:
-            fields.add(item.target.id)
+        match item:
+            case ast.Assign(targets=targets):
+                for target in targets:
+                    match target:
+                        case ast.Name(id=name):
+                            fields.add(name)
+            case ast.AnnAssign(target=ast.Name(id=name), value=value) if value is not None:
+                fields.add(name)
         return fields
 
     def _field_readers(
@@ -106,6 +110,7 @@ class PythonTemporalCoupling:
         """Responsibilities: _module temporal coupling_."""
         issues: list[JsonObject] = []
         for node in self._node_index.nodes(tree):
-            if type(node) is ast.ClassDef:
-                issues.extend(self.class_issues(node))
+            match node:
+                case ast.ClassDef() as class_node:
+                    issues.extend(self.class_issues(class_node))
         return issues

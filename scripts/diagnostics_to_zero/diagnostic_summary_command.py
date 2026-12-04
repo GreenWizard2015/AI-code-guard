@@ -19,7 +19,7 @@ from scripts.diagnostics_to_zero.protocols import (
 )
 
 
-class DiagnosticSummaryCommand(DiagnosticSummaryCommandContract):
+class DiagnosticSummaryCommand:
     """Responsibilities: _report option validation_, _report summary generation_."""
 
     def __init__(
@@ -27,11 +27,11 @@ class DiagnosticSummaryCommand(DiagnosticSummaryCommandContract):
         current_report: DiagnosticReportContract,
         previous_report: DiagnosticReportContract,
     ) -> None:
-        """Responsibilities: _report collaborators initialization_."""
+        """Responsibilities: _report collaborator initialization_."""
         self._current_report: DiagnosticReportContract = current_report
         self._previous_report: DiagnosticReportContract = previous_report
 
-    def _current_summary(self, report_path: Path, limit: int) -> DiagnosticSummaryContract:
+    def current_summary(self, report_path: Path, limit: int) -> DiagnosticSummaryContract:
         """Responsibilities: _current report summary_."""
         findings = self._current_report.findings()
         snapshot = self._current_report.snapshot_id()
@@ -41,17 +41,13 @@ class DiagnosticSummaryCommand(DiagnosticSummaryCommandContract):
         summary.print_summary(limit)
         return summary
 
-    def _comparison_summary(self, report_path: Path, summary: DiagnosticSummaryContract) -> None:
-        """Responsibilities: _prior snapshot comparison_."""
-        previous_findings = self._previous_report.findings()
-        summary.print_comparison(previous_findings, report_path)
-
     def run(self, options: argparse.Namespace) -> int:
         """Responsibilities: _report command execution_."""
         try:
-            current_summary = self._current_summary(options.report, options.top)
+            current_summary = self.current_summary(options.report, options.top)
             if options.compare is not None:
-                self._comparison_summary(options.compare, current_summary)
+                previous_findings = self._previous_report.findings()
+                current_summary.print_comparison(previous_findings, options.compare)
         except ValueError as error:
             sys.stderr.write(f"error: {error}\n")
             return 2

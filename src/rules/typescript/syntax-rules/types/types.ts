@@ -4,6 +4,41 @@ import type { RuleContextContract } from "src/types";
 import type ts from "typescript";
 
 export type BlockDeclarationNames = ReadonlySet<string>;
+export type DictionaryAliasExpansion = {
+	readonly aliases: readonly ts.TypeAliasDeclaration[];
+	readonly names: Set<string>;
+};
+export type ImportedAliasLookup = {
+	readonly binding: ts.ImportSpecifier;
+	readonly module_path: string;
+	readonly context: RuleContextContract;
+};
+export type ImportedBindingCollection = {
+	readonly imported_names: Set<string>;
+	readonly bindings: ts.NamedImports;
+	readonly module_path: string;
+	readonly context: RuleContextContract;
+};
+export type ImportDeclarationCollection = {
+	readonly imported_names: Set<string>;
+	readonly source_file: ts.SourceFile;
+	readonly statement: ts.Statement;
+	readonly context: RuleContextContract;
+};
+export type ImportedDictionaryLookup = { readonly source_file: ts.SourceFile; readonly context: RuleContextContract };
+
+export type DynamicCallRuleRequest = {
+	readonly call: ts.CallExpression;
+	readonly context: RuleContextContract;
+};
+export type UnionLimitRuleRequest = {
+	readonly candidate: ts.UnionTypeNode;
+	readonly context: RuleContextContract;
+};
+export type TestExceptionRuleRequest = {
+	readonly candidate: ts.Node;
+	readonly context: RuleContextContract;
+};
 
 export type CallableNamedFieldIndex = (owner: ts.Node) => ReadonlyMap<string, ts.Node>;
 export type CallableMatchingAliasFields = (fields: ReadonlyMap<string, ts.Node>, names: readonly string[]) => boolean;

@@ -45,7 +45,7 @@ export class MethodOrder implements MethodOrderContract {
 		const last_hidden = this.last_hidden_method(implementation_methods);
 		for (const [index, method] of implementation_methods.entries()) {
 			if (index < last_hidden && !this._hidden_visibilities.has(method.identity.visibility)) {
-				violations.push(this._order_rule.violation(this._file, method.identity.start + 1, {}));
+				violations.push(this._order_rule.violation(this._file, method.identity.start + 1));
 				return true;
 			}
 		}
@@ -74,7 +74,7 @@ export class MethodOrder implements MethodOrderContract {
 			const before = methods.slice(0, index);
 			const after = methods.slice(index + 1);
 			if (this.constructor_misplaced(before, after)) {
-				violations.push(this._order_rule.violation(this._file, method.identity.start + 1, {}));
+				violations.push(this._order_rule.violation(this._file, method.identity.start + 1));
 				return;
 			}
 		}

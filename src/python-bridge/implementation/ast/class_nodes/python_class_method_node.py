@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.callables.callable_arguments import CallableArguments
 from implementation.ast.callables.callable_metrics import CallableMetrics
 from implementation.ast.callables.callable_statements import CallableStatements
+from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.protocols import (
     PythonCallableArgumentsContract,
     PythonCallableMetricsContract,
@@ -46,6 +46,20 @@ class PythonClassMethodNode:
             ),
         )
 
+    def _metadata_metrics(self, body: list[ast.stmt]) -> JsonObject:
+        """Responsibilities: _method metric metadata_."""
+        exception_only = False
+        if len(body) == 1:
+            match body[0]:
+                case ast.Raise():
+                    exception_only = True
+        return {
+            "lines": self.body_lines(),
+            "sloc": 1 + self._callable_metrics.statements_sloc(body),
+            "control_flow_depth": self._callable_metrics.control_flow_depth(body),
+            "exception_only": exception_only,
+        }
+
     def __init__(
         self,
         node: PythonMethodNode,
@@ -59,7 +73,9 @@ class PythonClassMethodNode:
             options.type_aliases,
         )
         self._callable_metrics: PythonCallableMetricsContract = CallableMetrics(options.node_index)
-        self._callable_statements: PythonCallableStatementsContract = CallableStatements()
+        self._callable_statements: PythonCallableStatementsContract = CallableStatements(
+            options.node_index,
+        )
 
     def body_lines(self) -> int:
         """Responsibilities: _method body line count_."""
@@ -90,14 +106,11 @@ class PythonClassMethodNode:
             "name": node.name,
             "start": node.lineno - 1,
             "end": (node.end_lineno or node.lineno) - 1,
-            "lines": self.body_lines(),
-            "sloc": 1 + self._callable_metrics.statements_sloc(body),
-            "control_flow_depth": self._callable_metrics.control_flow_depth(body),
             PYTHON_RETURN_TYPE_KEY: "",
-            "exception_only": len(body) == 1 and type(body[0]) is ast.Raise,
             "owner": self._options.node.name,
             "nested": False,
         }
+        data.update(self._metadata_metrics(body))
         data.update(argument_context.metadata(self.characters()))
         return data
 

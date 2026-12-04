@@ -40,11 +40,14 @@ class PythonClassPropertyTypes:
 
     def _append_annotation_property(self, annotation: ast.AnnAssign) -> None:
         """Responsibilities: _annotated class property recording_."""
-        if type(annotation.target) is not ast.Name:
-            return
+        match annotation.target:
+            case ast.Name(id=name):
+                pass
+            case _:
+                return
         type_name = self._type_resolver.annotation_type(annotation.annotation)
         if type_name:
-            self._properties.update({f"{self._class_node.name}.{annotation.target.id}": type_name})
+            self._properties.update({f"{self._class_node.name}.{name}": type_name})
 
     def _append_initializer_assignment(
         self,
@@ -55,31 +58,35 @@ class PythonClassPropertyTypes:
         effects = PythonAssignmentEffects(assignment)
         type_name = self._type_resolver.assignment_type(assignment, arguments)
         for target in effects.assignment_targets():
-            if type(target) is not ast.Attribute:
-                continue
-            if not self._type_resolver.instance_target(target):
-                continue
-            if type_name:
-                self._properties.update({f"{self._class_node.name}.{target.attr}": type_name})
+            match target:
+                case ast.Attribute():
+                    if not self._type_resolver.instance_target(target):
+                        continue
+                    if type_name:
+                        self._properties.update({f"{self._class_node.name}.{target.attr}": type_name})
 
     def _decorator_name(self, decorator: ast.expr) -> str:
         """Responsibilities: _property decorator normalization_."""
-        value: ast.expr = decorator
-        if type(decorator) is ast.Call:
-            value = decorator.func
-        if type(value) is ast.Name:
-            return value.id
-        if type(value) is ast.Attribute:
-            return value.attr
-        return ""
+        match decorator:
+            case ast.Call(func=value):
+                pass
+            case _:
+                value = decorator
+        match value:
+            case ast.Name(id=name):
+                return name
+            case ast.Attribute(attr=attribute):
+                return attribute
+            case _:
+                return ""
 
     def _class_items(self, item: ast.stmt) -> list[ast.stmt]:
         """Responsibilities: _conditional class member selection_."""
-        if type(item) is not ast.If:
-            return [item]
-        if type(item.test) is ast.Name and item.test.id == "TYPE_CHECKING":
-            return item.body
-        return [item]
+        match item:
+            case ast.If(test=ast.Name(id="TYPE_CHECKING"), body=body):
+                return body
+            case _:
+                return [item]
 
     def _collect_initializer_properties(self, initializer: ast.AST) -> dict[str, str]:
         """Responsibilities: _initializer property type collection_."""
@@ -104,27 +111,25 @@ class PythonClassPropertyTypes:
         """Responsibilities: _declared property collection_."""
         for item in self._class_node.body:
             for member in self._class_items(item):
-                if type(member) is ast.FunctionDef and member.returns is not None:
-                    self._append_property_method(
-                        member.name,
-                        member.decorator_list,
-                        member.returns,
-                    )
-                if type(member) is ast.AsyncFunctionDef and member.returns is not None:
-                    self._append_property_method(
-                        member.name,
-                        member.decorator_list,
-                        member.returns,
-                    )
-                if type(member) is ast.AnnAssign:
-                    self._append_annotation_property(member)
+                match member:
+                    case ast.FunctionDef(name=name, decorator_list=decorators, returns=annotation) if (
+                        annotation is not None
+                    ):
+                        self._append_property_method(name, decorators, annotation)
+                    case ast.AsyncFunctionDef(name=name, decorator_list=decorators, returns=annotation) if (
+                        annotation is not None
+                    ):
+                        self._append_property_method(name, decorators, annotation)
+                    case ast.AnnAssign():
+                        self._append_annotation_property(member)
         return dict(self._properties)
 
     def collect_initializer_properties(self) -> dict[str, str]:
         """Responsibilities: _initializer property collection_."""
         for item in self._class_node.body:
-            if type(item) is ast.FunctionDef and item.name == PYTHON_INIT_METHOD:
-                return self._collect_initializer_properties(item)
-            if type(item) is ast.AsyncFunctionDef and item.name == PYTHON_INIT_METHOD:
-                return self._collect_initializer_properties(item)
+            match item:
+                case ast.FunctionDef(name=name) if name == PYTHON_INIT_METHOD:
+                    return self._collect_initializer_properties(item)
+                case ast.AsyncFunctionDef(name=name) if name == PYTHON_INIT_METHOD:
+                    return self._collect_initializer_properties(item)
         return dict(self._properties)

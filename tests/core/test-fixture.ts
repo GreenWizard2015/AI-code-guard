@@ -17,7 +17,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import type { LintExecutionReport } from "src/runtime_types";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { ProjectSourceFixture } from "tests/core/project_source_fixture";
-import type { CallableLintRequest, CallablePathAction, Fixture } from "tests/core/types";
+import type { CallableLintRequest, CallablePathAction, Fixture, FixtureFileEntry } from "tests/core/types";
 
 /** Responsibilities: _in-memory project fixtures_, _lint execution fixtures_, _AST fixtures_. **/
 export class TestFixture {
@@ -25,6 +25,18 @@ export class TestFixture {
 	private readonly _python_ast_workers: WeakMap<TestFixture, PythonAstWorkerCapabilityContract>;
 	public readonly _ast_nodes: FixtureAstMapper;
 	public readonly _project_source: ProjectSourceFixture;
+
+	/** Responsibilities: _fixture source entry validation_. **/
+	private file_entries<Files extends { [File in keyof Files]: string }>(files: Files): FixtureFileEntry[] {
+		const entries: FixtureFileEntry[] = [];
+		for (const [path, text] of Object.entries(files)) {
+			if (typeof text !== "string") {
+				throw new TypeError("Fixture source text must be a string");
+			}
+			entries.push({ file: path, text });
+		}
+		return entries;
+	}
 
 	/** Responsibilities: _fixture lint configuration creation_. **/
 	private lint_configuration(): LintRunConfiguration {
@@ -98,8 +110,8 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _execution lint collection fixture_. **/
-	public collect_fixture_execution(
-		files: Record<string, string>,
+	public collect_fixture_execution<Files extends { [File in keyof Files]: string }>(
+		files: Files,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
 	): LintExecutionReport {
@@ -109,18 +121,21 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _in-memory lint request preparation_. **/
-	public fixture_lint_request(
-		files: Record<string, string>,
+	public fixture_lint_request<Files extends { [File in keyof Files]: string }>(
+		files: Files,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
 	): { options: LintReportOptions; mode: LintReportMode } {
 		const virtual_root = `/virtual/ai-code-guard-project/${randomUUID()}`;
-		const source_io = new InMemoryProjectSourceIO(
-			new Map(Object.entries(files).map(([file, text]) => [resolve(virtual_root, file), text])),
-		);
-		const entries = Object.entries(files).sort(([left], [right]) => {
-			const left_path = resolve(virtual_root, left);
-			const right_path = resolve(virtual_root, right);
+		const entries = this.file_entries(files);
+		const source_files = new Map<string, string>();
+		for (const entry of entries) {
+			source_files.set(resolve(virtual_root, entry.file), entry.text);
+		}
+		const source_io = new InMemoryProjectSourceIO(source_files);
+		entries.sort((left, right) => {
+			const left_path = resolve(virtual_root, left.file);
+			const right_path = resolve(virtual_root, right.file);
 			if (left_path < right_path) {
 				return -1;
 			}
@@ -129,20 +144,22 @@ export class TestFixture {
 			}
 			return 0;
 		});
-		const source_entries = entries.filter(([file]) =>
-			[".ts", ".tsx", ".mts", ".cts", ".py"].some((extension) => file.endsWith(extension)),
+		const source_entries = entries.filter((entry) =>
+			[".ts", ".tsx", ".mts", ".cts", ".py"].some((extension) => entry.file.endsWith(extension)),
 		);
-		const markdown_entries = entries.filter(([file]) => file.endsWith(".md"));
-		const project_paths = source_entries.map(([file]) => resolve(virtual_root, file));
-		const source_texts = new Map(
-			entries.map(([file]) => {
-				const path = resolve(virtual_root, file);
-				return [path, source_io.source_text(path)];
-			}),
-		);
-		const markdown_files = markdown_entries.map(([file]) => resolve(virtual_root, file));
+		const markdown_entries = entries.filter((entry) => entry.file.endsWith(".md"));
+		const project_paths = source_entries.map((entry) => resolve(virtual_root, entry.file));
+		const source_texts = new Map<string, string>();
+		for (const entry of entries) {
+			const path = resolve(virtual_root, entry.file);
+			source_texts.set(path, source_io.source_text(path));
+		}
+		const markdown_files = markdown_entries.map((entry) => resolve(virtual_root, entry.file));
 		const input_entries = [...source_entries, ...markdown_entries];
-		const all_paths = new Map(input_entries.map(([file]) => [file, resolve(virtual_root, file)]));
+		const all_paths = new Map<string, string>();
+		for (const entry of input_entries) {
+			all_paths.set(entry.file, resolve(virtual_root, entry.file));
+		}
 		const selected_paths: string[] = [];
 		if (selected_files.length === 0) {
 			selected_paths.push(...project_paths);
@@ -177,9 +194,9 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _production lint execution lifecycle_. **/
-	public with_lint_request<T>(
+	public with_lint_request<T, Files extends { [File in keyof Files]: string }>(
 		configuration: LintRunConfiguration,
-		files: Record<string, string>,
+		files: Files,
 		callback: CallableLintRequest<T>,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
@@ -189,9 +206,9 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _shared bridge lint request_. **/
-	public with_shared_lint_request<T>(
+	public with_shared_lint_request<T, Files extends { [File in keyof Files]: string }>(
 		configuration: LintRunConfiguration,
-		files: Record<string, string>,
+		files: Files,
 		callback: CallableLintRequest<T>,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
@@ -201,8 +218,8 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _fixture report collection_. **/
-	public collect_fixture_report(
-		files: Record<string, string>,
+	public collect_fixture_report<Files extends { [File in keyof Files]: string }>(
+		files: Files,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
 	): LintRunResult {
@@ -210,8 +227,8 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _fixture violations collection_. **/
-	public collect_fixture_violations(
-		files: Record<string, string>,
+	public collect_fixture_violations<Files extends { [File in keyof Files]: string }>(
+		files: Files,
 		selected_files: readonly string[] = [],
 		entry_files: readonly string[] = [],
 	): ViolationContract[] {
@@ -219,9 +236,9 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _production fixture violations_. **/
-	public collect_fixture_violations_with(
+	public collect_fixture_violations_with<Files extends { [File in keyof Files]: string }>(
 		configuration: LintRunConfiguration,
-		files: Record<string, string>,
+		files: Files,
 	): ViolationContract[] {
 		return this.with_lint_request(
 			configuration,
@@ -231,7 +248,7 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _fixture violation messages collection_. **/
-	public violation_messages(files: Record<string, string>): string[] {
+	public violation_messages<Files extends { [File in keyof Files]: string }>(files: Files): string[] {
 		const violations = this.collect_fixture_violations(files);
 		const messages = violations.map((violation) => violation.message());
 		return [...messages];
@@ -247,9 +264,12 @@ export class TestFixture {
 	}
 
 	/** Responsibilities: _virtual source snapshot creation_. **/
-	public fixture(files: Record<string, string>): Fixture {
+	public fixture<Files extends { [File in keyof Files]: string }>(files: Files): Fixture {
 		const root = resolve(`/virtual/${this.placement_fixture_prefix}${randomUUID()}`);
-		const source_texts = new Map(Object.entries(files).map(([file, text]) => [resolve(root, file), text]));
+		const source_texts = new Map<string, string>();
+		for (const entry of this.file_entries(files)) {
+			source_texts.set(resolve(root, entry.file), entry.text);
+		}
 		return { root, paths: [...source_texts.keys()], source_texts };
 	}
 }

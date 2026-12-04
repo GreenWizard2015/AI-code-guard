@@ -34,6 +34,28 @@ class PythonFiniteVariantIndex:
     _variants: dict[str, PythonFiniteVariantContract]
     _node_index: PythonAstNodeIndexContract
 
+    def _add_module_source(self, module: ast.Module) -> None:
+        """Responsibilities: _module finite type indexing_."""
+        self._members.clear()
+        self._discriminants.clear()
+        self._variants.clear()
+        self._prepare_imports(module)
+        nodes = self._node_index.nodes(module)
+        self._discriminated_union_index.add_source(module)
+        self._append_module_variants(nodes)
+
+    def _prepare_imports(self, module: ast.Module) -> None:
+        """Responsibilities: _finite variant import preparation_."""
+        self._literal_index.prepare_imports(module)
+        self._discriminated_union_index.prepare_imports(module)
+        self._enum_index.prepare_imports(module)
+
+    def _append_module_variants(self, nodes: list[ast.AST]) -> None:
+        """Responsibilities: _finite variant declaration indexing_."""
+        for node in nodes:
+            self._enum_index.append_declaration(node)
+            self._literal_index.append_alias(node)
+
     def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _finite variant index initialization_."""
         self._members = {}
@@ -53,19 +75,11 @@ class PythonFiniteVariantIndex:
 
     def add_source(self, tree: ast.AST) -> None:
         """Responsibilities: _source finite type indexing_."""
-        if type(tree) is not ast.Module:
-            return
-        self._members.clear()
-        self._discriminants.clear()
-        self._variants.clear()
-        self._literal_index.prepare_imports(tree)
-        self._discriminated_union_index.prepare_imports(tree)
-        self._enum_index.prepare_imports(tree)
-        nodes = self._node_index.nodes(tree)
-        self._discriminated_union_index.add_source(tree)
-        for node in nodes:
-            self._enum_index.append_declaration(node)
-            self._literal_index.append_alias(node)
+        match tree:
+            case ast.Module():
+                self._add_module_source(tree)
+            case _:
+                return
 
     def variant(self, name: str) -> PythonFiniteVariantContract:
         """Responsibilities: _finite variant definition lookup_."""

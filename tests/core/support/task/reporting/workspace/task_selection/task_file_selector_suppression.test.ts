@@ -2,6 +2,7 @@ import { describe, expect, test } from "@jest/globals";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 describe("transformation diagnostic suppression", () => {
 	test("all policy keeps directory findings and suppresses every other descendant finding", () => {
@@ -9,12 +10,51 @@ describe("transformation diagnostic suppression", () => {
 		const directory_rule = new DiagnosticRule("directory-max-size");
 		const nested_directory_rule = new DiagnosticRule("directory-class-max-size");
 		const file_rule = new DiagnosticRule("file-max-size");
-		const parent = directory_rule.violation("src/package", 1, { count: "501", size: "501" });
-		const nested = nested_directory_rule.violation("src/package/feature", 1, { count: "501", size: "501" });
-		const deep_nested = nested_directory_rule.violation("src/package/feature/deep", 1, { count: "501", size: "501" });
-		const nested_file = file_rule.violation("src/package/feature/item.ts", 1, { count: "501" });
-		const deep_nested_file = file_rule.violation("src/package/feature/deep/item.ts", 1, { count: "501" });
-		const sibling_file = file_rule.violation("src/peer/peer.ts", 1, { count: "501" });
+		const parent = directory_rule.parameterized_violation(
+			"src/package",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Count, "501"],
+					[RuleParameterName.Size, "501"],
+				]),
+			),
+		);
+		const nested = nested_directory_rule.parameterized_violation(
+			"src/package/feature",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Count, "501"],
+					[RuleParameterName.Size, "501"],
+				]),
+			),
+		);
+		const deep_nested = nested_directory_rule.parameterized_violation(
+			"src/package/feature/deep",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Count, "501"],
+					[RuleParameterName.Size, "501"],
+				]),
+			),
+		);
+		const nested_file = file_rule.parameterized_violation(
+			"src/package/feature/item.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
+		const deep_nested_file = file_rule.parameterized_violation(
+			"src/package/feature/deep/item.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
+		const sibling_file = file_rule.parameterized_violation(
+			"src/peer/peer.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
 		const violations = [parent, nested, deep_nested, nested_file, deep_nested_file, sibling_file];
 		const all = selector.select({ violations, mode: "all", batch_size: 10 });
 
@@ -32,16 +72,26 @@ describe("transformation diagnostic suppression", () => {
 		const state_directory_rule = new DiagnosticRule("ai-code-guard-directory-ignored");
 		const file_rule = new DiagnosticRule("file-max-size");
 		const placement_rule = new DiagnosticRule("module-placement");
-		const state_directory = state_directory_rule.violation(".ai-code-guard", 1, {});
-		const state_file = file_rule.violation(".ai-code-guard/cache/report.md", 1, { count: "501" });
-		const sibling_placement = placement_rule.violation("src/peer.ts", 1, {
-			target: "Peer",
-			members: "Peer",
-			importers: "src/consumer.ts",
-			placement_message: "misplaced",
-			suggestions: "src/peer/peer.ts",
-			guidance: "move it",
-		});
+		const state_directory = state_directory_rule.violation(".ai-code-guard", 1);
+		const state_file = file_rule.parameterized_violation(
+			".ai-code-guard/cache/report.md",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
+		const sibling_placement = placement_rule.parameterized_violation(
+			"src/peer.ts",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Target, "Peer"],
+					[RuleParameterName.Members, "Peer"],
+					[RuleParameterName.Importers, "src/consumer.ts"],
+					[RuleParameterName.PlacementMessage, "misplaced"],
+					[RuleParameterName.Suggestions, "src/peer/peer.ts"],
+					[RuleParameterName.Guidance, "move it"],
+				]),
+			),
+		);
 		const selected = selector.select({
 			violations: [state_directory, state_file, sibling_placement],
 			mode: "all",
@@ -63,21 +113,41 @@ describe("transformation diagnostic suppression", () => {
 		const function_placement_rule = new DiagnosticRule("free-function-outside-entry-point");
 		const size_rule = new DiagnosticRule("file-max-size");
 		const naming_rule = new DiagnosticRule("naming");
-		const placement = placement_rule.violation("src/module.ts", 1, {
-			target: "Module",
-			members: "Module",
-			importers: "src/consumer.ts",
-			placement_message: "misplaced",
-			suggestions: "src/module/module.ts",
-			guidance: "move it",
-		});
-		const function_placement = function_placement_rule.violation("src/module.ts", 2, { ext: "ts" });
-		const size = size_rule.violation("src/module.ts", 3, { count: "501" });
-		const naming = naming_rule.violation("src/module.ts", 4, {
-			kind: "class",
-			name: "bad_name",
-			word_count: "7",
-		});
+		const placement = placement_rule.parameterized_violation(
+			"src/module.ts",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Target, "Module"],
+					[RuleParameterName.Members, "Module"],
+					[RuleParameterName.Importers, "src/consumer.ts"],
+					[RuleParameterName.PlacementMessage, "misplaced"],
+					[RuleParameterName.Suggestions, "src/module/module.ts"],
+					[RuleParameterName.Guidance, "move it"],
+				]),
+			),
+		);
+		const function_placement = function_placement_rule.parameterized_violation(
+			"src/module.ts",
+			2,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Extension, "ts"]])),
+		);
+		const size = size_rule.parameterized_violation(
+			"src/module.ts",
+			3,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
+		const naming = naming_rule.parameterized_violation(
+			"src/module.ts",
+			4,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Kind, "class"],
+					[RuleParameterName.Name, "bad_name"],
+					[RuleParameterName.WordCount, "7"],
+				]),
+			),
+		);
 		const violations = [placement, function_placement, size, naming];
 		let selected = selector.select({ violations, mode: "top-category", batch_size: 10 });
 		if (policy === "all") {
@@ -97,8 +167,16 @@ describe("transformation diagnostic suppression", () => {
 		const selector = new TaskFileSelector("/project");
 		const file_name_rule = new DiagnosticRule("single-class-file-name");
 		const content_rule = new DiagnosticRule("file-max-size");
-		const file_name = file_name_rule.violation("src/wrong.ts", 1, { expected_name: "right.ts" });
-		const content = content_rule.violation("src/wrong.ts", 2, { count: "501" });
+		const file_name = file_name_rule.parameterized_violation(
+			"src/wrong.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.ExpectedName, "right.ts"]])),
+		);
+		const content = content_rule.parameterized_violation(
+			"src/wrong.ts",
+			2,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
 		const selected = selector.select({ violations: [file_name, content], mode: "all", batch_size: 2 });
 
 		expect(selected.violations.map((violation) => violation.rule_id())).toEqual(["single-class-file-name"]);
@@ -107,18 +185,38 @@ describe("transformation diagnostic suppression", () => {
 	test("unclassified rules do not create directory or file-placement scopes", () => {
 		const naming_rule = new DiagnosticRule("naming");
 		const file_rule = new DiagnosticRule("file-max-size");
-		const unclassified_directory_path = naming_rule.violation("src/package", 1, {
-			kind: "class",
-			name: "bad_name",
-			word_count: "7",
-		});
-		const descendant_file = file_rule.violation("src/package/child.ts", 1, { count: "501" });
-		const unclassified_file_path = naming_rule.violation("src/module.ts", 2, {
-			kind: "class",
-			name: "bad_name",
-			word_count: "7",
-		});
-		const same_file_diagnostic = file_rule.violation("src/module.ts", 3, { count: "501" });
+		const unclassified_directory_path = naming_rule.parameterized_violation(
+			"src/package",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Kind, "class"],
+					[RuleParameterName.Name, "bad_name"],
+					[RuleParameterName.WordCount, "7"],
+				]),
+			),
+		);
+		const descendant_file = file_rule.parameterized_violation(
+			"src/package/child.ts",
+			1,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
+		const unclassified_file_path = naming_rule.parameterized_violation(
+			"src/module.ts",
+			2,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Kind, "class"],
+					[RuleParameterName.Name, "bad_name"],
+					[RuleParameterName.WordCount, "7"],
+				]),
+			),
+		);
+		const same_file_diagnostic = file_rule.parameterized_violation(
+			"src/module.ts",
+			3,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
 		const violations = [unclassified_directory_path, descendant_file, unclassified_file_path, same_file_diagnostic];
 		const violation_groups = new TaskViolationGroups("/project", violations);
 		const visible = violation_groups.analyze_visibility().visible;
@@ -136,15 +234,25 @@ describe("transformation diagnostic suppression", () => {
 		const placement_rule = new DiagnosticRule("module-placement");
 		const size_rule = new DiagnosticRule("file-max-size");
 		const selector = new TaskFileSelector(root);
-		const placement = placement_rule.violation("/project/src/../src/module.ts", 1, {
-			target: "Module",
-			members: "Module",
-			importers: "src/consumer.ts",
-			placement_message: "misplaced",
-			suggestions: "src/module/module.ts",
-			guidance: "move it",
-		});
-		const size = size_rule.violation("/project/src/module.ts", 2, { count: "501" });
+		const placement = placement_rule.parameterized_violation(
+			"/project/src/../src/module.ts",
+			1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Target, "Module"],
+					[RuleParameterName.Members, "Module"],
+					[RuleParameterName.Importers, "src/consumer.ts"],
+					[RuleParameterName.PlacementMessage, "misplaced"],
+					[RuleParameterName.Suggestions, "src/module/module.ts"],
+					[RuleParameterName.Guidance, "move it"],
+				]),
+			),
+		);
+		const size = size_rule.parameterized_violation(
+			"/project/src/module.ts",
+			2,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
+		);
 		const groups = new TaskViolationGroups(root, [placement, size]);
 		const selected = selector.select({ violations: [placement, size], mode: "all", batch_size: 10 });
 

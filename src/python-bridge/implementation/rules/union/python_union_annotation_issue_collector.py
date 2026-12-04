@@ -17,6 +17,14 @@ from implementation.types import JsonObject
 class PythonUnionAnnotationIssueCollector:
     """Responsibilities: _union candidate analysis_, _annotation issue construction_."""
 
+    def _is_none_literal(self, value: ast.AST) -> bool:
+        """Responsibilities: _None annotation member classification_."""
+        match value:
+            case ast.Constant():
+                return value.value is None
+            case _:
+                return False
+
     def _optional_union_issues(
         self,
         optional_union_node: ast.expr,
@@ -25,7 +33,7 @@ class PythonUnionAnnotationIssueCollector:
         """Responsibilities: _optional union issue collection_."""
         if len(optional_members) != 2:
             return []
-        if not any(type(item) is ast.Constant and item.value is None for item in optional_members):
+        if not any(self._is_none_literal(item) for item in optional_members):
             return []
         issues: list[JsonObject] = [
             {
@@ -33,7 +41,7 @@ class PythonUnionAnnotationIssueCollector:
                 "kind": PYTHON_OPTIONAL_UNION_RULE,
             },
         ]
-        if any(not (type(item) is ast.Constant and item.value is None) for item in optional_members):
+        if any(not self._is_none_literal(item) for item in optional_members):
             issues.append(
                 {
                     "line": optional_union_node.lineno - 1,
@@ -108,13 +116,11 @@ class PythonUnionAnnotationIssueCollector:
     def issues_for_candidates(self, candidates: list[ast.expr]) -> list[JsonObject]:
         """Responsibilities: _candidate annotation issue collection_."""
         candidate_ids = {id(item) for item in candidates}
-        nested = {
-            id(child)
-            for item in candidates
-            if type(item) is ast.BinOp
-            for child in (item.left, item.right)
-            if id(child) in candidate_ids
-        }
+        nested: set[int] = set()
+        for item in candidates:
+            match item:
+                case ast.BinOp():
+                    nested.update(id(child) for child in (item.left, item.right) if id(child) in candidate_ids)
         issues: list[JsonObject] = []
         for candidate in candidates:
             if id(candidate) in nested:

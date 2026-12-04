@@ -6,8 +6,8 @@ import { TestFixture } from "tests/core/test-fixture";
 describe("unused code edge cases", () => {
 	const fixture = new TestFixture();
 	/** Responsibilities: _virtual source scanner preparation_. **/
-	const project_scanner = (
-		files: Record<string, string>,
+	const project_scanner = <Files extends object>(
+		files: { [Path in keyof Files]: string },
 		entry_files: readonly string[] = [],
 	): { root: string; scanner: ProjectSourceScanner; files: string[] } => {
 		return fixture._project_source.with_in_memory_project(

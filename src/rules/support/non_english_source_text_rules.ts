@@ -37,7 +37,7 @@ export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContr
 				continue;
 			}
 			reported_lines.add(occurrence.line);
-			violations.push(this._rule.violation(file, occurrence.line, {}));
+			violations.push(this._rule.violation(file, occurrence.line));
 		}
 		return violations;
 	}
@@ -144,7 +144,7 @@ export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContr
 		for (let index = 0; index < prose_lines.length; index += 1) {
 			const prose_line = prose_lines[index];
 			if (prose_line !== undefined && this.non_latin_text(prose_line)) {
-				return [this._rule.violation(document_file, index + 1, {})];
+				return [this._rule.violation(document_file, index + 1)];
 			}
 		}
 		return [];

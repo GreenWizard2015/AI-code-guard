@@ -15,10 +15,10 @@ import type { CallableTaskReportingAction } from "tests/core/types";
 
 describe("task publication recovery", () => {
 	/** Responsibilities: _publication violation fixture creation_. **/
-	const reporting_files = {
-		"a.ts": "const first = 1;\n",
-		"b.ts": "const first = 1;\n",
-	};
+	const reporting_files = new Map([
+		["a.ts", "const first = 1;\n"],
+		["b.ts", "const first = 1;\n"],
+	]);
 	/** Responsibilities: _in-memory task reporting setup_. **/
 	const with_reporting = <T>(callback: CallableTaskReportingAction<T>): T => {
 		const fixture_factory = new TaskReportingMemoryFixture();
@@ -39,7 +39,11 @@ describe("task publication recovery", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const file_io = new TaskPublicationFaultIO();
 		const workspace = fixture_factory.create_with_file_io_factory(reporting_files, (root, files) => {
-			file_io.seed_files(new Map(Object.entries(files).map(([path, content]) => [join(root, path), content])));
+			const absolute_files = new Map<string, string>();
+			for (const [path, content] of files) {
+				absolute_files.set(join(root, path), content);
+			}
+			file_io.seed_files(absolute_files);
 			return file_io;
 		});
 		file_io.fail_next_transaction_allocation();

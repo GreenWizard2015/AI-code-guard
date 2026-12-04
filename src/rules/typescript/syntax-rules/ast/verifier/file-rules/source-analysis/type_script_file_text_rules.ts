@@ -7,6 +7,7 @@ import { CodeCategoryIndex } from "src/rules/support/code_category_index";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
 import type { CodeCategoryIndexContract } from "src/rules/support/protocols";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { RuleContextContract, TypeScriptRuleScopeContract } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
@@ -40,7 +41,13 @@ export class TypeScriptFileTextRules {
 	): void {
 		const line_count = text.split("\n").length;
 		if (line_count > MAX_FILE_LINES) {
-			context.append_violation(this._file_max.violation(file, 1, { count: String(line_count) }));
+			context.append_violation(
+				this._file_max.parameterized_violation(
+					file,
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(line_count)]])),
+				),
+			);
 		}
 		const code_lines = this._segments.count_code_lines(text, false, normalized_ast.module_declarations.docstring_spans);
 		const categories = this.category_index(scope);
@@ -48,7 +55,7 @@ export class TypeScriptFileTextRules {
 			return;
 		}
 		if (code_lines < MIN_FILE_LINES) {
-			context.append_violation(this._file_min.violation(file, 1, {}));
+			context.append_violation(this._file_min.violation(file, 1));
 		}
 	}
 
@@ -84,7 +91,7 @@ export class TypeScriptFileTextRules {
 			return;
 		}
 		const rule = new DiagnosticRule("test-file-location");
-		request.context.append_violation(rule.violation(file, 1, {}));
+		request.context.append_violation(rule.violation(file, 1));
 	}
 
 	/** Responsibilities: _source text diagnostics_. **/

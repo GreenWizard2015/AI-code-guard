@@ -75,10 +75,10 @@ describe("coding-lint task issue documents", () => {
 	});
 
 	test("keeps every correction hint inside its owning file section", () => {
-		const files = {
-			"a.ts": "const alpha = 1;\n",
-			"b.ts": "const beta = 2;\n",
-		};
+		const files = new Map([
+			["a.ts", "const alpha = 1;\n"],
+			["b.ts", "const beta = 2;\n"],
+		]);
 		const scenario = new TaskReportingScenario();
 		const fixture = scenario.create_fixture(files);
 		const reporting = new TaskReporting(fixture._root, {

@@ -15,6 +15,7 @@ describe("in-memory lint run configuration", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const files = configuration.input_files(project.root, ["ignored"]).files;
 		configuration.close_worker_session();
@@ -30,6 +31,7 @@ describe("in-memory lint run configuration", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const execution = configuration.lint_report(
 			project.options(configuration, ["ignored"]),
@@ -54,6 +56,7 @@ describe("in-memory lint run configuration", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const options = project.options(configuration, ["external"]);
 		const execution = configuration.lint_report(options, LintReportMode.IN_MEMORY_PROJECT);
@@ -82,6 +85,7 @@ describe("in-memory lint run configuration", () => {
 
 	test("repeats in-memory analysis with stable file diagnostics", () => {
 		const project = new InMemoryLintProject({ "functions.ts": "type Value = string;\n" }, new InMemoryFileIO());
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
 		const first = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)

@@ -59,4 +59,10 @@ describe("test file path classification", () => {
 			unsupported_name: false,
 		});
 	});
+
+	test("does not treat the source root as a test module prefix", () => {
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src"));
+
+		expect(organization.for_file("tests/src/unrelated/test_path_syntax/probe.test.ts").valid()).toBe(false);
+	});
 });

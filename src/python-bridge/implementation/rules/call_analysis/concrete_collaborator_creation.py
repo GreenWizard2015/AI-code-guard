@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import (
+    PythonAstNodeIndexContract,
+    PythonAstParentMapIndexContract,
+)
+from implementation.rules.call_analysis.data_models import PythonCallableScopeOptions
 from implementation.rules.call_analysis.python_callable_scope import PythonCallableScope
 from implementation.rules.call_analysis.python_structural_member_index import (
     PythonStructuralMemberIndex,
 )
-from implementation.rules.call_analysis.types import PythonCallableScopeOptions
 from implementation.rules.protocols import (
     PythonNameBindingIndexContract,
     PythonStructuralMemberLookupContract,
@@ -47,12 +50,13 @@ class ConcreteCollaboratorCreation:
         self,
         tree: ast.AST,
         node_index: PythonAstNodeIndexContract,
+        parent_maps: PythonAstParentMapIndexContract,
         binding_index: PythonNameBindingIndexContract,
     ) -> None:
         """Responsibilities: _analysis state setup_."""
         self._tree = tree
         self._node_index = node_index
-        self._parents = node_index.parent_map(tree)
+        self._parents = parent_maps.parent_map(tree)
         self._contracts: PythonStructuralMemberLookupContract = PythonStructuralMemberIndex(tree, node_index)
         self._binding_index = binding_index
 

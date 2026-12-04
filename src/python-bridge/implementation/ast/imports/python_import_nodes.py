@@ -26,11 +26,13 @@ class PythonImportNodes:
 
     def _statement_import_records(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _import statement record selection_."""
-        if type(node) is ast.ImportFrom:
-            return [self.import_record(node)]
-        if type(node) is ast.Import:
-            return self._named_import_records(node)
-        return []
+        match node:
+            case ast.ImportFrom():
+                return [self.import_record(node)]
+            case ast.Import():
+                return self._named_import_records(node)
+            case _:
+                return []
 
     def __init__(
         self,

@@ -38,11 +38,12 @@ class PythonCodingIssueArrayState:
         """Responsibilities: _callable declaration indexing_."""
         context = self._context
         declarations_by_name: PythonAstCallableDeclarations = {}
-        for node in context.node_index().nodes(context.tree()):
-            if type(node) is ast.FunctionDef or type(node) is ast.AsyncFunctionDef:
-                callable_name = node.name
-            else:
-                continue
+        for node in context.source().node_index.nodes(context.source().tree):
+            match node:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    callable_name = node.name
+                case _:
+                    continue
             declarations = declarations_by_name.setdefault(callable_name, [])
             declarations.append(node)
         return declarations_by_name
@@ -53,8 +54,8 @@ class PythonCodingIssueArrayState:
         declarations = self.callable_declarations()
         analyzer: PythonArrayCallAnalyzerContract = PythonArrayCallAnalyzer(
             PythonArrayCallOptions(
-                context.tree(),
-                context.node_index(),
+                context.source().tree,
+                context.source().node_index,
                 PythonArrayTypeInspector(frozenset({"list", "List"})),
                 PythonReturnArrayAnalyzer(),
                 PythonReferenceAliases(PythonReferenceAliasState()),
@@ -62,7 +63,7 @@ class PythonCodingIssueArrayState:
             ),
         )
         return PythonSingleItemArrayStateRules(
-            context.tree(),
-            context.node_index(),
+            context.source().tree,
+            context.source().node_index,
             analyzer,
         )

@@ -28,8 +28,9 @@ class PythonPropertyTypeCollector:
         """Responsibilities: _collection property types every_."""
         self._properties.clear()
         for node in self._node_index.nodes(self._tree):
-            if type(node) is ast.ClassDef:
-                self.collect_class_properties(node)
+            match node:
+                case ast.ClassDef():
+                    self.collect_class_properties(node)
         return dict(self._properties)
 
     def collect_class_properties(self, node: ast.ClassDef) -> None:

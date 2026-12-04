@@ -101,6 +101,7 @@ describe("global analysis cache source snapshots", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const report = configuration.lint_report(
 			project.options(configuration, [], ["tools/app/main.py"]),
@@ -125,6 +126,7 @@ describe("global analysis cache source snapshots", () => {
 			},
 			new InMemoryFileIO(),
 		);
+		project.initialize_sources();
 		const configuration = new LintRunConfiguration(project._source_io, project._file_io);
 		const options = project.options(configuration);
 		const initial_ignored_violation = configuration

@@ -5,6 +5,7 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _callable annotation checks_, _callback contract limits_. **/
 export class PythonCallableTypeRules {
@@ -76,14 +77,14 @@ export class PythonCallableTypeRules {
 		if (declaration.name.startsWith(CALLABLE_TYPE_NAME)) {
 			return;
 		}
-		this._violations.push(this._callable_alias_rule.violation(this._file, declaration.line + 1, {}));
+		this._violations.push(this._callable_alias_rule.violation(this._file, declaration.line + 1));
 	}
 
 	/** Responsibilities: _Callable parameter type analysis_. **/
 	private append_callable_parameters(callable: AstCallableNode): void {
 		for (const argument of callable.signature.typed_arguments) {
 			if (this.inline_callable_type(argument.type)) {
-				this._violations.push(this._callable_alias_rule.violation(this._file, callable.identity.start + 1, {}));
+				this._violations.push(this._callable_alias_rule.violation(this._file, callable.identity.start + 1));
 			}
 		}
 	}
@@ -93,7 +94,7 @@ export class PythonCallableTypeRules {
 		if (!this.inline_callable_type(callable.signature.return_type)) {
 			return;
 		}
-		this._violations.push(this._callable_alias_rule.violation(this._file, callable.identity.start + 1, {}));
+		this._violations.push(this._callable_alias_rule.violation(this._file, callable.identity.start + 1));
 	}
 
 	/** Responsibilities: _Callable field type analysis_. **/
@@ -101,7 +102,7 @@ export class PythonCallableTypeRules {
 		for (const class_node of this._source.classes) {
 			for (const field of class_node.field_analysis.fields) {
 				if (this.inline_callable_type(field.type)) {
-					this._violations.push(this._callable_alias_rule.violation(this._file, field.line + 1, {}));
+					this._violations.push(this._callable_alias_rule.violation(this._file, field.line + 1));
 				}
 			}
 		}
@@ -144,7 +145,7 @@ export class PythonCallableTypeRules {
 	public append_return_types(): void {
 		for (const callable of this._callables) {
 			if (!callable.signature.return_type) {
-				this._violations.push(this._return_type_rule.violation(this._file, callable.identity.start + 1, {}));
+				this._violations.push(this._return_type_rule.violation(this._file, callable.identity.start + 1));
 			}
 		}
 	}
@@ -153,7 +154,13 @@ export class PythonCallableTypeRules {
 	public append_parameter_types(): void {
 		for (const callable of this._callables) {
 			for (const name of callable.signature.untyped_parameters) {
-				this._violations.push(this._parameter_type_rule.violation(this._file, callable.identity.start + 1, { name }));
+				this._violations.push(
+					this._parameter_type_rule.parameterized_violation(
+						this._file,
+						callable.identity.start + 1,
+						new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, name]])),
+					),
+				);
 			}
 		}
 	}
@@ -167,10 +174,16 @@ export class PythonCallableTypeRules {
 					continue;
 				}
 				this._violations.push(
-					this._callback_contract_rule.violation(this._file, callable.identity.start + 1, {
-						name: callable.identity.name,
-						count: String(parameters.length),
-					}),
+					this._callback_contract_rule.parameterized_violation(
+						this._file,
+						callable.identity.start + 1,
+						new RuleParameters(
+							new Map<RuleParameterName, string>([
+								[RuleParameterName.Name, callable.identity.name],
+								[RuleParameterName.Count, String(parameters.length)],
+							]),
+						),
+					),
 				);
 				break;
 			}

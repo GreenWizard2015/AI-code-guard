@@ -12,15 +12,10 @@ from implementation.rules.call_analysis.testing.python_test_callable_definition 
 class PythonTestExecutionTraversal:
     """Responsibilities: _test AST traversal_, _local helper analysis_."""
 
-    def _append_invoked_callable(self, current: ast.AST) -> None:
-        """Responsibilities: _invoked local helper analysis_."""
-        if type(current) is not ast.Call or type(current.func) is not ast.Name:
-            return
-        invoked = self._callables.get(current.func.id)
-        if invoked is None or invoked in self._expanded:
-            return
+    def _expand_invoked_callable(self, invoked: ast.AST, call_line: int) -> None:
+        """Responsibilities: _local callable expansion_."""
         definition = PythonTestCallableDefinition(invoked, self._node_index)
-        if not definition.defined_before(current.lineno):
+        if not definition.defined_before(call_line):
             return
         self._expanded.add(invoked)
         nested_callables = definition.nested_callables()
@@ -31,6 +26,18 @@ class PythonTestExecutionTraversal:
             self._node_index,
         )
         nested_traversal.walk(definition.body())
+
+    def _append_invoked_callable(self, current: ast.AST) -> None:
+        """Responsibilities: _invoked local helper analysis_."""
+        match current:
+            case ast.Call(func=ast.Name(id=name)) as invocation:
+                pass
+            case _:
+                return
+        invoked = self._callables.get(name)
+        if invoked is None or invoked in self._expanded:
+            return
+        self._expand_invoked_callable(invoked, invocation.lineno)
 
     def __init__(
         self,
@@ -47,16 +54,12 @@ class PythonTestExecutionTraversal:
 
     def visit(self, current: ast.AST) -> None:
         """Responsibilities: _single AST node traversal_."""
-        if type(current) is ast.FunctionDef or type(current) is ast.AsyncFunctionDef:
-            self._nodes.append(current)
-            definition = PythonTestCallableDefinition(current, self._node_index)
-            self.walk(definition.definition_values())
-            return
-        if type(current) is ast.Lambda:
-            self._nodes.append(current)
-            definition = PythonTestCallableDefinition(current, self._node_index)
-            self.walk(definition.definition_values())
-            return
+        match current:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                self._nodes.append(current)
+                definition = PythonTestCallableDefinition(current, self._node_index)
+                self.walk(definition.definition_values())
+                return
         self._nodes.append(current)
         for child in self._node_index.children(current):
             self.visit(child)

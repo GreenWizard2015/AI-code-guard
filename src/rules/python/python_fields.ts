@@ -23,6 +23,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import { PythonImportResolution } from "src/rules/python/python_import_resolution";
 import type { LintSourceRecordData } from "src/source_types";
 import type { PythonProjectImportContext } from "src/source_types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python class-field imports_, _function ownership_. **/
 export class PythonFields {
@@ -33,10 +34,16 @@ export class PythonFields {
 	/** Responsibilities: _class-field rule mapping_. **/
 	private field_issue(file: string, root: string, field: ClassField): ViolationContract {
 		const rule = new DiagnosticRule(this._field_rule);
-		return rule.violation(relative(root, file), field.line + 1, {
-			field: field.name,
-			name: field.value_name,
-		});
+		return rule.parameterized_violation(
+			relative(root, file),
+			field.line + 1,
+			new RuleParameters(
+				new Map<RuleParameterName, string>([
+					[RuleParameterName.Field, field.name],
+					[RuleParameterName.Name, field.value_name],
+				]),
+			),
+		);
 	}
 
 	/** Responsibilities: _imported field ownership_. **/

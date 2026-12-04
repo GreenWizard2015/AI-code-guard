@@ -14,6 +14,7 @@ import type {
 } from "src/shared_services_protocols";
 import type { PythonProjectImportContext } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _class structural diagnostics_, _class metric coordination_. **/
 export class ClassRules {
@@ -84,7 +85,11 @@ export class ClassRules {
 		}
 		const line = second_class_index + 1;
 		const rule = new DiagnosticRule(this._top_rule_id);
-		return rule.violation(source_file, line, { count: String(class_indexes.length) });
+		return rule.parameterized_violation(
+			source_file,
+			line,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(class_indexes.length)]])),
+		);
 	}
 
 	/** Responsibilities: _implementation class indexes_. **/
@@ -155,7 +160,13 @@ export class ClassRules {
 			return;
 		}
 		const rule = new DiagnosticRule("nested-type");
-		violations.push(rule.violation(file, first_index + 1, { count: String(indexes.length) }));
+		violations.push(
+			rule.parameterized_violation(
+				file,
+				first_index + 1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]])),
+			),
+		);
 	}
 
 	/** Responsibilities: _shared Python project state_. **/

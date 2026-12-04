@@ -50,23 +50,39 @@ export class TypeScriptExpressionTerminalRules implements TypeScriptExpressionRu
 		}
 	}
 
-	/** Responsibilities: _value expression diagnostics_. **/
-	private append_value_rules(expression: ts.Node, append_rule: CallableRuleAppender): void {
-		if (ts.isTypeOfExpression(expression)) {
-			if (this._value_rules.repeated_typeof(expression)) {
-				append_rule(expression, TYPEOF);
+	/** Responsibilities: _repeated type operator diagnostics_. **/
+	private append_typeof_rule(typeof_expression: ts.Node, append_typeof_violation: CallableRuleAppender): void {
+		if (ts.isTypeOfExpression(typeof_expression)) {
+			if (this._value_rules.repeated_typeof(typeof_expression)) {
+				append_typeof_violation(typeof_expression, TYPEOF);
 			}
 		}
-		if (ts.isTypeAssertionExpression(expression)) {
-			append_rule(expression, TYPE_ASSERTION);
+	}
+
+	/** Responsibilities: _explicit assertion diagnostics_. **/
+	private append_assertion_rule(assertion_expression: ts.Node, append_assertion_violation: CallableRuleAppender): void {
+		if (ts.isTypeAssertionExpression(assertion_expression)) {
+			append_assertion_violation(assertion_expression, TYPE_ASSERTION);
+		} else if (ts.isNonNullExpression(assertion_expression)) {
+			append_assertion_violation(assertion_expression, TYPE_ASSERTION);
+		}
+	}
+
+	/** Responsibilities: _as assertion diagnostics_. **/
+	private append_as_assertion(as_expression: ts.Node, append_as_violation: CallableRuleAppender): void {
+		if (!ts.isAsExpression(as_expression)) {
 			return;
 		}
-		if (!ts.isAsExpression(expression)) {
-			return;
+		if (as_expression.type.getText(as_expression.getSourceFile()) !== "const") {
+			append_as_violation(as_expression, TYPE_ASSERTION);
 		}
-		if (expression.type.getText(expression.getSourceFile()) !== "const") {
-			append_rule(expression, TYPE_ASSERTION);
-		}
+	}
+
+	/** Responsibilities: _value expression diagnostics_. **/
+	private append_value_rules(value_expression: ts.Node, append_value_violation: CallableRuleAppender): void {
+		this.append_typeof_rule(value_expression, append_value_violation);
+		this.append_assertion_rule(value_expression, append_value_violation);
+		this.append_as_assertion(value_expression, append_value_violation);
 	}
 
 	/** Responsibilities: _terminal expression dependency initialization_. **/

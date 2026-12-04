@@ -61,6 +61,12 @@ describe("state access policy analysis", () => {
 				].join("\n"),
 				"single-typeof.ts": TYPEOF_CASES.single,
 				"repeated-typeof.ts": TYPEOF_CASES.repeated,
+				"aliased-typeof.ts": [
+					"function is_text(value: unknown): boolean {",
+					"  const same_value = value;",
+					'  return typeof value === "string" && typeof same_value === "string";',
+					"}",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -74,7 +80,7 @@ describe("state access policy analysis", () => {
 			temporary_assignments: messages.includes("avoid pointless temporary assignments"),
 			repeated_typeof: messages.filter((message) => message === "avoid repeated typeof checks in business logic")
 				.length,
-		}).toEqual({ private_access: 3, prototype_construction: false, temporary_assignments: false, repeated_typeof: 2 });
+		}).toEqual({ private_access: 3, prototype_construction: false, temporary_assignments: false, repeated_typeof: 4 });
 	});
 
 	test("detects callable feature checks only in conditional control flow across languages", () => {

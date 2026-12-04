@@ -11,6 +11,7 @@ export class TypeScriptClassMemberPolicy {
 	/** Responsibilities: _class member declaration check_. **/
 	private is_class_member(): boolean {
 		const member =
+			ts.isConstructorDeclaration(this._node) ||
 			ts.isMethodDeclaration(this._node) ||
 			ts.isPropertyDeclaration(this._node) ||
 			ts.isGetAccessor(this._node) ||

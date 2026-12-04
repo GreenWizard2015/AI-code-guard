@@ -5,6 +5,33 @@ import { SourceText } from "src/io/source_text";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint type boundary union edge cases", () => {
+	test("reports extending interface branches and parenthesized large unions", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"extending-union.ts": [
+					"interface ItemRecordContract { item_id: string; }",
+					"interface ItemRecordWithStatusContract extends ItemRecordContract { status: string; }",
+					"type ItemRecord = ItemRecordContract | ItemRecordWithStatusContract;",
+				].join("\n"),
+				"grouped-large-union.ts": ["type WorkerStatus = ('queued' | 'running') | ('waiting' | 'completed');"].join(
+					"\n",
+				),
+				"grouped-small-union.ts": ["type WorkerStatus = ('queued' | 'running') | 'waiting';"].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+		const reported_rules = violations.map((item) => `${item.file()}:${item.rule_id()}`);
+
+		expect({
+			extending_union: reported_rules.includes("extending-union.ts:typescript-union-contract-bypass"),
+			large_grouped_union: reported_rules.includes("grouped-large-union.ts:large-union"),
+			small_grouped_union: reported_rules.includes("grouped-small-union.ts:large-union"),
+		}).toEqual({ extending_union: true, large_grouped_union: true, small_grouped_union: false });
+	});
+
 	test("allows literal aliases, primitive unions, and a single literal", () => {
 		const fixture = new TestFixture();
 		const violations = fixture.with_lint_request(
@@ -85,5 +112,34 @@ describe("coding-lint type boundary union edge cases", () => {
 			"composite-state-type@types.ts:3",
 			"nullable-domain-type@parenthesized-nullable.ts:1",
 		]);
+	});
+
+	test("follows multi-level interface extensions only when they add members", () => {
+		const fixture = new TestFixture();
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			{
+				"transitive-extension.ts": [
+					"interface BaseRecordContract { record_id: string; }",
+					"interface RecordBridgeContract extends BaseRecordContract {}",
+					"interface ExtendedRecordContract extends RecordBridgeContract { status: string; }",
+					"type RecordValue = BaseRecordContract | ExtendedRecordContract;",
+				].join("\n"),
+				"transitive-empty-extension.ts": [
+					"interface BaseRecordContract { record_id: string; }",
+					"interface RecordBridgeContract extends BaseRecordContract {}",
+					"interface SameRecordContract extends RecordBridgeContract {}",
+					"type RecordValue = BaseRecordContract | SameRecordContract;",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+		const bypassed_unions = violations
+			.filter((item) => item.rule_id() === "typescript-union-contract-bypass")
+			.map((item) => item.file())
+			.sort();
+
+		expect(bypassed_unions).toEqual(["transitive-extension.ts"]);
 	});
 });

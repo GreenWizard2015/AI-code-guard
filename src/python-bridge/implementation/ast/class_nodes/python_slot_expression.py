@@ -8,30 +8,28 @@ class PythonSlotExpression:
 
     def _alias_names(self) -> list[str]:
         """Responsibilities: _slot alias value expansion_."""
-        expression = self._expression
-        if type(expression) is not ast.Name or expression.id in self._seen:
-            return []
-        alias = self._bindings.get(expression.id)
+        match self._expression:
+            case ast.Name(id=name) if name not in self._seen:
+                pass
+            case _:
+                return []
+        alias = self._bindings.get(name)
         if alias is None:
             return []
         next_seen = self._seen.copy()
-        next_seen.add(expression.id)
+        next_seen.add(name)
         nested = PythonSlotExpression(alias, self._bindings, next_seen)
         return nested.names()
 
     def _container_names(self) -> list[str]:
         """Responsibilities: _slot container value expansion_."""
-        expression = self._expression
-        if type(expression) is ast.Tuple:
-            return self.names_from(expression.elts)
-        if type(expression) is ast.List:
-            return self.names_from(expression.elts)
-        if type(expression) is ast.Set:
-            return self.names_from(expression.elts)
-        if type(expression) is not ast.Dict:
-            return []
-        keys = [key for key in expression.keys if key is not None]
-        return self.names_from(keys)
+        match self._expression:
+            case ast.Tuple(elts=elements) | ast.List(elts=elements) | ast.Set(elts=elements):
+                return self.names_from(elements)
+            case ast.Dict(keys=keys):
+                return self.names_from([key for key in keys if key is not None])
+            case _:
+                return []
 
     def __init__(
         self,
@@ -46,14 +44,13 @@ class PythonSlotExpression:
 
     def names(self) -> list[str]:
         """Responsibilities: _slot expression name extraction_."""
-        expression = self._expression
-        if type(expression) is ast.Constant:
-            if type(expression.value) is str:
-                return [expression.value]
-            return []
-        if type(expression) is ast.Name:
-            return self._alias_names()
-        return self._container_names()
+        match self._expression:
+            case ast.Constant(value=str() as name):
+                return [name]
+            case ast.Name():
+                return self._alias_names()
+            case _:
+                return self._container_names()
 
     def names_from(self, expressions: list[ast.expr]) -> list[str]:
         """Responsibilities: _slot name sequence_."""

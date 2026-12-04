@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { RuleParameterName, RuleParameters } from "src/types";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 
@@ -17,12 +18,14 @@ describe("task file fix plan reporting", () => {
 
 	beforeEach(() => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		fixture = fixture_factory.create({
-			"src/a.ts": "export class A {}\n",
-			"src/b.ts": "export const b = 1;\n",
-			"src/dir/child.ts": "export class Child {}\n",
-			"src/placed.ts": "export class Placed {}\n",
-		});
+		fixture = fixture_factory.create(
+			new Map([
+				["src/a.ts", "export class A {}\n"],
+				["src/b.ts", "export const b = 1;\n"],
+				["src/dir/child.ts", "export class Child {}\n"],
+				["src/placed.ts", "export class Placed {}\n"],
+			]),
+		);
 	});
 
 	test("includes every rule for each selected file", () => {
@@ -32,10 +35,32 @@ describe("task file fix plan reporting", () => {
 		});
 		reporting.format(
 			[
-				class_minimum.violation("src/a.ts", 1, { count: "1" }),
-				callable_minimum.violation("src/a.ts", 2, { callable: "method" }),
-				naming.violation("src/a.ts", 3, { kind: "class", name: "bad_name", word_count: "7" }),
-				callable_maximum.violation("src/b.ts", 1, { callable: "method" }),
+				class_minimum.parameterized_violation(
+					"src/a.ts",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+				),
+				callable_minimum.parameterized_violation(
+					"src/a.ts",
+					2,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+				),
+				naming.parameterized_violation(
+					"src/a.ts",
+					3,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([
+							[RuleParameterName.Kind, "class"],
+							[RuleParameterName.Name, "bad_name"],
+							[RuleParameterName.WordCount, "7"],
+						]),
+					),
+				),
+				callable_maximum.parameterized_violation(
+					"src/b.ts",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+				),
 			],
 			full_batch,
 		);
@@ -57,8 +82,16 @@ describe("task file fix plan reporting", () => {
 			documentation: fixture._documentation,
 		});
 		const violations = [
-			class_minimum.violation("src/a.ts", 1, { count: "1" }),
-			callable_maximum.violation("src/b.ts", 1, { callable: "method" }),
+			class_minimum.parameterized_violation(
+				"src/a.ts",
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+			),
+			callable_maximum.parameterized_violation(
+				"src/b.ts",
+				1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+			),
 		];
 		reporting.format(violations, full_batch);
 		const forward_report = fixture.task_text("report.md");
@@ -76,8 +109,16 @@ describe("task file fix plan reporting", () => {
 		});
 		reporting.format(
 			[
-				class_minimum.violation("src/a.ts", 1, { count: "1" }),
-				callable_maximum.violation("src/b.ts", 1, { callable: "method" }),
+				class_minimum.parameterized_violation(
+					"src/a.ts",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+				),
+				callable_maximum.parameterized_violation(
+					"src/b.ts",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
+				),
 			],
 			{ batch_size: 1, policy: "all", skip_review: false },
 		);
@@ -93,8 +134,16 @@ describe("task file fix plan reporting", () => {
 		});
 		reporting.format(
 			[
-				directory_rule.violation("src/dir", 1, { count: "1" }),
-				class_minimum.violation("src/dir/child.ts", 1, { count: "1" }),
+				directory_rule.parameterized_violation(
+					"src/dir",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+				),
+				class_minimum.parameterized_violation(
+					"src/dir/child.ts",
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "1"]])),
+				),
 			],
 			full_batch,
 		);
@@ -117,15 +166,31 @@ describe("task file fix plan reporting", () => {
 		});
 		reporting.format(
 			[
-				placement_rule.violation("src/placed.ts", 1, {
-					target: "src/placed.ts",
-					members: "Placed",
-					importers: "src/consumer.ts",
-					placement_message: "module is misplaced",
-					suggestions: "src/placed/placed.ts",
-					guidance: "Move the module with its owner.",
-				}),
-				naming.violation("src/placed.ts", 2, { kind: "class", name: "bad_name", word_count: "7" }),
+				placement_rule.parameterized_violation(
+					"src/placed.ts",
+					1,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([
+							[RuleParameterName.Target, "src/placed.ts"],
+							[RuleParameterName.Members, "Placed"],
+							[RuleParameterName.Importers, "src/consumer.ts"],
+							[RuleParameterName.PlacementMessage, "module is misplaced"],
+							[RuleParameterName.Suggestions, "src/placed/placed.ts"],
+							[RuleParameterName.Guidance, "Move the module with its owner."],
+						]),
+					),
+				),
+				naming.parameterized_violation(
+					"src/placed.ts",
+					2,
+					new RuleParameters(
+						new Map<RuleParameterName, string>([
+							[RuleParameterName.Kind, "class"],
+							[RuleParameterName.Name, "bad_name"],
+							[RuleParameterName.WordCount, "7"],
+						]),
+					),
+				),
 			],
 			full_batch,
 		);

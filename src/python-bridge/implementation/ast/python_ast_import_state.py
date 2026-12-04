@@ -10,7 +10,7 @@ from implementation.ast.protocols import (
     PythonStructureIssuesContract,
 )
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
-from implementation.references.call_returns import CallReturns
+from implementation.references.calls.call_returns import CallReturns
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonReferenceAliasesContract,

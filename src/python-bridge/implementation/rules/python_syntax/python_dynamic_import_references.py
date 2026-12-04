@@ -59,10 +59,11 @@ class PythonDynamicImportReferences:
         resolved = self._container_values.attribute_value(attribute_expression)
         if resolved.found():
             return self._resolve_reference(resolved.expression_node())
-        if type(attribute_expression.value) is not ast.Name:
-            return PythonDynamicImportReference("", "")
-        target = attribute_expression.value.id
-        return self._named_attribute_reference(target, attribute_expression.attr)
+        match attribute_expression.value:
+            case ast.Name(id=target):
+                return self._named_attribute_reference(target, attribute_expression.attr)
+            case _:
+                return PythonDynamicImportReference("", "")
 
     def _named_attribute_reference(
         self,
@@ -112,16 +113,19 @@ class PythonDynamicImportReferences:
     ) -> PythonDynamicImportSubscriptOwnerContract:
         """Responsibilities: _builtin mapping owner_."""
         owner = owner_expression.value
-        if type(owner) is not ast.Attribute:
-            return PythonDynamicImportSubscriptOwner("", "")
-        if owner.attr != PYTHON_DICT_ATTRIBUTE:
-            return PythonDynamicImportSubscriptOwner("", "")
-        if type(owner.value) is not ast.Name:
-            return PythonDynamicImportSubscriptOwner("", "")
-        return PythonDynamicImportSubscriptOwner(
-            owner.value.id,
-            self.static_key(owner_expression.slice),
-        )
+        match owner:
+            case ast.Attribute(
+                attr=attribute_name,
+                value=ast.Name(id=module_name),
+            ) if (
+                attribute_name == PYTHON_DICT_ATTRIBUTE
+            ):
+                return PythonDynamicImportSubscriptOwner(
+                    module_name,
+                    self.static_key(owner_expression.slice),
+                )
+            case _:
+                return PythonDynamicImportSubscriptOwner("", "")
 
     def _call_reference(
         self,
@@ -194,15 +198,17 @@ class PythonDynamicImportReferences:
             return PythonDynamicImportReference("", "")
         self._seen_expressions.add(id(expression))
         try:
-            if type(expression) is ast.Name:
-                return self._name_reference(expression)
-            if type(expression) is ast.Attribute:
-                return self._attribute_reference(expression)
-            if type(expression) is ast.Call:
-                return self._call_reference(expression)
-            if type(expression) is ast.Subscript:
-                return self._subscript_expression_reference(expression)
-            return PythonDynamicImportReference("", "")
+            match expression:
+                case ast.Name():
+                    return self._name_reference(expression)
+                case ast.Attribute():
+                    return self._attribute_reference(expression)
+                case ast.Call():
+                    return self._call_reference(expression)
+                case ast.Subscript():
+                    return self._subscript_expression_reference(expression)
+                case _:
+                    return PythonDynamicImportReference("", "")
         finally:
             self._seen_expressions.remove(id(expression))
 
@@ -222,11 +228,11 @@ class PythonDynamicImportReferences:
 
     def static_key(self, value: ast.AST) -> str:
         """Responsibilities: _static reflection key_."""
-        if type(value) is not ast.Constant:
-            return ""
-        if type(value.value) is not str:
-            return ""
-        return value.value
+        match value:
+            case ast.Constant(value=str() as string_value):
+                return string_value
+            case _:
+                return ""
 
     def reference(self, expression: ast.AST) -> PythonDynamicImportReferenceContract:
         """Responsibilities: _top-level dynamic import reference_."""

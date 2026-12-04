@@ -3,10 +3,6 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
-from implementation.rules.constants import (
-    IMPORT_OBSERVER_NODE_TYPES,
-    SYS_PATH_MUTATION_NODE_TYPES,
-)
 from implementation.rules.python_syntax.protocols import (
     PythonDynamicImportNamesContract,
 )
@@ -19,13 +15,13 @@ class ImportRules:
 
     def _is_import_preamble(self, node: ast.stmt) -> bool:
         """Responsibilities: _classification imports module preamble_."""
-        if type(node) is ast.Expr:
-            if type(node.value) is ast.Constant:
-                return type(node.value.value) is str
-            return False
-        if type(node) is ast.ImportFrom:
-            return node.module == "__future__"
-        return False
+        match node:
+            case ast.Expr(value=ast.Constant(value=str())):
+                return True
+            case ast.ImportFrom(module="__future__"):
+                return True
+            case _:
+                return False
 
     def _late_import_issues(self, body: list[ast.stmt]) -> list[JsonObject]:
         """Responsibilities: _reporting imports occur after_."""
@@ -34,25 +30,29 @@ class ImportRules:
         for node in body:
             if self._is_import_preamble(node):
                 continue
-            is_import = type(node) in (ast.Import, ast.ImportFrom)
-            if not is_import:
-                imports_closed = True
-            else:
-                if imports_closed:
-                    issues.append({"line": max(0, node.lineno - 1), "kind": "late"})
+            match node:
+                case ast.Import() | ast.ImportFrom():
+                    if imports_closed:
+                        issues.append({"line": max(0, node.lineno - 1), "kind": "late"})
+                case _:
+                    imports_closed = True
         return issues
 
     def _is_dynamic_import(self, call_candidate: ast.AST) -> bool:
         """Responsibilities: _identification dynamic import invocation_."""
-        if type(call_candidate) is not ast.Call:
-            return False
-        return self._dynamic_import_names.matches(call_candidate.func)
+        match call_candidate:
+            case ast.Call():
+                return self._dynamic_import_names.matches(call_candidate.func)
+            case _:
+                return False
 
     def _path_mutation(self, node: ast.AST) -> bool:
         """Responsibilities: _sys.path mutation classification_."""
-        if type(node) not in SYS_PATH_MUTATION_NODE_TYPES:
-            return False
-        return self._sys_path_rules.path_mutation(node)
+        match node:
+            case ast.Call() | ast.Assign() | ast.Delete() | ast.AnnAssign() | ast.AugAssign():
+                return self._sys_path_rules.path_mutation(node)
+            case _:
+                return False
 
     def _append_node_issues(
         self,
@@ -74,13 +74,16 @@ class ImportRules:
 
     def _node_issue_kinds(self, syntax_node: ast.AST, nested: bool) -> list[str]:
         """Responsibilities: _import issue classification_."""
-        if type(syntax_node) in IMPORT_OBSERVER_NODE_TYPES:
-            self._dynamic_import_names.observe(syntax_node)
+        match syntax_node:
+            case ast.Import() | ast.ImportFrom() | ast.Assign() | ast.AnnAssign():
+                self._dynamic_import_names.observe(syntax_node)
         kinds: list[str] = []
-        if nested and type(syntax_node) in (ast.Import, ast.ImportFrom):
-            kinds.append("nested")
-        if type(syntax_node) is ast.ImportFrom and syntax_node.level > 0:
-            kinds.append("relative")
+        match syntax_node:
+            case ast.Import() | ast.ImportFrom() if nested:
+                kinds.append("nested")
+        match syntax_node:
+            case ast.ImportFrom(level=level) if level > 0:
+                kinds.append("relative")
         if self._is_dynamic_import(syntax_node):
             kinds.append("dynamic")
         if self._path_mutation(syntax_node):

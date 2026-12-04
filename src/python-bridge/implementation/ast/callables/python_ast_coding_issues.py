@@ -5,7 +5,6 @@ from time import perf_counter
 
 from implementation.ast.callables.coding_issue_aliases import (
     PythonCodingIssueAliases,
-    PythonCodingIssueContainerAliases,
     PythonCodingIssueValueAliases,
 )
 from implementation.ast.callables.coding_issue_options import (
@@ -17,16 +16,15 @@ from implementation.ast.callables.coding_issue_protocols import (
     PythonAstCodingIssueInputsContract,
     PythonAstCodingIssueResultContract,
     PythonCodingIssueCollectorContract,
-    PythonCodingIssueContainerAliasesContract,
     PythonCodingIssueValueAliasesContract,
 )
 from implementation.ast.callables.python_coding_issue_collector import (
     PythonCodingIssueCollector,
 )
-from implementation.ast.callables.types import PythonAstCodingIssueResult
-from implementation.references.aliases.python_container_assembly import (
-    PythonContainerAssembly,
+from implementation.ast.callables.python_coding_issue_container_alias_groups import (
+    PythonCodingIssueContainerAliasGroups,
 )
+from implementation.ast.callables.types import PythonAstCodingIssueResult
 from implementation.rules.call_analysis.python_name_binding_index import (
     PythonNameBindingIndex,
 )
@@ -70,23 +68,6 @@ class PythonAstCodingIssues:
             inputs.node_index,
         )
 
-    def _container_aliases(self) -> PythonCodingIssueContainerAliasesContract:
-        """Responsibilities: _rule-specific container alias assembly_."""
-        inputs = self._inputs
-        assemblies = [PythonContainerAssembly(inputs.node_index) for _ in range(8)]
-        aliases = [assembly.container_aliases() for assembly in assemblies]
-        return PythonCodingIssueContainerAliases(
-            inputs.container_aliases,
-            aliases[0],
-            aliases[1],
-            aliases[2],
-            aliases[3],
-            aliases[4],
-            aliases[5],
-            aliases[6],
-            aliases[7],
-        )
-
     def _value_aliases(self) -> PythonCodingIssueValueAliasesContract:
         """Responsibilities: _value alias assembly_."""
         inputs = self._inputs
@@ -99,7 +80,10 @@ class PythonAstCodingIssues:
 
     def _alias_groups(self) -> PythonCodingIssueAliasesContract:
         """Responsibilities: _coding issue alias grouping_."""
-        containers = self._container_aliases()
+        container_alias_groups = PythonCodingIssueContainerAliasGroups(self._inputs.node_index)
+        containers = container_alias_groups.for_coding_rules(
+            self._inputs.container_aliases,
+        )
         values = self._value_aliases()
         return PythonCodingIssueAliases(containers, values)
 
@@ -111,7 +95,7 @@ class PythonAstCodingIssues:
             self._alias_groups(),
             PythonCodingIssueRules(PythonTerminalBranchRules()),
         )
-        self._setup_durations.update({"setup.options": (perf_counter() - started) * 1000})
+        self._setup_durations["setup.options"] = (perf_counter() - started) * 1000
         return options
 
     def _components(
@@ -121,12 +105,13 @@ class PythonAstCodingIssues:
         """Responsibilities: _coding issue component assembly_."""
         started = perf_counter()
         context = PythonCodingIssueComponentContext(collector_options)
-        binding_index = PythonNameBindingIndex(context.tree(), context.node_index())
+        source = context.source()
+        binding_index = PythonNameBindingIndex(source.tree, source.node_index)
         primary_assembly = PythonPrimaryTypeAssembly(context, binding_index)
         rule_set = primary_assembly.primary_rule_set()
         primary = PythonCodingIssuePrimaryRules(context, rule_set)
         components = PythonCodingIssueComponents(context, primary, binding_index)
-        self._setup_durations.update({"setup.components": (perf_counter() - started) * 1000})
+        self._setup_durations["setup.components"] = (perf_counter() - started) * 1000
         return components
 
     def _setup_collector(self) -> PythonCodingIssueCollectorContract:
@@ -135,7 +120,7 @@ class PythonAstCodingIssues:
         components = self._components(options)
         started = perf_counter()
         collector = PythonCodingIssueCollector(components, components.execution_plan())
-        self._setup_durations.update({"setup.collector": (perf_counter() - started) * 1000})
+        self._setup_durations["setup.collector"] = (perf_counter() - started) * 1000
         for name, duration in self._setup_durations.items():
             collector.timing().add_duration(name, duration)
         return collector

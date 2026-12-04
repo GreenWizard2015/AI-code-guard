@@ -11,46 +11,51 @@ class PythonFieldMutationCollector:
 
     def _raw_targets(self, statement: ast.AST) -> list[ast.AST]:
         """Responsibilities: _assignment target extraction_."""
-        if type(statement) is ast.Assign:
-            return list(statement.targets)
-        if type(statement) is ast.AnnAssign or type(statement) is ast.AugAssign:
-            return [statement.target]
-        if type(statement) is ast.For or type(statement) is ast.AsyncFor:
-            return [statement.target]
-        if type(statement) is ast.With or type(statement) is ast.AsyncWith:
-            return [item.optional_vars for item in statement.items if item.optional_vars is not None]
-        if type(statement) is ast.comprehension:
-            return [statement.target]
-        return []
+        match statement:
+            case ast.Assign():
+                return list(statement.targets)
+            case ast.AnnAssign() | ast.AugAssign() | ast.For() | ast.AsyncFor() | ast.comprehension():
+                return [statement.target]
+            case ast.With() | ast.AsyncWith():
+                return [item.optional_vars for item in statement.items if item.optional_vars is not None]
+            case _:
+                return []
 
     def _flatten_targets(self, pending_targets: list[ast.AST]) -> list[ast.AST]:
         """Responsibilities: _nested target expansion_."""
         targets: list[ast.AST] = []
         while pending_targets:
             target = pending_targets.pop()
-            if type(target) is ast.Tuple or type(target) is ast.List:
-                pending_targets.extend(target.elts)
-            else:
-                if type(target) is ast.Starred:
+            match target:
+                case ast.Tuple() | ast.List():
+                    pending_targets.extend(target.elts)
+                case ast.Starred():
                     pending_targets.append(target.value)
-                else:
+                case _:
                     targets.append(target)
         return targets
 
-    def _invalid_store_target(self, store_target: ast.Attribute) -> bool:
-        """Responsibilities: _invalid field target classification_."""
-        if type(store_target.ctx) is not ast.Store:
-            return False
+    def _invalid_field_owner(self, store_target: ast.Attribute) -> bool:
+        """Responsibilities: _field owner validation_."""
         current: ast.AST = store_target
         root_field = ""
-        while type(current) is ast.Attribute:
-            root_field = current.attr
-            current = current.value
-        if type(current) is not ast.Name:
-            return True
-        if current.id != "self":
-            return True
-        return not root_field.startswith(self._private_prefix)
+        while True:
+            match current:
+                case ast.Attribute(attr=field_name, value=parent):
+                    root_field = field_name
+                    current = parent
+                case ast.Name(id="self"):
+                    return not root_field.startswith(self._private_prefix)
+                case _:
+                    return True
+
+    def _invalid_store_target(self, store_target: ast.Attribute) -> bool:
+        """Responsibilities: _invalid field target classification_."""
+        match store_target.ctx:
+            case ast.Store():
+                return self._invalid_field_owner(store_target)
+            case _:
+                return False
 
     def __init__(self, private_prefix: str = "_") -> None:
         """Responsibilities: _private state prefix configuration_."""

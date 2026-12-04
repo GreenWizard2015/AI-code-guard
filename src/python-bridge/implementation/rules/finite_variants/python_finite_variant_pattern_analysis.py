@@ -19,32 +19,30 @@ class PythonFiniteVariantPatternAnalysis:
     ) -> str:
         """Responsibilities: _tagged source case extraction_."""
         for key, value_pattern in zip(pattern.keys, pattern.patterns, strict=False):
-            if type(key) is not ast.Constant or key.value != source_discriminant:
-                continue
-            if type(value_pattern) is not ast.MatchValue:
-                continue
-            value = value_pattern.value
-            if type(value) is ast.Constant and type(value.value) is str:
-                return value.value
+            match key, value_pattern:
+                case ast.Constant(value=key_name), ast.MatchValue(value=ast.Constant(value=str() as tag)):
+                    if key_name == source_discriminant:
+                        return tag
         return ""
 
     def _literal_member(self, pattern: ast.MatchValue, source: str) -> str:
         """Responsibilities: _source value case extraction_."""
         value = pattern.value
-        if type(value) is ast.Constant and type(value.value) is str:
-            return value.value
-        if type(value) is ast.Attribute and type(value.value) is ast.Name:
-            if value.value.id == source:
-                return value.attr
-        return ""
+        match value:
+            case ast.Constant(value=str() as tag):
+                return tag
+            case ast.Attribute(value=ast.Name(id=source_name), attr=member) if source_name == source:
+                return member
+            case _:
+                return ""
 
     def _target_tag(self, value: ast.Dict, target_discriminant: str) -> str:
         """Responsibilities: _target tagged value extraction_."""
         for key, item in zip(value.keys, value.values, strict=False):
-            if type(key) is not ast.Constant or key.value != target_discriminant:
-                continue
-            if type(item) is ast.Constant and type(item.value) is str:
-                return item.value
+            match key, item:
+                case ast.Constant(value=key_name), ast.Constant(value=str() as tag):
+                    if key_name == target_discriminant:
+                        return tag
         return ""
 
     def __init__(self, type_index: PythonFiniteVariantIndexContract) -> None:
@@ -59,11 +57,13 @@ class PythonFiniteVariantPatternAnalysis:
     ) -> str:
         """Responsibilities: _source case identity resolution_."""
         pattern = source_case.pattern
-        if type(pattern) is ast.MatchMapping:
-            return self._mapping_member(pattern, source_discriminant)
-        if type(pattern) is ast.MatchValue:
-            return self._literal_member(pattern, source_type_name)
-        return ""
+        match pattern:
+            case ast.MatchMapping():
+                return self._mapping_member(pattern, source_discriminant)
+            case ast.MatchValue():
+                return self._literal_member(pattern, source_type_name)
+            case _:
+                return ""
 
     def target_variant(
         self,
@@ -73,12 +73,13 @@ class PythonFiniteVariantPatternAnalysis:
     ) -> bool:
         """Responsibilities: _fallback target identity verification_."""
         variant = self._type_index.variant(target_type_name)
-        if target_discriminant and type(value) is ast.Dict:
-            target_member = self._target_tag(value, target_discriminant)
-            return variant.member_present(target_member)
-        if type(value) is ast.Attribute and type(value.value) is ast.Name:
-            if value.value.id == target_type_name:
-                return variant.member_present(value.attr)
-        if type(value) is ast.Constant and type(value.value) is str:
-            return variant.member_present(value.value)
-        return False
+        match value:
+            case ast.Dict() if target_discriminant:
+                target_member = self._target_tag(value, target_discriminant)
+                return variant.member_present(target_member)
+            case ast.Attribute(value=ast.Name(id=type_name), attr=member) if type_name == target_type_name:
+                return variant.member_present(member)
+            case ast.Constant(value=str() as member):
+                return variant.member_present(member)
+            case _:
+                return False

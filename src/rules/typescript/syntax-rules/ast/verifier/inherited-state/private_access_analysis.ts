@@ -141,7 +141,7 @@ export class PrivateAccessAnalysis implements PrivateAccessAnalysisContract {
 			return;
 		}
 		const line = access.getSourceFile().getLineAndCharacterOfPosition(access.getStart()).line + 1;
-		violations.push(this._rule.violation(file, line, {}));
+		violations.push(this._rule.violation(file, line));
 	}
 
 	/** Responsibilities: _matching private access selection_. **/

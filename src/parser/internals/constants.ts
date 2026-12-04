@@ -44,12 +44,14 @@ export const BOUNDARY_RULE_NODE_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
 	ts.SyntaxKind.IntersectionType,
 	ts.SyntaxKind.ThrowStatement,
 	ts.SyntaxKind.MethodSignature,
+	ts.SyntaxKind.CallSignature,
 	ts.SyntaxKind.WhileStatement,
 	ts.SyntaxKind.DoStatement,
 	ts.SyntaxKind.ForStatement,
 	ts.SyntaxKind.CatchClause,
 	ts.SyntaxKind.TypeOfExpression,
 	ts.SyntaxKind.TypeAssertionExpression,
+	ts.SyntaxKind.NonNullExpression,
 	ts.SyntaxKind.AsExpression,
 ]);
 export const BASIC_ALIAS_NODE_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
@@ -67,6 +69,7 @@ export const EXPRESSION_RULE_FLAGS_BY_KIND: ReadonlyMap<ts.SyntaxKind, number> =
 	[ts.SyntaxKind.MethodDeclaration, EXPRESSION_RULE_FLAGS.declaration],
 	[ts.SyntaxKind.GetAccessor, EXPRESSION_RULE_FLAGS.declaration],
 	[ts.SyntaxKind.MethodSignature, EXPRESSION_RULE_FLAGS.declaration],
+	[ts.SyntaxKind.CallSignature, EXPRESSION_RULE_FLAGS.declaration],
 	[ts.SyntaxKind.ArrowFunction, EXPRESSION_RULE_FLAGS.declaration],
 	[ts.SyntaxKind.FunctionExpression, EXPRESSION_RULE_FLAGS.declaration],
 	[ts.SyntaxKind.IfStatement, EXPRESSION_RULE_FLAGS.operator],
@@ -79,6 +82,7 @@ export const EXPRESSION_RULE_FLAGS_BY_KIND: ReadonlyMap<ts.SyntaxKind, number> =
 	[ts.SyntaxKind.CatchClause, EXPRESSION_RULE_FLAGS.terminal],
 	[ts.SyntaxKind.TypeOfExpression, EXPRESSION_RULE_FLAGS.terminal],
 	[ts.SyntaxKind.TypeAssertionExpression, EXPRESSION_RULE_FLAGS.terminal],
+	[ts.SyntaxKind.NonNullExpression, EXPRESSION_RULE_FLAGS.terminal],
 	[ts.SyntaxKind.AsExpression, EXPRESSION_RULE_FLAGS.terminal],
 ]);
 export const INDEX_SIGNATURE = "typescript-index-signature";

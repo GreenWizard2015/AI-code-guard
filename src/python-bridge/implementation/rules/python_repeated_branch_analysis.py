@@ -33,22 +33,19 @@ class PythonRepeatedBranchAnalysis:
 
     def _simple_comparison(self, comparison: ast.Compare) -> bool:
         """Responsibilities: _classification simple equality comparison_."""
-        if len(comparison.ops) != 1:
-            return False
-        if type(comparison.ops[0]) is not ast.Eq:
-            return False
-        return len(comparison.comparators) == 1
+        match comparison:
+            case ast.Compare(ops=[ast.Eq()], comparators=[_]):
+                return True
+            case _:
+                return False
 
     def _continuation_ids(self) -> set[int]:
         """Responsibilities: _branch-chain continuation identification_."""
         continuation_ids: set[int] = set()
         for node in self._nodes:
-            if type(node) is not ast.If:
-                continue
-            if len(node.orelse) != 1:
-                continue
-            if type(node.orelse[0]) is ast.If:
-                continuation_ids.add(id(node.orelse[0]))
+            match node:
+                case ast.If(orelse=[ast.If() as continuation]):
+                    continuation_ids.add(id(continuation))
         return continuation_ids
 
     def _branch_starts(self) -> list[ast.If]:
@@ -56,11 +53,9 @@ class PythonRepeatedBranchAnalysis:
         continuation_ids = self._continuation_ids()
         starts: list[ast.If] = []
         for node in self._nodes:
-            if type(node) is not ast.If:
-                continue
-            if id(node) in continuation_ids:
-                continue
-            starts.append(node)
+            match node:
+                case ast.If() as branch if id(branch) not in continuation_ids:
+                    starts.append(branch)
         return starts
 
     def _branch_chain(self, start: ast.If) -> dict[int, str]:
@@ -74,9 +69,11 @@ class PythonRepeatedBranchAnalysis:
             chain[id(current)] = name
             if len(current.orelse) != 1:
                 return chain
-            next_node = current.orelse[0]
-            if type(next_node) is not ast.If:
-                return chain
+            match current.orelse:
+                case [ast.If() as next_node]:
+                    pass
+                case _:
+                    return chain
             current = next_node
 
     def _summarize_chain(
@@ -92,6 +89,22 @@ class PythonRepeatedBranchAnalysis:
             summary = summary.prepend(branch_names[index])
             summaries[branch_ids[index]] = summary
         return summaries
+
+    def _append_repeated_branch(
+        self,
+        results: list[JsonObject],
+        branch: ast.If,
+        summaries: dict[int, BranchSummaryContract],
+    ) -> None:
+        """Responsibilities: _repeated branch result addition_."""
+        summary = summaries.get(id(branch))
+        if summary is None:
+            return
+        if summary.length() < 2:
+            return
+        if not summary.all_same():
+            return
+        results.append({"line": branch.lineno - 1})
 
     def __init__(self, indexed_nodes: list[ast.AST]) -> None:
         """Responsibilities: _indexed syntax branches_."""
@@ -111,14 +124,9 @@ class PythonRepeatedBranchAnalysis:
         """Responsibilities: _repeated branch diagnostic collection_."""
         result: list[JsonObject] = []
         for node in self._nodes:
-            if type(node) is not ast.If:
-                continue
-            summary = summaries.get(id(node))
-            if summary is None:
-                continue
-            if summary.length() < 2:
-                continue
-            if not summary.all_same():
-                continue
-            result.append({"line": node.lineno - 1})
+            match node:
+                case ast.If() as branch:
+                    self._append_repeated_branch(result, branch, summaries)
+                case _:
+                    continue
         return result

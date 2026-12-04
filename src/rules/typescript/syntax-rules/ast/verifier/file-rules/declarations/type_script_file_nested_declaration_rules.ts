@@ -3,6 +3,7 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { CallableAstScopePredicate, NestedDeclarationLines } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
@@ -33,17 +34,19 @@ export class TypeScriptFileNestedDeclarationRules implements ASTSourceRuleContra
 
 	/** Responsibilities: _nested declaration diagnostics_. **/
 	private append_diagnostics(context: RuleContextContract, file: string, lines: NestedDeclarationLines): void {
-		const first_nested_class = lines.classes.at(0);
-		if (first_nested_class !== undefined) {
-			context.append_violation(
-				this._nested_class_rule.violation(file, first_nested_class, { count: String(lines.classes.length) }),
+		const diagnostics = [
+			{ rule: this._nested_class_rule, declaration_lines: lines.classes },
+			{ rule: this._nested_type_rule, declaration_lines: lines.types },
+		];
+		for (const { rule, declaration_lines } of diagnostics) {
+			const first_line = declaration_lines.at(0);
+			if (first_line === undefined) {
+				continue;
+			}
+			const parameters = new RuleParameters(
+				new Map<RuleParameterName, string>([[RuleParameterName.Count, String(declaration_lines.length)]]),
 			);
-		}
-		const first_nested_type = lines.types.at(0);
-		if (first_nested_type !== undefined) {
-			context.append_violation(
-				this._nested_type_rule.violation(file, first_nested_type, { count: String(lines.types.length) }),
-			);
+			context.append_violation(rule.parameterized_violation(file, first_line, parameters));
 		}
 	}
 

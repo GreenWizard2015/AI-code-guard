@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from implementation.protocols import PythonFiniteVariantContract
 
-
-class PythonFiniteVariant(PythonFiniteVariantContract):
+class PythonFiniteVariant:
     """Responsibilities: _variant definition_, _member access_, _discriminator access_."""
 
     def __init__(self, declared: bool, members: set[str], discriminant: str) -> None:

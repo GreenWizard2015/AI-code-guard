@@ -13,6 +13,7 @@ import {
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { MetricViolationsContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 import type { LineDepth } from "src/model/ast/normalized_ast_types";
 import type { MetricViolationKind } from "src/types";
@@ -26,9 +27,11 @@ export class MetricViolations implements MetricViolationsContract {
 	private depth_violation(access: LineDepth): ViolationContract {
 		const line = access.line + 1;
 		const rule = new DiagnosticRule(METRIC_RULE_IDS.attribute_depth);
-		return rule.violation(this._file, line, {
-			depth: String(access.depth),
-		});
+		return rule.parameterized_violation(
+			this._file,
+			line,
+			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Depth, String(access.depth)]])),
+		);
 	}
 
 	/** Responsibilities: _resolution rule ID metric_. **/
@@ -73,6 +76,17 @@ export class MetricViolations implements MetricViolationsContract {
 		if (kind === METRIC_KIND_SHORT_METHOD || kind === METRIC_KIND_LONG_METHOD) {
 			callable = METRIC_KIND_METHOD;
 		}
-		this._violations.push(rule.violation(this._file, index + 1, { count: String(count), callable }));
+		this._violations.push(
+			rule.parameterized_violation(
+				this._file,
+				index + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Count, String(count)],
+						[RuleParameterName.Callable, callable],
+					]),
+				),
+			),
+		);
 	}
 }

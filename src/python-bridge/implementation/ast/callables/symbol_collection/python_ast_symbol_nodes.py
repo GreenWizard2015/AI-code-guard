@@ -12,7 +12,6 @@ from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonAstSymbolNodesOptionsContract,
     PythonCallableArgumentsContract,
-    PythonStoredSymbolContextContract,
     PythonTypeDeclarationCollectorContract,
 )
 from implementation.rules.constants import PYTHON_VARIABLE_KIND
@@ -20,34 +19,53 @@ from implementation.types import JsonObject
 from protocols import PythonModuleInstanceCollectorContract
 
 
-class PythonAstSymbolNodes(PythonStoredSymbolContextContract):
+class PythonAstSymbolNodes:
     """Responsibilities: _symbol classification_, _symbol declaration normalization_."""
+
+    def _function_record(self, node: ast.AST) -> list[JsonObject]:
+        """Responsibilities: _callable symbol recording_."""
+        match node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                pass
+            case _:
+                return []
+        function_symbol = PythonFunctionSymbol(
+            node,
+            self._tree,
+            self._node_index,
+            self._callable_arguments,
+        )
+        return [function_symbol.record()]
+
+    def _stored_records(self, node: ast.Name) -> list[JsonObject]:
+        """Responsibilities: _assignment target record construction_."""
+        stored_symbol = PythonStoredSymbol(
+            node,
+            self._options,
+        )
+        return stored_symbol.records()
 
     def _named_symbol(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _named symbol collection_."""
-        if type(node) is ast.FunctionDef or type(node) is ast.AsyncFunctionDef:
-            function_symbol = PythonFunctionSymbol(
-                node,
-                self._tree,
-                self._node_index,
-                self._callable_arguments,
-            )
-            return [function_symbol.record()]
-        if type(node) is ast.arg:
-            return [
-                {
-                    "name": node.arg,
-                    "line": node.lineno - 1,
-                    "kind": PYTHON_VARIABLE_KIND,
-                },
-            ]
-        if type(node) is ast.Name and type(node.ctx) is ast.Store:
-            stored_symbol = PythonStoredSymbol(node, self)
-            return stored_symbol.records()
-        return []
+        match node:
+            case (ast.FunctionDef() | ast.AsyncFunctionDef()) as function_node:
+                return self._function_record(function_node)
+            case ast.arg(arg=name, lineno=line):
+                return [
+                    {
+                        "name": name,
+                        "line": line - 1,
+                        "kind": PYTHON_VARIABLE_KIND,
+                    },
+                ]
+            case ast.Name(ctx=ast.Store()):
+                return self._stored_records(node)
+            case _:
+                return []
 
     def __init__(self, options: PythonAstSymbolNodesOptionsContract) -> None:
         """Responsibilities: _Python symbol analysis initialization_."""
+        self._options: PythonAstSymbolNodesOptionsContract = options
         self._tree: ast.Module = options.tree
         self._node_index: PythonAstNodeIndexContract = options.node_index
         self._callable_arguments: PythonCallableArgumentsContract = options.callable_arguments
@@ -70,19 +88,3 @@ class PythonAstSymbolNodes(PythonStoredSymbolContextContract):
         """Responsibilities: _module instances exposure collection_."""
         instances = self._instance_collector.collect()
         return [instance for instance in instances if "line" in instance]
-
-    def tree(self) -> ast.Module:
-        """Responsibilities: _symbol source tree access_."""
-        return self._tree
-
-    def node_index(self) -> PythonAstNodeIndexContract:
-        """Responsibilities: _symbol node index access_."""
-        return self._node_index
-
-    def callable_arguments(self) -> PythonCallableArgumentsContract:
-        """Responsibilities: _symbol callable analysis access_."""
-        return self._callable_arguments
-
-    def type_collector(self) -> PythonTypeDeclarationCollectorContract:
-        """Responsibilities: _symbol type analysis access_."""
-        return self._type_collector

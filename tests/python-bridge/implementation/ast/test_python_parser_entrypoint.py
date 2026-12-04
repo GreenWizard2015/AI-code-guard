@@ -130,6 +130,21 @@ class PythonParserMetadataTest(unittest.TestCase):
             },
         )
 
+    def test_untyped_cls_parameter_is_not_exempt_after_the_receiver(self) -> None:
+        """Responsibilities: _non-receiver parameter type metadata_."""
+        source = (
+            "class EventRelay:\n"
+            "    def register(self, cls, topic: str) -> str:\n"
+            "        return f'{self.prefix}:{cls.__name__}:{topic}'\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source))
+        output = PythonParserOutput(tree.ast())
+        classes = output.records("classes")
+        methods = classes[0].records("methods")
+        method = methods[0]
+
+        self.assertEqual(method.array("untyped_parameters"), ["cls"])
+
     def test_function_call_reference_has_complete_identity_fields(self) -> None:
         """Responsibilities: _function call identity_."""
         tree = PythonAstTree(

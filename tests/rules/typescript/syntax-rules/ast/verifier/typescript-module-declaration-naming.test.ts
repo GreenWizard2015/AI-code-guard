@@ -68,4 +68,25 @@ describe("TypeScript module declaration naming", () => {
 			constant_case_count: 2,
 		});
 	});
+
+	test("checks variables and constants declared in nested namespaces", () => {
+		const text = [
+			"export namespace OrderStatus {",
+			"\texport let current = 0;",
+			"\texport namespace Details {",
+			"\t\texport const defaultLabel = 'ready';",
+			"\t\tfunction local_state() { let local_name = 1; return local_name; }",
+			"\t}",
+			"}",
+		].join("\n");
+		const naming_rule = new TypeScriptModuleDeclarationNaming();
+		const active = naming_rule.active_for(text);
+		const rule_ids = lint(text);
+
+		expect({
+			active,
+			module_variables: rule_ids.filter((id) => id === "typescript-module-variable").length,
+			constant_case: rule_ids.filter((id) => id === "typescript-module-constant-case").length,
+		}).toEqual({ active: true, module_variables: 1, constant_case: 1 });
+	});
 });

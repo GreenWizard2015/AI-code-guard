@@ -26,26 +26,30 @@ class JsonValueView:
 
     def _normalize_scalar(self, scalar: JsonValue) -> JsonValue:
         """Responsibilities: _JSON scalar validation_."""
-        if scalar is None or type(scalar) is float:
-            return scalar
-        if type(scalar) is str:
-            self._value = scalar
-            return self.text()
-        if type(scalar) is int:
-            self._value = scalar
-            return self.integer()
-        if type(scalar) is bool:
-            self._value = scalar
-            return self.boolean()
-        raise ValueError("Decoded value is outside the JSON scalar domain.")
+        match scalar:
+            case None | float():
+                return scalar
+            case bool() as boolean_value:
+                self._value = boolean_value
+                return self.boolean()
+            case str() as text_value:
+                self._value = text_value
+                return self.text()
+            case int() as integer_value:
+                self._value = integer_value
+                return self.integer()
+            case _:
+                raise ValueError("Decoded value is outside the JSON scalar domain.")
 
     def _normalize(self, candidate: JsonValue) -> JsonValue:
         """Responsibilities: _JSON value validation_."""
-        if type(candidate) is list:
-            return self._normalize_array(candidate)
-        if type(candidate) is dict:
-            return self._normalize_object(candidate)
-        return self._normalize_scalar(candidate)
+        match candidate:
+            case list() as array_value:
+                return self._normalize_array(array_value)
+            case dict() as object_value:
+                return self._normalize_object(object_value)
+            case _:
+                return self._normalize_scalar(candidate)
 
     def __init__(self) -> None:
         """Responsibilities: _empty JSON view initialization_."""
@@ -57,30 +61,43 @@ class JsonValueView:
 
     def object(self) -> JsonObject:
         """Responsibilities: _JSON object shape access_."""
-        if type(self._value) is not dict:
-            raise ValueError("Expected a JSON object.")
-        return self._value
+        match self._value:
+            case dict() as object_value:
+                return object_value
+            case _:
+                raise ValueError("Expected a JSON object.")
 
     def array(self) -> JsonValueList:
         """Responsibilities: _JSON array shape access_."""
-        if type(self._value) is not list:
-            raise ValueError("Expected a JSON array.")
-        return self._value
+        match self._value:
+            case list() as array_value:
+                return array_value
+            case _:
+                raise ValueError("Expected a JSON array.")
 
     def text(self) -> str:
         """Responsibilities: _JSON string access_."""
-        if type(self._value) is not str:
-            raise ValueError("Expected JSON text.")
-        return self._value
+        match self._value:
+            case str() as text_value:
+                return text_value
+            case _:
+                raise ValueError("Expected JSON text.")
 
     def integer(self) -> int:
         """Responsibilities: _JSON integer access_."""
-        if type(self._value) is not int:
-            raise ValueError("Expected a JSON integer.")
-        return self._value
+        integer_error_message = "Expected a JSON integer."
+        match self._value:
+            case bool():
+                raise ValueError(integer_error_message)
+            case int() as integer_value:
+                return integer_value
+            case _:
+                raise ValueError(integer_error_message)
 
     def boolean(self) -> bool:
         """Responsibilities: _JSON boolean access_."""
-        if type(self._value) is not bool:
-            raise ValueError("Expected a JSON boolean.")
-        return self._value
+        match self._value:
+            case bool() as boolean_value:
+                return boolean_value
+            case _:
+                raise ValueError("Expected a JSON boolean.")

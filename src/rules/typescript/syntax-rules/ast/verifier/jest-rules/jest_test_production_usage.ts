@@ -154,7 +154,7 @@ export class JestTestProductionUsage {
 					return;
 				}
 				const line = this._source_file.getLineAndCharacterOfPosition(test.getStart(this._source_file)).line + 1;
-				violations.push(this._usage_rule.violation(this._file, line, {}));
+				violations.push(this._usage_rule.violation(this._file, line));
 			});
 		}
 	}

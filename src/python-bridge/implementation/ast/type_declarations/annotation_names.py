@@ -29,29 +29,33 @@ class AnnotationNames:
             parsed = ast.parse(source, mode="eval")
         except SyntaxError:
             return []
-        if type(parsed) is not ast.Expression:
-            return []
         return [parsed.body]
 
     def _generic_children(self, current: ast.Subscript) -> list[ast.expr]:
         """Responsibilities: _transparent generic annotation children_."""
-        if type(current.value) is not ast.Name:
-            return []
-        if current.value.id not in self._generics.get():
-            return []
-        if type(current.slice) is ast.Tuple:
-            return self._expression_children(current.slice)
-        return [current.slice]
+        match current:
+            case ast.Subscript(value=ast.Name(id=name), slice=ast.Tuple() as elements):
+                if name in self._generics.get():
+                    return self._expression_children(elements)
+                return []
+            case ast.Subscript(value=ast.Name(id=name), slice=element):
+                if name in self._generics.get():
+                    return [element]
+                return []
+            case _:
+                return []
 
     def _annotation_children(self, current: ast.expr) -> list[ast.expr]:
         """Responsibilities: _annotation traversal step_."""
-        if type(current) is ast.Constant and type(current.value) is str:
-            return self._string_children(current.value)
-        if type(current) is ast.BinOp and type(current.op) is ast.BitOr:
-            return self._expression_children(current)
-        if type(current) is ast.Subscript:
-            return self._generic_children(current)
-        return []
+        match current:
+            case ast.Constant(value=str() as source):
+                return self._string_children(source)
+            case ast.BinOp(op=ast.BitOr()):
+                return self._expression_children(current)
+            case ast.Subscript():
+                return self._generic_children(current)
+            case _:
+                return []
 
     def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _annotation traversal state_."""
@@ -70,8 +74,9 @@ class AnnotationNames:
             pending: list[ast.expr] = [annotation]
             while pending:
                 current = pending.pop()
-                if type(current) is ast.Name:
-                    return aliases.get(current.id, current.id)
+                match current:
+                    case ast.Name(id=name):
+                        return aliases.get(name, name)
                 pending.extend(reversed(self._annotation_children(current)))
             return ""
         finally:
@@ -84,8 +89,8 @@ class AnnotationNames:
         constructor_aliases: Mapping[str, str],
     ) -> str:
         """Responsibilities: _constructor expression name resolution_."""
-        if type(value) is not ast.Call or type(value.func) is not ast.Name:
-            return ""
-        if value.func.id not in class_names:
-            return ""
-        return constructor_aliases.get(value.func.id, value.func.id)
+        match value:
+            case ast.Call(func=ast.Name(id=name)) if name in class_names:
+                return constructor_aliases.get(name, name)
+            case _:
+                return ""

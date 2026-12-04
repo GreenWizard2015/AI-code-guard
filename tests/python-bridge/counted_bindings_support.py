@@ -16,7 +16,7 @@ class CountedBindings(PythonTestOrderDependency, Mapping[str, ast.AST]):
         """Responsibilities: _binding fixture initialization_."""
         super().__init__(tree, PythonAstNodeIndex())
         self._bindings: Mapping[str, ast.AST] = bindings
-        self._metrics: dict[str, int] = {"iterated_entries": 0}
+        self._iterated_entries: int = 0
 
     def __getitem__(self, name: str) -> ast.AST:
         """Responsibilities: _binding lookup_."""
@@ -24,7 +24,7 @@ class CountedBindings(PythonTestOrderDependency, Mapping[str, ast.AST]):
 
     def __iter__(self) -> Iterator[str]:
         """Responsibilities: _binding iteration count_."""
-        self._metrics.update({"iterated_entries": self._metrics["iterated_entries"] + len(self._bindings)})
+        self._iterated_entries += len(self._bindings)
         return iter(self._bindings)
 
     def __len__(self) -> int:
@@ -33,7 +33,7 @@ class CountedBindings(PythonTestOrderDependency, Mapping[str, ast.AST]):
 
     def iteration_count(self) -> int:
         """Responsibilities: _binding iteration measurement_."""
-        return self._metrics["iterated_entries"]
+        return self._iterated_entries
 
     def module_mutable_objects(self) -> Mapping[str, ast.AST]:
         """Responsibilities: _instrumented module bindings_."""

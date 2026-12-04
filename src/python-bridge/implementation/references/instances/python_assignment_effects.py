@@ -14,49 +14,56 @@ class PythonAssignmentEffects(PythonAssignmentEffectsContract):
 
     def assignment_targets(self) -> list[ast.AST]:
         """Responsibilities: _assignment target access_."""
-        if type(self._node) is ast.Assign:
-            return list(self._node.targets)
-        if type(self._node) is ast.AnnAssign:
-            return [self._node.target]
-        if type(self._node) is ast.NamedExpr:
-            return [self._node.target]
-        return []
+        match self._node:
+            case ast.Assign(targets=targets):
+                return list(targets)
+            case ast.AnnAssign(target=target) | ast.NamedExpr(target=target):
+                return [target]
+            case _:
+                return []
 
     def assigned_value(self) -> ast.AST:
         """Responsibilities: _assigned expression access_."""
-        if type(self._node) is ast.Assign:
-            return self._node.value
-        if type(self._node) is ast.AnnAssign:
-            if self._node.value is not None:
-                return self._node.value
-        if type(self._node) is ast.NamedExpr:
-            if self._node.value is not None:
-                return self._node.value
-        return ast.Constant(value=None)
+        match self._node:
+            case ast.Assign(value=value):
+                return value
+            case ast.AnnAssign(value=value) | ast.NamedExpr(value=value) if value is not None:
+                return value
+            case _:
+                return ast.Constant(value=None)
 
     def declared_annotation(self) -> ast.expr:
         """Responsibilities: _declared annotation access_."""
-        if type(self._node) is ast.AnnAssign:
-            return self._node.annotation
-        return ast.Constant(value=None)
+        match self._node:
+            case ast.AnnAssign(annotation=annotation):
+                return annotation
+            case _:
+                return ast.Constant(value=None)
 
     def target_names(self) -> set[str]:
         """Responsibilities: _assignment binding names_."""
         names: set[str] = set()
         for target in self.assignment_targets():
             for node in ast.walk(target):
-                if type(node) is ast.Name and type(node.ctx) is ast.Store:
-                    names.add(node.id)
+                match node:
+                    case ast.Name(ctx=ast.Store(), id=name):
+                        names.add(name)
         return names
 
     def runtime_value_present(self) -> bool:
         """Responsibilities: _runtime assignment classification_."""
-        if type(self._node) is ast.Assign or type(self._node) is ast.NamedExpr:
-            return True
-        if type(self._node) is ast.AnnAssign:
-            return self._node.value is not None
-        return False
+        match self._node:
+            case ast.Assign() | ast.NamedExpr():
+                return True
+            case ast.AnnAssign(value=value):
+                return value is not None
+            case _:
+                return False
 
     def annotation_present(self) -> bool:
         """Responsibilities: _annotation classification_."""
-        return type(self._node) is ast.AnnAssign
+        match self._node:
+            case ast.AnnAssign():
+                return True
+            case _:
+                return False

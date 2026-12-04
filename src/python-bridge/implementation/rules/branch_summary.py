@@ -1,7 +1,7 @@
 from implementation.rules.protocols import BranchSummaryContract
 
 
-class BranchSummary(BranchSummaryContract):
+class BranchSummary:
     """Responsibilities: _branch chain length_, _uniform branch name tracking_."""
 
     def __init__(

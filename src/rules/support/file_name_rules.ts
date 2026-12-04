@@ -6,6 +6,7 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { FileNameRulesContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 
@@ -35,7 +36,13 @@ export class FileNameRules implements FileNameRulesContract {
 		if (actual_name === expected_name) {
 			return;
 		}
-		class_violations.push(this._class_rule.violation(source_file, class_node.identity.start + 1, { expected_name }));
+		class_violations.push(
+			this._class_rule.parameterized_violation(
+				source_file,
+				class_node.identity.start + 1,
+				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.ExpectedName, expected_name]])),
+			),
+		);
 	}
 
 	/** Responsibilities: _single-class file-name rule initialization_. **/
@@ -59,7 +66,7 @@ export class FileNameRules implements FileNameRulesContract {
 		if (valid_name) {
 			return;
 		}
-		violations.push(this._numeric_rule.violation(file, 1, {}));
+		violations.push(this._numeric_rule.violation(file, 1));
 	}
 
 	/** Responsibilities: _single-class file-name violation addition_. **/

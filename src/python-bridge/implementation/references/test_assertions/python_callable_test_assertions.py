@@ -52,11 +52,13 @@ class PythonCallableTestAssertions:
 
     def _is_nested_assertion(self, item: ast.AST, direct_ids: set[int]) -> bool:
         """Responsibilities: _nested assertion identity check_."""
-        if type(item) is not ast.Call:
-            return False
-        if not self._assertion_aliases.assertion_call(item):
-            return False
-        return id(item) not in direct_ids
+        match item:
+            case ast.Call() as call:
+                if not self._assertion_aliases.assertion_call(call):
+                    return False
+                return id(call) not in direct_ids
+            case _:
+                return False
 
     def _try_bypasses_assertions(self, node: ast.Try) -> bool:
         """Responsibilities: _exception assertion bypass detection_."""

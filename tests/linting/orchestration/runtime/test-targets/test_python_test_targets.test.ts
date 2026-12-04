@@ -3,10 +3,42 @@ import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargets } from "src/linting/orchestration/runtime/test-targets/test_targets";
+import { TestTargetImports } from "src/linting/test_target_imports";
 import type { AstPythonImport } from "src/model/ast/normalized_ast_types";
 import { MockTestPathChecker } from "tests/linting/orchestration/runtime/test-targets/mock_test_path_checker";
 
 describe("Python test target resolution", () => {
+	test("does not count imports used only under TYPE_CHECKING", () => {
+		const imports: AstPythonImport[] = [
+			{ line: 1, kind: "from", module: "src.core.token_value", names: [{ name: "TokenValue", alias: "" }] },
+			{
+				line: 2,
+				kind: "from",
+				module: "src.python_bridge.python_ast_tree",
+				names: [{ name: "PythonAstTree", alias: "" }],
+			},
+		];
+		const source = [
+			"from typing import TYPE_CHECKING",
+			"if TYPE_CHECKING:",
+			"    from src.core.token_value import TokenValue",
+			"from src.python_bridge.python_ast_tree import PythonAstTree",
+			"def inspect(source: str):",
+			"    tree = PythonAstTree(source)",
+			"    return tree.ast()",
+			"class TestAst:",
+			"    def test_ast(self):",
+			"        return inspect('class Parcel: pass')",
+		].join("\n");
+		const import_analyzer = new TestTargetImports();
+		const result = import_analyzer.python(imports, source);
+
+		expect(result.map((item) => [item.specifier, item.usage_count])).toEqual([
+			["src.core.token_value", 0],
+			["src.python_bridge.python_ast_tree", 1],
+		]);
+	});
+
 	test("resolves application and project-root packages", () => {
 		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"));
 		const targets = new TestTargets("/project", organization, new MockTestPathChecker());

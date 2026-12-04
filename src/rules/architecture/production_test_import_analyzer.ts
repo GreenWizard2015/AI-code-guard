@@ -6,6 +6,7 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _production importer classification_, _test import diagnostics_. **/
 export class ProductionTestImportAnalyzer {
@@ -26,9 +27,15 @@ export class ProductionTestImportAnalyzer {
 	/** Responsibilities: _test import violations_. **/
 	private violations_for_file(file: string): ViolationContract[] {
 		return this.test_targets(file).map((target) =>
-			this._rule.violation(relative(this._root, file), 1, {
-				target: relative(this._root, target).split("\\").join("/"),
-			}),
+			this._rule.parameterized_violation(
+				relative(this._root, file),
+				1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Target, relative(this._root, target).split("\\").join("/")],
+					]),
+				),
+			),
 		);
 	}
 	/** Responsibilities: _production test analysis setup_. **/

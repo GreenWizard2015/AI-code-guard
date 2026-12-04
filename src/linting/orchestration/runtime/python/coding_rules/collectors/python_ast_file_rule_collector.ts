@@ -203,7 +203,7 @@ export class PythonAstFileRuleCollector {
 					if (field.visibility !== "public") {
 						continue;
 					}
-					this._violations.push(rule.violation(this._file_name.value(), field.line, {}));
+					this._violations.push(rule.violation(this._file_name.value(), field.line));
 				}
 			}
 		});

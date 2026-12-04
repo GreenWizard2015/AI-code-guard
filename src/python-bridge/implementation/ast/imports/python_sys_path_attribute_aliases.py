@@ -17,23 +17,22 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
     def _has_static_decorator(self, decorators: list[ast.expr]) -> bool:
         """Responsibilities: _static method decorator classification_."""
         for decorator in decorators:
-            if type(decorator) is ast.Name:
-                if decorator.id == PYTHON_STATIC_METHOD_DECORATOR:
-                    return True
-            if type(decorator) is ast.Attribute:
-                if decorator.attr == PYTHON_STATIC_METHOD_DECORATOR:
-                    return True
+            match decorator:
+                case ast.Name():
+                    if decorator.id == PYTHON_STATIC_METHOD_DECORATOR:
+                        return True
+                case ast.Attribute():
+                    if decorator.attr == PYTHON_STATIC_METHOD_DECORATOR:
+                        return True
         return False
 
     def _static_method(self, function_scope: ast.AST) -> bool:
         """Responsibilities: _static method detection_."""
-        if type(function_scope) is ast.FunctionDef:
-            decorators = function_scope.decorator_list
-        else:
-            if type(function_scope) is not ast.AsyncFunctionDef:
+        match function_scope:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                return self._has_static_decorator(function_scope.decorator_list)
+            case _:
                 return False
-            decorators = function_scope.decorator_list
-        return self._has_static_decorator(decorators)
 
     def _append_scope_owner(
         self,
@@ -44,10 +43,13 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
         """Responsibilities: _lexical owner accumulation_."""
         scopes["root"] = parent
         if scopes[PYTHON_FUNCTION_KIND] is lexical_origin:
-            if type(parent) in (ast.FunctionDef, ast.AsyncFunctionDef):
-                scopes[PYTHON_FUNCTION_KIND] = parent
-        if scopes["class"] is lexical_origin and type(parent) is ast.ClassDef:
-            scopes["class"] = parent
+            match parent:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
+                    scopes[PYTHON_FUNCTION_KIND] = parent
+        if scopes["class"] is lexical_origin:
+            match parent:
+                case ast.ClassDef():
+                    scopes["class"] = parent
 
     def _scope_owners(self, scope_origin: ast.AST) -> dict[str, ast.AST]:
         """Responsibilities: _attribute alias lexical scopes_."""
@@ -68,14 +70,16 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
 
     def _receiver_name(self, function_scope: ast.AST, class_scope: ast.AST) -> str:
         """Responsibilities: _instance receiver alias normalization_."""
-        if type(class_scope) is not ast.ClassDef:
-            return ""
-        if type(function_scope) is ast.FunctionDef:
-            arguments = function_scope.args
-        else:
-            if type(function_scope) is not ast.AsyncFunctionDef:
+        match class_scope:
+            case ast.ClassDef():
+                pass
+            case _:
                 return ""
-            arguments = function_scope.args
+        match function_scope:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                arguments = function_scope.args
+            case _:
+                return ""
         if self._static_method(function_scope):
             return ""
         receiver_arguments = [*arguments.posonlyargs, *arguments.args]
@@ -85,14 +89,15 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
 
     def _owner_key(self, owner: ast.AST, instance_receiver: str) -> str:
         """Responsibilities: _attribute owner identity normalization_."""
-        if type(owner) is ast.Name:
-            if instance_receiver:
-                if owner.id == instance_receiver:
+        match owner:
+            case ast.Name():
+                if instance_receiver and owner.id == instance_receiver:
                     return SYS_PATH_INSTANCE_OWNER
-            return f"name:{owner.id}"
-        if type(owner) is ast.Attribute:
-            return f"{self._owner_key(owner.value, instance_receiver)}.{owner.attr}"
-        return ast.dump(owner, include_attributes=False)
+                return f"name:{owner.id}"
+            case ast.Attribute():
+                return f"{self._owner_key(owner.value, instance_receiver)}.{owner.attr}"
+            case _:
+                return ast.dump(owner, include_attributes=False)
 
     def _instance_scope(
         self,
@@ -110,9 +115,11 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
 
     def _is_receiver(self, owner: ast.AST, method_receiver: str) -> bool:
         """Responsibilities: _instance receiver identity_."""
-        if type(owner) is not ast.Name:
-            return False
-        return owner.id == method_receiver
+        match owner:
+            case ast.Name():
+                return owner.id == method_receiver
+            case _:
+                return False
 
     def _attribute_path_key(
         self,

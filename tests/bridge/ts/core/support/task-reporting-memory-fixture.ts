@@ -56,19 +56,37 @@ export class TaskReportingMemoryFixture {
 		file_io.file(join(directory, ON_REVIEW_DOCUMENT)).write_text("Defects remaining to find: {N}.\n");
 	}
 
+	/** Responsibilities: _fixture path normalization_. **/
+	private absolute_fixture_files(
+		root: string,
+		fixture_file_inputs: ReadonlyMap<string, string>[],
+	): Map<string, string> {
+		const absolute_files = new Map<string, string>();
+		for (const fixture_files of fixture_file_inputs.slice(0, 1)) {
+			for (const [file, text] of fixture_files) {
+				absolute_files.set(resolve(root, file), text);
+			}
+		}
+		return absolute_files;
+	}
+
 	/** Responsibilities: _fixture creation_. **/
-	public create(files: Record<string, string> = {}): TaskReportingMemoryWorkspace<InMemoryFileIO> {
-		return this.create_with_file_io_factory(files, (root, source_files) => {
-			const file_io = new InMemoryFileIO();
-			const absolute_files = new Map(Object.entries(source_files).map(([file, text]) => [resolve(root, file), text]));
-			file_io.seed_files(absolute_files);
-			return file_io;
-		});
+	public create(...fixture_file_inputs: ReadonlyMap<string, string>[]): TaskReportingMemoryWorkspace<InMemoryFileIO> {
+		const root = `/virtual/task-reporting-${randomUUID()}`;
+		const file_io = new InMemoryFileIO();
+		const absolute_files = this.absolute_fixture_files(root, fixture_file_inputs);
+		file_io.seed_files(absolute_files);
+		file_io.create_directory(root);
+		this.rule_documents(root, file_io);
+		this.agent_restriction_documents(root, file_io);
+		this.review_documents(file_io);
+		const documentation = new TaskRuleDocumentation(root, file_io);
+		return new TaskReportingMemoryWorkspace(root, file_io, documentation);
 	}
 
 	/** Responsibilities: _custom IOContract fixture creation_. **/
 	public create_with_file_io_factory<FileIO extends IOContract>(
-		files: Record<string, string>,
+		files: ReadonlyMap<string, string>,
 		file_io_factory: CallableFileIOFactory<FileIO>,
 	): TaskReportingMemoryWorkspace<FileIO> {
 		const root = `/virtual/task-reporting-${randomUUID()}`;

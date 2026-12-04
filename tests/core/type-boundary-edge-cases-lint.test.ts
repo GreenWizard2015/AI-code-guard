@@ -88,6 +88,11 @@ describe("coding-lint type boundary edge cases", () => {
 					"const second = <string>value;",
 					"const literal = value as const;",
 				].join("\n"),
+				"non-null-assertion.ts": [
+					"function read(values: ReadonlyMap<string, string>): string {",
+					'  return values.get("key")!;',
+					"}",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -97,6 +102,7 @@ describe("coding-lint type boundary edge cases", () => {
 		expect(type_assertions.map((item) => `${item.file()}:${item.line()}`)).toEqual([
 			"assertions.ts:1",
 			"assertions.ts:2",
+			"non-null-assertion.ts:2",
 		]);
 	});
 

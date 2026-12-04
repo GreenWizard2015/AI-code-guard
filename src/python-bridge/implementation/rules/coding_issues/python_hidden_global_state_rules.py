@@ -14,32 +14,35 @@ class PythonHiddenGlobalStateRules:
 
     def _target_name(self, target: ast.AST) -> str:
         """Responsibilities: _collection target naming_."""
-        if type(target) is ast.Name:
-            return target.id
-        return ""
+        match target:
+            case ast.Name():
+                return target.id
+            case _:
+                return ""
 
     def _collection_value(self, value: ast.AST) -> bool:
         """Responsibilities: _collection initializer classification_."""
-        if type(value) is ast.List:
-            return True
-        if type(value) is ast.Dict:
-            return True
-        if type(value) is ast.Set:
-            return True
-        if type(value) is not ast.Call:
-            return False
-        if type(value.func) is not ast.Name:
-            return False
-        return value.func.id in self._collection_calls
+        match value:
+            case ast.List() | ast.Dict() | ast.Set():
+                return True
+            case ast.Call():
+                match value.func:
+                    case ast.Name():
+                        return value.func.id in self._collection_calls
+                    case _:
+                        return False
+            case _:
+                return False
 
     def _statement_collections(self, statement: ast.stmt) -> dict[str, int]:
         """Responsibilities: _module collection statement extraction_."""
-        collections: dict[str, int] = {}
-        if type(statement) is ast.Assign:
-            return self._assignment_collections(statement)
-        if type(statement) is ast.AnnAssign:
-            return self._annotated_collection(statement)
-        return collections
+        match statement:
+            case ast.Assign():
+                return self._assignment_collections(statement)
+            case ast.AnnAssign():
+                return self._annotated_collection(statement)
+            case _:
+                return {}
 
     def _assignment_collections(self, statement: ast.Assign) -> dict[str, int]:
         """Responsibilities: _assignment collection extraction_."""

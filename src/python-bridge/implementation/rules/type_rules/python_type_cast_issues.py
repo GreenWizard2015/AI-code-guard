@@ -36,13 +36,19 @@ class PythonTypeCastIssues:
 
     def _cast_reference(self, expression: ast.AST) -> bool:
         """Responsibilities: _cast function identity_."""
-        if type(expression) is ast.Name:
-            return expression.id in self._cast_names
-        if type(expression) is not ast.Attribute or expression.attr != "cast":
-            return False
-        if type(expression.value) is not ast.Name:
-            return False
-        return expression.value.id in self._typing_modules
+        match expression:
+            case ast.Name():
+                return expression.id in self._cast_names
+            case ast.Attribute():
+                if expression.attr != "cast":
+                    return False
+                match expression.value:
+                    case ast.Name():
+                        return expression.value.id in self._typing_modules
+                    case _:
+                        return False
+            case _:
+                return False
 
     def __init__(self) -> None:
         """Responsibilities: _type cast alias state_."""
@@ -53,18 +59,25 @@ class PythonTypeCastIssues:
         """Responsibilities: _type cast import aliases_."""
         self._typing_modules.clear()
         self._cast_names.clear()
-        if type(tree) is not ast.Module:
-            return
+        match tree:
+            case ast.Module():
+                pass
+            case _:
+                return
         for node in ast.walk(tree):
-            if type(node) is ast.Import:
-                self._configure_modules(node)
-            if type(node) is ast.ImportFrom:
-                self._configure_casts(node)
+            match node:
+                case ast.Import():
+                    self._configure_modules(node)
+                case ast.ImportFrom():
+                    self._configure_casts(node)
 
     def issues(self, syntax_node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _type cast issue classification_."""
-        if type(syntax_node) is not ast.Call:
-            return []
+        match syntax_node:
+            case ast.Call():
+                pass
+            case _:
+                return []
         if not self._cast_reference(syntax_node.func):
             return []
         return [{"line": syntax_node.lineno - 1, "kind": PYTHON_TYPE_CAST_KIND}]

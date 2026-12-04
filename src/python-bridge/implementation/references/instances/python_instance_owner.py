@@ -19,15 +19,18 @@ class PythonInstanceOwner:
 
     def _assignment_owner(self, value: ast.AST, owner: str) -> str:
         """Responsibilities: _assigned value owner resolution_."""
-        if type(value) is ast.Call:
-            return self._context.attribute_owner(value, owner)
-        if type(value) is ast.Name:
-            return self._context.bindings().instance_owner(value.id, value)
-        if type(value) is ast.Attribute:
-            attribute_owner = self._context.attribute_owner(value, owner)
-            if attribute_owner:
-                return attribute_owner
-        return ""
+        match value:
+            case ast.Call():
+                return self._context.attribute_owner(value, owner)
+            case ast.Name(id=name):
+                return self._context.bindings().instance_owner(name, value)
+            case ast.Attribute():
+                attribute_owner = self._context.attribute_owner(value, owner)
+                if attribute_owner:
+                    return attribute_owner
+                return ""
+            case _:
+                return ""
 
     def _annotation_owner(
         self,
@@ -46,11 +49,11 @@ class PythonInstanceOwner:
 
     def container_name(self, annotation: ast.expr) -> str:
         """Responsibilities: _collection receiver type extraction_."""
-        if type(annotation) is not ast.Subscript or type(annotation.value) is not ast.Name:
-            return ""
-        if annotation.value.id not in SEQUENCE_ANNOTATIONS:
-            return ""
-        return annotation.value.id
+        match annotation:
+            case ast.Subscript(value=ast.Name(id=container_name)) if container_name in SEQUENCE_ANNOTATIONS:
+                return container_name
+            case _:
+                return ""
 
     def owner(
         self,

@@ -88,9 +88,11 @@ export class ModulePlacementAnalyzer {
 		}
 		const rule = new DiagnosticRule("module-placement");
 		return [
-			rule.violation(relative(this._root, target), 1, {
-				...placement.parameters(this._member_placement.descriptions(placement)),
-			}),
+			rule.parameterized_violation(
+				relative(this._root, target),
+				1,
+				placement.parameters(this._member_placement.descriptions(placement)),
+			),
 		];
 	}
 

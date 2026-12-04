@@ -128,6 +128,12 @@ describe("ast verifier registry", () => {
 		const text = [
 			"type RecordContract = { find(): string };",
 			"type RecordAlias = RecordContract;",
+			"type CallableStatusReader = (status_id: string) => { state: string; revision: number };",
+			"type AuditHeaderTable = { [header_name in string]: string };",
+			"type HeaderKey = string;",
+			"type AliasedHeaderTable = { [header_name in HeaderKey]: string };",
+			"type RecordHeaderTable = Record<string, string>;",
+			"type FiniteHeaderTable = { [header_name in 'accept' | 'content-type']: string };",
 			"type Selected = Pick<Account, 'id'>;",
 			"function update(value: { id: string }): void {}",
 			"function load(): RecordAlias { throw new Error(); }",
@@ -142,15 +148,17 @@ describe("ast verifier registry", () => {
 		const rule_ids = scenario.rule_ids();
 
 		expect({
-			inline_object: rule_ids.includes("typescript-inline-object-type"),
+			inline_object: rule_ids.filter((rule_id) => rule_id === "typescript-inline-object-type").length,
 			type_operation: rule_ids.includes("typescript-type-operation"),
 			dictionary_return: rule_ids.includes("typescript-dictionary-return"),
+			index_signatures: rule_ids.filter((rule_id) => rule_id === "typescript-index-signature").length,
 			pointless_assignment: rule_ids.includes(RULE_IDS.pointless_assignment),
 			repeated_branch: rule_ids.includes("branch-duplication"),
 		}).toEqual({
-			inline_object: true,
+			inline_object: 2,
 			type_operation: true,
 			dictionary_return: true,
+			index_signatures: 3,
 			pointless_assignment: true,
 			repeated_branch: true,
 		});

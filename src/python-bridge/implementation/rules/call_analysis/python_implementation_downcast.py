@@ -3,11 +3,11 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.rules.call_analysis.data_models import PythonImplementationDowncastCandidate
 from implementation.rules.call_analysis.options_protocols import PythonImplementationDowncastCandidateContract
 from implementation.rules.call_analysis.python_structural_member_index import (
     PythonStructuralMemberIndex,
 )
-from implementation.rules.call_analysis.types import PythonImplementationDowncastCandidate
 from implementation.rules.constants import (
     PYTHON_ISINSTANCE_FUNCTION,
     PYTHON_MODULE_NAME_ABSENT,
@@ -46,11 +46,9 @@ class PythonImplementationDowncast:
         for argument in parameters:
             if argument.arg != receiver_name or argument.annotation is None:
                 continue
-            protocol = argument.annotation
-            if type(protocol) is not ast.Name:
-                continue
-            if self._contracts.contains(protocol.id):
-                return protocol.id
+            match argument.annotation:
+                case ast.Name(id=protocol_name) if self._contracts.contains(protocol_name):
+                    return protocol_name
         return ""
 
     def _matches_implementation_member(
@@ -60,11 +58,11 @@ class PythonImplementationDowncast:
         methods: set[str],
     ) -> bool:
         """Responsibilities: _implementation member identity_."""
-        if type(node) is not ast.Call or type(node.func) is not ast.Attribute:
-            return False
-        if type(node.func.value) is not ast.Name or node.func.value.id != receiver:
-            return False
-        return node.func.attr not in methods
+        match node:
+            case ast.Call(func=ast.Attribute(value=ast.Name(id=receiver_name), attr=method_name)):
+                return receiver_name == receiver and method_name not in methods
+            case _:
+                return False
 
     def _implementation_member_call(
         self,
@@ -85,12 +83,17 @@ class PythonImplementationDowncast:
 
     def _is_candidate(self, call: ast.AST) -> bool:
         """Responsibilities: _isinstance branch lookup_."""
-        if type(call) is not ast.Call or len(call.args) < 2:
-            return False
-        if type(call.func) is not ast.Name or call.func.id != PYTHON_ISINSTANCE_FUNCTION:
-            return False
-        branch = self._parents.get(call)
-        return type(branch) is ast.If and branch.test is call
+        match call:
+            case ast.Call(func=ast.Name(id=function_name), args=[_, _, *_]) if (
+                function_name == PYTHON_ISINSTANCE_FUNCTION
+            ):
+                branch = self._parents.get(call)
+                match branch:
+                    case ast.If(test=test) if test is call:
+                        return True
+            case _:
+                return False
+        return False
 
     def _bindings_allow_downcast(
         self,
@@ -157,8 +160,11 @@ class PythonImplementationDowncast:
 
     def prepare(self) -> None:
         """Responsibilities: _AST parent indexing_."""
-        if type(self._tree) is not ast.Module:
-            return
+        match self._tree:
+            case ast.Module():
+                pass
+            case _:
+                return
         self._contracts.prepare()
         self._binding_index.index_tree()
         for parent in self._node_index.nodes(self._tree):
@@ -167,11 +173,11 @@ class PythonImplementationDowncast:
 
     def issue(self, call: ast.AST) -> JsonObject:
         """Responsibilities: _Protocol downcast diagnosis_."""
-        if type(call) is not ast.Call:
-            return {}
-        if not self._is_candidate(call):
-            return {}
-        branch = self._parents[call]
-        if not self._implementation_downcast(call, branch):
-            return {}
-        return {"line": call.lineno - 1, "kind": "protocol-downcast-to-implementation"}
+        match call:
+            case ast.Call(lineno=line) if self._is_candidate(call):
+                branch = self._parents[call]
+                if self._implementation_downcast(call, branch):
+                    return {"line": line - 1, "kind": "protocol-downcast-to-implementation"}
+            case _:
+                return {}
+        return {}

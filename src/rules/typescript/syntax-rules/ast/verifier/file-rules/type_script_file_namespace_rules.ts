@@ -85,7 +85,7 @@ export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 				}
 				for (const node of this.placement_violation_nodes(namespaces, source_file)) {
 					const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
-					context.append_violation(this._namespace_rule.violation(file, line, {}));
+					context.append_violation(this._namespace_rule.violation(file, line));
 				}
 			});
 		});

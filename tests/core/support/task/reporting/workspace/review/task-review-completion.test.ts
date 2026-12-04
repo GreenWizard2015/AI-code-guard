@@ -138,7 +138,7 @@ describe("coding-lint review completion reporting", () => {
 
 	test("invalidates completion after the source state changes", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({ "a.ts": "const value = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const value = 1;\n"]]));
 		const review_state = new TaskReportingReviewState(fixture._root, fixture._file_io);
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);

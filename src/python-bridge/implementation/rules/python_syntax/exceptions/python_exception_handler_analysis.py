@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 
 from implementation.protocols import (
     PythonExceptionBroadnessContract,
@@ -58,7 +59,11 @@ class PythonExceptionHandlerAnalysis:
             case ast.Pass():
                 return True
             case ast.Expr(value=ast.Constant(value=value)):
-                return type(value) is str
+                match value:
+                    case builtins.str():
+                        return True
+                    case _:
+                        return False
             case _:
                 return False
 
@@ -88,16 +93,25 @@ class PythonExceptionHandlerAnalysis:
             case _:
                 return ""
 
-    def _idempotent_empty_handler(self) -> bool:
-        """Responsibilities: _idempotent filesystem race suppression_."""
+    def _idempotent_operation_name(self) -> str:
+        """Responsibilities: _handler operation lookup_."""
         match self._enclosing_statement:
             case ast.Try(body=[operation]) | ast.TryStar(body=[operation]):
                 pass
             case _:
-                return False
-        if type(operation) is not ast.Expr:
+                return ""
+        match operation:
+            case ast.Expr():
+                pass
+            case _:
+                return ""
+        return self._operation_name(operation)
+
+    def _idempotent_empty_handler(self) -> bool:
+        """Responsibilities: _idempotent filesystem race suppression_."""
+        operation_name = self._idempotent_operation_name()
+        if not operation_name:
             return False
-        operation_name = self._operation_name(operation)
         exception_name = self._exception_name()
         if exception_name == "FileNotFoundError":
             return operation_name in ("unlink", "remove")
@@ -120,6 +134,19 @@ class PythonExceptionHandlerAnalysis:
             assignments.record_statement(statement)
         return assignments
 
+    def _bound_error_load(self, node: ast.AST, exception_name: str) -> bool:
+        """Responsibilities: _exception binding lookup_."""
+        match node:
+            case ast.Name() if node.id == exception_name:
+                pass
+            case _:
+                return False
+        match node.ctx:
+            case ast.Load():
+                return True
+            case _:
+                return False
+
     def _bound_error_used(self) -> bool:
         """Responsibilities: _bound exception usage_."""
         exception_name = self._handler.name
@@ -127,13 +154,8 @@ class PythonExceptionHandlerAnalysis:
             return False
         for statement in self._handler.body:
             for node in ast.walk(statement):
-                if type(node) is not ast.Name:
-                    continue
-                if node.id != exception_name:
-                    continue
-                if type(node.ctx) is not ast.Load:
-                    continue
-                return True
+                if self._bound_error_load(node, exception_name):
+                    return True
         return False
 
     def _broad_issue(self) -> bool:

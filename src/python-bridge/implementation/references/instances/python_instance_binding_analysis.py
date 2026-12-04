@@ -12,6 +12,7 @@ from implementation.references.protocols import (
     PythonInstanceOwnerContract,
     PythonReferenceContextContract,
 )
+from implementation.references.request_values import PythonPropertyAssignment, PythonReferenceLocation
 
 
 class PythonInstanceBindingAnalysis:
@@ -48,21 +49,18 @@ class PythonInstanceBindingAnalysis:
             owner,
             self._source.annotation_resolver,
         )
-        self._context.properties().record(
-            owner,
-            target.attr,
-            value_owner,
-            node,
-        )
+        request = PythonPropertyAssignment(owner, target.attr, value_owner, PythonReferenceLocation(node))
+        self._context.properties().record(request)
 
     def _record_annotation_alias(self) -> None:
         """Responsibilities: _annotation-only instance binding_."""
         node = self._source.node
-        if type(node) is not ast.AnnAssign:
-            return
-        if type(node.target) is not ast.Name:
-            return
-        if self._owner_resolver.container_name(node.annotation):
+        match node:
+            case ast.AnnAssign(target=ast.Name(id=name), annotation=annotation):
+                pass
+            case _:
+                return
+        if self._owner_resolver.container_name(annotation):
             return
         instance_owner = self._owner_resolver.owner(
             node,
@@ -70,7 +68,7 @@ class PythonInstanceBindingAnalysis:
             self._source.annotation_resolver,
         )
         self._context.bindings().record_binding(
-            node.target.id,
+            name,
             instance_owner,
             "",
             node,
@@ -80,16 +78,16 @@ class PythonInstanceBindingAnalysis:
         """Responsibilities: _known instance alias recording_."""
         node = self._source.node
         effects = PythonAssignmentEffects(node)
-        if type(node) is ast.AnnAssign:
-            if not effects.runtime_value_present():
+        match node:
+            case ast.AnnAssign() if not effects.runtime_value_present():
                 self._record_annotation_alias()
                 return
         for target in effects.assignment_targets():
-            if type(target) is ast.Name:
-                self._record_name_alias(target)
-                continue
-            if type(target) is ast.Attribute:
-                self._record_property_alias(target)
+            match target:
+                case ast.Name():
+                    self._record_name_alias(target)
+                case ast.Attribute():
+                    self._record_property_alias(target)
 
     def __init__(
         self,
@@ -113,12 +111,13 @@ class PythonInstanceBindingAnalysis:
             resolver,
             receiver_owner,
         )
-        if type(node) is ast.AnnAssign:
-            self._annotated_bindings.collect_annotation(
-                node,
-                self._source.owner,
-                resolver,
-            )
+        match node:
+            case ast.AnnAssign():
+                self._annotated_bindings.collect_annotation(
+                    node,
+                    self._source.owner,
+                    resolver,
+                )
 
     def collect(self, receiver_owner: str = "") -> None:
         """Responsibilities: _single binding collection_."""

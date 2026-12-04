@@ -16,47 +16,59 @@ class PythonUnnecessaryUndefinedCheck:
 
     def _annotation_none(self, annotation: ast.expr) -> bool:
         """Responsibilities: _classification annotation explicitly allows_."""
-        if type(annotation) is ast.Constant:
-            if annotation.value is None:
-                return True
-        if type(annotation) is ast.Name:
-            return annotation.id in {"Any", "None", PYTHON_OPTIONAL_NAME}
-        if type(annotation) is ast.BinOp:
-            if self._union_annotation_none(annotation):
-                return True
-        if type(annotation) is ast.Subscript:
-            return self._subscript_annotation_none(annotation)
-        return False
+        match annotation:
+            case ast.Constant():
+                return annotation.value is None
+            case ast.Name():
+                return annotation.id in {"Any", "None", PYTHON_OPTIONAL_NAME}
+            case ast.BinOp():
+                return self._union_annotation_none(annotation)
+            case ast.Subscript():
+                return self._subscript_annotation_none(annotation)
+            case _:
+                return False
 
     def _union_annotation_none(self, annotation: ast.BinOp) -> bool:
         """Responsibilities: _classification union annotation includes_."""
-        if type(annotation.op) is not ast.BitOr:
-            return False
-        if self._annotation_none(annotation.left):
-            return True
-        return self._annotation_none(annotation.right)
+        match annotation.op:
+            case ast.BitOr():
+                if self._annotation_none(annotation.left):
+                    return True
+                return self._annotation_none(annotation.right)
+            case _:
+                return False
 
     def _subscript_annotation_none(self, annotation: ast.Subscript) -> bool:
         """Responsibilities: _classification generic annotation includes_."""
-        if type(annotation.value) is not ast.Name:
-            return False
+        match annotation.value:
+            case ast.Name():
+                pass
+            case _:
+                return False
         if annotation.value.id not in {PYTHON_OPTIONAL_NAME, PYTHON_UNION_NAME}:
             return False
         values: list[ast.expr] = [annotation.slice]
-        if type(annotation.slice) is ast.Tuple:
-            values = annotation.slice.elts
+        match annotation.slice:
+            case ast.Tuple():
+                values = annotation.slice.elts
         return any(self._annotation_none(value) for value in values)
 
     def _attribute_path(self, attribute: ast.Attribute) -> list[str]:
         """Responsibilities: _attribute ownership path_."""
         path: list[str] = []
         current: ast.AST = attribute
-        while type(current) is ast.Attribute:
-            path.append(current.attr)
-            current = current.value
-        if type(current) is not ast.Name:
-            return []
-        path.append(current.id)
+        while True:
+            match current:
+                case ast.Attribute():
+                    path.append(current.attr)
+                    current = current.value
+                case _:
+                    break
+        match current:
+            case ast.Name():
+                path.append(current.id)
+            case _:
+                return []
         path.reverse()
         return path
 
@@ -70,31 +82,58 @@ class PythonUnnecessaryUndefinedCheck:
         path = self._attribute_path(attribute)
         if not path:
             return ast.Constant(value=None)
-        annotation = bindings.get(path[0])
+        annotation = bindings.get(path[0], ast.Constant(value=None))
         for field_name in path[1:]:
-            if type(annotation) is not ast.Name:
-                return ast.Constant(value=None)
-            field = fields.get(annotation.id, {}).get(field_name)
-            if field is None:
-                return ast.Constant(value=None)
-            annotation = field
-        if annotation is None:
-            return ast.Constant(value=None)
+            annotation = self._nested_field_annotation(annotation, field_name, fields)
         return annotation
 
-    def _is_none_comparison(self, node: ast.Compare) -> bool:
+    def _nested_field_annotation(
+        self,
+        annotation: ast.expr,
+        field_name: str,
+        fields: PythonClassFieldMap,
+    ) -> ast.expr:
+        """Responsibilities: _nested annotation field resolution_."""
+        match annotation:
+            case ast.Name():
+                pass
+            case _:
+                return ast.Constant(value=None)
+        field = fields.get(annotation.id, {}).get(field_name)
+        if field is None:
+            return ast.Constant(value=None)
+        return field
+
+    def _none_comparator(self, comparator: ast.expr) -> bool:
+        """Responsibilities: _None comparison value_."""
+        match comparator:
+            case ast.Constant():
+                return comparator.value is None
+            case _:
+                return False
+
+    def _none_comparison_operator(self, operator: ast.cmpop) -> bool:
+        """Responsibilities: _None comparison operator_."""
+        match operator:
+            case ast.Is() | ast.IsNot() | ast.Eq() | ast.NotEq():
+                return True
+            case _:
+                return False
+
+    def _is_none_comparison(self, comparison: ast.Compare) -> bool:
         """Responsibilities: _classification comparison against None_."""
-        if len(node.ops) != 1:
+        if len(comparison.ops) != 1:
             return False
-        if len(node.comparators) != 1:
+        if len(comparison.comparators) != 1:
             return False
-        if type(node.left) is not ast.Attribute:
+        match comparison.left:
+            case ast.Attribute():
+                pass
+            case _:
+                return False
+        if not self._none_comparator(comparison.comparators[0]):
             return False
-        if type(node.comparators[0]) is not ast.Constant:
-            return False
-        if node.comparators[0].value is not None:
-            return False
-        return type(node.ops[0]) in (ast.Is, ast.IsNot, ast.Eq, ast.NotEq)
+        return self._none_comparison_operator(comparison.ops[0])
 
     def __init__(
         self,
@@ -105,26 +144,27 @@ class PythonUnnecessaryUndefinedCheck:
         self._tree: ast.Module = tree
         self._state: PythonUndefinedCheckStateContract = state
 
-    def detected(self, node: ast.Compare) -> bool:
+    def detected(self, candidate: ast.Compare) -> bool:
         """Responsibilities: _reporting comparison unnecessary undefined_."""
-        if not self._is_none_comparison(node):
+        if not self._is_none_comparison(candidate):
             return False
-        if type(node.left) is not ast.Attribute:
-            return False
-        annotation = self._field_annotation(
-            node.left,
-            self._state.bindings(),
-            self._state.fields(),
-        )
-        if type(annotation) is ast.Constant:
-            if annotation.value is None:
+        match candidate.left:
+            case ast.Attribute():
+                annotation = self._field_annotation(
+                    candidate.left,
+                    self._state.bindings(),
+                    self._state.fields(),
+                )
+            case _:
                 return False
         return not self._annotation_none(annotation)
 
     def collect_checks(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _collection unnecessary undefined-check diagnostics_."""
-        if type(node) is not ast.Compare:
-            return []
-        if not self.detected(node):
-            return []
-        return [{"line": node.lineno - 1, "kind": PYTHON_UNNECESSARY_UNDEFINED_CHECK_RULE}]
+        match node:
+            case ast.Compare():
+                if self.detected(node):
+                    return [{"line": node.lineno - 1, "kind": PYTHON_UNNECESSARY_UNDEFINED_CHECK_RULE}]
+            case _:
+                return []
+        return []

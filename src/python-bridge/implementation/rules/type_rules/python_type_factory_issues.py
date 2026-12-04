@@ -28,7 +28,11 @@ class PythonTypeFactoryIssues:
                 method_name in ("getattr", "setattr") and len(arguments) > 1
             ):
                 namespace_name = arguments[1]
-                return type(namespace_name) is ast.Constant and namespace_name.value == PYTHON_SIMPLE_NAMESPACE_NAME
+                match namespace_name:
+                    case ast.Constant(value=constant_value) if constant_value == PYTHON_SIMPLE_NAMESPACE_NAME:
+                        return True
+                    case _:
+                        return False
             case _:
                 return False
 
@@ -68,13 +72,14 @@ class PythonTypeFactoryIssues:
 
     def assignment_issues(self, statement: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _type factory assignment analysis_."""
+        expression: ast.expr | None
         match statement:
-            case ast.Assign(value=expression) | ast.Expr(value=expression) if type(statement) in (ast.Assign, ast.Expr):
-                pass
-            case ast.AnnAssign(value=expression) | ast.Return(value=expression) if (
-                type(statement) in (ast.AnnAssign, ast.Return) and expression is not None
-            ):
-                pass
+            case ast.Assign() | ast.Expr():
+                expression = statement.value
+            case ast.AnnAssign() | ast.Return():
+                expression = statement.value
+                if expression is None:
+                    return []
             case _:
                 return []
         if not self._contains_factory_call(expression):
@@ -87,19 +92,14 @@ class PythonTypeFactoryIssues:
             case (
                 ast.Name(lineno=line)
                 | ast.Attribute(lineno=line)
-                | ast.ImportFrom(
+                | ast.ImportFrom(lineno=line)
+                | ast.Call(
                     lineno=line,
                 )
-                | ast.Call(lineno=line)
             ) if self._simple_namespace_reference(syntax_node):
                 return [{"line": line - 1, "kind": PYTHON_TYPE_FACTORY_KIND}]
         match syntax_node:
-            case ast.ClassDef() as class_definition if (
-                type(
-                    syntax_node,
-                )
-                is ast.ClassDef
-            ):
+            case ast.ClassDef() as class_definition:
                 return self.class_issues(class_definition)
             case ast.stmt() as statement:
                 return self.assignment_issues(statement)

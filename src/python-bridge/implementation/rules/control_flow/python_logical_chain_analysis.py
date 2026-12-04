@@ -12,28 +12,26 @@ from implementation.rules.constants import (
     PYTHON_LOGICAL_CHAIN_MAX_CHARS,
     PYTHON_LOGICAL_CHAIN_SIZE_KIND,
 )
-from implementation.rules.protocols import PythonLogicalChainAnalysisContract
+from implementation.rules.control_flow.protocols import PythonControlFlowOptionsContract
 from implementation.types import JsonObject
 
 
-class PythonLogicalChainAnalysis(PythonLogicalChainAnalysisContract):
+class PythonLogicalChainAnalysis:
     """Responsibilities: _logical chain policy_, _conditional execution policy_."""
-
-    def parent(self, node: ast.AST) -> ast.AST:
-        """Responsibilities: _logical expression parent lookup_."""
-        parents = self._node_index.parents(node)
-        if parents:
-            return parents[-1]
-        return ast.AST()
 
     def _inside_lambda(self) -> bool:
         """Responsibilities: _lambda ancestor detection_."""
-        ancestor = self.parent(self._expression)
-        while type(ancestor) is not ast.AST:
-            if type(ancestor) is ast.Lambda:
-                return True
-            ancestor = self.parent(ancestor)
-        return False
+        ancestor: ast.AST = self._expression
+        while True:
+            parents = self._node_index.parents(ancestor)
+            if not parents:
+                return False
+            ancestor = parents[-1]
+            match ancestor:
+                case ast.Lambda():
+                    return True
+                case _:
+                    continue
 
     def _part_count(self) -> int:
         """Responsibilities: _logical expression part count_."""
@@ -41,10 +39,11 @@ class PythonLogicalChainAnalysis(PythonLogicalChainAnalysisContract):
         count = 0
         while pending:
             current = pending.pop()
-            if type(current) is ast.BoolOp:
-                pending.extend(current.values)
-            else:
-                count += 1
+            match current:
+                case ast.BoolOp():
+                    pending.extend(current.values)
+                case _:
+                    count += 1
         return count
 
     def _source_is_short(self) -> bool:
@@ -61,10 +60,13 @@ class PythonLogicalChainAnalysis(PythonLogicalChainAnalysisContract):
                 source = "\n".join(lines)
         return self._source_metrics.significant_characters(source) < PYTHON_LOGICAL_CHAIN_MAX_CHARS
 
-    def _predicate_call_is_pure(self, candidate: ast.AST) -> bool:
+    def _predicate_is_pure(self, candidate: ast.AST) -> bool:
         """Responsibilities: _predicate call purity_."""
-        if type(candidate) is not ast.Call:
-            return True
+        match candidate:
+            case ast.Call():
+                pass
+            case _:
+                return True
         match candidate.func:
             case ast.Name(id=name) | ast.Attribute(attr=name):
                 pass
@@ -84,70 +86,104 @@ class PythonLogicalChainAnalysis(PythonLogicalChainAnalysisContract):
     def _conditional_execution_issues(self) -> list[JsonObject]:
         """Responsibilities: _conditional execution classification_."""
         expression = self._expression
-        if type(expression.op) not in (ast.And, ast.Or):
+        if not self._logical_operator():
             return []
-        if all(type(value) is ast.Constant for value in expression.values):
+        if all(self._is_constant_value(value) for value in expression.values):
             return []
         parent = self.parent(expression)
-        if type(parent) is ast.Expr:
-            return self._conditional_execution_issue()
-        if type(parent) is ast.BoolOp:
-            return []
-        if all(self._predicate_call_is_pure(candidate) for candidate in ast.walk(expression)):
-            return []
-        if id(expression) in self._assignment_values:
-            return self._conditional_execution_issue()
-        if type(parent) in (
-            ast.Module,
-            ast.FunctionDef,
-            ast.AsyncFunctionDef,
-            ast.ClassDef,
-        ):
+        return self._conditional_parent_issue(parent)
+
+    def _logical_operator(self) -> bool:
+        """Responsibilities: _logical operator recognition_."""
+        match self._expression.op:
+            case ast.And() | ast.Or():
+                return True
+            case _:
+                return False
+
+    def _conditional_parent_issue(self, parent: ast.AST) -> list[JsonObject]:
+        """Responsibilities: _conditional parent policy_."""
+        match parent:
+            case ast.Expr():
+                return self._conditional_execution_issue()
+            case _:
+                pass
+        if self._conditional_execution_exempt(parent):
             return []
         return self._conditional_execution_issue()
+
+    def _conditional_execution_exempt(self, parent: ast.AST) -> bool:
+        """Responsibilities: _conditional execution exemptions_."""
+        match parent:
+            case ast.BoolOp():
+                return True
+            case _:
+                pass
+        if all(self._predicate_is_pure(candidate) for candidate in ast.walk(self._expression)):
+            return True
+        if id(self._expression) in self._assignment_values:
+            return False
+        match parent:
+            case ast.Module() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.ClassDef():
+                return True
+            case _:
+                return False
+
+    def _size_suppressed(self) -> bool:
+        """Responsibilities: _logical size exemptions_."""
+        parent = self.parent(self._expression)
+        match parent:
+            case ast.Assign(value=value) | ast.AnnAssign(value=value) if value is self._expression:
+                return True
+            case ast.BoolOp():
+                return True
+        return self._inside_lambda()
+
+    def _size_issue_required(self) -> bool:
+        """Responsibilities: _logical size policy_."""
+        if self._part_count() > 3:
+            return True
+        return not self._source_is_short()
+
+    def _logical_size_issue(self) -> JsonObject:
+        """Responsibilities: _logical size diagnostic_."""
+        return {
+            "line": self._expression.lineno - 1,
+            "kind": PYTHON_LOGICAL_CHAIN_SIZE_KIND,
+        }
+
+    def _is_constant_value(self, expression: ast.AST) -> bool:
+        """Responsibilities: _constant boolean operand identification_."""
+        match expression:
+            case ast.Constant():
+                return True
+            case _:
+                return False
 
     def __init__(
         self,
         expression: ast.BoolOp,
-        node_index: PythonAstNodeIndexContract,
-        source_lines: list[str],
-        source_metrics: PythonSourceSegmentsContract,
-        assignment_values: set[int],
+        options: PythonControlFlowOptionsContract,
     ) -> None:
         """Responsibilities: _logical chain analysis initialization_."""
         self._expression: ast.BoolOp = expression
-        self._node_index: PythonAstNodeIndexContract = node_index
-        self._source_lines: list[str] = source_lines
-        self._source_metrics: PythonSourceSegmentsContract = source_metrics
-        self._assignment_values: set[int] = assignment_values
+        self._node_index: PythonAstNodeIndexContract = options.node_index
+        self._source_lines: list[str] = options.source_lines
+        self._source_metrics: PythonSourceSegmentsContract = options.source_metrics
+        self._assignment_values: set[int] = options.assignment_values
+
+    def parent(self, node: ast.AST) -> ast.AST:
+        """Responsibilities: _logical expression parent lookup_."""
+        parents = self._node_index.parents(node)
+        if parents:
+            return parents[-1]
+        return ast.AST()
 
     def issues(self) -> list[JsonObject]:
         """Responsibilities: _logical chain diagnostics collection_."""
         issues = self._conditional_execution_issues()
-        parent = self.parent(self._expression)
-        match parent:
-            case ast.Assign(value=value) | ast.AnnAssign(value=value):
-                if value is self._expression:
-                    return issues
-            case _:
-                pass
-        if type(parent) is ast.BoolOp:
+        if self._size_suppressed():
             return issues
-        if self._inside_lambda():
-            return issues
-        if self._part_count() > 3:
-            issues.append(
-                {
-                    "line": self._expression.lineno - 1,
-                    "kind": PYTHON_LOGICAL_CHAIN_SIZE_KIND,
-                },
-            )
-            return issues
-        if not self._source_is_short():
-            issues.append(
-                {
-                    "line": self._expression.lineno - 1,
-                    "kind": PYTHON_LOGICAL_CHAIN_SIZE_KIND,
-                },
-            )
+        if self._size_issue_required():
+            issues.append(self._logical_size_issue())
         return issues

@@ -11,6 +11,7 @@ import type {
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _public API metrics_, _implementation specialization checks_. **/
 export class MethodSpecializationReporter {
@@ -51,9 +52,13 @@ export class MethodSpecializationReporter {
 		}
 		const rule = new DiagnosticRule("typescript-class-callback-fields");
 		this._violations.push(
-			rule.violation(this._file, this._class_identity.start + 1, {
-				count: String(inline_callback_fields),
-			}),
+			rule.parameterized_violation(
+				this._file,
+				this._class_identity.start + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([[RuleParameterName.Count, String(inline_callback_fields)]]),
+				),
+			),
 		);
 	}
 
@@ -64,10 +69,16 @@ export class MethodSpecializationReporter {
 			if (count > 15) {
 				const rule = new DiagnosticRule(RULE_IDS.class_method_max_count);
 				this._violations.push(
-					rule.violation(this._file, this._class_identity.start + 1, {
-						count: String(count),
-						visibility: "non-public",
-					}),
+					rule.parameterized_violation(
+						this._file,
+						this._class_identity.start + 1,
+						new RuleParameters(
+							new Map<RuleParameterName, string>([
+								[RuleParameterName.Count, String(count)],
+								[RuleParameterName.Visibility, "non-public"],
+							]),
+						),
+					),
 				);
 			}
 		});
@@ -122,10 +133,16 @@ export class MethodSpecializationReporter {
 	private append_public_violation(rule_id: string): void {
 		const rule = new DiagnosticRule(rule_id);
 		this._violations.push(
-			rule.violation(this._file, this._class_identity.start + 1, {
-				count: String(this._public_method_count),
-				visibility: "public",
-			}),
+			rule.parameterized_violation(
+				this._file,
+				this._class_identity.start + 1,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Count, String(this._public_method_count)],
+						[RuleParameterName.Visibility, "public"],
+					]),
+				),
+			),
 		);
 	}
 

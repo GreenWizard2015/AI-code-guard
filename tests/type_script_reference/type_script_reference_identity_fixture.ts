@@ -14,19 +14,29 @@ export class TypeScriptReferenceIdentityFixture {
 	}
 
 	/** Responsibilities: _source AST creation_. **/
-	public source_files(root: string, texts: Record<string, string>): Map<string, ts.SourceFile> {
+	public source_files<Files extends { [Path in keyof Files]: string }>(
+		root: string,
+		texts: { [Path in keyof Files]: string },
+	): Map<string, ts.SourceFile> {
 		const source_files = new Map<string, ts.SourceFile>();
 		for (const [name, text] of Object.entries(texts)) {
 			const file = `${root}/${name}`;
-			const ast_file = new TypeScriptAstFile(file, text);
+			const ast_file = new TypeScriptAstFile(file, String(text));
 			source_files.set(file, ast_file.source_file_node());
 		}
 		return source_files;
 	}
 
 	/** Responsibilities: _in-memory source access creation_. **/
-	public source_io(root: string, texts: Record<string, string>): InMemoryProjectSourceIO {
-		return new InMemoryProjectSourceIO(new Map(Object.entries(texts).map(([name, text]) => [`${root}/${name}`, text])));
+	public source_io<Files extends { [Path in keyof Files]: string }>(
+		root: string,
+		texts: { [Path in keyof Files]: string },
+	): InMemoryProjectSourceIO {
+		const source_files = new Map<string, string>();
+		for (const [name, text] of Object.entries(texts)) {
+			source_files.set(`${root}/${name}`, String(text));
+		}
+		return new InMemoryProjectSourceIO(source_files);
 	}
 
 	/** Responsibilities: _property access retrieval_. **/

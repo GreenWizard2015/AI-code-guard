@@ -8,6 +8,7 @@ from implementation.ast.protocols import (
     PythonInstanceFieldNamesContract,
     PythonSlotFieldsContract,
 )
+from implementation.rules.constants import PYTHON_DICT_ATTRIBUTE
 from implementation.types import JsonObject
 
 
@@ -16,26 +17,28 @@ class PythonUntypedClassFields:
 
     def _untyped_class_fields(self, assignment: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _untyped class assignment collection_."""
-        if type(assignment) is not ast.Assign:
-            return []
+        match assignment:
+            case ast.Assign(targets=targets):
+                pass
+            case _:
+                return []
         statement = PythonSlotStatement(assignment)
         if statement.metadata():
             return []
-        return [
-            {"line": assignment.lineno - 1, "name": target.id}
-            for target in assignment.targets
-            if type(target) is ast.Name
-        ]
+        fields: list[JsonObject] = []
+        for target in targets:
+            match target:
+                case ast.Name(id=name):
+                    fields.append({"line": assignment.lineno - 1, "name": name})
+        return fields
 
     def _untyped_assignment_fields(self, assignment: ast.Assign) -> list[JsonObject]:
         """Responsibilities: _untyped instance assignment collection_."""
         fields: list[JsonObject] = []
         for target in assignment.targets:
-            if type(target) is not ast.Attribute:
-                continue
-            if not self._instance_field_names.instance_target(target):
-                continue
-            fields.append({"line": assignment.lineno - 1, "name": target.attr})
+            match target:
+                case ast.Attribute() if self._instance_field_names.instance_target(target):
+                    fields.append({"line": assignment.lineno - 1, "name": target.attr})
         return fields
 
     def _method_body_fields(self, statements: list[ast.stmt]) -> list[JsonObject]:
@@ -43,17 +46,46 @@ class PythonUntypedClassFields:
         fields: list[JsonObject] = []
         for statement in statements:
             for node in self._node_index.nodes(statement):
-                if type(node) is ast.Assign:
-                    fields.extend(self._untyped_assignment_fields(node))
+                match node:
+                    case ast.Assign():
+                        fields.extend(self._untyped_assignment_fields(node))
+                    case ast.Call():
+                        fields.extend(self._method_dictionary_fields(node))
+        return fields
+
+    def _method_dictionary_fields(self, node: ast.Call) -> list[JsonObject]:
+        """Responsibilities: _method dictionary field extraction_."""
+        match node:
+            case ast.Call(
+                func=ast.Attribute(
+                    attr="update",
+                    value=ast.Attribute(
+                        attr=attribute_name,
+                        value=ast.Name(id=receiver_name),
+                    ),
+                ),
+                args=[ast.Dict() as dictionary, *_],
+            ) if attribute_name == PYTHON_DICT_ATTRIBUTE and receiver_name in {"self", "cls"}:
+                return self._dictionary_fields(node.lineno, dictionary)
+            case _:
+                return []
+
+    def _dictionary_fields(self, line: int, dictionary: ast.Dict) -> list[JsonObject]:
+        """Responsibilities: _dictionary entry field extraction_."""
+        fields: list[JsonObject] = []
+        for key in dictionary.keys:
+            match key:
+                case ast.Constant(value=str() as name):
+                    fields.append({"line": line - 1, "name": name})
         return fields
 
     def _typed_names(self, typed_fields: list[JsonObject]) -> set[str]:
         """Responsibilities: _typed field name exclusion_."""
         names: set[str] = set()
         for field in typed_fields:
-            name = field["name"]
-            if type(name) is str and field["type"]:
-                names.add(name)
+            match field["name"]:
+                case str() as name if field["type"]:
+                    names.add(name)
         names.update(self._instance_field_names.names())
         return names
 
@@ -73,9 +105,11 @@ class PythonUntypedClassFields:
     ) -> None:
         """Responsibilities: _untyped field deduplication_."""
         for field in candidates:
-            name = field["name"]
-            if type(name) is not str:
-                continue
+            match field["name"]:
+                case str() as name:
+                    pass
+                case _:
+                    continue
             if name in excluded_names or name in known_names:
                 continue
             known_names.add(name)
@@ -110,9 +144,9 @@ class PythonUntypedClassFields:
         fields = self._slot_fields.untyped_fields(typed_names)
         known_names: set[str] = set()
         for field in fields:
-            name = field["name"]
-            if type(name) is str:
-                known_names.add(name)
+            match field["name"]:
+                case str() as name:
+                    known_names.add(name)
         self._append_missing(fields, known_names, self._class_field_candidates(), set())
         method_fields = [field for item in self._node.body for field in self.method_fields(item)]
         self._append_missing(fields, known_names, method_fields, typed_names)

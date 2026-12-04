@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import ast
 
-from implementation.references.protocols import PythonPositionedWriteContract
 
-
-class PythonInstanceWrite(PythonPositionedWriteContract):
+class PythonInstanceWrite:
     """Responsibilities: _source position ordering_, _instance owner identity_."""
 
     _line_number: int

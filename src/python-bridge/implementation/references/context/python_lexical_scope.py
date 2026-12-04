@@ -54,15 +54,9 @@ class PythonLexicalScope(PythonLexicalScopeContract):
             match current:
                 case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda() | ast.ClassDef():
                     nested_scopes.append(str(id(current)))
-            is_comprehension = type(current) in (
-                ast.ListComp,
-                ast.SetComp,
-                ast.DictComp,
-                ast.GeneratorExp,
-            )
-            if is_comprehension:
-                if not self._first_comprehension_iter(node, current):
-                    nested_scopes.append(str(id(current)))
+                case ast.ListComp() | ast.SetComp() | ast.DictComp() | ast.GeneratorExp():
+                    if not self._first_comprehension_iter(node, current):
+                        nested_scopes.append(str(id(current)))
             parents = self._node_index.parents(current)
             if not parents:
                 break
@@ -73,7 +67,8 @@ class PythonLexicalScope(PythonLexicalScopeContract):
 
     def recording_scope(self, node: ast.AST) -> str:
         """Responsibilities: _binding declaration scope selection_."""
-        if type(node) in (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda):
-            return str(id(node))
+        match node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                return str(id(node))
         scopes = self.scope_chain(node)
         return scopes[0]

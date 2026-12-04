@@ -3,7 +3,10 @@ from __future__ import annotations
 import ast
 
 from implementation.references.constants import UNKNOWN_OWNER_TYPES
-from implementation.references.protocols import PythonReferenceContextContract
+from implementation.references.protocols import (
+    PythonReferenceContextContract,
+)
+from implementation.references.request_values import PythonPropertyOwnerQuery, PythonReferenceLocation
 
 
 class PythonOwnerResolution:
@@ -14,20 +17,23 @@ class PythonOwnerResolution:
 
     def _call_owner(self, call_expression: ast.Call) -> str:
         """Responsibilities: _call result owner lookup_."""
-        if type(call_expression.func) is ast.Name:
-            return self._ownership.name_resolver().call_return_owner(
-                call_expression.func,
-                call_expression,
-                fallback_to_name=True,
-            )
-        return self.method_return_owner(call_expression.func)
+        match call_expression.func:
+            case ast.Name():
+                return self._ownership.name_resolver().call_return_owner(
+                    call_expression.func,
+                    call_expression,
+                    fallback_to_name=True,
+                )
+            case _:
+                return self.method_return_owner(call_expression.func)
 
     def _nested_attribute_owner(self, attribute: ast.Attribute) -> str:
         """Responsibilities: _nested property owner lookup_."""
         base_owner = self.attribute_owner(attribute.value)
         if not base_owner:
             return ""
-        return self._ownership.properties().owner(base_owner, attribute.attr, attribute)
+        request = PythonPropertyOwnerQuery(base_owner, attribute.attr, PythonReferenceLocation(attribute))
+        return self._ownership.properties().owner(request)
 
     def _name_attribute_owner(self, name_expression: ast.Name) -> str:
         """Responsibilities: _named instance owner lookup_."""
@@ -59,10 +65,12 @@ class PythonOwnerResolution:
 
     def method_return_owner(self, function: ast.AST) -> str:
         """Responsibilities: _method return owner lookup_."""
-        if type(function) is not ast.Attribute:
-            return ""
-        owner = self.attribute_owner(function.value)
-        return self._ownership.name_resolver().method_return_owner(function.attr, owner)
+        match function:
+            case ast.Attribute(value=value, attr=attribute):
+                owner = self.attribute_owner(value)
+                return self._ownership.name_resolver().method_return_owner(attribute, owner)
+            case _:
+                return ""
 
     def collection_element_owner(self, attribute: ast.Attribute) -> str:
         """Responsibilities: _attribute collection ownership_."""
@@ -72,15 +80,18 @@ class PythonOwnerResolution:
         property_name = f"{base_owner}.{attribute.attr}"
         owner = self._ownership.bindings().collection_element_owner(property_name, attribute)
         if not owner:
-            owner = self._ownership.properties().owner(base_owner, attribute.attr, attribute)
+            request = PythonPropertyOwnerQuery(base_owner, attribute.attr, PythonReferenceLocation(attribute))
+            owner = self._ownership.properties().owner(request)
         return owner
 
     def attribute_owner(self, expression: ast.AST) -> str:
         """Responsibilities: _attribute expression owner lookup_."""
-        if type(expression) is ast.Name:
-            return self._name_attribute_owner(expression)
-        if type(expression) is ast.Attribute:
-            return self._nested_attribute_owner(expression)
-        if type(expression) is ast.Call:
-            return self._call_owner(expression)
-        return ""
+        match expression:
+            case ast.Name():
+                return self._name_attribute_owner(expression)
+            case ast.Attribute():
+                return self._nested_attribute_owner(expression)
+            case ast.Call():
+                return self._call_owner(expression)
+            case _:
+                return ""

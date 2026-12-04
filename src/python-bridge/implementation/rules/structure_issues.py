@@ -15,19 +15,26 @@ class StructureIssues:
     def _attribute_depth(self, node: ast.Attribute) -> int:
         """Responsibilities: _calculation nested attribute depth_."""
         depth, value = 1, node.value
-        while type(value) is ast.Attribute:
-            depth, value = depth + 1, value.value
-        return depth + 1
+        while True:
+            match value:
+                case ast.Attribute() as nested_attribute:
+                    depth, value = depth + 1, nested_attribute.value
+                case _:
+                    return depth + 1
 
     def _nested_attributes(self, module_nodes: list[ast.AST]) -> set[int]:
         """Responsibilities: _collection source lines containing_."""
         result: set[int] = set()
         for parent in module_nodes:
-            if type(parent) is not ast.Attribute:
-                continue
+            match parent:
+                case ast.Attribute():
+                    pass
+                case _:
+                    continue
             for child in self._node_index.children(parent):
-                if type(child) is ast.Attribute:
-                    result.add(id(child))
+                match child:
+                    case ast.Attribute():
+                        result.add(id(child))
         return result
 
     def __init__(self, node_index: PythonAstNodeIndexContract) -> None:

@@ -1,7 +1,8 @@
 # `union-contract-bypass`
 
 Description: Do not hide required state fields behind a union of a base record and an intersection
-that adds fields. Callers cannot rely on the added fields without narrowing every value.
+or an interface extending that base record and adding fields. Callers cannot rely on the added fields
+without narrowing every value.
 
 ## Bad
 

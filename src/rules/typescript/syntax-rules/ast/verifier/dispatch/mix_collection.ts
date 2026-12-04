@@ -58,6 +58,6 @@ export class MixCollection {
 			return;
 		}
 		const line = Math.min(class_node.identity.start, function_node.identity.start) + 1;
-		violations.push(this._mixed_rule.violation(this._file_name.value(), line, {}));
+		violations.push(this._mixed_rule.violation(this._file_name.value(), line));
 	}
 }

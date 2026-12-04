@@ -27,6 +27,7 @@ import type {
 	JestSuiteCollectorContract,
 	JestTestSizeContract,
 } from "src/testing_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
@@ -55,17 +56,28 @@ export class JestTestSuitePolicy {
 		const line = this._source_file.getLineAndCharacterOfPosition(suite.node.getStart(this._source_file)).line + 1;
 		const count = this._test_ending_rule.test_count(suite.tests);
 		if (count < MIN_TESTS_PER_SUITE) {
-			this._violations.push(this._count_rules.first.violation(this._file, line, { count: String(count) }));
+			this.append_limit(this._count_rules.first, line, RuleParameterName.Count, count);
 		} else if (count > MAX_TESTS_PER_SUITE) {
-			this._violations.push(this._count_rules.second.violation(this._file, line, { count: String(count) }));
+			this.append_limit(this._count_rules.second, line, RuleParameterName.Count, count);
 		}
 		const size = this._test_size.suite(suite);
 		if (size < MIN_CLASS_LINES) {
-			this._violations.push(this._suite_size_rules.first.violation(this._file, line, { size: String(size) }));
+			this.append_limit(this._suite_size_rules.first, line, RuleParameterName.Size, size);
 		}
 		if (size > MAX_CLASS_LINES) {
-			this._violations.push(this._suite_size_rules.second.violation(this._file, line, { size: String(size) }));
+			this.append_limit(this._suite_size_rules.second, line, RuleParameterName.Size, size);
 		}
+	}
+
+	/** Responsibilities: _suite limit diagnostics_. **/
+	private append_limit(rule: DiagnosticRuleContract, line: number, parameter: RuleParameterName, value: number): void {
+		this._violations.push(
+			rule.parameterized_violation(
+				this._file,
+				line,
+				new RuleParameters(new Map<RuleParameterName, string>([[parameter, String(value)]])),
+			),
+		);
 	}
 
 	/** Responsibilities: _test callback size findings_. **/
@@ -78,10 +90,10 @@ export class JestTestSuitePolicy {
 				const size = this._test_size.test_body(callback.body);
 				const line = this._source_file.getLineAndCharacterOfPosition(test.getStart(this._source_file)).line + 1;
 				if (size < MIN_TEST_LINES) {
-					this._violations.push(this._test_size_rules.first.violation(this._file, line, {}));
+					this._violations.push(this._test_size_rules.first.violation(this._file, line));
 				}
 				if (size > MAX_TEST_LINES) {
-					this._violations.push(this._test_size_rules.second.violation(this._file, line, {}));
+					this._violations.push(this._test_size_rules.second.violation(this._file, line));
 				}
 			});
 		}
@@ -91,11 +103,17 @@ export class JestTestSuitePolicy {
 	private append_suite_structure(suites: JestSuite[]): void {
 		const top_level = suites.filter((suite) => !suite.nested);
 		if (top_level.length !== 1) {
-			this._violations.push(this._suite_rules.first.violation(this._file, 1, { count: String(top_level.length) }));
+			this._violations.push(
+				this._suite_rules.first.parameterized_violation(
+					this._file,
+					1,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(top_level.length)]])),
+				),
+			);
 		}
 		for (const suite of suites.filter((candidate) => candidate.nested)) {
 			const line = this._source_file.getLineAndCharacterOfPosition(suite.node.getStart(this._source_file)).line + 1;
-			this._violations.push(this._suite_rules.second.violation(this._file, line, {}));
+			this._violations.push(this._suite_rules.second.violation(this._file, line));
 		}
 	}
 
@@ -157,7 +175,7 @@ export class JestTestSuitePolicy {
 		this.append_suite_structure(suites);
 		this.append_test_sizes();
 		for (const line of this._test_ending_rule.invalid_test_lines(this._source_file, this._suite_tests)) {
-			this._violations.push(this._test_ending_diagnostic.violation(this._file, line, {}));
+			this._violations.push(this._test_ending_diagnostic.violation(this._file, line));
 		}
 		for (const suite of suites) {
 			this.append_suite(suite);

@@ -7,18 +7,26 @@ from implementation.references.protocols import (
     PythonReferenceAliasesContract,
 )
 
+PythonExceptionFactoryReturns = list[ast.AST]
+
 
 class PythonExceptionMultiplicity:
     """Responsibilities: _exception sequence detection_, _multiplicity alias tracking_."""
 
-    def _tuple_many(self, source: ast.Tuple) -> bool:
+    def _tuple_many(self, source: ast.AST) -> bool:
         """Responsibilities: _tuple exception values_."""
+        match source:
+            case ast.Tuple(elts=items):
+                pass
+            case _:
+                return False
         values: list[ast.AST] = []
-        for item in source.elts:
-            if type(item) is ast.Starred:
-                values.extend(self._container_values.container_values(item.value))
-                continue
-            values.append(item)
+        for item in items:
+            match item:
+                case ast.Starred(value=value):
+                    values.extend(self._container_values.container_values(value))
+                case _:
+                    values.append(item)
         return len(values) > 1
 
     def _subscript_matches(self, source: ast.Subscript) -> bool:
@@ -28,6 +36,31 @@ class PythonExceptionMultiplicity:
             return False
         values = self._container_values.container_values(resolved.expression_node())
         return len(values) > 1
+
+    def _function_call_matches(self, source: ast.Call) -> bool:
+        """Responsibilities: _exception tuple factory calls_."""
+        if len(self._container_values.container_values(source)) > 1:
+            return True
+        match source.func:
+            case ast.Name(id=name):
+                function_name = name
+            case ast.Attribute(attr=name):
+                function_name = name
+            case _:
+                return False
+        return any(self._tuple_many(value) for value in self._function_returns.get(function_name, []))
+
+    def _return_expressions(
+        self,
+        function_node: ast.AST,
+    ) -> PythonExceptionFactoryReturns:
+        """Responsibilities: _exception return collection_."""
+        return_values: PythonExceptionFactoryReturns = []
+        for child in ast.walk(function_node):
+            match child:
+                case ast.Return(value=value) if value is not None:
+                    return_values.append(value)
+        return return_values
 
     def __init__(
         self,
@@ -39,18 +72,33 @@ class PythonExceptionMultiplicity:
         self._container_values: PythonContainerValuesContract = container_values
         self._assignment_aliases: PythonReferenceAliasesContract = assignment_aliases
         self._multiple_names: set[str] = set(multiple_names)
+        self._function_returns: dict[str, PythonExceptionFactoryReturns] = {}
 
     def matches(self, source: ast.AST) -> bool:
         """Responsibilities: _multiple exception source_."""
-        if type(source) is ast.Subscript:
-            return self._subscript_matches(source)
-        if type(source) is ast.Tuple:
-            return self._tuple_many(source)
-        if type(source) is ast.Call:
-            return len(self._container_values.container_values(source)) > 1
-        if type(source) is ast.Name:
-            return source.id in self._multiple_names
-        return False
+        match source:
+            case ast.Subscript():
+                return self._subscript_matches(source)
+            case ast.Tuple():
+                return self._tuple_many(source)
+            case ast.Call():
+                return self._function_call_matches(source)
+            case ast.Name(id=name):
+                return name in self._multiple_names
+            case _:
+                return False
+
+    def configure_functions(self, tree: ast.AST) -> None:
+        """Responsibilities: _exception factory indexing_."""
+        self._function_returns.clear()
+        for node in ast.walk(tree):
+            match node:
+                case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
+                    returns = self._return_expressions(node)
+                case _:
+                    continue
+            if returns:
+                self._function_returns[name] = returns
 
     def configure(self, targets: list[ast.AST], value: ast.AST) -> None:
         """Responsibilities: _exception sequence alias configuration_."""

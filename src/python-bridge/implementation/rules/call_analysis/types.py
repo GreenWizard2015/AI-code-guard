@@ -1,44 +1,41 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
+from typing import Protocol
 
-from implementation.ast.protocols import PythonAstNodeIndexContract, PythonCallableConditionContextContract
-from implementation.protocols import PythonCallAliasStateContract, PythonCallClassificationContract
-from implementation.references.protocols import PythonReferenceAliasesContract
-from implementation.rules.protocols import PythonNameBindingIndexContract, PythonStructuralMemberLookupContract
-from implementation.types import PythonAstParentIndex
-
-
-@dataclass(frozen=True)
-class PythonImplementationDowncastCandidate:
-    """Responsibilities: _Protocol downcast candidate identity_."""
-
-    callable_scope: ast.AST
-    receiver_name: str
-    implementation_name: str
+from implementation.protocols import (
+    PythonCallReflectionIndexContract,
+    PythonTemporaryResultAccessContract,
+)
+from implementation.rules.call_analysis.options_protocols import CallRulesOptionsContract
+from implementation.rules.call_analysis.testing.protocols import PythonTestTimeDependencyContract
+from implementation.rules.protocols import PythonDowncastAnalysisContract
+from implementation.types import JsonObject
 
 
-@dataclass
-class CallRulesOptions:
-    """Responsibilities: _invocation syntax_, _reflection aliases_."""
+class PythonCallReflectionRulesContract(Protocol):
+    """Responsibilities: _call reflection rule access_."""
 
-    tree: ast.AST
-    node_index: PythonAstNodeIndexContract
-    container_aliases: PythonCallAliasStateContract
-    reference_aliases: PythonReferenceAliasesContract
-    python_call_classification: PythonCallClassificationContract
-    callable_condition_context: PythonCallableConditionContextContract
-    binding_index: PythonNameBindingIndexContract
+    def issue(self, reflection_invocation: ast.Call, name: str) -> list[JsonObject]: ...
+    def type_identity_comparison(self, type_comparison_call: ast.Call) -> bool: ...
+    def protocol_downcast_issues(self, downcast_candidate: ast.Call) -> list[JsonObject]: ...
 
 
-@dataclass(frozen=True)
-class PythonCallableScopeOptions:
-    """Responsibilities: _callable scope analysis inputs_."""
+class PythonCallMethodAnalysisContract(Protocol):
+    """Responsibilities: _call method analysis access_."""
 
-    tree: ast.AST
-    definition: ast.AST
-    parents: PythonAstParentIndex
-    contracts: PythonStructuralMemberLookupContract
-    node_index: PythonAstNodeIndexContract
-    binding_index: PythonNameBindingIndexContract
+    def issues(self, callable_node: ast.AST) -> list[JsonObject]: ...
+    def method_definition_issues(self, definition: ast.AST) -> list[JsonObject]: ...
+
+
+class CallRulesCollaboratorsContract(Protocol):
+    """Responsibilities: _call rule collaborator access_."""
+
+    def options(self) -> CallRulesOptionsContract: ...
+    def temporary_result_access(self) -> PythonTemporaryResultAccessContract: ...
+    def protocol_downcast(self) -> PythonDowncastAnalysisContract: ...
+    def reflection_names(self) -> PythonCallReflectionIndexContract: ...
+    def test_time_dependency(self) -> PythonTestTimeDependencyContract: ...
+    def reflection_rules(self) -> PythonCallReflectionRulesContract: ...
+    def call_method_analysis(self) -> PythonCallMethodAnalysisContract: ...
+    def timings(self) -> dict[str, float]: ...

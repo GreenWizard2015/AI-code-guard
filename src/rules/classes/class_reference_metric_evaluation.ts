@@ -4,6 +4,7 @@ import type { ClassDefinition } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { CLASS_REFERENCE_INFO, CLASS_REFERENCE_WARNING } from "src/rules/constants";
 import type { LintStageTimerContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _reference metrics_, _threshold diagnostics_. **/
 export class ClassReferenceMetricEvaluation {
@@ -17,7 +18,16 @@ export class ClassReferenceMetricEvaluation {
 	private violation(rule_id: string, count: number): ViolationContract {
 		return this._stage_timer.measure(`rule.${rule_id}.materialization`, () => {
 			const rule = new DiagnosticRule(rule_id);
-			return rule.violation(this._file, this._line, { name: this._name, count: String(count) });
+			return rule.parameterized_violation(
+				this._file,
+				this._line,
+				new RuleParameters(
+					new Map<RuleParameterName, string>([
+						[RuleParameterName.Name, this._name],
+						[RuleParameterName.Count, String(count)],
+					]),
+				),
+			);
 		});
 	}
 

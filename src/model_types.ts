@@ -21,7 +21,7 @@ import type { LintStageDuration } from "src/runtime_types";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourcePythonContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { RuleParameters } from "src/types";
+import type { RuleParametersContract } from "src/types";
 import type { TypeScriptAstFileContract, TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
@@ -251,7 +251,7 @@ export type HookDecision = { allowed: boolean; reason: string };
 
 export type ParsedClassFile = { file: string; ast: NormalizedAstFile };
 export type ClassDefinition = { file: string; node: AstClassNode };
-export type ViolationContent = { rule_id: string; parameters: RuleParameters };
+export type ViolationContent = { rule_id: string; parameters: RuleParametersContract };
 export type StructuralDeclarationKind = "interface" | "protocol";
 export type DirectoryFileViolationOptions = {
 	violations: ViolationContract[];

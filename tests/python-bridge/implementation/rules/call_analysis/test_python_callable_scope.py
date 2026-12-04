@@ -2,6 +2,7 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
 from implementation.rules.call_analysis.concrete_collaborator_creation import (
     ConcreteCollaboratorCreation,
 )
@@ -33,7 +34,12 @@ class PythonCallableScopeTest(unittest.TestCase):
         tree = ast.parse(source)
         node_index = PythonAstNodeIndex()
         node_index.nodes(tree)
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
 
         self.assertEqual(
@@ -59,7 +65,12 @@ class Loader:
         tree = ast.parse(source)
         node_index = PythonAstNodeIndex()
         node_index.nodes(tree)
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
 
         self.assertEqual(analysis.issues(), [])
@@ -82,7 +93,12 @@ class Loader:
         tree = ast.parse(source)
         node_index = PythonAstNodeIndex()
         node_index.nodes(tree)
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
 
         self.assertEqual(
@@ -101,7 +117,12 @@ class Store(StorageContract):
 """,
         )
         node_index = PythonAstNodeIndex()
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
         issues = analysis.issues()
 
@@ -123,7 +144,12 @@ class Store(StorageContract):
             "        return first, second, third\n",
         )
         node_index = PythonAstNodeIndex()
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
         issues = analysis.issues()
 
@@ -172,7 +198,12 @@ class Store(StorageContract):
         )
         node_index = PythonAstNodeIndex()
         node_index.nodes(tree)
-        analysis = ConcreteCollaboratorCreation(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        analysis = ConcreteCollaboratorCreation(
+            tree,
+            node_index,
+            PythonAstParentMapIndex(node_index),
+            PythonNameBindingIndex(tree, node_index),
+        )
         analysis.prepare()
         issues = analysis.issues()
 

@@ -8,7 +8,7 @@ import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-re
 describe("coding-lint architecture review reporting", () => {
 	test("does not inspect review markdown while code problems exist", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({ "a.ts": "const value = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const value = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
@@ -52,7 +52,7 @@ describe("coding-lint architecture review reporting", () => {
 
 	test("keeps open review findings in results when review is skipped", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create({ "a.ts": "const value = 1;\n" });
+		const fixture = fixture_factory.create(new Map([["a.ts", "const value = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,

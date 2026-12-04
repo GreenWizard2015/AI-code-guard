@@ -3,16 +3,30 @@ from __future__ import annotations
 import ast
 from collections.abc import Sequence
 
-from implementation.ast.constants import AST_SCOPE_NODE_TYPES
+from implementation.ast.constants import (
+    PYTHON_AST_ALIAS_EVENT,
+    PYTHON_AST_SCOPE_EVENT,
+)
 from implementation.types import (
     PythonAstNodeListIndex,
-    PythonAstParentIndex,
     PythonAstScopeIndex,
 )
 
 
 class PythonAstNodeIndex:
     """Responsibilities: _AST subtree traversal caching_, _parent scope indexing_."""
+
+    def _event_kind(self, event_candidate: ast.AST) -> str:
+        """Responsibilities: _AST event classification_."""
+        match event_candidate:
+            case ast.ClassDef() | ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
+                return PYTHON_AST_SCOPE_EVENT
+            case ast.Import() | ast.Assign():
+                return PYTHON_AST_ALIAS_EVENT
+            case ast.AnnAssign(value=value) if value is not None:
+                return PYTHON_AST_ALIAS_EVENT
+            case _:
+                return ""
 
     def _subtree_nodes(self, subtree_root: ast.AST) -> list[ast.AST]:
         """Responsibilities: _cached subtree traversal_."""
@@ -29,7 +43,7 @@ class PythonAstNodeIndex:
     ) -> None:
         """Responsibilities: _child index_."""
         scope = scopes[parent]
-        if type(parent) in AST_SCOPE_NODE_TYPES:
+        if self._event_kind(parent) == PYTHON_AST_SCOPE_EVENT:
             scope = f"{scope}:{id(parent)}"
         children = list(ast.iter_child_nodes(parent))
         nodes.extend(children)
@@ -66,7 +80,6 @@ class PythonAstNodeIndex:
         self._scopes: PythonAstScopeIndex = {}
         self._children: PythonAstNodeListIndex = {}
         self._roots: dict[ast.AST, ast.AST] = {}
-        self._parent_maps: dict[ast.AST, PythonAstParentIndex] = {}
         self._alias_events: PythonAstNodeListIndex = {}
 
     def nodes(self, requested_root: ast.AST) -> list[ast.AST]:
@@ -92,13 +105,7 @@ class PythonAstNodeIndex:
             cached_events = self._alias_events.get(syntax_tree)
             if cached_events is not None:
                 return cached_events
-        events: list[ast.AST] = []
-        for node in ordered_nodes:
-            match node:
-                case ast.Import() | ast.Assign() if type(node) in (ast.Import, ast.Assign):
-                    events.append(node)
-                case ast.AnnAssign() if type(node) is ast.AnnAssign and node.value is not None:
-                    events.append(node)
+        events = [node for node in ordered_nodes if self._event_kind(node) == PYTHON_AST_ALIAS_EVENT]
         if ordered_nodes is indexed_nodes:
             self._alias_events[syntax_tree] = events
         return events
@@ -114,23 +121,6 @@ class PythonAstNodeIndex:
     def parents(self, node: ast.AST) -> list[ast.AST]:
         """Responsibilities: _output parent path caching_."""
         return self._parents.get(node, [])
-
-    def parent_map(self, root: ast.AST) -> PythonAstParentIndex:
-        """Responsibilities: _cached subtree-relative parent mapping_."""
-        cached = self._parent_maps.get(root)
-        if cached is not None:
-            return cached
-        root_nodes = self.nodes(root)
-        root_node_set: set[ast.AST] | None = None
-        if self._roots.get(root, root) is not root:
-            root_node_set = set(root_nodes)
-        parent_map: PythonAstParentIndex = {}
-        for node in root_nodes:
-            for parent in self._parents.get(node, []):
-                if root_node_set is None or parent in root_node_set:
-                    parent_map[node] = parent
-        self._parent_maps[root] = parent_map
-        return parent_map
 
     def scopes(self, scope_root: ast.AST) -> dict[ast.AST, str]:
         """Responsibilities: _output lexical scope caching_."""

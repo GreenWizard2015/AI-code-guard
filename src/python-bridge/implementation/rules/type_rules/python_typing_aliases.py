@@ -19,8 +19,11 @@ class PythonTypingAliases:
 
     def _import_aliases(self, node: ast.AST) -> None:
         """Responsibilities: _configuration typing import aliases_."""
-        if type(node) is not ast.ImportFrom:
-            return
+        match node:
+            case ast.ImportFrom():
+                pass
+            case _:
+                return
         if node.module not in (PYTHON_TYPING_MODULE, PYTHON_TYPING_EXTENSIONS_MODULE):
             return
         for imported in node.names:
@@ -65,15 +68,19 @@ class PythonTypingAliases:
 
     def _named_expression_name(self, name_expression: ast.AST) -> str:
         """Responsibilities: _typing alias named expression_."""
-        if type(name_expression) is ast.Name:
-            if name_expression.id in self._optional_names:
-                return PYTHON_OPTIONAL_NAME
-            if name_expression.id in self._union_names:
-                return PYTHON_UNION_NAME
-        if type(name_expression) is ast.Attribute:
-            if name_expression.attr in {PYTHON_OPTIONAL_NAME, PYTHON_UNION_NAME}:
-                return name_expression.attr
-        return ""
+        match name_expression:
+            case ast.Name():
+                if name_expression.id in self._optional_names:
+                    return PYTHON_OPTIONAL_NAME
+                if name_expression.id in self._union_names:
+                    return PYTHON_UNION_NAME
+                return ""
+            case ast.Attribute():
+                if name_expression.attr in {PYTHON_OPTIONAL_NAME, PYTHON_UNION_NAME}:
+                    return name_expression.attr
+                return ""
+            case _:
+                return ""
 
     def __init__(
         self,
@@ -88,19 +95,21 @@ class PythonTypingAliases:
 
     def expression_name(self, expression: ast.AST) -> str:
         """Responsibilities: _resolution typing alias expression_."""
-        if type(expression) is ast.Subscript:
-            return self._subscript_expression_name(expression)
-        return self._named_expression_name(expression)
+        match expression:
+            case ast.Subscript():
+                return self._subscript_expression_name(expression)
+            case _:
+                return self._named_expression_name(expression)
 
     def observe(self, node: ast.AST) -> None:
         """Responsibilities: _observation typing aliases_."""
         self._container_aliases.observe(node)
         self._import_aliases(node)
-        if type(node) is ast.Assign:
-            self._configure_assignment_targets(node.targets, node.value)
-            return
-        if type(node) is ast.AnnAssign and node.value is not None:
-            self._configure_assignment_targets([node.target], node.value)
+        match node:
+            case ast.Assign():
+                self._configure_assignment_targets(node.targets, node.value)
+            case ast.AnnAssign() if node.value is not None:
+                self._configure_assignment_targets([node.target], node.value)
 
     def matches_optional(self, name: str) -> bool:
         """Responsibilities: _identification optional name_."""

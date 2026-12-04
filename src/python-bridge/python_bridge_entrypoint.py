@@ -14,7 +14,7 @@ from implementation.ast.constants import (
 from implementation.ast.python_ast_tree import PythonAstTree
 from implementation.data_models import PythonBatchSources
 from implementation.json_value_view import JsonValueView
-from implementation.types import JsonObject
+from implementation.types import JsonObject, JsonValue
 from path_python_bridge_file_io import PathPythonBridgeFileIO
 from protocols import (
     PythonAstBridgeContract,
@@ -35,19 +35,37 @@ class PythonBridgeEntrypoint:
     _ast_process_pool: ProcessPoolExecutor
     _json_reader: JsonValueView
 
+    def _batch_identifier(self, value: JsonValue) -> str:
+        """Responsibilities: _worker batch identity validation_."""
+        self._json_reader.read(value)
+        try:
+            return self._json_reader.text()
+        except ValueError as error:
+            raise ValueError("Worker batch request requires a string batch_id.") from error
+
+    def _source_objects(self, value: JsonValue) -> JsonObject:
+        """Responsibilities: _worker source object validation_."""
+        self._json_reader.read(value)
+        try:
+            return self._json_reader.object()
+        except ValueError as error:
+            raise ValueError("Worker batch request requires a sources object.") from error
+
+    def _source_text(self, source: JsonValue) -> str:
+        """Responsibilities: _worker source text validation_."""
+        self._json_reader.read(source)
+        try:
+            return self._json_reader.text()
+        except ValueError as error:
+            raise ValueError("Worker batch sources must contain string values.") from error
+
     def _batch_sources(self, request: JsonObject) -> PythonBatchSourcesContract:
-        """Responsibilities: _worker batch input validation_."""
-        batch_id = request.get("batch_id")
-        if type(batch_id) is not str:
-            raise ValueError("Worker batch request requires a string batch_id.")
-        source_values = request.get("sources")
-        if type(source_values) is not dict:
-            raise ValueError("Worker batch request requires a sources object.")
+        """Responsibilities: _worker batch input assembly_."""
+        batch_id = self._batch_identifier(request.get("batch_id"))
+        source_values = self._source_objects(request.get("sources"))
         sources: dict[str, str] = {}
         for name, source in source_values.items():
-            if type(source) is not str:
-                raise ValueError("Worker batch sources must contain string values.")
-            sources[name] = source
+            sources[name] = self._source_text(source)
         return PythonBatchSources(batch_id, sources)
 
     def _worker_request(self, input_buffer: BinaryIO) -> JsonObject:

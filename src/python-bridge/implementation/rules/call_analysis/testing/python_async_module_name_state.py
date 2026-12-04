@@ -21,21 +21,37 @@ class PythonAsyncModuleNameState:
             return imported.name
         return imported.name[:separator]
 
-    def _assignment(self, statement: ast.stmt) -> bool:
-        """Responsibilities: _module assignment alias transition_."""
-        if type(statement) not in (ast.Assign, ast.AnnAssign, ast.NamedExpr):
-            return False
-        effects = PythonAssignmentEffects(statement)
-        if not effects.runtime_value_present():
-            return True
-        value = effects.assigned_value()
+    def _apply_assignment(
+        self,
+        assigned_value: ast.AST,
+        target_names: set[str],
+        has_runtime_value: bool,
+    ) -> None:
+        """Responsibilities: _module alias assignment_."""
+        if not has_runtime_value:
+            return
         alias = False
-        if type(value) is ast.Name:
-            alias = value.id in self._names
-        for name in effects.target_names():
+        match assigned_value:
+            case ast.Name():
+                alias = assigned_value.id in self._names
+        for name in target_names:
             self._names.discard(name)
             if alias:
                 self._names.add(name)
+
+    def _assignment(self, statement: ast.stmt) -> bool:
+        """Responsibilities: _module assignment alias transition_."""
+        match statement:
+            case ast.Assign() | ast.AnnAssign() | ast.NamedExpr():
+                pass
+            case _:
+                return False
+        effects = PythonAssignmentEffects(statement)
+        self._apply_assignment(
+            effects.assigned_value(),
+            effects.target_names(),
+            effects.runtime_value_present(),
+        )
         return True
 
     def _apply_statement(self, statement: ast.stmt) -> None:

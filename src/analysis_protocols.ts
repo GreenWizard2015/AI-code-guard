@@ -74,11 +74,13 @@ export interface NamingSupportContract {
 	append_numeric_violations(violations: ViolationContract[]): void;
 }
 
+/** Responsibilities: _naming diagnostic source position_. **/
+export type NamingSourceLocation = { readonly line: number };
+
 /** Responsibilities: _name validation_. **/
 export interface NamingValidationContract {
 	append_standard_violation(violations: ViolationContract[], symbol: NamedSymbol): void;
 	append_type_violation(violations: ViolationContract[], declaration: NamedLine): void;
-	numeric_name_violation(line: number): ViolationContract;
 }
 
 /** Responsibilities: _numeric name violation aggregation_. **/

@@ -9,6 +9,7 @@ import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { UnusedCodeContract } from "src/source_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
+import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _unresolved import detection_, _unused file analysis_. **/
 export class UnusedCode implements UnusedCodeContract {
@@ -25,7 +26,13 @@ export class UnusedCode implements UnusedCodeContract {
 		return files.flatMap((importer) => {
 			const file = relative(root, importer).split("\\").join("/");
 			const specifiers = scanner.imports(importer, available).unresolved_specifiers();
-			return specifiers.map((specifier) => this._missing_import_rule.violation(file, 0, { specifier }));
+			return specifiers.map((specifier) =>
+				this._missing_import_rule.parameterized_violation(
+					file,
+					0,
+					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Specifier, specifier]])),
+				),
+			);
 		});
 	}
 
@@ -49,7 +56,7 @@ export class UnusedCode implements UnusedCodeContract {
 			if (syntax.classify(path).has(TestPathKind.TestFile) || reachable.has(file)) {
 				return [];
 			}
-			return [this._unused_file_rule.violation(path, 0, {})];
+			return [this._unused_file_rule.violation(path, 0)];
 		});
 		return [...unresolved, ...unused];
 	}

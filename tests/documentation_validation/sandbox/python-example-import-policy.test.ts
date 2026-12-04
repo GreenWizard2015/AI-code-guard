@@ -10,6 +10,7 @@ import { DocumentationProjectFixture } from "tests/documentation_validation/docu
 
 describe("Python example import policy", () => {
 	let fixture = new DocumentationProjectFixture("/virtual/template-python", {});
+	fixture.initialize_sources();
 	let python_runner = jest.fn<CallableDocumentationPythonProcessRunner>();
 	let sandbox = new DocumentationExampleSandbox(python_runner);
 	let linted_source_texts: string[] = [];
@@ -40,6 +41,7 @@ describe("Python example import policy", () => {
 		fixture = new DocumentationProjectFixture("/virtual/template-python", {
 			"docs/rules/python/empty-error-handler.md": markdown,
 		});
+		fixture.initialize_sources();
 		python_runner = jest.fn<CallableDocumentationPythonProcessRunner>(() => ({
 			pid: 1,
 			output: [],

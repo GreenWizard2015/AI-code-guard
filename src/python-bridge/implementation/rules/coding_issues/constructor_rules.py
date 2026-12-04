@@ -9,11 +9,10 @@ from implementation.rules.constants import (
     PYTHON_POST_INIT_METHOD,
     PYTHON_VALIDATION_PREFIXES,
 )
-from implementation.rules.protocols import PythonConstructorRulesContract
 from implementation.types import JsonObject
 
 
-class ConstructorRules(PythonConstructorRulesContract):
+class ConstructorRules:
     """Responsibilities: _constructor statement validation_, _field constructor validation_."""
 
     def _constructor_call_name(self, function: ast.AST) -> str:
@@ -61,8 +60,8 @@ class ConstructorRules(PythonConstructorRulesContract):
     def _is_docstring(self, docstring_candidate: ast.Expr) -> bool:
         """Responsibilities: _identification leading constructor docstring_."""
         match docstring_candidate.value:
-            case ast.Constant(value=value):
-                return type(value) is str
+            case ast.Constant(value=str()):
+                return True
             case _:
                 return False
 
@@ -71,7 +70,7 @@ class ConstructorRules(PythonConstructorRulesContract):
         match expression_statement.value:
             case ast.Call(func=function):
                 call_name = self._constructor_call_name(function)
-                return any(call_name.startswith(prefix) for prefix in PYTHON_VALIDATION_PREFIXES)
+                return any(call_name.startswith(prefix) for prefix in self._validation_prefixes)
             case ast.Constant():
                 return True
             case _:
@@ -88,11 +87,6 @@ class ConstructorRules(PythonConstructorRulesContract):
             return True
         return self._constructor_value_allowed(value)
 
-    def _conditional_allowed(self, node: ast.If) -> bool:
-        """Responsibilities: _conditional constructor validation_."""
-        statements = [*node.body, *node.orelse]
-        return all(self.statement_allowed(item) for item in statements)
-
     def _assigned_value(self, item: ast.stmt) -> ast.AST:
         """Responsibilities: _field assignment value_."""
         match item:
@@ -102,6 +96,17 @@ class ConstructorRules(PythonConstructorRulesContract):
                 return value
             case _:
                 return ast.Constant(value=None)
+
+    def _class_assignments(self, statements: list[ast.stmt]) -> list[ast.stmt]:
+        """Responsibilities: _conditional class assignment collection_."""
+        assignments: list[ast.stmt] = []
+        for statement in statements:
+            match statement:
+                case ast.If(body=body, orelse=orelse):
+                    assignments.extend(self._class_assignments([*body, *orelse]))
+                case ast.Assign() | ast.AnnAssign():
+                    assignments.append(statement)
+        return assignments
 
     def _final_annotation(self, item: ast.stmt) -> bool:
         """Responsibilities: _Final class constant identification_."""
@@ -119,6 +124,21 @@ class ConstructorRules(PythonConstructorRulesContract):
             case _:
                 return False
 
+    def _constructor_body_allowed(self, body: list[ast.stmt]) -> bool:
+        """Responsibilities: _constructor body policy_."""
+        for item in body:
+            match item:
+                case ast.Expr() as expression if self._is_docstring(expression):
+                    continue
+                case _:
+                    if not self.statement_allowed(item):
+                        return False
+        return True
+
+    def __init__(self) -> None:
+        """Responsibilities: _constructor validation policy ownership_."""
+        self._validation_prefixes: frozenset[str] = frozenset(PYTHON_VALIDATION_PREFIXES)
+
     def statement_allowed(self, node: ast.stmt) -> bool:
         """Responsibilities: _classification constructor statement satisfies_."""
         match node:
@@ -131,29 +151,23 @@ class ConstructorRules(PythonConstructorRulesContract):
                     return True
                 return self._expression_allowed(node)
             case ast.If():
-                return self._conditional_allowed(node)
+                statements = [*node.body, *node.orelse]
+                return all(self.statement_allowed(item) for item in statements)
             case _:
                 return False
 
     def collect_constructor_issues(self, node: ast.AST) -> list[JsonObject]:
-        """Responsibilities: _collection constructor statements violate_."""
+        """Responsibilities: _constructor statement issues_."""
         match node:
-            case ast.FunctionDef(name=name, body=callable_body, lineno=line):
+            case ast.FunctionDef(name=name, body=body, lineno=line):
                 pass
-            case ast.AsyncFunctionDef(name=name, body=callable_body, lineno=line):
+            case ast.AsyncFunctionDef(name=name, body=body, lineno=line):
                 pass
             case _:
                 return []
         if name not in {PYTHON_INIT_METHOD, PYTHON_POST_INIT_METHOD}:
             return []
-        statements: list[ast.stmt] = []
-        for item in callable_body:
-            match item:
-                case ast.Expr() as expression if self._is_docstring(expression):
-                    continue
-                case _:
-                    statements.append(item)
-        if all(self.statement_allowed(item) for item in statements):
+        if self._constructor_body_allowed(body):
             return []
         return [{"line": line - 1, "kind": PYTHON_COMPLEX_CONSTRUCTOR_RULE}]
 
@@ -165,13 +179,13 @@ class ConstructorRules(PythonConstructorRulesContract):
             case _:
                 return []
         issues: list[JsonObject] = []
-        for item in class_body:
+        for item in self._class_assignments(class_body):
             if self._final_annotation(item):
                 continue
             value = self._assigned_value(item)
-            if type(value) is not ast.Call:
-                continue
-            if self._constructor_call_name(value.func) == "field":
-                continue
-            issues.append({"line": item.lineno - 1, "kind": PYTHON_FIELD_IN_CONSTRUCTOR_RULE})
+            match value:
+                case ast.Call(func=function):
+                    if self._constructor_call_name(function) == "field":
+                        continue
+                    issues.append({"line": item.lineno - 1, "kind": PYTHON_FIELD_IN_CONSTRUCTOR_RULE})
         return issues

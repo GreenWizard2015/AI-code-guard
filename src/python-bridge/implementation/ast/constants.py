@@ -1,5 +1,3 @@
-import ast
-
 from implementation.rules.constants import (
     PYTHON_OPTIONAL_NAME,
     PYTHON_PARSE_ISSUES_KEY,
@@ -31,6 +29,7 @@ AST_CALLBACK_FIELDS_KEY = "callback_fields"
 AST_INLINE_CALLBACK_FIELDS_KEY = "inline_callback_fields"
 AST_FIELDS_KEY = "fields"
 AST_UNTYPED_FIELDS_KEY = "untyped_fields"
+PYTHON_DECORATORS_KEY = "decorators"
 CLASS_BASE_CLASS_NAMES_KEY = "base_class_names"
 AST_FIELD_RECORDS_REQUIRED = "AST field {field!r} must contain records"
 AST_FIELD_OBJECT_RECORD_REQUIRED = "AST field {field!r} contains a non-object record"
@@ -38,11 +37,9 @@ PYTHON_AST_PARALLEL_BATCH_MINIMUM = 8
 PYTHON_AST_PARALLEL_CHUNK_SIZE = 1
 
 AST_NAMED_RANGE_FIELDS = frozenset({"name", "start", "end"})
+PYTHON_AST_SCOPE_EVENT = "scope"
+PYTHON_AST_ALIAS_EVENT = "alias-event"
 AST_LINE_COUNT_FIELDS = frozenset({"lines", "sloc"})
-AST_SCOPE_NODE_TYPES = frozenset({ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef})
-AST_CONTROL_FLOW_NODE_TYPES = frozenset(
-    {ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith, ast.Match},
-)
 
 CALLABLE_IDENTITY_FIELDS = AST_NAMED_RANGE_FIELDS.union(
     {"owner", "nested", "visibility"},
@@ -72,7 +69,7 @@ CALLABLE_TEST_BEHAVIOR_FIELDS = frozenset(
     },
 )
 CALLABLE_DECLARATION_FIELDS = frozenset(
-    {"decorators", "parameterized_case_count", "is_accessor", "has_self"},
+    {PYTHON_DECORATORS_KEY, "parameterized_case_count", "is_accessor", "has_self"},
 )
 CALLABLE_GROUPED_FIELDS = CALLABLE_IDENTITY_FIELDS.union(
     CALLABLE_METRIC_FIELDS,

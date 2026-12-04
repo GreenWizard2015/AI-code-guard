@@ -9,10 +9,8 @@ from implementation.ast.class_nodes.python_class_node_fields import (
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.imports.source_segments import SourceSegments
-from implementation.references.aliases.python_container_assembly import (
-    PythonContainerAssembly,
-)
 from implementation.types import JsonObject
+from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 
 class PythonClassNodeFieldsTest(unittest.TestCase):
@@ -42,7 +40,8 @@ class Cache:
     def _options(self, module: ast.Module, node: ast.ClassDef, source: str) -> PythonClassNodeOptions:
         """Responsibilities: _class field-analysis inputs_."""
         node_index = PythonAstNodeIndex()
-        container_assembly = PythonContainerAssembly(node_index)
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        container_assembly = fixture_factory.container_assembly(node_index)
         container_aliases = container_assembly.container_aliases()
         return PythonClassNodeOptions(
             node,
@@ -137,6 +136,22 @@ class Cache:
         fields = field_analysis.fields()
 
         self.assertEqual([field["name"] for field in fields], ["owned_count"])
+
+    def test_collects_dict_update_instance_fields_as_untyped_state(self) -> None:
+        """Responsibilities: _instance field discovery_."""
+        source = (
+            "class Credential:\n"
+            "    def __init__(self, token):\n"
+            "        self.__dict__.update({'token': token.strip()})\n"
+        )
+        module = ast.parse(source)
+        class_node = self._class_declaration(module)
+        analysis = PythonClassNodeFields(self._options(module, class_node, source))
+        self.assertEqual([field["name"] for field in analysis.fields()], ["token"])
+        self.assertEqual(
+            [field["name"] for field in analysis.untyped_field_records().collect(analysis.fields())],
+            ["token"],
+        )
 
 
 if __name__ == "__main__":

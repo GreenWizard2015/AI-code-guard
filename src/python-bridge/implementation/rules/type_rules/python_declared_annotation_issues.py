@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 from collections import deque
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
@@ -18,17 +19,43 @@ class PythonDeclaredAnnotationIssues:
     _tuple_type_names: PythonTupleTypeNamesContract
     _node_index: PythonAstNodeIndexContract
 
+    def _type_comment_annotations(self, type_comment: str, line: int) -> list[ast.expr]:
+        """Responsibilities: _type comment annotations_."""
+        if not type_comment:
+            return []
+        try:
+            parsed_comment: ast.AST = ast.parse(type_comment, mode="func_type")
+        except SyntaxError:
+            return []
+        match parsed_comment:
+            case ast.FunctionType():
+                comment_annotations = [*parsed_comment.argtypes, parsed_comment.returns]
+                ast.increment_lineno(parsed_comment, line - 1)
+                return comment_annotations
+            case _:
+                return []
+
+    def _callable_annotations(
+        self,
+        declaration: PythonCallableAstNode,
+    ) -> list[ast.expr]:
+        """Responsibilities: _callable annotation collection_."""
+        annotations: list[ast.expr] = []
+        if declaration.returns is not None:
+            annotations.append(declaration.returns)
+        if declaration.type_comment:
+            annotations.extend(self._type_comment_annotations(declaration.type_comment, declaration.lineno))
+        return annotations
+
     def _annotations(self, declaration: ast.AST) -> list[ast.expr]:
         """Responsibilities: _declaration annotation extraction_."""
         match declaration:
-            case ast.arg(annotation=ast.expr() as annotation) | ast.AnnAssign(
-                annotation=ast.expr() as annotation,
-            ) if type(declaration) in (ast.arg, ast.AnnAssign):
+            case ast.arg(annotation=ast.expr() as annotation):
                 return [annotation]
-            case ast.FunctionDef(returns=ast.expr() as annotation) | ast.AsyncFunctionDef(
-                returns=ast.expr() as annotation,
-            ) if type(declaration) in (ast.FunctionDef, ast.AsyncFunctionDef):
+            case ast.AnnAssign(annotation=annotation):
                 return [annotation]
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                return self._callable_annotations(declaration)
             case _:
                 return []
 
@@ -37,8 +64,11 @@ class PythonDeclaredAnnotationIssues:
         pending: deque[ast.AST] = deque([annotation])
         while pending:
             node = pending.popleft()
-            if type(node) is ast.Constant and type(node.value) is str:
-                return True
+            match node:
+                case ast.Constant():
+                    match node.value:
+                        case builtins.str():
+                            return True
             pending.extend(self._node_index.children(node))
         return False
 
@@ -58,11 +88,23 @@ class PythonDeclaredAnnotationIssues:
 
     def _nested_generic(self, annotation: ast.AST) -> bool:
         """Responsibilities: _nested generic annotation detection_."""
-        if type(annotation) is not ast.Subscript:
-            return False
-        if type(annotation.slice) in (ast.Subscript, ast.List, ast.Dict):
-            return True
-        return any(type(node) in (ast.Subscript, ast.List, ast.Dict) for node in ast.iter_child_nodes(annotation.slice))
+        match annotation:
+            case ast.Subscript():
+                pass
+            case _:
+                return False
+        match annotation.slice:
+            case ast.Subscript() | ast.List() | ast.Dict():
+                return True
+        return any(self._nested_generic_child(node) for node in ast.iter_child_nodes(annotation.slice))
+
+    def _nested_generic_child(self, node: ast.AST) -> bool:
+        """Responsibilities: _nested generic child classification_."""
+        match node:
+            case ast.Subscript() | ast.List() | ast.Dict():
+                return True
+            case _:
+                return False
 
     def _function_arguments(self, parameters: ast.arguments) -> list[ast.arg]:
         """Responsibilities: _function annotation parameter extraction_."""

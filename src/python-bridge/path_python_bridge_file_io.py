@@ -1,9 +1,8 @@
+import os
 from pathlib import Path
 
-from protocols import PythonBridgeFileIOContract
 
-
-class PathPythonBridgeFileIO(PythonBridgeFileIOContract):
+class PathPythonBridgeFileIO:
     """Responsibilities: _project-relative path resolution_, _filesystem source access_."""
 
     def __init__(self, working_directory: Path) -> None:
@@ -19,12 +18,12 @@ class PathPythonBridgeFileIO(PythonBridgeFileIOContract):
 
     def file_present(self, path: Path) -> bool:
         """Responsibilities: _filesystem source existence_."""
-        absolute_path = self.absolute_path(path)
-        return absolute_path.is_file()
+        return self.absolute_path(path).is_file()
 
-    def source_content(self, path: Path) -> str:
-        """Responsibilities: _filesystem source text_."""
+    def source_content(self, source: os.PathLike[str]) -> str:
+        """Responsibilities: _source path resolution_, _filesystem text retrieval_."""
+        path = Path(source)
         absolute_path = self.absolute_path(path)
         if not absolute_path.is_file():
-            raise FileNotFoundError(absolute_path)
+            raise FileNotFoundError(path)
         return absolute_path.read_text(encoding="utf-8")
