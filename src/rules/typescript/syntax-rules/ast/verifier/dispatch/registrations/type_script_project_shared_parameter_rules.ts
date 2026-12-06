@@ -9,13 +9,13 @@ import type { ViolationContract } from "src/reporting_protocols";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 import { SharedParameterTypeSources } from "src/rules/shared_parameter_type_sources";
 import { TypeScriptProjectRuleCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_cache";
+import type { LintProjectContextContract } from "src/shared_services_protocols";
+import type { LintSourceRecordData } from "src/source_types";
 import type {
 	ModuleFunctionAnalysis,
 	ProjectFunctionAnalysisRequest,
 	ProjectTypeSources,
-} from "src/rules/typescript/syntax-rules/types";
-import type { LintProjectContextContract } from "src/shared_services_protocols";
-import type { LintSourceRecordData } from "src/source_types";
+} from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

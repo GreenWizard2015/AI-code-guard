@@ -2,8 +2,8 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ObjectLiteralReturns } from "src/rules/typescript/syntax-rules/ast/verifier/object-returns/literals/returns/object_literal_returns";
-import type { ObjectReturnNodes } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
+import type { ObjectReturnNodes } from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,

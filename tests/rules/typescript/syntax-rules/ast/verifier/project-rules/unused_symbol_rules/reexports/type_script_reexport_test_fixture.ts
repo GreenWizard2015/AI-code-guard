@@ -1,11 +1,13 @@
 import { AstModel } from "src/core/ast_model";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { UnusedSymbolDefinition } from "src/core/types";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import { TypeScriptReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_graph";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import { ImportedSourceScanner } from "tests/bridge/ts/core/unused_symbol_import_scanner_fixture";
 
 /** Responsibilities: _module path routing_, _source record creation_, _definition fixture creation_. **/
@@ -41,6 +43,10 @@ export class TypeScriptReexportTestFixture extends ImportedSourceScanner {
 			typescript_ast,
 			source_resolver: this._source_file_map_cache.for_map(new Map()),
 			traversal: new TypeScriptAstTraversal(typescript_ast.source_file_node()),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 	}
 

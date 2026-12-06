@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptCompositionModel } from "src/linting/composition/type_script_composition_model";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { TypeScriptDeclarationRules } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/type_script_declaration_rules";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import ts from "typescript";
@@ -20,12 +20,12 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("module.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		const rule_ids = new Set(scenario.rule_ids());
 		const functions_file = ts.createSourceFile("functions.ts", "type Result = string;", ts.ScriptTarget.Latest, true);
-		const functions_scenario = new ASTVerifierTestContext(functions_file);
+		const functions_scenario = new ASTVerifierTestContext({ source_file: functions_file, project_names: [] });
 		functions_scenario.append_tree(registry.build(functions_file.text));
 		expect({
 			import_fan_out: rule_ids.has("import-fan-out"),
@@ -49,14 +49,14 @@ describe("ast verifier registry file class dispatch", () => {
 		const exception_file = ts.createSourceFile("multiline-exception.ts", exception_text, ts.ScriptTarget.Latest, true);
 		const exception_registry = new ASTVerifierRegistry();
 		exception_registry.initialize();
-		const exception_scenario = new ASTVerifierTestContext(exception_file);
+		const exception_scenario = new ASTVerifierTestContext({ source_file: exception_file, project_names: [] });
 		exception_scenario.append_tree(exception_registry.build(exception_text));
 
 		const nested_text = "class Reader {}\nfunction make() { class Nested {} }";
 		const nested_file = ts.createSourceFile("nested-class-total.ts", nested_text, ts.ScriptTarget.Latest, true);
 		const nested_registry = new ASTVerifierRegistry();
 		nested_registry.initialize();
-		const nested_scenario = new ASTVerifierTestContext(nested_file);
+		const nested_scenario = new ASTVerifierTestContext({ source_file: nested_file, project_names: [] });
 		nested_scenario.append_tree(nested_registry.build(nested_text));
 
 		expect({
@@ -84,7 +84,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("state-diagnostics.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		const counts = new Map<string, number>();
@@ -112,7 +112,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const context_source = ts.createSourceFile("context.ts", "type Existing = string;", ts.ScriptTarget.Latest, true);
 		const request_source = ts.createSourceFile("request.ts", "class External {}", ts.ScriptTarget.Latest, true);
 		const declaration = request_source.statements.find(ts.isClassDeclaration);
-		const context = new ASTVerifierTestContext(context_source);
+		const context = new ASTVerifierTestContext({ source_file: context_source, project_names: [] });
 		const declaration_rules = new TypeScriptDeclarationRules();
 		let declaration_verified = false;
 
@@ -137,7 +137,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("accessors.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toEqual(expect.arrayContaining(["typescript-getter", "typescript-setter"]));
@@ -148,7 +148,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("class-metrics.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toContain("class-method-min-count");
@@ -168,7 +168,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("constructor-dependencies.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 		const state = scenario.state();
 		const model = new TypeScriptCompositionModel(source_file.fileName, source_file, state.analysis.module_resolver);
@@ -194,7 +194,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("anonymous-class-dependencies.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids().filter((rule_id) => rule_id === "constructor-dependency-count")).toHaveLength(1);
@@ -206,7 +206,7 @@ describe("ast verifier registry file class dispatch", () => {
 		const source_file = ts.createSourceFile("anonymous-class-metrics.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids().filter((rule_id) => rule_id === "class-min-size")).toHaveLength(1);

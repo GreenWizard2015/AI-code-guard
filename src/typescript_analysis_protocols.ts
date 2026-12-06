@@ -17,15 +17,11 @@ import type {
 import type { TypeScriptTypeDetails } from "src/model/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { DynamicRuntimeUsageContract } from "src/runtime_protocols";
-import type {
-	CallableSourceLineResolver,
-	CallableStaticObjectBranchAppender,
-	CallableStaticObjectValueAppender,
-} from "src/runtime_types";
+import type { CallableSourceLineResolver } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData, TypeScriptTreeMetadata } from "src/source_types";
 import type { CallableRuleAppender, CallbackCounts, RuleContextContract, TypeScriptPropertySide } from "src/types";
-import type { CallableCallReferenceVisitor } from "src/typescript_analysis_types";
+import type { CallableCallReferenceVisitor, CallableTypeScriptRuleOperation } from "src/typescript_analysis_types";
 import type {
 	TypeScriptAstTraversalContract,
 	TypeScriptExpressionAliasesContract,
@@ -33,6 +29,57 @@ import type {
 	TypeScriptTestNodeRulesContract,
 } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
+
+/** Responsibilities: _precomputed diagnostic storage_. **/
+export interface TypeScriptPrecomputedRuleResultsContract extends TypeScriptPrecomputedRuleResultsStateContract {
+	capture(request: TypeScriptRuleResultCaptureRequest): void;
+	replay_cache(): TypeScriptPrecomputedRuleResultsContract;
+	contains(request: TypeScriptRuleNodeLookupRequest): boolean;
+	violations(request: TypeScriptRuleNodeLookupRequest): readonly ViolationContract[];
+}
+
+/** Responsibilities: _precomputed result lifecycle_. **/
+export enum TypeScriptPrecomputedRuleResultsMode {
+	Capture = "capture",
+	Replay = "replay",
+	Unavailable = "unavailable",
+}
+
+/** Responsibilities: _rule result capture request_. **/
+export type TypeScriptRuleResultCaptureRequest = {
+	readonly rule: string;
+	readonly node: ts.Node;
+	readonly violations: readonly ViolationContract[];
+};
+
+/** Responsibilities: _cached diagnostic application_. **/
+export interface TypeScriptPrecomputedRuleResultsStateContract {
+	apply(request: TypeScriptRuleResultApplication): boolean;
+	precomputed(): boolean;
+}
+
+/** Responsibilities: _cached diagnostic application request_. **/
+export type TypeScriptRuleResultApplication = {
+	readonly violations: ViolationContract[];
+	readonly rule: string;
+	readonly node: ts.Node;
+	readonly operation: CallableTypeScriptRuleOperation;
+};
+
+/** Responsibilities: _rule node lookup_. **/
+export type TypeScriptRuleNodeLookupRequest = {
+	readonly rule: string;
+	readonly node: ts.Node;
+};
+
+/** Responsibilities: _cached diagnostic replay request_. **/
+export type TypeScriptRuleResultReplayRequest = {
+	readonly violations: ViolationContract[];
+	readonly lookup: TypeScriptRuleNodeLookupRequest;
+};
+
+export type TypeScriptNodeRuleViolations = WeakMap<ts.Node, readonly ViolationContract[]>;
+export type TypeScriptRuleResultIndex = Map<string, TypeScriptNodeRuleViolations>;
 
 /** Responsibilities: _module namespace import names_, _module dependency membership_. **/
 export interface ModuleNamespaceImportsContract {
@@ -59,23 +106,10 @@ export interface PlatformApiDetectionContract {
 	platform_adapter_call(call: ts.Node): boolean;
 }
 
-/** Responsibilities: _static expression value retrieval_. **/
-export type TypeScriptExpressionValueQuery = {
-	readonly expression: ts.Expression;
-};
-
 /** Responsibilities: _static array expression targets_. **/
 export type TypeScriptStaticArrayExpressionTarget = {
 	readonly values: ts.Expression[];
 };
-
-/** Responsibilities: _object property expansion_, _property access_. **/
-export interface StaticObjectPropertyExpansionContract {
-	found(): boolean;
-	properties(): readonly ts.ObjectLiteralElementLike[];
-	append_to(target: ts.ObjectLiteralElementLike[]): void;
-	merge(other: StaticObjectPropertyExpansionContract): StaticObjectPropertyExpansionContract;
-}
 
 /** Responsibilities: _expression structure_. **/
 export interface TypeScriptCallExpressionInspectorContract {
@@ -86,9 +120,15 @@ export interface TypeScriptCallExpressionInspectorContract {
 
 /** Responsibilities: _TypeScript file scanning contract_. **/
 export interface TypeScriptFileScannerContract {
-	prepare_source(source: LintSourceRecordData, stage_timer: LintStageTimerContract): void;
-	scan_ignored(source: LintSourceRecordData, stage_timer: LintStageTimerContract): ViolationContract[];
+	prepare_source(request: TypeScriptFileScanRequest): void;
+	scan_ignored(request: TypeScriptFileScanRequest): ViolationContract[];
 }
+
+/** Responsibilities: _single-file TypeScript scanning_. **/
+export type TypeScriptFileScanRequest = {
+	readonly source: LintSourceRecordData;
+	readonly stage_timer: LintStageTimerContract;
+};
 
 /** Responsibilities: _module-level mutable collection diagnostics_. **/
 export interface TypeScriptHiddenGlobalStateContract {
@@ -131,41 +171,6 @@ export interface TypeScriptStaticArrayStructureContract {
 	append(values: ts.Expression[], expression: ts.Expression): boolean;
 	sequence(expression: ts.Expression): StaticExpressionArrayContract;
 }
-
-/** Responsibilities: _static object source resolution_. **/
-export interface TypeScriptStaticObjectSourcesContract {
-	append_properties(properties: ts.ObjectLiteralElementLike[], initializer: ts.Expression): boolean;
-	append_binding(initializer: ts.Expression, append_branch: CallableStaticObjectBranchAppender): boolean;
-	append_source(objects: Map<string, ts.ObjectLiteralExpression>, name: string, initializer: ts.Expression): boolean;
-}
-
-/** Responsibilities: _object assignment expression classification_. **/
-export interface TypeScriptStaticObjectAssignmentClassifierContract {
-	object_assign_call(expression: ts.CallExpression): boolean;
-}
-
-/** Responsibilities: _static object value resolution_. **/
-export interface TypeScriptStaticObjectValuesContract {
-	property_name(node: ts.Node): string;
-	append_property_value(
-		initializer: ts.ObjectLiteralExpression,
-		source_name: string,
-		seen: Set<ts.ObjectLiteralExpression>,
-		append_value: CallableStaticObjectValueAppender,
-	): boolean;
-	append_value(name: string, current: ts.Expression): boolean;
-	append_object(name: string, current: ts.Expression): boolean;
-	property_value(object: ts.ObjectLiteralExpression, source_name: string): string;
-}
-
-/** Responsibilities: _static object property search_. **/
-export type TypeScriptStaticObjectPropertySearchOptions = {
-	readonly value_resolver: TypeScriptStaticObjectValuesContract;
-	readonly objects: Map<string, ts.ObjectLiteralExpression>;
-	readonly source_name: string;
-	readonly seen: Set<ts.ObjectLiteralExpression>;
-	readonly append_value: CallableStaticObjectValueAppender;
-};
 
 /** Responsibilities: _TypeScript declaration-prefix rule collection_. **/
 export interface TypeScriptScriptDeclarationRulesContract {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { ASTAncestorRelation } from "src/ast_verifier_protocols";
 import type { ASTPredicateContract, ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { ASTVerifierPath } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/ast_verifier_path";
 import { ASTNodeKindPredicate } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/ast_node_kind_predicate";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
@@ -39,7 +39,7 @@ describe("AST verifier path", () => {
 		registry.register_path(valid_rule, [
 			new ASTNodeKindPredicate(ts.SyntaxKind.IfStatement, ASTAncestorRelation.Parent),
 		]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(valid_rule.match_count()).toBe(1);
@@ -61,7 +61,7 @@ describe("AST verifier path", () => {
 		const if_predicate = new ASTNodeKindPredicate(ts.SyntaxKind.IfStatement, ASTAncestorRelation.AnyAncestor);
 		const rule = new ASTVerifierTestRule(/inside/);
 		registry.register_path(rule, [method_predicate, if_predicate]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(rule.match_count()).toBe(1);
@@ -85,7 +85,7 @@ describe("AST verifier path", () => {
 		const rule = new ASTVerifierTestRule(/target/);
 		registry.register_path(rule, [method, condition]);
 		registry.register_path(rule, [any_method_ancestor, condition]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(rule.match_count()).toBe(1);
@@ -106,7 +106,7 @@ describe("AST verifier path", () => {
 			new ASTNodeKindPredicate(ts.SyntaxKind.MethodDeclaration, ASTAncestorRelation.Parent),
 			new ASTNodeKindPredicate(ts.SyntaxKind.CallExpression, ASTAncestorRelation.AnyAncestor),
 		]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(rule.match_count()).toBe(2);
@@ -128,7 +128,7 @@ describe("AST verifier path", () => {
 		const ancestor_rule = new ASTVerifierTestRule(/inside/);
 		registry.register_path(direct_rule, [while_predicate, direct_if]);
 		registry.register_path(ancestor_rule, [while_predicate, nested_if]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect([direct_rule.match_count(), ancestor_rule.match_count()]).toEqual([0, 1]);
@@ -148,7 +148,7 @@ describe("AST verifier path", () => {
 		const condition = new ASTNodeKindPredicate(ts.SyntaxKind.IfStatement, ASTAncestorRelation.AnyAncestor);
 		const rule = new ASTVerifierTestRule(/target/);
 		registry.register_path(rule, [method, loop, condition]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(rule.match_count()).toBe(1);
@@ -167,7 +167,7 @@ describe("AST verifier path", () => {
 		const condition = new ASTNodeKindPredicate(ts.SyntaxKind.IfStatement, ASTAncestorRelation.AnyAncestor);
 		const rule = new ASTVerifierTestRule(/never-present/);
 		registry.register_path(rule, [method, condition]);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(rule.match_count()).toBe(0);

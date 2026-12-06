@@ -1,8 +1,8 @@
-import { JestExecutionRegion } from "src/jest_execution_region";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestAsyncResultObservation } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_async_result_observation";
+import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import type {
 	JestAsyncCompletionRulesContract,
 	JestBindingIndexContract,

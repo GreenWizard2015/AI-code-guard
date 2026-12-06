@@ -4,9 +4,9 @@ import type { AstClassNode, NamedLine } from "src/model/ast/normalized_ast_types
 import type { ViolationContract } from "src/reporting_protocols";
 import { StructuralFieldRules } from "src/rules/classes/structural_field_rules";
 import { DeclarationNames } from "src/rules/declaration_names";
-import type { ClassLineMap, TypeScriptClassDeclarationAnalysis } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextState } from "src/types";
 import type { RuleContextContract } from "src/types";
+import type { ClassLineMap, TypeScriptClassDeclarationAnalysis } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

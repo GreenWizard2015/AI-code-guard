@@ -1,11 +1,13 @@
 import { join } from "node:path";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { ViolationValue } from "src/model/violation_value";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { FileAnalysisCacheWorkspace } from "tests/bridge/ts/runner/orchestration/runtime/file-analysis-cache-workspace";
@@ -76,6 +78,10 @@ export class CacheFixtureBuilder {
 			typescript_ast: ast_file,
 			source_resolver: this._map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 	}
 }

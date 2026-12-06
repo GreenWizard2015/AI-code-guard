@@ -5,11 +5,11 @@ import { TypeScriptAssignmentAnalysis } from "src/rules/typescript/syntax-rules/
 import { TypeScriptStateRules } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_state_rules";
 import { TypeScriptImportRules } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/import-boundaries/type_script_import_rules";
 import { TypeScriptModuleDeclarationNaming } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/type_script_module_declaration_naming";
-import { TypeScriptNamingRules } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/type_script_naming_rules";
 import { TypeScriptErrorRules } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_error_rules";
 import { UnboundedRetryLoop } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/unbounded_retry_loop";
 import { ConcreteCollaboratorCreation } from "src/rules/typescript/syntax-rules/types/collaborators/concrete_collaborator_creation";
 import { FiniteVariantMapping } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_mapping";
+import { TypeScriptNamingRules } from "src/type_script_naming_rules";
 import ts from "typescript";
 
 /** Responsibilities: _behavior rule registration_, _declaration rule registration_. **/

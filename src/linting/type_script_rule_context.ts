@@ -9,6 +9,8 @@ import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
 import type { RuleContextContract, RuleContextState, RuleNodeDiagnosticContextContract } from "src/types";
 import type { TypeScriptRuleContextOptions } from "src/types";
+import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
+import type { CallableTypeScriptRuleOperation } from "src/typescript_analysis_types";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
@@ -26,6 +28,7 @@ export class TypeScriptRuleContext implements RuleContextContract {
 	private readonly _stage_timer: LintStageTimerContract;
 	private readonly _traversal: TypeScriptAstTraversalContract;
 	private readonly _state_value: RuleContextState;
+	private readonly _precomputed_rule_results: TypeScriptPrecomputedRuleResultsStateContract;
 
 	/** Responsibilities: _rule state initialization_, _rule appender setup_. **/
 	public constructor(
@@ -43,6 +46,7 @@ export class TypeScriptRuleContext implements RuleContextContract {
 		this._source_resolver = options.source_resolver;
 		this._module_resolver = options.module_exports;
 		this._traversal = options.traversal;
+		this._precomputed_rule_results = options.precomputed_rule_results;
 		this._path_kinds = this._test_path_syntax.classify(file);
 		this._test_file = this._path_kinds.has(TestPathKind.TestFile);
 		this._state_value = {
@@ -72,6 +76,16 @@ export class TypeScriptRuleContext implements RuleContextContract {
 	/** Responsibilities: _precomputed violation collection_. **/
 	public append_violation(violation: ViolationContract): void {
 		this._violations.push(violation);
+	}
+
+	/** Responsibilities: _cached rule diagnostics_. **/
+	public cached_rule_results(rule: string, node: ts.Node, operation: CallableTypeScriptRuleOperation): boolean {
+		return this._precomputed_rule_results.apply({
+			violations: this._violations,
+			rule,
+			node,
+			operation,
+		});
 	}
 
 	/** Responsibilities: _rule context state access_. **/

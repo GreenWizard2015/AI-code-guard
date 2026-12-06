@@ -1,4 +1,4 @@
-import type { StaticObjectPropertyExpansionContract } from "src/typescript_analysis_protocols";
+import type { StaticObjectPropertyExpansionContract } from "src/parser/types";
 import type ts from "typescript";
 
 /** Responsibilities: _object property expansion state_, _branch result composition_. **/

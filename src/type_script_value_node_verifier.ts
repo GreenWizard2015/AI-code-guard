@@ -7,7 +7,7 @@ import { FakeObject } from "src/linting/test-support/fake_object";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import type { ObjectValueRulesContract } from "src/runtime_protocols";
-import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { LintStageTimerContract, StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { FakeObjectContract } from "src/shared_services_protocols";
 import type { RuleContextContract } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
@@ -21,28 +21,47 @@ export class TypeScriptValueNodeVerifier implements ASTSourceRuleContract {
 	private readonly _fake_object: FakeObjectContract;
 	private readonly _rule_ids: typeof RULE_IDS;
 
-	/** Responsibilities: _intrinsic call diagnostics_. **/
-	private append_intrinsic_calls(call: ts.CallExpression, context: RuleContextContract): void {
-		const stage_timer = context.state().analysis.stage_timer;
-		const string_call = stage_timer.measure(`rule.${this._rule_ids.typescript_object_prototype_string}`, () =>
-			this._object_rules.object_string(call),
+	/** Responsibilities: _object assignment diagnostic_. **/
+	private append_assign_diagnostic(
+		node: ts.CallExpression,
+		context: RuleContextContract,
+		stage_timer: LintStageTimerContract,
+	): void {
+		const assign = stage_timer.measure(`rule.${this._rule_ids.typescript_object_assign}`, () =>
+			this._object_rules.object_assign(node),
 		);
-		if (string_call) {
-			context.for_node(call).append_rule(this._rule_ids.typescript_object_prototype_string);
-			return;
-		}
-		const method_call = stage_timer.measure(`rule.${this._rule_ids.typescript_object_method_call}`, () =>
-			this._object_rules.object_method(call),
-		);
-		if (method_call) {
-			context.for_node(call).append_rule(this._rule_ids.typescript_object_method_call);
+		if (assign) {
+			context.for_node(node).append_rule(this._rule_ids.typescript_object_assign);
 		}
 	}
 
-	/** Responsibilities: _fake object diagnostics_. **/
-	private append_fake_object(node: ts.Node, context: RuleContextContract): void {
+	/** Responsibilities: _object prototype diagnostics_. **/
+	private append_prototype_diagnostics(
+		node: ts.CallExpression,
+		context: RuleContextContract,
+		stage_timer: LintStageTimerContract,
+	): void {
+		const string_call = stage_timer.measure(`rule.${this._rule_ids.typescript_object_prototype_string}`, () =>
+			this._object_rules.object_string(node),
+		);
+		if (string_call) {
+			context.for_node(node).append_rule(this._rule_ids.typescript_object_prototype_string);
+			return;
+		}
+		const method_call = stage_timer.measure(`rule.${this._rule_ids.typescript_object_method_call}`, () =>
+			this._object_rules.object_method(node),
+		);
+		if (method_call) {
+			context.for_node(node).append_rule(this._rule_ids.typescript_object_method_call);
+		}
+	}
+
+	/** Responsibilities: _fake-object diagnostic_. **/
+	private append_fake_object(fake_object_request: TypeScriptNodeVerificationRequest): void {
+		const { node, context } = fake_object_request;
+		const stage_timer = context.state().analysis.stage_timer;
 		if (!context.state().source.test_file) {
-			context.state().analysis.stage_timer.measure(`rule.${this._rule_ids.typescript_fake_object}`, () => {
+			stage_timer.measure(`rule.${this._rule_ids.typescript_fake_object}`, () => {
 				if (this._fake_object.fake_object(node)) {
 					context.for_node(node).append_rule(this._rule_ids.typescript_fake_object);
 				}
@@ -51,8 +70,8 @@ export class TypeScriptValueNodeVerifier implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _value shape diagnostics_. **/
-	private append_value_shapes(request: TypeScriptNodeVerificationRequest): void {
-		const { node, context } = request;
+	private append_value_shapes(shape_request: TypeScriptNodeVerificationRequest): void {
+		const { node, context } = shape_request;
 		const stage_timer = context.state().analysis.stage_timer;
 		stage_timer.measure("rule.typescript-literal-object-access", () => {
 			if (ts.isElementAccessExpression(node)) {
@@ -88,17 +107,19 @@ export class TypeScriptValueNodeVerifier implements ASTSourceRuleContract {
 	/** Responsibilities: _value diagnostic selection_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { node, context } = request;
-		const stage_timer = context.state().analysis.stage_timer;
-		this.append_value_shapes(request);
-		if (ts.isCallExpression(node)) {
-			const assign = stage_timer.measure(`rule.${this._rule_ids.typescript_object_assign}`, () =>
-				this._object_rules.object_assign(node),
-			);
-			if (assign) {
-				context.for_node(node).append_rule(this._rule_ids.typescript_object_assign);
+		const collect_diagnostics = (): void => {
+			this.append_value_shapes(request);
+			if (ts.isCallExpression(node)) {
+				const stage_timer = context.state().analysis.stage_timer;
+				this.append_assign_diagnostic(node, context, stage_timer);
+				this.append_prototype_diagnostics(node, context, stage_timer);
 			}
-			this.append_intrinsic_calls(node, context);
+			this.append_fake_object(request);
+		};
+		const replayed = context.cached_rule_results(TypeScriptValueNodeVerifier.name, node, collect_diagnostics);
+		if (replayed) {
+			return;
 		}
-		this.append_fake_object(node, context);
+		collect_diagnostics();
 	}
 }

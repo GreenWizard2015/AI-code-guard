@@ -1,5 +1,5 @@
+import type { TypeScriptStaticObjectAssignmentClassifierContract } from "src/parser/types";
 import type { CallableStaticObjectBranchAppender } from "src/runtime_types";
-import type { TypeScriptStaticObjectAssignmentClassifierContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptStaticObjectArgumentsContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 

@@ -3,12 +3,12 @@ import { SINGLE_ARRAY_STATE } from "src/parser/internals/constants";
 import { TypeScriptBindingAliases } from "src/parser/type_script_binding_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptCallAliases } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_call_aliases";
-import type { TypeScriptNumericExpressionEvaluatorContract } from "src/rules/typescript/syntax-rules/types";
 import { TypeScriptArrayCallableDeclarations } from "src/rules/typescript/syntax-rules/types/array_state/type_script_array_callable_declarations";
 import { TypeScriptArrayStateInspector } from "src/rules/typescript/syntax-rules/types/array_state/type_script_array_state_inspector";
 import { TypeScriptNumericExpressionEvaluator } from "src/rules/typescript/syntax-rules/types/array_state/type_script_numeric_expression_evaluator";
 import { TypeScriptZeroIndexGuard } from "src/rules/typescript/syntax-rules/types/array_state/type_script_zero_index_guard";
 import type { RuleContextContract } from "src/types";
+import type { TypeScriptNumericExpressionEvaluatorContract } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

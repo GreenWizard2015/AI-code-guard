@@ -1,10 +1,11 @@
-import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/rules/typescript/syntax-rules/types";
 import type { DictionaryAliasExpansion } from "src/rules/typescript/syntax-rules/types/types";
+import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _dictionary type indexing_, _dictionary alias closure_. **/
 export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 	private readonly _names_by_source: DictionaryNameIndex;
+	private readonly _aliases_by_source: WeakMap<ts.SourceFile, readonly ts.TypeAliasDeclaration[]>;
 
 	/** Responsibilities: _dictionary type literal classification_. **/
 	private dictionary_literal(type: ts.TypeNode): boolean {
@@ -69,19 +70,20 @@ export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 	/** Responsibilities: _dictionary index state_. **/
 	public constructor() {
 		this._names_by_source = new WeakMap();
+		this._aliases_by_source = new WeakMap();
 	}
 
 	/** Responsibilities: _type alias declaration lookup_. **/
-	public type_aliases(alias_source: ts.SourceFile): readonly ts.TypeAliasDeclaration[] {
-		const aliases: ts.TypeAliasDeclaration[] = [];
-		const visit = (node: ts.Node): void => {
-			if (ts.isTypeAliasDeclaration(node)) {
-				aliases.push(node);
-			}
-			node.forEachChild(visit);
-		};
-		visit(alias_source);
-		return aliases;
+	public type_aliases(
+		alias_source: ts.SourceFile,
+		declarations: readonly ts.TypeAliasDeclaration[],
+	): readonly ts.TypeAliasDeclaration[] {
+		const cached = this._aliases_by_source.get(alias_source);
+		if (cached !== undefined) {
+			return cached;
+		}
+		this._aliases_by_source.set(alias_source, declarations);
+		return declarations;
 	}
 
 	/** Responsibilities: _nested dictionary type detection_. **/
@@ -105,12 +107,15 @@ export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 	}
 
 	/** Responsibilities: _per-file dictionary type index_. **/
-	public dictionary_types(alias_source: ts.SourceFile): ReadonlySet<string> {
+	public dictionary_types(
+		alias_source: ts.SourceFile,
+		declarations: readonly ts.TypeAliasDeclaration[],
+	): ReadonlySet<string> {
 		const cached = this._names_by_source.get(alias_source);
 		if (cached !== undefined) {
 			return cached;
 		}
-		const aliases = this.type_aliases(alias_source);
+		const aliases = this.type_aliases(alias_source, declarations);
 		const names = this.initial_dictionary_names(aliases);
 		let changed = true;
 		while (changed) {

@@ -2,25 +2,21 @@ import "src/core/project-context/lint_project_context_creator";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
-import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { RULE_DOCUMENT_PATHS_BY_ID, RULE_LANGUAGE_BY_ID } from "src/constants";
 import { PythonSourceFiles } from "src/core/context/python_source_files";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { CodingRuleLinter } from "src/linting/file_linting/coding_rule_linter";
-import { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { RuleContract } from "src/reporting_protocols";
 import { RuleParameterName, RuleParameters } from "src/types";
 import { EMPTY_PROJECT_NAMES } from "tests/core/constants";
 import { TestFixture } from "tests/core/test-fixture";
+import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 
 describe("coding lint rule contracts", () => {
-	const source_file_map_cache = new SourceFileMapCache();
 	test("exposes coding rules through the RuleContract interface", () => {
 		const rule: RuleContract = new DiagnosticRule("typescript-console-mock-in-test");
 		const expected_violation = rule.violation("fixture.ts", 1);
@@ -147,19 +143,13 @@ describe("coding lint rule contracts", () => {
 	test("rejects console mocks in tests", () => {
 		const text =
 			"const output = jest.spyOn(console, 'warn');\njest[(\"spyOn\")](console, 'warn');\nconst spy = jest.spyOn;\nspy(console, 'warn');\ntest('output', () => { expect(output).toBeDefined(); });";
-		const source = new TypeScriptAstFile("tests/example.test.ts", text);
-		const source_ast = new SourceFileAst(
-			{ file: "tests/example.test.ts", text },
-			source.normalized(),
-			source.source_file_node(),
-			source_file_map_cache.for_map(new Map()),
-			new TypeScriptAstTraversal(source.source_file_node()),
-		);
-		const source_snapshot = source_ast.snapshot();
-		const test_context = new ASTVerifierTestContext(source_snapshot.source_file);
-		const context_state = test_context.state();
-		const rule_scope = context_state.project.rule_scope;
-		const linter = new CodingRuleLinter(rule_scope, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);
+		const ast_file = new TypeScriptAstFile("tests/example.test.ts", text);
+		const test_context = new ASTVerifierTestContext({
+			source_file: ast_file.source_file_node(),
+			project_names: [],
+		});
+		const source_ast = test_context.source_ast();
+		const linter = new CodingRuleLinter(test_context, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);
 		const violations = linter.lint_typescript(source_ast, new LintStageTimer());
 		const findings = violations
 			.map((item) => ({ line: item.line(), message: item.message(), rule_id: item.rule_id() }))
@@ -193,19 +183,13 @@ describe("coding lint rule contracts", () => {
 	test("rejects direct console usage in tests", () => {
 		const text =
 			"console.log('result');\nconsole[\"log\"]('result');\nconst write = console.log;\nwrite('result');\ntest('result', () => { expect(true).toBe(true); });";
-		const source = new TypeScriptAstFile("tests/example.test.ts", text);
-		const source_ast = new SourceFileAst(
-			{ file: "tests/example.test.ts", text },
-			source.normalized(),
-			source.source_file_node(),
-			source_file_map_cache.for_map(new Map()),
-			new TypeScriptAstTraversal(source.source_file_node()),
-		);
-		const source_snapshot = source_ast.snapshot();
-		const test_context = new ASTVerifierTestContext(source_snapshot.source_file);
-		const context_state = test_context.state();
-		const rule_scope = context_state.project.rule_scope;
-		const linter = new CodingRuleLinter(rule_scope, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);
+		const ast_file = new TypeScriptAstFile("tests/example.test.ts", text);
+		const test_context = new ASTVerifierTestContext({
+			source_file: ast_file.source_file_node(),
+			project_names: [],
+		});
+		const source_ast = test_context.source_ast();
+		const linter = new CodingRuleLinter(test_context, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);
 		const violations = linter.lint_typescript(source_ast, new LintStageTimer());
 		const findings = violations
 			.map((item) => ({ line: item.line(), message: item.message(), rule_id: item.rule_id() }))

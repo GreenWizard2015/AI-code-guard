@@ -1,8 +1,8 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import type { CodingRuleSourceServices } from "src/linting/types";
 import { AstPropertySourceIndexCache } from "src/model/ast/ast_property_source_index_cache";
 import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _resolver cache_, _analysis service storage_. **/

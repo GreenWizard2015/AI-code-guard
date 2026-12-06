@@ -3,6 +3,7 @@ import type { FileLintRunOptions } from "src/core/types";
 import type { IOContract } from "src/io/protocols";
 import { LintStageTimer } from "src/lint_stage_timer";
 import type { FileLintExecution, FileLinterWorkerContract } from "src/linting/file_linter_worker_coordinator_types";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { FileAnalysisCache } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_analysis_cache";
 import { FileLinterWorkerCoordinator } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_linter_worker_coordinator";
 import { FilePostAnalysis } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_post_analysis";
@@ -43,7 +44,7 @@ export class FileLinter implements FileLinterWorkerContract {
 				stage_timer,
 			);
 		}
-		this._typescript_scanner.prepare_source(source, stage_timer);
+		this._typescript_scanner.prepare_source({ source, stage_timer });
 		return [];
 	}
 
@@ -77,7 +78,7 @@ export class FileLinter implements FileLinterWorkerContract {
 		const { source, ignored, stage_timer } = options;
 		if (ignored) {
 			if (source.language === TYPESCRIPT_CACHE_OWNER) {
-				return this._typescript_scanner.scan_ignored(source, stage_timer);
+				return this._typescript_scanner.scan_ignored({ source, stage_timer });
 			}
 			return [];
 		}
@@ -152,7 +153,9 @@ export class FileLinter implements FileLinterWorkerContract {
 	/** Responsibilities: _initialization project context rule_. **/
 	public constructor(options: FileLinterOptions) {
 		this._options = options;
-		this._typescript_scanner = new TypeScriptFileScanner(options);
+		const ignored_source_registry = new ASTVerifierRegistry();
+		ignored_source_registry.initialize_ignored_source();
+		this._typescript_scanner = new TypeScriptFileScanner(options, ignored_source_registry);
 		this._python_scanner = new PythonScanner(options.repo_root, options.context.files(), options.stage_timer);
 		this._cache_enabled = options.cache_enabled;
 		this._file_io = options.file_io;

@@ -1,22 +1,18 @@
 import { relative } from "node:path";
-import { extname } from "node:path";
-import type { ContextSourceRecordCacheContract } from "src/cache_protocols";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
-import { ContextSourceRecordCache } from "src/core/context/context_source_record_cache";
-import { ContextSourceRecordCacheIdentity } from "src/core/context/context_source_record_cache_identity";
+import { ContextSourceRecordCachePolicy } from "src/core/context/context_source_record_cache_policy";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import type { LintFileNameContract } from "src/core/support/protocols";
 import type { IOContract } from "src/io/protocols";
 import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
-import type { TypeScriptAstOptions } from "src/model/types";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type {
-	ContextSourceRecordCacheOptions,
 	ContextSourceRecordOptions,
 	ContextSourceRecordsOptions,
 	LintSourceRecordData,
@@ -24,25 +20,14 @@ import type {
 	TypeScriptAstCreationOptions,
 } from "src/source_types";
 import type { LintRunStatistics } from "src/types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstFileContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _source language classification_, _source record construction_. **/
 export class ContextSourceRecordSet {
-	private readonly _analysis_identity: ProjectAnalysisIdentityContract;
-	private readonly _file_io: IOContract;
-	private readonly _typescript_extensions: readonly string[];
-	private readonly _disk_cache_enabled: boolean;
-	private readonly _map_cache: SourceFileMapCache;
-
-	/** Responsibilities: _TypeScript source paths classification_. **/
-	private typescript(language_candidate_path: string): boolean {
-		const extension = extname(language_candidate_path);
-		if (extension.length === 0) {
-			return false;
-		}
-		return this._typescript_extensions.includes(extension);
-	}
+	private readonly _cache_policy: ContextSourceRecordCachePolicy;
+	private readonly _map_cache: SourceFileMapResolverCacheContract;
 
 	/** Responsibilities: _retrieval source text file_. **/
 	private source_text(texts: ReadonlyMap<string, string>, text_source_path: string): string {
@@ -74,7 +59,7 @@ export class ContextSourceRecordSet {
 			);
 		}
 		const traversal = new TypeScriptAstTraversal(source_file);
-		const ast_options: TypeScriptAstOptions = {
+		const ast_options = {
 			source_file,
 			traversal,
 			source_resolver: this._map_cache.for_map(options.source_files),
@@ -103,7 +88,7 @@ export class ContextSourceRecordSet {
 		requested_python_path: string,
 		python_file_asts: ReadonlyMap<string, NormalizedAstFile>,
 	): NormalizedAstFile {
-		if (this.typescript(requested_python_path)) {
+		if (this._cache_policy.typescript(requested_python_path)) {
 			throw new Error(`Python AST was requested for TypeScript file ${requested_python_path}.`);
 		}
 		return this.python_ast_for(python_file_asts, requested_python_path);
@@ -129,6 +114,10 @@ export class ContextSourceRecordSet {
 			typescript_ast,
 			source_resolver: this._map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Unavailable,
+				new Map(),
+			),
 		};
 	}
 
@@ -171,6 +160,10 @@ export class ContextSourceRecordSet {
 			typescript_ast: typescript_creation.ast_file,
 			source_resolver: this._map_cache.for_map(options.source_files),
 			traversal: typescript_creation.traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Unavailable,
+				new Map(),
+			),
 		};
 	}
 
@@ -178,7 +171,7 @@ export class ContextSourceRecordSet {
 	private source_record(options: ContextSourceRecordOptions): LintSourceRecordData {
 		const relative_path = relative(options.repo_root, options.file).split("\\").join("/");
 		const file_name = new LintFileName(relative_path);
-		if (this.typescript(options.file)) {
+		if (this._cache_policy.typescript(options.file)) {
 			return this.typescript_record(options, relative_path, file_name);
 		}
 		return this.python_source_record(
@@ -188,29 +181,6 @@ export class ContextSourceRecordSet {
 			options.text,
 			this.python_ast_argument(options.file, options.python_file_asts),
 		);
-	}
-
-	/** Responsibilities: _source record cache_. **/
-	private source_record_cache(options: ContextSourceRecordCacheOptions): ContextSourceRecordCacheContract {
-		const has_typescript_files = options.files.some((file) => this.typescript(file));
-		let cache_enabled = this._disk_cache_enabled;
-		if (!has_typescript_files || options.virtual_project) {
-			cache_enabled = false;
-		}
-		const cache_identity = new ContextSourceRecordCacheIdentity(
-			options.repo_root,
-			options.project_files,
-			options.texts,
-			options.source_io,
-		);
-		const disk_cache = new AstDiskCache(
-			options.repo_root,
-			cache_identity.cache_identity(),
-			this._analysis_identity,
-			"",
-			this._file_io,
-		);
-		return new ContextSourceRecordCache(disk_cache, cache_enabled);
 	}
 
 	/** Responsibilities: _source record normalization_. **/
@@ -234,17 +204,19 @@ export class ContextSourceRecordSet {
 
 	/** Responsibilities: _project cache identity ownership_. **/
 	public constructor(analysis_identity: ProjectAnalysisIdentityContract, file_io: IOContract) {
-		this._analysis_identity = analysis_identity;
-		this._file_io = file_io;
-		this._typescript_extensions = [".ts", ".tsx", ".mts", ".cts"];
-		this._disk_cache_enabled = process.env[NODE_ENV_VARIABLE] !== "test";
+		this._cache_policy = new ContextSourceRecordCachePolicy(
+			analysis_identity,
+			file_io,
+			[".ts", ".tsx", ".mts", ".cts"],
+			process.env[NODE_ENV_VARIABLE] !== "test",
+		);
 		this._map_cache = new SourceFileMapCache();
 	}
 
 	/** Responsibilities: _construction source records requested_. **/
 	public source_records(options: ContextSourceRecordsOptions): LintSourceRecordData[] {
 		const cache = options.stage_timer.measure("startup.project-context.source-records.cache-initialize", () => {
-			return this.source_record_cache({
+			return this._cache_policy.for_project({
 				repo_root: options.repo_root,
 				project_files: options.project_files,
 				files: options.files,

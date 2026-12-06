@@ -10,10 +10,15 @@ describe("TypeScript project boundary rules", () => {
 	test("reports boundary violations for the visited class", () => {
 		const text = "class DomainModel {} class ViewState { public model: DomainModel; }";
 		const source_file = ts.createSourceFile("project-boundary.ts", text, ts.ScriptTarget.Latest, true);
-		const context = new ASTVerifierTestContext(source_file, {
-			...EMPTY_PROJECT_NAMES,
-			project_class_names: new Set(["DomainModel"]),
-			typescript_class_names: new Set(["DomainModel"]),
+		const context = new ASTVerifierTestContext({
+			source_file,
+			project_names: [
+				{
+					...EMPTY_PROJECT_NAMES,
+					project_class_names: new Set(["DomainModel"]),
+					typescript_class_names: new Set(["DomainModel"]),
+				},
+			],
 		});
 		const context_source_file = context.state().source.source_file;
 		const view_states = context_source_file.statements.filter(

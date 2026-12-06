@@ -3,7 +3,7 @@ import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ProductionTestImportAnalyzer } from "src/rules/architecture/production_test_import_analyzer";
-import type { ProjectViolationsByFile, ProjectViolationsByScope } from "src/rules/typescript/syntax-rules/types";
+import type { ProjectViolationsByFile, ProjectViolationsByScope } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

@@ -1,5 +1,5 @@
-import type { ConstructorLocalValues } from "src/rules/typescript/syntax-rules/types";
 import type { TypeScriptConstructorParametersContract } from "src/typescript_analysis_protocols";
+import type { ConstructorLocalValues } from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _constructor parameter aliases_, _parameter property classification_. **/

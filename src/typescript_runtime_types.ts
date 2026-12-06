@@ -8,6 +8,12 @@ export type TypeScriptAstTraversalNode = {
 	function_owner: ts.Node;
 };
 
+export type TypeScriptDeclarationLists = {
+	type_aliases: readonly ts.TypeAliasDeclaration[];
+	class_interface_nodes: readonly ts.Node[];
+	shape_nodes: readonly ts.Node[];
+};
+
 export type CallableTypeScriptAstTraversalVisitor = (traversal_node: TypeScriptAstTraversalNode) => void;
 
 export type CallableTypeScriptAstTraversalDecision = (traversal_node: TypeScriptAstTraversalNode) => boolean;

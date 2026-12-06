@@ -11,13 +11,13 @@ import { TypeScriptClassFieldUsage } from "src/rules/typescript/syntax-rules/ast
 import { TypeScriptClassMutationAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_class_mutation_analysis";
 import { TypeScriptConstructorState } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/constructor-analysis/type_script_constructor_state";
 import { TypeScriptClassMetricsSourceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_class_metrics_source_index";
+import type { RuleContextContract, RuleContextState } from "src/types";
 import type {
 	TypeScriptClassMetricsSource,
 	TypeScriptClassMetricsSourceIndexContract,
 	TypeScriptClassMetricsSourceInput,
 	TypeScriptClassMetricsTarget,
-} from "src/rules/typescript/syntax-rules/types";
-import type { RuleContextContract, RuleContextState } from "src/types";
+} from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,

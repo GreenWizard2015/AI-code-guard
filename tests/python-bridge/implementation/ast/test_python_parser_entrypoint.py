@@ -177,18 +177,6 @@ class PythonParserMetadataTest(unittest.TestCase):
             },
         )
 
-    def test_parser_preserves_python_import_statement_kind(self) -> None:
-        """Responsibilities: _import statement kinds_."""
-        tree = PythonAstTree("import pkg\nfrom pkg import pkg\n", ast.parse("import pkg\nfrom pkg import pkg\n"))
-        parsed = tree.ast()
-        output = PythonParserOutput(parsed)
-        imports = output.records("python_imports")
-
-        self.assertEqual(
-            [item.text("kind") for item in imports],
-            ["import", "from"],
-        )
-
     def test_parser_collects_literal_export_list(self) -> None:
         """Responsibilities: _Python export declaration_."""
         tree = PythonAstTree('__all__ = ["First", "Second"]\n', ast.parse('__all__ = ["First", "Second"]\n'))

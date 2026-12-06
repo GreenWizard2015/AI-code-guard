@@ -6,6 +6,9 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from implementation.ast.constants import (
+    PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS,
+)
 from implementation.ast.python_ast_bridge import PythonAstBridge
 from implementation.ast.python_ast_tree import PythonAstTree
 from implementation.json_value_view import JsonValueView
@@ -207,6 +210,27 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
         decoded = json.loads(response_payload[:response_length])
         self._json_reader.read(decoded)
         return self._json_reader.object()
+
+    def test_parallel_parse_selection_balances_file_count_and_source_size(self) -> None:
+        """Responsibilities: _parallel parser eligibility_."""
+        entrypoint = PythonBridgeEntrypoint(
+            PythonAstBridge(PythonAstTree),
+            io.StringIO(""),
+            io.StringIO(),
+            PythonBridgeInput(PathPythonBridgeFileIO(Path())),
+        )
+        small_sources = {f"small_{index}.py": "value = 1\n" for index in range(8)}
+        chars_per_large_source = PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS // 8
+        large_source_characters = chars_per_large_source + 1
+        many_large_sources = {f"large_{index}.py": "x" * large_source_characters for index in range(8)}
+        too_few_files = {"one.py": "x" * PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS}
+        actual = {
+            "small_sources": entrypoint._requires_parse_workers(small_sources),
+            "large_sources": entrypoint._requires_parse_workers(many_large_sources),
+            "too_few_files": entrypoint._requires_parse_workers(too_few_files),
+        }
+
+        self.assertEqual(actual, {"small_sources": False, "large_sources": True, "too_few_files": False})
 
     def test_worker_batch_processes_large_source_sets_in_parallel_without_reordering(self) -> None:
         """Responsibilities: _parallel worker result equivalence_, _source order preservation_."""

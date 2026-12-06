@@ -3,7 +3,7 @@ import type {
 	InheritedStateDeclaration,
 	InheritedStateNodes,
 	InheritedStateTraversal,
-} from "src/rules/typescript/syntax-rules/types";
+} from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _inherited state declaration graph_, _stateful class ancestry_. **/

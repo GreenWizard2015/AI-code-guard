@@ -17,7 +17,8 @@ describe("AST-detectable object source aliases", () => {
 		stage_timer: LintStageTimer,
 		filesystem_fallback: boolean,
 	): ViolationContract[] => {
-		const context = new ASTVerifierTestContext(source_ast.snapshot().source_file);
+		const source_snapshot = source_ast.snapshot();
+		const context = new ASTVerifierTestContext({ source_file: source_snapshot.source_file, project_names: [] });
 		const state = context.state();
 		const rule_scope = state.project.rule_scope;
 		const linter = new CodingRuleLinter(rule_scope, ".", new SourceText(), EMPTY_PROJECT_NAMES, filesystem_fallback);

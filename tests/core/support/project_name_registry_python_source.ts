@@ -1,10 +1,12 @@
 import { AstModel } from "src/core/ast_model";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 
 /** Responsibilities: _Python type declaration metadata_, _AST node construction_. **/
 export class ProjectNameRegistryPythonSource {
@@ -56,6 +58,10 @@ export class ProjectNameRegistryPythonSource {
 			typescript_ast,
 			source_resolver: this._map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 	}
 }

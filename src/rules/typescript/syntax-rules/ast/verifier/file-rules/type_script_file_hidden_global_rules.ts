@@ -5,7 +5,7 @@ import { TypeScriptHiddenGlobalStateIndex } from "src/rules/typescript/syntax-ru
 import type {
 	TypeScriptGlobalCollectionRegistryContract,
 	TypeScriptHiddenGlobalStateIndexContract,
-} from "src/rules/typescript/syntax-rules/types";
+} from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,

@@ -1,5 +1,6 @@
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticObjectValues } from "src/parser/type_script_static_object_values";
+import type { TypeScriptStaticObjectSourcesContract, TypeScriptStaticObjectValuesContract } from "src/parser/types";
 import { TypeScriptStaticObjectSources } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_sources";
 import type {
 	ResolvedStaticBindingQuery,
@@ -13,10 +14,6 @@ import type {
 	StaticObjectBindingSourceQuery,
 	StaticObjectPropertiesQuery,
 } from "src/parser/typescript-aliases/protocols";
-import type {
-	TypeScriptStaticObjectSourcesContract,
-	TypeScriptStaticObjectValuesContract,
-} from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 

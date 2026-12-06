@@ -5,7 +5,6 @@ import { ValueRules } from "src/linting/value_rules";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { TypeScriptClassNodeRules } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_class_node_rules";
-import { TypeScriptValueNodeVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_value_node_verifier";
 import { TypeScriptNodeRuntimeRuleSet } from "src/rules/typescript/syntax-rules/runtime/type_script_node_runtime_rule_set";
 import { ASTTypeRules } from "src/rules/typescript/syntax-rules/types/ast_type_rules";
 import { DictionaryReturns } from "src/rules/typescript/syntax-rules/types/dictionary_returns";
@@ -13,6 +12,7 @@ import { InlineTypes } from "src/rules/typescript/syntax-rules/types/inline_type
 import { TypeOperations } from "src/rules/typescript/syntax-rules/types/shapes/type_operations";
 import { TypeScriptTypeRules } from "src/rules/typescript/syntax-rules/types/type_script_type_rules";
 import { TypeScriptMixedModuleRule } from "src/type_script_mixed_module_rule";
+import { TypeScriptValueNodeVerifier } from "src/type_script_value_node_verifier";
 import ts from "typescript";
 
 /** Responsibilities: _core verifier setup_, _AST node registration_. **/

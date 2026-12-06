@@ -57,13 +57,15 @@ export class FileRemainingViolationCollector {
 			source_file: this._source_file,
 		};
 		const source = options.source;
-		const source_ast = new SourceFileAst(
-			{ file: options.file, text: options.text },
-			source.normalized_ast,
+		const source_ast = new SourceFileAst({
+			file: options.file,
+			text: options.text,
+			normalized_ast: source.normalized_ast,
 			source_file,
-			source.source_resolver,
-			source.traversal,
-		);
+			source_resolver: source.source_resolver,
+			traversal: source.traversal,
+			precomputed_rule_results: source.precomputed_rule_results,
+		});
 		if (options.python) {
 			options.violations.push(...coding_rule_linter.lint_python(source_ast, options.stage_timer));
 			return;

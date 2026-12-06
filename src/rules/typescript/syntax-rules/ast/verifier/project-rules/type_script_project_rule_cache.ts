@@ -1,7 +1,7 @@
 import type { TypeScriptProjectAnalysisContract } from "src/ast_verifier_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { TypeScriptProjectRuleResultCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_result_cache";
-import type { CallableProjectViolationCollector } from "src/rules/typescript/syntax-rules/types";
+import type { CallableProjectViolationCollector } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _source violation selection_, _source violation delivery_. **/

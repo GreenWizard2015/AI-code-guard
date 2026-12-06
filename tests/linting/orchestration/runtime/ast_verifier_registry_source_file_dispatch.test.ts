@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { RULE_IDS } from "src/linting/constants";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import ts from "typescript";
 
@@ -15,7 +15,7 @@ describe("ast verifier registry source file dispatch", () => {
 		const source_file = ts.createSourceFile("file-scope-rules.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toEqual(expect.arrayContaining(["typescript-namespace-file", "duplicate-type-shape"]));
@@ -32,7 +32,7 @@ describe("ast verifier registry source file dispatch", () => {
 		const source_file = ts.createSourceFile("nested-declarations.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids().filter((rule_id) => rule_id === "nested-class")).toHaveLength(1);
@@ -53,7 +53,7 @@ describe("ast verifier registry source file dispatch", () => {
 		const source_file = ts.createSourceFile("source-aggregates.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 		const rules = new Set(scenario.rule_ids());
 
@@ -75,14 +75,14 @@ describe("ast verifier registry source file dispatch", () => {
 		const class_file = ts.createSourceFile("classes.ts", class_text, ts.ScriptTarget.Latest, true);
 		const class_registry = new ASTVerifierRegistry();
 		class_registry.initialize();
-		const class_scenario = new ASTVerifierTestContext(class_file);
+		const class_scenario = new ASTVerifierTestContext({ source_file: class_file, project_names: [] });
 		class_scenario.append_tree(class_registry.build(class_text));
 
 		const exception_text = "class LocalError extends Error {}";
 		const exception_file = ts.createSourceFile("errors.ts", exception_text, ts.ScriptTarget.Latest, true);
 		const exception_registry = new ASTVerifierRegistry();
 		exception_registry.initialize();
-		const exception_scenario = new ASTVerifierTestContext(exception_file);
+		const exception_scenario = new ASTVerifierTestContext({ source_file: exception_file, project_names: [] });
 		exception_scenario.append_tree(exception_registry.build(exception_text));
 
 		expect(class_scenario.rule_ids()).toContain("top-level-classes");
@@ -101,7 +101,7 @@ describe("ast verifier registry source file dispatch", () => {
 			const source_file = ts.createSourceFile("exception-grouping.ts", text, ts.ScriptTarget.Latest, true);
 			const registry = new ASTVerifierRegistry();
 			registry.initialize();
-			const scenario = new ASTVerifierTestContext(source_file);
+			const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 			scenario.append_tree(registry.build(text));
 			return scenario.rule_ids().includes("exception-grouping");
 		});
@@ -123,7 +123,7 @@ describe("ast verifier registry source file dispatch", () => {
 		const source_file = ts.createSourceFile("callable-node-rules.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toEqual(
@@ -142,7 +142,7 @@ describe("ast verifier registry source file dispatch", () => {
 		const source_file = ts.createSourceFile("node-scoped-rules.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 		const rules = new Set(scenario.rule_ids());
 
@@ -184,7 +184,7 @@ describe("ast verifier registry source file dispatch", () => {
 		);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(scenario.rule_ids()).toEqual(expect.arrayContaining(["private-member", "typescript-jest-test-ending"]));

@@ -1,6 +1,6 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
-import type { CallableNodePredicate } from "src/rules/typescript/syntax-rules/types";
+import type { CallableNodePredicate } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

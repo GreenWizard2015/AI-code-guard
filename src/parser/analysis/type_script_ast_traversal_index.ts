@@ -1,4 +1,8 @@
-import type { CallableTypeScriptAstTraversalDecision, TypeScriptAstTraversalNode } from "src/typescript_runtime_types";
+import type {
+	CallableTypeScriptAstTraversalDecision,
+	TypeScriptAstTraversalNode,
+	TypeScriptDeclarationLists,
+} from "src/typescript_runtime_types";
 import ts from "typescript";
 
 /** Responsibilities: _AST preorder cache_, _subtree range index_. **/
@@ -9,6 +13,27 @@ export class TypeScriptAstTraversalIndex {
 	private readonly _node_indices: WeakMap<ts.Node, number>;
 	private readonly _children: ts.Node[];
 	private readonly _open_ranges: number[];
+	private readonly _type_aliases: ts.TypeAliasDeclaration[];
+	private readonly _class_interface_nodes: ts.Node[];
+	private readonly _shape_nodes: ts.Node[];
+	private readonly _declaration_lists: TypeScriptDeclarationLists;
+
+	/** Responsibilities: _declaration projection collection_. **/
+	private append_declaration_node(node: ts.Node): void {
+		if (ts.isTypeAliasDeclaration(node)) {
+			this._type_aliases.push(node);
+			this._shape_nodes.push(node);
+			return;
+		}
+		if (ts.isInterfaceDeclaration(node)) {
+			this._class_interface_nodes.push(node);
+			this._shape_nodes.push(node);
+			return;
+		}
+		if (ts.isClassLike(node)) {
+			this._class_interface_nodes.push(node);
+		}
+	}
 
 	/** Responsibilities: _next cached node index_. **/
 	private next_cached_index(index: number, visit_descendants: boolean): number {
@@ -97,6 +122,7 @@ export class TypeScriptAstTraversalIndex {
 		const index = this._node_list.length;
 		this.close_ranges(depth, index - 1);
 		this._node_list.push(traversal_node);
+		this.append_declaration_node(traversal_node.node);
 		this._node_indices.set(traversal_node.node, index);
 		this._subtree_end_indices.push(index);
 		this._open_ranges.push(index);
@@ -144,6 +170,14 @@ export class TypeScriptAstTraversalIndex {
 		this._node_indices = new WeakMap();
 		this._children = [];
 		this._open_ranges = [];
+		this._type_aliases = [];
+		this._class_interface_nodes = [];
+		this._shape_nodes = [];
+		this._declaration_lists = {
+			type_aliases: this._type_aliases,
+			class_interface_nodes: this._class_interface_nodes,
+			shape_nodes: this._shape_nodes,
+		};
 	}
 
 	/** Responsibilities: _cached AST preorder_. **/
@@ -157,6 +191,12 @@ export class TypeScriptAstTraversalIndex {
 	/** Responsibilities: _cached traversal node sequence_. **/
 	public nodes(): readonly TypeScriptAstTraversalNode[] {
 		return this._node_list;
+	}
+
+	/** Responsibilities: _cached ordered declaration projections_. **/
+	public declaration_lists(): TypeScriptDeclarationLists {
+		this.collect();
+		return this._declaration_lists;
 	}
 
 	/** Responsibilities: _cached subtree traversal_. **/

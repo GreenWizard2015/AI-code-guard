@@ -1,4 +1,4 @@
-import { JestExecutionRegion } from "src/jest_execution_region";
+import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import type { JestBindingIndexContract } from "src/testing_protocols";
 import ts from "typescript";
 

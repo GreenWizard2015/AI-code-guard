@@ -2,6 +2,7 @@ import { ContextSourceRecordSet } from "src/core/context/context_source_record_s
 import { ProjectSourcePreparation } from "src/core/lint-run/project_source_preparation";
 import { LintProjectContextStore } from "src/core/project-context/lint_project_context_store";
 import { ProjectTextSnapshot } from "src/core/project-context/project_text_snapshot";
+import { TypeScriptReadyRulePrepass } from "src/core/project-context/type_script_ready_rule_prepass";
 import type {
 	LintProjectContextSnapshot,
 	ProjectContextAssemblyOptions,
@@ -68,11 +69,11 @@ export class LintProjectContextCreator {
 		try {
 			const typescript_files = files.filter((file) => source_files.has(file));
 			const python_files = files.filter((file) => !source_files.has(file));
-			const typescript_records = this.source_records(options, typescript_files, new Map());
+			const prepared_typescript_records = this.prepared_typescript_records(options, typescript_files);
 			const python_file_asts = options.source_preparation.complete_python_ast(options.python_batch);
 			const python_records = this.source_records(options, python_files, python_file_asts);
 			completed = true;
-			return this.ordered_source_records(files, [...typescript_records, ...python_records]);
+			return this.ordered_source_records(files, [...prepared_typescript_records, ...python_records]);
 		} finally {
 			if (!completed) {
 				options.python_batch.source_files.cancel_source_ast(options.python_batch.batch);
@@ -80,14 +81,26 @@ export class LintProjectContextCreator {
 		}
 	}
 
+	/** Responsibilities: _ready TypeScript rule preparation_. **/
+	private prepared_typescript_records(
+		options: ProjectContextAssemblyOptions,
+		files: readonly string[],
+	): LintSourceRecordData[] {
+		const records = this.source_records(options, [...files], new Map());
+		const prepass = new TypeScriptReadyRulePrepass(options.repo_root, options.source_io, options.stage_timer);
+		return options.stage_timer.measure("startup.project-context.typescript-ready-rules", () =>
+			prepass.prepare(records),
+		);
+	}
+
 	/** Responsibilities: _project context assembly_. **/
 	private project_context(
-		options: ProjectContextAssemblyOptions,
+		assembly: ProjectContextAssemblyOptions,
 		source_io: ProjectSourceIOContract,
 	): LintProjectContextContract {
-		const { files, source_files, stage_timer } = options;
+		const { files, source_files, stage_timer } = assembly;
 		const sources = stage_timer.measure("startup.project-context.source-records", () =>
-			this.assemble_source_records(options),
+			this.assemble_source_records(assembly),
 		);
 		const statistics = this._source_record_factory.statistics(files, source_files);
 		return stage_timer.measure(

@@ -1,7 +1,7 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { IMPORT_RULE_IDS } from "src/rules/constants";
-import type { ImportLineIndex } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
+import type { ImportLineIndex } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

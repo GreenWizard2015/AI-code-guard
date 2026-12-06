@@ -3,10 +3,7 @@ import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import { SharedParameterAdapter } from "src/metrics/shared_parameter/shared_parameter_adapter";
 import type { SharedParameterTypeSource } from "src/metrics/types";
 import type { AstClassNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type {
-	ClassParameterAnalysis,
-	TypeScriptSharedParameterTypeIndex,
-} from "src/rules/typescript/syntax-rules/types";
+import type { ClassParameterAnalysis, TypeScriptSharedParameterTypeIndex } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

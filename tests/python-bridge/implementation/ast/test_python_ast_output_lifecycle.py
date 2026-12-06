@@ -1,0 +1,37 @@
+import ast
+import unittest
+
+from implementation.ast.python_ast_tree import PythonAstTree
+from python_parser_output import PythonParserOutput
+
+
+class PythonAstOutputLifecycleTest(unittest.TestCase):
+    """Responsibilities: _Python AST output contract_, _collector lifecycle_."""
+
+    def test_ast_collection_can_be_repeated_with_the_same_result(self) -> None:
+        """Responsibilities: _AST collection repeatability_."""
+        source = "value = 1\n"
+        tree = PythonAstTree(source, ast.parse(source))
+        first_result = tree.ast()
+        second_result = tree.ast()
+
+        self.assertEqual(first_result, second_result)
+
+    def test_ast_output_contains_python_language_metadata(self) -> None:
+        """Responsibilities: _Python AST metadata_."""
+        source = "value = 1\n"
+        tree = PythonAstTree(source, ast.parse(source))
+        parsed = tree.ast()
+        output = PythonParserOutput(parsed)
+
+        self.assertEqual(output.text("language"), "python")
+
+    def test_parser_preserves_python_import_statement_kind(self) -> None:
+        """Responsibilities: _Python import statement kinds_."""
+        source = "import pkg\nfrom pkg import pkg\n"
+        tree = PythonAstTree(source, ast.parse(source))
+        parsed = tree.ast()
+        output = PythonParserOutput(parsed)
+        imports = output.records("python_imports")
+
+        self.assertEqual([item.text("kind") for item in imports], ["import", "from"])

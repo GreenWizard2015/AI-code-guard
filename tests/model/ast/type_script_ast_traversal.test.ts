@@ -93,4 +93,43 @@ describe("TypeScriptAstTraversal", () => {
 
 		expect(owners).toEqual(["run"]);
 	});
+
+	test("caches ordered declaration projections including nested declarations", () => {
+		const ast_file = new TypeScriptAstFile(
+			"declarations.ts",
+			"namespace Outer { export type First = string; export class Service {} export interface Contract {} namespace Inner { export type Nested = number; export class Worker {} } export type Last = boolean; }",
+		);
+		const traversal = new TypeScriptAstTraversal(ast_file.source_file_node());
+		const declarations = traversal.declaration_lists();
+		const second_read = traversal.declaration_lists();
+		const other_file = new TypeScriptAstFile("other.ts", "type Other = string;");
+		const other_traversal = new TypeScriptAstTraversal(other_file.source_file_node());
+		const other_declarations = other_traversal.declaration_lists();
+
+		expect({
+			same_projection: declarations === second_read,
+			aliases: declarations.type_aliases.map((declaration) => declaration.name.text),
+			class_names: declarations.class_interface_nodes.map((declaration) => {
+				if (ts.isClassLike(declaration) || ts.isInterfaceDeclaration(declaration)) {
+					if (declaration.name !== undefined) {
+						return declaration.name.text;
+					}
+				}
+				return "";
+			}),
+			shapes: declarations.shape_nodes.map((declaration) => {
+				if (ts.isInterfaceDeclaration(declaration) || ts.isTypeAliasDeclaration(declaration)) {
+					return declaration.name.text;
+				}
+				return "";
+			}),
+			isolated_file: other_declarations.type_aliases.map((declaration) => declaration.name.text),
+		}).toEqual({
+			same_projection: true,
+			aliases: ["First", "Nested", "Last"],
+			class_names: ["Service", "Contract", "Worker"],
+			shapes: ["First", "Contract", "Nested", "Last"],
+			isolated_file: ["Other"],
+		});
+	});
 });

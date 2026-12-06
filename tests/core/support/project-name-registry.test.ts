@@ -1,5 +1,6 @@
 import { LintFileName } from "src/core/context/lint_file_name";
 import { LintProjectContextStore } from "src/core/project-context/lint_project_context_store";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { ProjectNameRegistry } from "src/core/support/project_name_registry";
 import { SourceText } from "src/io/source_text";
@@ -7,6 +8,7 @@ import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import { ProjectNameRegistryPythonSource } from "tests/core/support/project_name_registry_python_source";
 
 describe("ProjectNameRegistry", () => {
@@ -30,6 +32,10 @@ describe("ProjectNameRegistry", () => {
 			typescript_ast: ast_file,
 			source_resolver: source_file_map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 		const context: LintProjectContextContract = new LintProjectContextStore(
 			[record],
@@ -73,6 +79,10 @@ describe("ProjectNameRegistry", () => {
 			typescript_ast: ast_file,
 			source_resolver: source_file_map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 		const context: LintProjectContextContract = new LintProjectContextStore(
 			[record],
@@ -135,6 +145,10 @@ describe("ProjectNameRegistry", () => {
 			typescript_ast: ast_file,
 			source_resolver: source_file_map_cache.for_map(new Map()),
 			traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 		const context = new LintProjectContextStore(
 			[record],

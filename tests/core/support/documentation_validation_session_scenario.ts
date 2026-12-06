@@ -1,5 +1,6 @@
 import { AstModel } from "src/core/ast_model";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { DocumentationExampleLintConfigurationContract } from "src/core/support/protocols";
 import { LintReportMode } from "src/core/types";
@@ -12,6 +13,7 @@ import type { WorkerSessionLeaseContract } from "src/runtime_protocols";
 import type { LintExecutionReport } from "src/runtime_types";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 
 /** Responsibilities: _documentation example lint scenario_, _project context fixture_, _worker session observation_. **/
 export class DocumentationValidationSessionScenario
@@ -43,6 +45,10 @@ export class DocumentationValidationSessionScenario
 			typescript_ast: ast_file,
 			source_resolver: this._map_cache.for_map(new Map()),
 			traversal: new TypeScriptAstTraversal(ast_file.source_file_node()),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 	}
 

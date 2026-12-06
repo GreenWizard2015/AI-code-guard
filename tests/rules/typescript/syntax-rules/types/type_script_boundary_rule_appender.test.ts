@@ -16,7 +16,7 @@ describe("TypeScript boundary rule appender", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		const nullable = new NullableTypeRules(new Set());
 		const appender = new TypeScriptBoundaryRuleAppender(
 			nullable,
@@ -36,7 +36,7 @@ describe("TypeScript boundary rule appender", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		const nullable = new NullableTypeRules(new Set());
 		const appender = new TypeScriptBoundaryRuleAppender(
 			nullable,

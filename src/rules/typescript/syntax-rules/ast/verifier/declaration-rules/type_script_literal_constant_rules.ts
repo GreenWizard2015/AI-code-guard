@@ -5,9 +5,9 @@ import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { LiteralConstantReferenceIndex } from "src/rules/literal_constant_reference_index";
-import type { ProjectContextViolationsByScope, ProjectViolationsByFile } from "src/rules/typescript/syntax-rules/types";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { ProjectContextViolationsByScope, ProjectViolationsByFile } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

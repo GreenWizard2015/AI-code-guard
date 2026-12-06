@@ -4,6 +4,7 @@ import type ts from "typescript";
 import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
 import type { AstClassNode, DuplicateTypeShape, NamedLine, NamedShape } from "src/model/ast/normalized_ast_types";
 import { TypeScriptTypeShapeCollector } from "src/rules/typescript/syntax-rules/types/shapes/type_script_type_shape_collector";
+import type { TypeScriptIndexedShapeCollection, TypeScriptShapeCollection } from "src/types";
 
 /** Responsibilities: _type shape normalization_, _cross-language duplicate grouping_. **/
 export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
@@ -66,6 +67,20 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 		}));
 	}
 
+	/** Responsibilities: _duplicate TypeScript shape collection_. **/
+	private typescript_shapes(input: TypeScriptShapeCollection): readonly DuplicateTypeShape[] {
+		const cached = this._typescript_cache.get(input.source_file);
+		if (cached !== undefined) {
+			return cached;
+		}
+		const groups = this.duplicate_groups(input.shapes);
+		const duplicates = Object.freeze(
+			groups.map((shape) => Object.freeze({ line: shape.line, names: Object.freeze([...shape.names]) })),
+		);
+		this._typescript_cache.set(input.source_file, duplicates);
+		return duplicates;
+	}
+
 	/** Responsibilities: _shape analysis cache initialization_. **/
 	public constructor() {
 		this._typescript_cache = new WeakMap<ts.SourceFile, readonly DuplicateTypeShape[]>();
@@ -79,13 +94,20 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 			return cached;
 		}
 		const collector = new TypeScriptTypeShapeCollector(source_file);
-		const shapes = collector.collect();
-		const groups = this.duplicate_groups(shapes);
-		const duplicates = Object.freeze(
-			groups.map((shape) => Object.freeze({ line: shape.line, names: Object.freeze([...shape.names]) })),
-		);
-		this._typescript_cache.set(source_file, duplicates);
-		return duplicates;
+		return this.typescript_shapes({ source_file, shapes: collector.collect() });
+	}
+
+	/** Responsibilities: _indexed TypeScript shape collection_. **/
+	public duplicate_typescript_shapes(input: TypeScriptIndexedShapeCollection): readonly DuplicateTypeShape[] {
+		const cached = this._typescript_cache.get(input.source_file);
+		if (cached !== undefined) {
+			return cached;
+		}
+		const collector = new TypeScriptTypeShapeCollector(input.source_file);
+		return this.typescript_shapes({
+			source_file: input.source_file,
+			shapes: collector.collect_indexed(input.shape_nodes),
+		});
 	}
 
 	/** Responsibilities: _reporting duplicate Python class_. **/

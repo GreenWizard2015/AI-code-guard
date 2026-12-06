@@ -15,6 +15,7 @@ import type {
 	CallableTypeScriptAstTraversalVisitor,
 	CallableTypeScriptFunctionOwnerVisitor,
 	CallableTypeScriptPrunedNodeVisitor,
+	TypeScriptDeclarationLists,
 } from "src/typescript_runtime_types";
 import type ts from "typescript";
 
@@ -186,6 +187,7 @@ export interface TypeScriptReferenceContextContract {
 
 /** Responsibilities: _AST traversal access_. **/
 export interface TypeScriptAstTraversalContract {
+	declaration_lists(): TypeScriptDeclarationLists;
 	visit(visitor: CallableTypeScriptAstTraversalVisitor): void;
 	visit_descendants(visitor: CallableTypeScriptAstTraversalVisitor): void;
 	visit_registered_nodes(

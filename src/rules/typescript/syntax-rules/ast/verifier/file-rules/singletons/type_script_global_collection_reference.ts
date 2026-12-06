@@ -1,6 +1,6 @@
 import { TypeScriptVariableBinding } from "src/linting/type_script_variable_binding";
-import type { TypeScriptGlobalCollectionReferenceContract } from "src/rules/typescript/syntax-rules/types";
 import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptGlobalCollectionReferenceContract } from "src/typescript_analysis_types";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 

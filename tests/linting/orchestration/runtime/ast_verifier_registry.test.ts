@@ -1,8 +1,8 @@
 import { describe, expect, test } from "@jest/globals";
 import { RULE_IDS } from "src/linting/constants";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import { GETATTR, SETATTR } from "src/parser/internals/constants";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import ts from "typescript";
 
@@ -22,7 +22,7 @@ describe("ast verifier registry", () => {
 		const source_file = ts.createSourceFile("shared-rule-index.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 		const rules = new Set(scenario.rule_ids());
 
@@ -40,7 +40,7 @@ describe("ast verifier registry", () => {
 		const matched_kinds = new Set<ts.SyntaxKind>();
 		let has_multiple = false;
 		let skips_leaf = false;
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		traversal.visit(({ node }) => {
 			const selected = node_rules.verifiers(node);
 			node_rules.verify(node, scenario);
@@ -89,7 +89,7 @@ describe("ast verifier registry", () => {
 		);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(scenario.rule_ids()).toContain(RULE_IDS.typescript_type_guard);
@@ -104,7 +104,7 @@ describe("ast verifier registry", () => {
 		);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(scenario.rule_ids().filter((rule_id) => rule_id === RULE_IDS.typescript_bind)).toEqual([
@@ -118,7 +118,7 @@ describe("ast verifier registry", () => {
 		const source_file = ts.createSourceFile("same-line-imports.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids().filter((rule_id) => rule_id === "relative-import")).toHaveLength(2);
@@ -143,7 +143,7 @@ describe("ast verifier registry", () => {
 		const source_file = ts.createSourceFile("registered-type-rules.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 		const rule_ids = scenario.rule_ids();
 

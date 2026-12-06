@@ -5,12 +5,12 @@ import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_
 import type { ViolationContract } from "src/reporting_protocols";
 import { DirectoryRules } from "src/rules/directory_rules";
 import { TypeScriptProjectRuleResultCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_result_cache";
+import type { TestFileViolationCollectorContract } from "src/testing_protocols";
 import type {
 	DirectoryRuleContext,
 	ProjectViolationsByFile,
 	TypeScriptProjectTestRules,
-} from "src/rules/typescript/syntax-rules/types";
-import type { TestFileViolationCollectorContract } from "src/testing_protocols";
+} from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _project test policy_, _directory structure policy_. **/

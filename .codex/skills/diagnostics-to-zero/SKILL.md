@@ -19,7 +19,7 @@ Keep each agent's active-plus-queued batch at 50 canonical findings or fewer. Sp
 
 Read [references/agent-protocol.md](references/agent-protocol.md) when assigning work. These ownership rules concern diagnostic repairs, not analysis or skill editing.
 
-When the analyzer supports native `--agents N` task packages, read [references/agent-packages.md](references/agent-packages.md) and use its generated package manifest as the source of assignment boundaries. `--agents` creates report packages; it does not itself start Codex agents. Keep its file-capacity semantics separate from the skill's per-agent finding cap.
+When supported, request `--policy all --agents 15 --batch-size 10` unless the user specifies otherwise. Read [references/agent-packages.md](references/agent-packages.md) and assign from its manifest. These flags generate report packages, not Codex agents; batch size counts files, while each agent assignment remains capped at 50 findings. Verify actual package count, coverage, exclusions, and deferred findings before dispatch. Keep unassigned findings open for later waves.
 
 ## One baseline and one source of truth
 

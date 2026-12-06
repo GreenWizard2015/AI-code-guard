@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
 import { TypeScriptModuleDeclarationNaming } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/type_script_module_declaration_naming";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 
@@ -10,7 +10,7 @@ describe("TypeScript module declaration naming", () => {
 		const source = new TypeScriptAstFile("source.ts", text);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const context = new ASTVerifierTestContext(source.source_file_node());
+		const context = new ASTVerifierTestContext({ source_file: source.source_file_node(), project_names: [] });
 		context.append_tree(registry.build(text));
 		return context.rule_ids();
 	};

@@ -10,6 +10,7 @@ from typing import BinaryIO, TextIO
 from implementation.ast.constants import (
     PYTHON_AST_PARALLEL_BATCH_MINIMUM,
     PYTHON_AST_PARALLEL_CHUNK_SIZE,
+    PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS,
 )
 from implementation.ast.python_ast_tree import PythonAstTree
 from implementation.data_models import PythonBatchSources
@@ -94,13 +95,20 @@ class PythonBridgeEntrypoint:
         """Responsibilities: _worker batch policy_, _source iteration_."""
         source_texts = sources.values()
         parse_source = self._bridge.source_ast_input
-        if len(sources) < PYTHON_AST_PARALLEL_BATCH_MINIMUM:
+        if not self._requires_parse_workers(sources):
             return map(parse_source, source_texts)
         return self._ast_process_pool.map(
             parse_source,
             source_texts,
             chunksize=PYTHON_AST_PARALLEL_CHUNK_SIZE,
         )
+
+    def _requires_parse_workers(self, sources: dict[str, str]) -> bool:
+        """Responsibilities: _parallel parser eligibility_."""
+        if len(sources) < PYTHON_AST_PARALLEL_BATCH_MINIMUM:
+            return False
+        source_characters = sum(map(len, sources.values()))
+        return source_characters >= PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS
 
     def _worker_batch(self, request: JsonObject, output_buffer: BinaryIO) -> None:
         """Responsibilities: _worker batch response generation_."""

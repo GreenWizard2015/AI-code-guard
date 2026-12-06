@@ -14,18 +14,22 @@ import {
 } from "src/constants";
 import { CodingRuleSourceServicesCache } from "src/linting/orchestration/runtime/file_linting/coding_rule_source_services_cache";
 import { TypeScriptRuleContext } from "src/linting/type_script_rule_context";
+import type { CodingRuleSourceServices } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ResponsibilityRules } from "src/rules/architecture/responsibility_rules";
 import { ResponsibilityWording } from "src/rules/architecture/responsibility_wording";
-import type { SyntaxContract, TestPathSyntaxContract } from "src/shared_services_protocols";
-import type { SourceFileAstContract } from "src/source_protocols";
+import type {
+	CodingRuleLinterContract,
+	LintStageTimerContract,
+	SyntaxContract,
+	TestPathSyntaxContract,
+} from "src/shared_services_protocols";
+import type { ProjectSourceIOContract, SourceFileAstContract } from "src/source_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
 import type ts from "typescript";
 
 import type { ProjectNames } from "src/project_analysis_types";
-import type { CodingRuleLinterContract, LintStageTimerContract } from "src/shared_services_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
-import type { TypeScriptRuleScopeContract } from "src/types";
+import type { RuleContextContract, TypeScriptRuleScopeContract } from "src/types";
 
 /** Responsibilities: _coding rule collection_, _responsibility violation collection_. **/
 export class CodingRuleLinter implements CodingRuleLinterContract {
@@ -49,7 +53,25 @@ export class CodingRuleLinter implements CodingRuleLinterContract {
 		const node_rules = ast_timer.measure("typescript.ast-rule.registry-build", () =>
 			services.node_rules.build(source.text),
 		);
-		const context = new TypeScriptRuleContext(violations, source.file, source_file, {
+		const context = this.source_context(violations, source, source_file, ast_timer, services);
+		const verifier_request = { source_root: source_file, context, stage_timer: ast_timer };
+		ast_timer.measure("file-analysis.typescript.post-remaining.coding-rules.ast-rules", () =>
+			node_rules.verify_source_file(verifier_request),
+		);
+		if (this._syntax.syntax_issues(source_file).length > 0) {
+			this._typescript_coding_rules.append_recovered_rules(violations, source.file, source.text, ast_timer);
+		}
+	}
+
+	/** Responsibilities: _TypeScript source rule context_. **/
+	private source_context(
+		violations: ViolationContract[],
+		source: CodingRuleSourceData,
+		source_file: ts.SourceFile,
+		ast_timer: LintStageTimerContract,
+		services: CodingRuleSourceServices,
+	): RuleContextContract {
+		const context_options = {
 			stage_timer: ast_timer,
 			normalized_ast: source.normalized_ast,
 			project_names: this._project_names,
@@ -58,14 +80,9 @@ export class CodingRuleLinter implements CodingRuleLinterContract {
 			module_exports: services.module_exports,
 			source_index: services.source_index,
 			traversal: source.traversal,
-		});
-		const verifier_request = { source_root: source_file, context, stage_timer: ast_timer };
-		ast_timer.measure("file-analysis.typescript.post-remaining.coding-rules.ast-rules", () =>
-			node_rules.verify_source_file(verifier_request),
-		);
-		if (this._syntax.syntax_issues(source_file).length > 0) {
-			this._typescript_coding_rules.append_recovered_rules(violations, source.file, source.text, ast_timer);
-		}
+			precomputed_rule_results: source.precomputed_rule_results,
+		};
+		return new TypeScriptRuleContext(violations, source.file, source_file, context_options);
 	}
 
 	/** Responsibilities: _Python rule collector initialization_. **/

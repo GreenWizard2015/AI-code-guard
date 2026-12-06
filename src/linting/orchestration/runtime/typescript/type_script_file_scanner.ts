@@ -1,9 +1,10 @@
+import type { ASTVerifierRegistryContract } from "src/ast_verifier_protocols";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_SCANNER_STAGE } from "src/constants";
 import { AstModel } from "src/core/ast_model";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { TypeScriptScannerProjectNames } from "src/linting/orchestration/runtime/typescript/type_script_scanner_project_names";
-import { TypeScriptSourceRuleRuntime } from "src/linting/orchestration/runtime/typescript/type_script_source_rule_runtime";
+import { TypeScriptSourceRuleRuntime } from "src/linting/type_script_source_rule_runtime";
 import type { TypeScriptScannerInput } from "src/linting/types";
 import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import type { FileLinterOptions, TypeScriptScannerOptions } from "src/model_types";
@@ -11,10 +12,9 @@ import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/ty
 import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
 import type { ProjectNames } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstModelContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { TypeScriptFileScannerContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptFileScanRequest, TypeScriptFileScannerContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _TypeScript file analysis_, _ignored file diagnostics_. **/
@@ -33,6 +33,7 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 	private readonly _source_records: readonly LintSourceRecordData[];
 	private readonly _project_files: ReadonlySet<string>;
 	private readonly _project_names: ProjectNames;
+	private readonly _ignored_source_registry: ASTVerifierRegistryContract;
 
 	/** Responsibilities: _scanner options_. **/
 	private options(input: TypeScriptScannerInput): TypeScriptScannerOptions {
@@ -81,7 +82,7 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 	}
 
 	/** Responsibilities: _scanner dependencies_. **/
-	public constructor(options: FileLinterOptions) {
+	public constructor(options: FileLinterOptions, ignored_source_registry: ASTVerifierRegistryContract) {
 		const source = options.context.files().find((item) => item.language === TYPESCRIPT_CACHE_OWNER);
 		let source_resolver: SourceFileResolverContract;
 		if (source !== undefined) {
@@ -101,6 +102,7 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 		this._source_records = options.context.files();
 		this._project_files = new Set(this._source_records.map((item) => item.absolute_path));
 		this._project_names = options.project_names;
+		this._ignored_source_registry = ignored_source_registry;
 		this._ast_model = new AstModel(TYPESCRIPT_CACHE_OWNER);
 		this._project_class_names = options.project_names.typescript_class_names;
 		this._typescript_class_names = options.project_names.typescript_class_names;
@@ -127,7 +129,8 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 	}
 
 	/** Responsibilities: _TypeScript source preparation_. **/
-	public prepare_source(source: LintSourceRecordData, stage_timer: LintStageTimerContract): void {
+	public prepare_source(request: TypeScriptFileScanRequest): void {
+		const { source, stage_timer } = request;
 		const options = this.options({
 			file_name: source.file_name,
 			text: source.text,
@@ -139,7 +142,8 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 	}
 
 	/** Responsibilities: _ignored TypeScript file violations_. **/
-	public scan_ignored(source: LintSourceRecordData, stage_timer: LintStageTimerContract): ViolationContract[] {
+	public scan_ignored(request: TypeScriptFileScanRequest): ViolationContract[] {
+		const { source, stage_timer } = request;
 		const options = this.options({
 			file_name: source.file_name,
 			text: source.text,
@@ -157,7 +161,11 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 				this._source_records,
 			);
 			const context = rule_runtime.context_for_source(violations, normalized_ast, stage_timer);
-			rule_runtime.append_source_file(context, stage_timer);
+			this._ignored_source_registry.build(context.state().source.source_file.text).verify_source_file({
+				source_root: source.typescript_ast.source_file_node(),
+				context,
+				stage_timer,
+			});
 			return violations;
 		});
 	}

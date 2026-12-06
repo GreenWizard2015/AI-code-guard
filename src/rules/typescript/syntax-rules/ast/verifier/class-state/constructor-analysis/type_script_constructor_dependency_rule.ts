@@ -4,9 +4,9 @@ import { TypeScriptCompositionModel } from "src/linting/composition/type_script_
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { CodeClass } from "src/model_types";
-import type { ClassCacheBySource } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
 import { RuleParameterName, RuleParameters } from "src/types";
+import type { ClassCacheBySource } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

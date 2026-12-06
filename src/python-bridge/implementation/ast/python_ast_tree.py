@@ -20,7 +20,6 @@ from implementation.ast.imports.python_ast_core_dependencies import (
 )
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.protocols import (
-    PythonAstContentCollectorContract,
     PythonAstCoreDependenciesContract,
     PythonAstNodeIndexContract,
     PythonAstTreeStateContract,
@@ -46,7 +45,6 @@ class PythonAstTree:
     _tree_state: PythonAstTreeStateContract
     _node_selection: PythonAstNodeSelection
     _timings: dict[str, float]
-    _content_collector: PythonAstContentCollectorContract
 
     def _class_node(
         self,
@@ -96,9 +94,6 @@ class PythonAstTree:
         self._container_aliases: PythonContainerAliasesContract = core.container_aliases()
         self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
         self._tree_state = state
-        self._content_collector: PythonAstContentCollectorContract = PythonAstContent(
-            self,
-        )
 
     def tree(self) -> ast.Module:
         """Responsibilities: _Python AST access_."""
@@ -139,7 +134,8 @@ class PythonAstTree:
 
     def ast(self) -> JsonObject:
         """Responsibilities: _combination normalization AST content_."""
-        content: JsonObject = self._content_collector.collect()
+        content_collector = PythonAstContent(self)
+        content: JsonObject = content_collector.collect()
         return {
             "language": "python",
             "type_members": {},

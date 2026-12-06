@@ -1,5 +1,6 @@
 import { describe, expect, jest, test } from "@jest/globals";
 import { TypeScriptRuleScope } from "src/core/lint-analysis/type_script_rule_scope";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { TypeScriptRuleContext } from "src/linting/type_script_rule_context";
@@ -10,6 +11,7 @@ import type { TypeScriptModuleExportsContract } from "src/module-resolution/type
 import type { ProjectRuleSnapshots, ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import { TypeScriptProjectRuleCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_cache";
 import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import { TestFixture } from "tests/core/test-fixture";
 import { ASTVerifierTestProjectNames } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_project_names";
@@ -44,6 +46,10 @@ describe("TypeScript project rule result snapshots", () => {
 			source_index: new AstPropertySourceIndexCache(),
 			stage_timer: new LintStageTimer(),
 			traversal: source.traversal,
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		});
 		return { node: source_file, context };
 	};

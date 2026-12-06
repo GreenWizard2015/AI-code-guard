@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { EMPTY_PROJECT_NAMES } from "tests/core/constants";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import ts from "typescript";
@@ -10,13 +10,13 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("contextual-object-return.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const contract_context = new ASTVerifierTestContext(source_file, {
-			...EMPTY_PROJECT_NAMES,
-			project_interface_names: new Set(["Result"]),
+		const contract_context = new ASTVerifierTestContext({
+			source_file,
+			project_names: [{ ...EMPTY_PROJECT_NAMES, project_interface_names: new Set(["Result"]) }],
 		});
 		const contract_context_project_scoped = contract_context.state().project.rule_scope.project_scope();
 		contract_context.append_tree(registry.build(text));
-		const plain_context = new ASTVerifierTestContext(source_file, EMPTY_PROJECT_NAMES);
+		const plain_context = new ASTVerifierTestContext({ source_file, project_names: [EMPTY_PROJECT_NAMES] });
 		const plain_context_project_scoped = plain_context.state().project.rule_scope.project_scope();
 		plain_context.append_tree(registry.build(text));
 
@@ -44,7 +44,7 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("shared-parameter.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toContain("shared-parameter");
@@ -55,7 +55,7 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("declaration-rules.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		const rule_ids = [...scenario.rule_ids()];
@@ -74,7 +74,7 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("function-metrics.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toContain("argument-count");
@@ -85,7 +85,7 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("callable-contracts.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toEqual(
@@ -103,10 +103,15 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("project-boundary.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file, {
-			...EMPTY_PROJECT_NAMES,
-			project_class_names: new Set(["DomainModel"]),
-			typescript_class_names: new Set(["DomainModel"]),
+		const scenario = new ASTVerifierTestContext({
+			source_file,
+			project_names: [
+				{
+					...EMPTY_PROJECT_NAMES,
+					project_class_names: new Set(["DomainModel"]),
+					typescript_class_names: new Set(["DomainModel"]),
+				},
+			],
 		});
 		scenario.append_tree(registry.build(text));
 
@@ -118,10 +123,15 @@ describe("ast verifier registry callable dispatch", () => {
 		const source_file = ts.createSourceFile("project-boundary-field.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file, {
-			...EMPTY_PROJECT_NAMES,
-			project_class_names: new Set(["DomainModel"]),
-			typescript_class_names: new Set(["DomainModel"]),
+		const scenario = new ASTVerifierTestContext({
+			source_file,
+			project_names: [
+				{
+					...EMPTY_PROJECT_NAMES,
+					project_class_names: new Set(["DomainModel"]),
+					typescript_class_names: new Set(["DomainModel"]),
+				},
+			],
 		});
 		scenario.append_tree(registry.build(text));
 

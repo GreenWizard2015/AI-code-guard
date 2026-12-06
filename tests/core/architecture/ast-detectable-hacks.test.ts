@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
@@ -8,6 +9,7 @@ import { CodingRuleLinter } from "src/linting/file_linting/coding_rule_linter";
 import { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import { TestFixture } from "tests/core/test-fixture";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 
@@ -26,14 +28,19 @@ describe("AST-detectable implementation hacks", () => {
 		].join("\n");
 		const ast_file = new TypeScriptAstFile("callable-object.ts", source_text);
 		const source_file = ast_file.source_file_node();
-		const source_ast = new SourceFileAst(
-			{ file: "callable-object.ts", text: source_text },
-			ast_file.normalized(),
+		const source_ast = new SourceFileAst({
+			file: "callable-object.ts",
+			text: source_text,
+			normalized_ast: ast_file.normalized(),
 			source_file,
-			source_file_map_cache.for_map(new Map()),
-			new TypeScriptAstTraversal(source_file),
-		);
-		const context = new ASTVerifierTestContext(source_file);
+			source_resolver: source_file_map_cache.for_map(new Map()),
+			traversal: new TypeScriptAstTraversal(source_file),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Unavailable,
+				new Map(),
+			),
+		});
+		const context = new ASTVerifierTestContext({ source_file, project_names: [] });
 		const state = context.state();
 		const rule_scope = state.project.rule_scope;
 		const linter = new CodingRuleLinter(rule_scope, ".", new SourceText(), state.project.project_names, false);

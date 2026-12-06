@@ -5,6 +5,7 @@ import type {
 	AstLanguage,
 	AstTypeKind,
 	AstVisibility,
+	NamedShape,
 	NormalizedAstFile,
 } from "src/model/ast/normalized_ast_types";
 import type { TypeScriptReferenceQuery, TypeScriptReferenceResolutionContract } from "src/model/protocols";
@@ -15,6 +16,8 @@ import type { RuleContract, ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstPropertySourceIndexContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
+import type { CallableTypeScriptRuleOperation } from "src/typescript_analysis_types";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
@@ -32,6 +35,10 @@ export type TaskIssueFileViolationDetails = {
 };
 
 export type CallableStageOperation<T> = () => T;
+export type TypeScriptShapeCollection = { source_file: ts.SourceFile; shapes: readonly NamedShape[] };
+export type TypeScriptIndexedShapeCollection = { source_file: ts.SourceFile; shape_nodes: readonly ts.Node[] };
+export type SourceTraversalMap = WeakMap<ts.SourceFile, TypeScriptAstTraversalContract>;
+export type RuleScopeTraversalMap = WeakMap<TypeScriptRuleScopeContract, SourceTraversalMap>;
 
 /** Responsibilities: _scope capability_, _project analysis access_. **/
 export interface TypeScriptRuleScopeContract {
@@ -49,6 +56,7 @@ export type TypeScriptRuleContextOptions = {
 	module_exports: TypeScriptModuleExportsContract;
 	source_index: AstPropertySourceIndexContract;
 	traversal: TypeScriptAstTraversalContract;
+	precomputed_rule_results: TypeScriptPrecomputedRuleResultsStateContract;
 };
 export type CallableOwnershipRequest = {
 	class_node: AstClassNode;
@@ -94,7 +102,7 @@ export type RuleAnalysisState = {
 	module_resolver: TypeScriptModuleExportsContract;
 	source_index: AstPropertySourceIndexContract;
 };
-/** Responsibilities: _node-scoped rule diagnostics_. **/
+/** Responsibilities: _node diagnostic collection_, _rule message parameters_. **/
 export interface RuleNodeDiagnosticContextContract {
 	append_rule(rule_id: string): void;
 	append_parameterized_rule(rule_id: string, parameters: RuleParametersContract): void;
@@ -113,11 +121,12 @@ export type TypeShapeCounts = {
 	data: number;
 	methods: number;
 };
-/** Responsibilities: _rule context state_, _rule collection_. **/
+/** Responsibilities: _rule context state_, _cached diagnostics_. **/
 export interface RuleContextContract {
 	state(): RuleContextState;
 	for_node(node: ts.Node): RuleNodeDiagnosticContextContract;
 	append_violation(violation: ViolationContract): void;
+	cached_rule_results(rule: string, node: ts.Node, operation: CallableTypeScriptRuleOperation): boolean;
 }
 /** Responsibilities: _source file rule application_. **/
 export interface TypeScriptSourceRuleContract {

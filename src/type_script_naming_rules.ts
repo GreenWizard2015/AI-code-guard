@@ -2,8 +2,8 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { NamingSupport } from "src/rules/naming_support";
 import { NamingIndexAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/naming_index_analysis";
-import type { NamingCandidates, NamingMatches, NamingScope } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
+import type { NamingCandidates, NamingMatches, NamingScope } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -174,6 +174,19 @@ export class TypeScriptNamingRules implements ASTSourceRuleContract {
 		}
 	}
 
+	/** Responsibilities: _declaration naming diagnostics_. **/
+	private verify_uncached(request: TypeScriptNodeVerificationRequest): void {
+		if (ts.isSourceFile(request.node)) {
+			return;
+		}
+		const state = request.context.state();
+		const source_file = state.source.source_file;
+		const index = this._index_analysis.index(source_file, state.source.normalized_ast);
+		const candidates = this.candidates_for(request.node);
+		const matches = this._index_analysis.index_candidates(candidates, index);
+		this.append_matches(request.context, { file: state.source.file, classes: index.classes }, matches);
+	}
+
 	/** Responsibilities: _naming index initialization_. **/
 	public constructor() {
 		this._index_analysis = new NamingIndexAnalysis();
@@ -186,14 +199,12 @@ export class TypeScriptNamingRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _declaration node naming verification_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (ts.isSourceFile(request.node)) {
+		const replayed = request.context.cached_rule_results(TypeScriptNamingRules.name, request.node, () =>
+			this.verify_uncached(request),
+		);
+		if (replayed) {
 			return;
 		}
-		const state = request.context.state();
-		const source_file = state.source.source_file;
-		const index = this._index_analysis.index(source_file, state.source.normalized_ast);
-		const candidates = this.candidates_for(request.node);
-		const matches = this._index_analysis.index_candidates(candidates, index);
-		this.append_matches(request.context, { file: state.source.file, classes: index.classes }, matches);
+		this.verify_uncached(request);
 	}
 }

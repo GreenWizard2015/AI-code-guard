@@ -6,12 +6,12 @@ import type {
 	CallableTypeScriptAstTraversalVisitor,
 	CallableTypeScriptFunctionOwnerVisitor,
 	CallableTypeScriptPrunedNodeVisitor,
+	TypeScriptDeclarationLists,
 } from "src/typescript_runtime_types";
 
 /** Responsibilities: _AST node order_, _subtree decisions_. **/
 export class TypeScriptAstTraversal implements TypeScriptAstTraversalContract {
 	private readonly _index: TypeScriptAstTraversalIndex;
-
 	/** Responsibilities: _unindexed child visitation_. **/
 	private visit_unindexed_children(
 		fallback_subtree_root: ts.Node,
@@ -45,6 +45,12 @@ export class TypeScriptAstTraversal implements TypeScriptAstTraversalContract {
 		if (this._index.nodes().length === 0) {
 			this._index.collect();
 		}
+	}
+
+	/** Responsibilities: _ordered declaration projections_. **/
+	public declaration_lists(): TypeScriptDeclarationLists {
+		this.prepare_for_analysis();
+		return this._index.declaration_lists();
 	}
 
 	/** Responsibilities: _cached AST node sequence_. **/

@@ -1,15 +1,17 @@
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { CodingRuleLinter } from "src/linting/file_linting/coding_rule_linter";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ClassRules } from "src/rules/classes/class_rules";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 import { EMPTY_PROJECT_NAMES } from "tests/core/constants";
 import { TestFixture } from "tests/core/test-fixture";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
@@ -41,7 +43,7 @@ describe("coding-lint class rules", () => {
 		const source_file = ts.createSourceFile("tests/models.test.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).toContain("top-level-classes");
@@ -104,15 +106,20 @@ describe("coding-lint class rules", () => {
 		const source_text =
 			'class TestElement {\n  id = "";\n  focused = false;\n  focus(): void {\n    this.focused = true;\n  }\n}';
 		const ast_file = new TypeScriptAstFile("tests/dom-kit/element.ts", source_text);
-		const source_ast = new SourceFileAst(
-			{ file: "tests/dom-kit/element.ts", text: source_text },
-			ast_file.normalized(),
-			ast_file.source_file_node(),
-			source_file_map_cache.for_map(new Map()),
-			new TypeScriptAstTraversal(ast_file.source_file_node()),
-		);
+		const source_ast = new SourceFileAst({
+			file: "tests/dom-kit/element.ts",
+			text: source_text,
+			normalized_ast: ast_file.normalized(),
+			source_file: ast_file.source_file_node(),
+			source_resolver: source_file_map_cache.for_map(new Map()),
+			traversal: new TypeScriptAstTraversal(ast_file.source_file_node()),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Unavailable,
+				new Map(),
+			),
+		});
 		const source_snapshot = source_ast.snapshot();
-		const test_context = new ASTVerifierTestContext(source_snapshot.source_file);
+		const test_context = new ASTVerifierTestContext({ source_file: source_snapshot.source_file, project_names: [] });
 		const context_state = test_context.state();
 		const rule_scope = context_state.project.rule_scope;
 		const linter = new CodingRuleLinter(rule_scope, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);
@@ -132,15 +139,20 @@ describe("coding-lint class rules", () => {
 	test("reports production class member policy from class rules", () => {
 		const source_text = 'class Service { value = ""; constructor() {} run(): void {} }';
 		const ast_file = new TypeScriptAstFile("src/service.ts", source_text);
-		const source_ast = new SourceFileAst(
-			{ file: "src/service.ts", text: source_text },
-			ast_file.normalized(),
-			ast_file.source_file_node(),
-			source_file_map_cache.for_map(new Map()),
-			new TypeScriptAstTraversal(ast_file.source_file_node()),
-		);
+		const source_ast = new SourceFileAst({
+			file: "src/service.ts",
+			text: source_text,
+			normalized_ast: ast_file.normalized(),
+			source_file: ast_file.source_file_node(),
+			source_resolver: source_file_map_cache.for_map(new Map()),
+			traversal: new TypeScriptAstTraversal(ast_file.source_file_node()),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Unavailable,
+				new Map(),
+			),
+		});
 		const source_snapshot = source_ast.snapshot();
-		const test_context = new ASTVerifierTestContext(source_snapshot.source_file);
+		const test_context = new ASTVerifierTestContext({ source_file: source_snapshot.source_file, project_names: [] });
 		const context_state = test_context.state();
 		const rule_scope = context_state.project.rule_scope;
 		const linter = new CodingRuleLinter(rule_scope, process.cwd(), new SourceText(), EMPTY_PROJECT_NAMES);

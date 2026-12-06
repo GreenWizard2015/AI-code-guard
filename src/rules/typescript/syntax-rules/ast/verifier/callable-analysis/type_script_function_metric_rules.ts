@@ -2,8 +2,8 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { CallableMetrics } from "src/metrics/callable_analysis/callable_metrics";
 import type { AstCallableNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { CallableLineMap } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract, RuleContextState } from "src/types";
+import type { CallableLineMap } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

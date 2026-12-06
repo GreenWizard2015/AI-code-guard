@@ -1,9 +1,9 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { CallableAstScopePredicate, NestedDeclarationLines } from "src/rules/typescript/syntax-rules/types";
 import type { RuleContextContract } from "src/types";
 import { RuleParameterName, RuleParameters } from "src/types";
+import type { CallableAstScopePredicate, NestedDeclarationLines } from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,

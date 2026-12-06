@@ -6,14 +6,14 @@ import type { TypeScriptModuleExportsContract } from "src/module-resolution/type
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import { InheritedStateProjectGraph } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/inherited_state_project_graph";
 import { TypeScriptInheritedStateSymbolIndex } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/type_script_inherited_state_symbol_index";
+import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type {
 	InheritedStateCache,
 	InheritedStateDeclaration,
 	InheritedStateNodes,
 	TypeScriptInheritedStateClassNamesContract,
-} from "src/rules/typescript/syntax-rules/types";
-import type { LintProjectContextContract } from "src/shared_services_protocols";
-import ts from "typescript";
+} from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 /** Responsibilities: _project declaration indexing_, _inherited state caching_. **/
 export class TypeScriptInheritedStateClassNames implements TypeScriptInheritedStateClassNamesContract {
@@ -22,18 +22,6 @@ export class TypeScriptInheritedStateClassNames implements TypeScriptInheritedSt
 	private readonly _source_map_cache: SourceFileMapResolverCacheContract;
 
 	/** Responsibilities: _source declaration indexing_. **/
-	private source_declaration_nodes(source_file: ts.SourceFile): ts.Node[] {
-		const declarations: ts.Node[] = [];
-		const visit = (node: ts.Node): void => {
-			if (ts.isClassLike(node) || ts.isInterfaceDeclaration(node)) {
-				declarations.push(node);
-			}
-			ts.forEachChild(node, visit);
-		};
-		visit(source_file);
-		return declarations;
-	}
-
 	/** Responsibilities: _module export resolution_. **/
 	private module_exports(root: string, context: LintProjectContextContract): TypeScriptModuleExportsContract {
 		const source_files = new Map<string, ts.SourceFile>();
@@ -68,7 +56,7 @@ export class TypeScriptInheritedStateClassNames implements TypeScriptInheritedSt
 			}
 			const source_file = record.typescript_ast.source_file_node();
 			const source_module = symbol_index.source_module(source_file);
-			const syntax_nodes = this.source_declaration_nodes(source_file);
+			const syntax_nodes = record.traversal.declaration_lists().class_interface_nodes;
 			const file_records = symbol_index.declarations_for_file(
 				record.normalized_ast.source.classes,
 				syntax_nodes,

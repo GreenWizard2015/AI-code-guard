@@ -6,6 +6,8 @@ import type {
 	ASTVerifierNodeRegistrationContract,
 	ASTVerifierRegistryContract,
 } from "src/ast_verifier_protocols";
+import { RULE_IDS } from "src/linting/constants";
+import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { ASTVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/ast_verifier";
 import { ASTVerifierPath } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/ast_verifier_path";
 import { ASTNodeKindPredicate } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/ast_node_kind_predicate";
@@ -14,6 +16,7 @@ import { TypeScriptCoreAstRegistrations } from "src/rules/typescript/syntax-rule
 import { TypeScriptMetricAstRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_metric_ast_registrations";
 import { TypeScriptProjectAstRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_project_ast_registrations";
 import { TypeScriptArrayStateRules } from "src/rules/typescript/syntax-rules/types/array_state/type_script_array_state_rules";
+import { TypeScriptMixedModuleRule } from "src/type_script_mixed_module_rule";
 import ts from "typescript";
 
 /** Responsibilities: _AST verifier registration_, _source activation_, _rule composition_. **/
@@ -22,7 +25,6 @@ export class ASTVerifierRegistry implements ASTVerifierRegistryContract {
 	private readonly _paths_by_rule: Map<ASTSourceRuleContract, ASTVerifierNodeRegistrationContract[]>;
 	private readonly _signature_verifier_cache: Map<string, ASTVerifierContract>;
 	private readonly _array_state_rules: TypeScriptArrayStateRules;
-	private readonly _core_registrations: TypeScriptCoreAstRegistrations;
 	private readonly _behavior_registrations: TypeScriptBehaviorAstRegistrations;
 	private readonly _metric_registrations: TypeScriptMetricAstRegistrations;
 	private readonly _project_registrations: TypeScriptProjectAstRegistrations;
@@ -61,7 +63,6 @@ export class ASTVerifierRegistry implements ASTVerifierRegistryContract {
 		this._paths_by_rule = new Map();
 		this._signature_verifier_cache = new Map();
 		this._array_state_rules = new TypeScriptArrayStateRules();
-		this._core_registrations = new TypeScriptCoreAstRegistrations(this);
 		this._behavior_registrations = new TypeScriptBehaviorAstRegistrations(this);
 		this._metric_registrations = new TypeScriptMetricAstRegistrations(this);
 		this._project_registrations = new TypeScriptProjectAstRegistrations(this);
@@ -72,7 +73,8 @@ export class ASTVerifierRegistry implements ASTVerifierRegistryContract {
 		this._rules.length = 0;
 		this._paths_by_rule.clear();
 		this._signature_verifier_cache.clear();
-		this._core_registrations.register_all();
+		const core_registrations = new TypeScriptCoreAstRegistrations(this);
+		core_registrations.register_all();
 		this._behavior_registrations.register_all();
 		this._metric_registrations.register_all();
 		this._project_registrations.register_all();
@@ -82,6 +84,13 @@ export class ASTVerifierRegistry implements ASTVerifierRegistryContract {
 			ts.SyntaxKind.VariableDeclaration,
 			ts.SyntaxKind.IfStatement,
 		]);
+	}
+
+	/** Responsibilities: _ignored-source mixed-module registration_. **/
+	public initialize_ignored_source(): void {
+		this.initialize();
+		const mixed_module_rule = new TypeScriptMixedModuleRule(new DiagnosticRule(RULE_IDS.mixed_module));
+		this.register(mixed_module_rule, [ts.SyntaxKind.SourceFile]);
 	}
 
 	/** Responsibilities: _source-specific verifier assembly_. **/

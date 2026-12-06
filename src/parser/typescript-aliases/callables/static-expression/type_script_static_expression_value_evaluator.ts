@@ -1,6 +1,6 @@
+import type { TypeScriptExpressionValueQuery } from "src/parser/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionOperationsContract } from "src/shared_services_protocols";
-import type { TypeScriptExpressionValueQuery } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _static expression value evaluation_, _branch equivalence resolution_. **/

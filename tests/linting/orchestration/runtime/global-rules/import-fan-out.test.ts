@@ -1,12 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { AstModel } from "src/core/ast_model";
 import { LintFileName } from "src/core/context/lint_file_name";
+import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { ImportFanOut } from "src/linting/orchestration/runtime/global-rules/import_fan_out";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
 
 describe("Python import fan-out", () => {
 	const source_file_map_cache = new SourceFileMapCache();
@@ -27,7 +30,7 @@ describe("Python import fan-out", () => {
 				})),
 			},
 		};
-		const source = {
+		const source: LintSourceRecordData = {
 			absolute_path: "/project/fanout.py",
 			relative_path: "fanout.py",
 			file_name: new LintFileName("fanout.py"),
@@ -37,6 +40,10 @@ describe("Python import fan-out", () => {
 			typescript_ast: new TypeScriptAstFile("/project/fanout.py", ""),
 			source_resolver: source_file_map_cache.for_map(new Map()),
 			traversal: new TypeScriptAstTraversal(source_file),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 		const violations: ViolationContract[] = [];
 		const rule = new ImportFanOut(20, new DiagnosticRule("import-fan-out"));
@@ -63,7 +70,7 @@ describe("Python import fan-out", () => {
 				})),
 			},
 		};
-		const source = {
+		const source: LintSourceRecordData = {
 			absolute_path: "/project/fanout.py",
 			relative_path: "fanout.py",
 			file_name: new LintFileName("fanout.py"),
@@ -73,6 +80,10 @@ describe("Python import fan-out", () => {
 			typescript_ast: ast_file,
 			source_resolver: source_file_map_cache.for_map(new Map()),
 			traversal: new TypeScriptAstTraversal(source_file),
+			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
+				TypeScriptPrecomputedRuleResultsMode.Replay,
+				new Map(),
+			),
 		};
 		const violations: ViolationContract[] = [];
 		const rule = new ImportFanOut(20, new DiagnosticRule("import-fan-out"));

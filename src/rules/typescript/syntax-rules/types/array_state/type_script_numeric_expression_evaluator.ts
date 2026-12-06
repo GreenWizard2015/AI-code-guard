@@ -1,4 +1,4 @@
-import type { TypeScriptNumericExpressionEvaluatorContract } from "src/rules/typescript/syntax-rules/types";
+import type { TypeScriptNumericExpressionEvaluatorContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _numeric expression evaluation_, _numeric expression caching_. **/

@@ -18,6 +18,7 @@ import type {
 } from "src/model/ast/normalized_ast_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract, ProjectSourcePythonContract } from "src/source_protocols";
+import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstFileContract, TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 export type PythonProjectImportContext = {
@@ -37,6 +38,7 @@ export type LintSourceRecordData = {
 	readonly typescript_ast: TypeScriptAstFileContract;
 	readonly source_resolver: SourceFileResolverContract;
 	readonly traversal: TypeScriptAstTraversalContract;
+	readonly precomputed_rule_results: TypeScriptPrecomputedRuleResultsStateContract;
 };
 export type PendingUnusedSymbolReference = { source: LintSourceRecordData; name: string; line: number };
 export type TypeScriptAstCreation = {
@@ -123,8 +125,6 @@ export type AstCallableReferenceRecord = {
 	call_use: AstCallableUse;
 };
 
-export type CodingRuleSourceOptions = { file: string; text: string };
-
 export type CodingRuleSourceData = {
 	file: string;
 	text: string;
@@ -132,4 +132,5 @@ export type CodingRuleSourceData = {
 	source_file: ts.SourceFile;
 	source_resolver: SourceFileResolverContract;
 	traversal: TypeScriptAstTraversalContract;
+	precomputed_rule_results: TypeScriptPrecomputedRuleResultsStateContract;
 };

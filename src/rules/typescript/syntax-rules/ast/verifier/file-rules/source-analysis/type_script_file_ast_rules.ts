@@ -28,7 +28,10 @@ export class TypeScriptFileAstRules implements ASTSourceRuleContract {
 	): void {
 		stage_timer.measure(`rule.${RULE_IDS.duplicate_type_shape}.typescript`, () => {
 			const shape_analyzer = new DuplicateTypeShapes();
-			const duplicates = shape_analyzer.typescript(source_file);
+			const duplicates = shape_analyzer.duplicate_typescript_shapes({
+				source_file,
+				shape_nodes: context.state().analysis.traversal.declaration_lists().shape_nodes,
+			});
 			const rule = new DiagnosticRule(RULE_IDS.duplicate_type_shape);
 			for (const duplicate of duplicates) {
 				context.append_violation(

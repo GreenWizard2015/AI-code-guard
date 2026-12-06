@@ -18,7 +18,7 @@ class PythonCodingIssueCollectorDispatchTest(unittest.TestCase):
         fixture = PythonCollectorFixture()
         collector = fixture.collector(tree, source)
         issues = PythonCodingIssueCollector.collect(collector)
-        dispatch = collector.node_analysis_index
+        dispatch = collector._node_analysis_index
 
         self.assertEqual(
             {

@@ -1,11 +1,11 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import type { FiniteVariantSourceNodes } from "src/rules/typescript/syntax-rules/types";
 import { FiniteVariantDeclarationIndex } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_declaration_index";
 import { FiniteVariantDiscriminatedUnionIndex } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_discriminated_union_index";
 import { FiniteVariantEnumIndex } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_enum_index";
 import { FiniteVariantSwitchAnalysis } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_switch_analysis";
 import type { FiniteVariantSwitchAnalysisContract } from "src/rules/typescript/syntax-rules/types/types";
 import type { RuleContextContract } from "src/types";
+import type { FiniteVariantSourceNodes } from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,

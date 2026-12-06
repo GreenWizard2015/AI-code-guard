@@ -1,10 +1,10 @@
 import { TypeScriptVariableDeclarationIndex } from "src/linting/type_script_variable_declaration_index";
 import { TypeScriptGlobalCollectionReference } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_global_collection_reference";
+import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptGlobalCollectionReferenceContract,
 	TypeScriptGlobalCollectionRegistryContract,
-} from "src/rules/typescript/syntax-rules/types";
-import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
+} from "src/typescript_analysis_types";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 

@@ -2,12 +2,12 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { ERROR_GROUPING_RULE_ID, TOP_LEVEL_CLASSES_RULE_ID } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
+import { RuleParameterName, RuleParameters } from "src/types";
 import type {
 	ExceptionClassSummary,
 	ImplementationClassSummary,
 	TopLevelRuleInput,
-} from "src/rules/typescript/syntax-rules/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+} from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 

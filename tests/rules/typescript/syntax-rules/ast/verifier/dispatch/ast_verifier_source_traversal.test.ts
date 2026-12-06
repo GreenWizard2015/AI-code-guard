@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { TypeScriptStateRules } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_state_rules";
 import { ASTVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/ast_verifier";
 import { TypeScriptFileNamespaceRules } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/type_script_file_namespace_rules";
@@ -13,7 +13,7 @@ describe(`${ASTVerifier.name} source traversal`, () => {
 		const registry = new ASTVerifierRegistry();
 		registry.register(new TypeScriptFileNamespaceRules(), [ts.SyntaxKind.ModuleDeclaration]);
 		const verifier = registry.build(source_text);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 
 		verifier.verify_source_file({
 			source_root: scenario.state().source.source_file,
@@ -41,7 +41,7 @@ describe(`${ASTVerifier.name} source traversal`, () => {
 		const registry = new ASTVerifierRegistry();
 		registry.register(new TypeScriptStateRules(), [ts.SyntaxKind.PropertyDeclaration]);
 		const verifier = registry.build(source_text);
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 
 		verifier.verify_source_file({
 			source_root: scenario.state().source.source_file,

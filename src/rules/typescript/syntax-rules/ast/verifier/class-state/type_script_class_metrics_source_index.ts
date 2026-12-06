@@ -2,6 +2,8 @@ import { MIN_FILE_LINES } from "src/constants";
 import { DirectoryCommentSegments } from "src/core/support/directory_comment_segments";
 import type { AstClassNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import { TypeScriptInheritedStateClassNames } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/type_script_inherited_state_class_names";
+import type { DirectoryCommentSegmentsContract } from "src/shared_services_protocols";
+import type { RuleContextContract, RuleContextState } from "src/types";
 import type {
 	ProjectClassMetricsState,
 	TypeScriptClassMetricsBuildInput,
@@ -9,9 +11,7 @@ import type {
 	TypeScriptClassMetricsSourceIndexContract,
 	TypeScriptClassMetricsSourceInput,
 	TypeScriptInheritedStateClassNamesContract,
-} from "src/rules/typescript/syntax-rules/types";
-import type { DirectoryCommentSegmentsContract } from "src/shared_services_protocols";
-import type { RuleContextContract, RuleContextState } from "src/types";
+} from "src/typescript_analysis_types";
 
 /** Responsibilities: _class metric source index_, _source metric cache_. **/
 export class TypeScriptClassMetricsSourceIndex implements TypeScriptClassMetricsSourceIndexContract {

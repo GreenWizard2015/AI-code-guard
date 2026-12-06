@@ -1,5 +1,5 @@
 import type { NamedLine, NamedSymbol, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { NamingCandidates, NamingIndex, NamingMatches } from "src/rules/typescript/syntax-rules/types";
+import type { NamingCandidates, NamingIndex, NamingMatches } from "src/typescript_analysis_types";
 import type ts from "typescript";
 
 /** Responsibilities: _per-file index caching_, _symbol and declaration matching_. **/

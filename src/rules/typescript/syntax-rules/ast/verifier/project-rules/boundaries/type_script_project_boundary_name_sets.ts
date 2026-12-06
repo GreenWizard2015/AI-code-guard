@@ -1,5 +1,5 @@
 import type { ProjectNames } from "src/project_analysis_types";
-import type { ProjectBoundaryNameSets, ProjectBoundaryNamesByProject } from "src/rules/typescript/syntax-rules/types";
+import type { ProjectBoundaryNameSets, ProjectBoundaryNamesByProject } from "src/typescript_analysis_types";
 
 /** Responsibilities: _project boundary-name derivation_, _project-name cache ownership_. **/
 export class TypeScriptProjectBoundaryNameSets {

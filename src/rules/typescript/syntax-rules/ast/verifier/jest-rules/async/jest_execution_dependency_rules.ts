@@ -1,8 +1,8 @@
 import { JEST_SHARED_MUTATION_METHODS } from "src/constants";
-import { JestExecutionRegion } from "src/jest_execution_region";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import { JestModuleState } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_module_state";
 import type { JestBindingIndexContract, JestSuiteCollectorContract } from "src/testing_protocols";
 import { RuleParameterName, RuleParameters } from "src/types";

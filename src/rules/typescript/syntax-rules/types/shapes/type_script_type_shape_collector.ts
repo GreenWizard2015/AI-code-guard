@@ -81,4 +81,13 @@ export class TypeScriptTypeShapeCollector {
 		visit(this._source_file);
 		return shapes;
 	}
+
+	/** Responsibilities: _indexed type shape collection_. **/
+	public collect_indexed(shape_nodes: readonly ts.Node[]): NamedShape[] {
+		const shapes: NamedShape[] = [];
+		for (const declaration of shape_nodes) {
+			shapes.push(...this.collect_type(declaration));
+		}
+		return shapes;
+	}
 }

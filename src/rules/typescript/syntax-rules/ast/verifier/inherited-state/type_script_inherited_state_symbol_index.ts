@@ -5,7 +5,7 @@ import type {
 	InheritedStateImportBinding,
 	InheritedStateImportScope,
 	InheritedStateModuleContext,
-} from "src/rules/typescript/syntax-rules/types";
+} from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _project class identity index_, _canonical import identities_. **/

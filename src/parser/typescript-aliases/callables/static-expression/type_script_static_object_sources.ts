@@ -1,16 +1,16 @@
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
+import type {
+	StaticObjectPropertyExpansionContract,
+	TypeScriptStaticObjectAssignmentClassifierContract,
+	TypeScriptStaticObjectSourcesContract,
+} from "src/parser/types";
 import { StaticObjectPropertyExpansion } from "src/parser/typescript-aliases/callables/static-expression/static_object_property_expansion";
 import { TypeScriptStaticObjectBindingTraversal } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_binding_traversal";
 import type { CallableStaticObjectBranchAppender } from "src/runtime_types";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
-import type {
-	TypeScriptStaticObjectAssignmentClassifierContract,
-	TypeScriptStaticObjectSourcesContract,
-} from "src/typescript_analysis_protocols";
-import type { StaticObjectPropertyExpansionContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptMemberAliasesContract,

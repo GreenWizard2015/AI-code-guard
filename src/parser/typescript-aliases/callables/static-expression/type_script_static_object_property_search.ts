@@ -1,10 +1,10 @@
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
-import type { CallableStaticObjectValueAppender } from "src/runtime_types";
 import type {
 	TypeScriptStaticObjectPropertySearchOptions,
 	TypeScriptStaticObjectValuesContract,
-} from "src/typescript_analysis_protocols";
+} from "src/parser/types";
+import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
+import type { CallableStaticObjectValueAppender } from "src/runtime_types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 

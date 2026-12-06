@@ -1,6 +1,6 @@
 import { UNDEFINED_TYPE_NAME } from "src/metrics/constants";
-import type { TypeScriptNumericExpressionEvaluatorContract } from "src/rules/typescript/syntax-rules/types";
 import type { CallableStatementPredicate } from "src/runtime_types";
+import type { TypeScriptNumericExpressionEvaluatorContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _zero-index expression evaluation_, _undefined guard analysis_. **/

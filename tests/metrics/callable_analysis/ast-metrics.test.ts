@@ -3,9 +3,9 @@ import { LintRunConfiguration } from "src/core/lint_run_configuration";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { CallableMetrics } from "src/metrics/callable_analysis/callable_metrics";
 import type { ViolationContract } from "src/reporting_protocols";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
 import {
 	ARGUMENT_FUNCTION_NODE,
 	SHORT_FUNCTION_NODE,
@@ -257,7 +257,7 @@ describe("AST metric rules", () => {
 		const source_file = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 		expect(
 			scenario

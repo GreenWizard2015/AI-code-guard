@@ -60,7 +60,7 @@ describe("TypeScript project file rules", () => {
 				return reversed_sources.map((source) => {
 					const ast_file = new TypeScriptAstFile(source.relative_path, source.text);
 					const source_file = ast_file.source_file_node();
-					const request_context = new ASTVerifierTestContext(source_file);
+					const request_context = new ASTVerifierTestContext({ source_file, project_names: [] });
 					rules.append_directory_rules({ node: source_file, context: request_context }, analysis);
 					const violations = request_context.violations();
 					return violations.map((violation) => ({
@@ -95,7 +95,7 @@ describe("TypeScript project file rules", () => {
 				const ast_file = new TypeScriptAstFile("features/first.ts", "export const first = 1;\n");
 				const source_file = ast_file.source_file_node();
 				const collect = (scope: ProjectSourceAnalysisOptionsContract): string[] => {
-					const context_for_source = new ASTVerifierTestContext(source_file);
+					const context_for_source = new ASTVerifierTestContext({ source_file, project_names: [] });
 					const request = { node: source_file, context: context_for_source };
 					rules.append_directory_rules(request, scope);
 					return context_for_source.violations().map((violation) => violation.rule_id());
@@ -127,12 +127,12 @@ describe("TypeScript project file rules", () => {
 				}
 				const project_ast_file = new TypeScriptAstFile(project_source.relative_path, project_source.text);
 				const project_file = project_ast_file.source_file_node();
-				const project_context = new ASTVerifierTestContext(project_file);
+				const project_context = new ASTVerifierTestContext({ source_file: project_file, project_names: [] });
 				rules.append_test_rules({ node: project_context.state().source.source_file, context: project_context }, scope);
 
 				const outside_ast_file = new TypeScriptAstFile("tests/unknown/outside.test.ts", "export {};\n");
 				const outside_file = outside_ast_file.source_file_node();
-				const outside_context = new ASTVerifierTestContext(outside_file);
+				const outside_context = new ASTVerifierTestContext({ source_file: outside_file, project_names: [] });
 				rules.append_test_rules({ node: outside_file, context: outside_context }, scope);
 
 				return {

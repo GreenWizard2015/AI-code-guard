@@ -18,7 +18,8 @@ export class DictionaryReturns implements ASTSourceRuleContract {
 				return;
 			}
 			const source_file = context.state().source.source_file;
-			const names = new Set(this._dictionary_types.dictionary_types(source_file));
+			const declarations = context.state().analysis.traversal.declaration_lists().type_aliases;
+			const names = new Set(this._dictionary_types.dictionary_types(source_file, declarations));
 			for (const imported_name of this._dictionary_imports.imported_dictionary_types({ source_file, context })) {
 				names.add(imported_name);
 			}

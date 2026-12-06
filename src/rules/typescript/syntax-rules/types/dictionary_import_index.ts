@@ -1,17 +1,44 @@
-import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/rules/typescript/syntax-rules/types";
+import { TYPESCRIPT_LANGUAGE } from "src/constants";
+import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type {
 	ImportDeclarationCollection,
 	ImportedAliasLookup,
 	ImportedBindingCollection,
 	ImportedDictionaryLookup,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/types";
+import type { RuleContextContract, RuleScopeTraversalMap, TypeScriptRuleScopeContract } from "src/types";
+import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/typescript_analysis_types";
+import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _dictionary imports_, _alias lookup_. **/
 export class DictionaryImportIndex {
 	private readonly _names_by_source: DictionaryNameIndex;
 	private readonly _dictionary_types: DictionaryTypeIndexContract;
+	private readonly _traversals_by_scope: RuleScopeTraversalMap;
+
+	/** Responsibilities: _source traversal cache_. **/
+	private traversal_for(
+		source_file: ts.SourceFile,
+		rule_scope: TypeScriptRuleScopeContract,
+	): TypeScriptAstTraversalContract {
+		let traversals = this._traversals_by_scope.get(rule_scope);
+		if (traversals === undefined) {
+			traversals = new WeakMap();
+			for (const record of rule_scope.source_files(TYPESCRIPT_LANGUAGE)) {
+				traversals.set(record.typescript_ast.source_file_node(), record.traversal);
+			}
+			this._traversals_by_scope.set(rule_scope, traversals);
+		}
+		const traversal = traversals.get(source_file);
+		if (traversal !== undefined) {
+			return traversal;
+		}
+		const fallback_traversal = new TypeScriptAstTraversal(source_file);
+		traversals.set(source_file, fallback_traversal);
+		return fallback_traversal;
+	}
 
 	/** Responsibilities: _imported dictionary classification_. **/
 	private imported_dictionary(lookup: ImportedAliasLookup): boolean {
@@ -30,13 +57,17 @@ export class DictionaryImportIndex {
 			return false;
 		}
 		const declaration_file = resolver.source_file(file);
-		const declaration = this._dictionary_types.type_aliases(declaration_file).find((alias) => alias.name.text === name);
+		const traversal = this.traversal_for(declaration_file, context.state().project.rule_scope);
+		const declarations = traversal.declaration_lists().type_aliases;
+		const declaration = this._dictionary_types
+			.type_aliases(declaration_file, declarations)
+			.find((alias) => alias.name.text === name);
 		if (declaration === undefined) {
 			return false;
 		}
 		return this._dictionary_types.contains_dictionary_type(
 			declaration.type,
-			this._dictionary_types.dictionary_types(declaration_file),
+			this._dictionary_types.dictionary_types(declaration_file, declarations),
 		);
 	}
 
@@ -67,17 +98,21 @@ export class DictionaryImportIndex {
 	private import_module_path(
 		source_file: ts.SourceFile,
 		statement: ts.Statement,
-		context: RuleContextContract,
+		module_resolver: TypeScriptModuleExportsContract,
 	): string {
 		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
 			return "";
 		}
-		return context.state().analysis.module_resolver.module_symbol(source_file.fileName, statement.moduleSpecifier.text);
+		return module_resolver.module_symbol(source_file.fileName, statement.moduleSpecifier.text);
 	}
 
 	/** Responsibilities: _dictionary import registration_. **/
 	private append_resolved_bindings(collection: ImportDeclarationCollection, bindings: ts.NamedImports): void {
-		const module_path = this.import_module_path(collection.source_file, collection.statement, collection.context);
+		const module_path = this.import_module_path(
+			collection.source_file,
+			collection.statement,
+			collection.context.state().analysis.module_resolver,
+		);
 		if (module_path.length === 0) {
 			return;
 		}
@@ -97,6 +132,7 @@ export class DictionaryImportIndex {
 	public constructor(dictionary_types: DictionaryTypeIndexContract) {
 		this._dictionary_types = dictionary_types;
 		this._names_by_source = new WeakMap();
+		this._traversals_by_scope = new WeakMap();
 	}
 
 	/** Responsibilities: _named import indexing_. **/

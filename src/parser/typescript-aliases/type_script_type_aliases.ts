@@ -81,6 +81,14 @@ export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 		this.collect_node(source_file);
 	}
 
+	/** Responsibilities: _indexed type alias collection_. **/
+	public collect_indexed(type_aliases: readonly ts.TypeAliasDeclaration[]): void {
+		this._aliases.clear();
+		for (const declaration of type_aliases) {
+			this.append_alias(declaration);
+		}
+	}
+
 	/** Responsibilities: _resolution aliases transitively_. **/
 	public resolve(name: string): string {
 		let current = name;

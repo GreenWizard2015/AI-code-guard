@@ -69,6 +69,7 @@ export interface ASTVerifierRegistrationContract {
 /** Responsibilities: _AST verifier registry operations_. **/
 export interface ASTVerifierRegistryContract extends ASTVerifierRegistrationContract {
 	initialize(): void;
+	initialize_ignored_source(): void;
 	build(source_code: string): ASTVerifierContract;
 }
 

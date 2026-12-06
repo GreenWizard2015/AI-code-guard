@@ -1,17 +1,7 @@
-import { resolve } from "node:path";
 import type { ASTNodeVerificationContract, ASTVerifierContract } from "src/ast_verifier_protocols";
-import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import { LintFileName } from "src/core/context/lint_file_name";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import { LintStageTimer } from "src/lint_stage_timer";
+import type { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
 import { TypeScriptNodeRuleContext } from "src/linting/orchestration/runtime/typescript/type_script_node_rule_context";
-import { AstPropertySourceIndexCache } from "src/model/ast/ast_property_source_index_cache";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
-import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import { ResolvedTypeScriptDeclarationKind } from "src/module-resolution/types";
-import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
-import type { ProjectNames, ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
+import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptBoundaryRuleAppender } from "src/rules/typescript/syntax-rules/types/type_script_boundary_rule_appender";
 import type { LintSourceRecordData } from "src/source_types";
@@ -21,8 +11,9 @@ import type {
 	RuleNodeDiagnosticContextContract,
 	TypeScriptRuleScopeContract,
 } from "src/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import { ASTVerifierTestProjectNames } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_project_names";
+import type { CallableTypeScriptRuleOperation, TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import { ASTVerifierTestSource } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_source";
+import type { ASTVerifierTestContextInput } from "tests/rules/typescript/syntax-rules/ast/types";
 import ts from "typescript";
 
 /** Responsibilities: _file source selection_, _AST rule execution_, _diagnostic collection_, _node visitation_. **/
@@ -31,59 +22,18 @@ export class ASTVerifierTestContext
 {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _source_record: LintSourceRecordData;
-	private readonly _state: RuleContextState;
+	private readonly _source: ASTVerifierTestSource;
 	private readonly _violations: ViolationContract[];
 	private readonly _visited_nodes: ts.Node[];
-	private readonly _map_cache: SourceFileMapCache;
 
 	/** Responsibilities: _AST test context initialization_. **/
-	public constructor(source_file: ts.SourceFile, ...provided_project_names: ProjectNames[]) {
-		this._map_cache = new SourceFileMapCache();
+	public constructor(input: ASTVerifierTestContextInput) {
 		this._violations = [];
 		this._visited_nodes = [];
-		const ast_file = new TypeScriptAstFile(source_file.fileName, source_file.text);
-		const scoped_source_file = ast_file.source_file_node();
-		this._source_file = scoped_source_file;
-		const traversal = new TypeScriptAstTraversal(scoped_source_file);
-		this._source_record = {
-			absolute_path: resolve(scoped_source_file.fileName),
-			relative_path: scoped_source_file.fileName,
-			file_name: new LintFileName(scoped_source_file.fileName),
-			text: scoped_source_file.text,
-			normalized_ast: ast_file.normalized(),
-			language: TYPESCRIPT_LANGUAGE,
-			typescript_ast: ast_file,
-			source_resolver: this._map_cache.for_map(new Map()),
-			traversal,
-		};
-		const project_name_analysis = new ASTVerifierTestProjectNames(this._source_record);
-		const derived_names = project_name_analysis.names();
-		const project_names = provided_project_names.at(-1) ?? derived_names;
-		const module_resolver: TypeScriptModuleExportsContract = {
-			module_symbol: () => "",
-			resolve: (reference) => reference,
-			symbol_kind: () => ResolvedTypeScriptDeclarationKind.Other,
-		};
-		this._state = {
-			source: {
-				file: scoped_source_file.fileName,
-				source_file: scoped_source_file,
-				normalized_ast: ast_file.normalized(),
-				test_file: false,
-				path_kinds: new Set(),
-			},
-			project: {
-				project_names,
-				rule_scope: this,
-			},
-			analysis: {
-				stage_timer: new LintStageTimer(),
-				traversal,
-				source_resolver: this._map_cache.for_map(new Map()),
-				module_resolver,
-				source_index: new AstPropertySourceIndexCache(),
-			},
-		};
+		this._source = new ASTVerifierTestSource(input.source_file, input.project_names, this);
+		const source_snapshot = this._source.snapshot();
+		this._source_file = source_snapshot.source_file;
+		this._source_record = source_snapshot.source_record;
 	}
 
 	/** Responsibilities: _file scope classification_. **/
@@ -97,7 +47,7 @@ export class ASTVerifierTestContext
 	}
 
 	/** Responsibilities: _file source selection_. **/
-	public source_files(language: AstLanguage): readonly LintSourceRecordData[] {
+	public source_files(language: LintSourceRecordData["language"]): readonly LintSourceRecordData[] {
 		if (this._source_record.language !== language) {
 			return [];
 		}
@@ -118,7 +68,7 @@ export class ASTVerifierTestContext
 		node_rules.verify_source_file({
 			source_root: this._source_file,
 			context: this,
-			stage_timer: this._state.analysis.stage_timer,
+			stage_timer: this.state().analysis.stage_timer,
 		});
 	}
 
@@ -134,7 +84,12 @@ export class ASTVerifierTestContext
 
 	/** Responsibilities: _rule context state access_. **/
 	public state(): RuleContextState {
-		return this._state;
+		return this._source.state();
+	}
+
+	/** Responsibilities: _lint source AST access_. **/
+	public source_ast(): SourceFileAst {
+		return this._source.source_ast();
 	}
 
 	/** Responsibilities: _node-scoped test diagnostics_. **/
@@ -144,13 +99,19 @@ export class ASTVerifierTestContext
 			this._source_file.fileName,
 			this._source_file,
 			this._violations,
-			this._state.analysis.stage_timer,
+			this.state().analysis.stage_timer,
 		);
 	}
 
 	/** Responsibilities: _precomputed violation collection_. **/
 	public append_violation(violation: ViolationContract): void {
 		this._violations.push(violation);
+	}
+
+	/** Responsibilities: _uncached test rule execution_. **/
+	public cached_rule_results(_rule: string, _node: ts.Node, operation: CallableTypeScriptRuleOperation): boolean {
+		operation();
+		return true;
 	}
 
 	/** Responsibilities: _AST node visitation_. **/

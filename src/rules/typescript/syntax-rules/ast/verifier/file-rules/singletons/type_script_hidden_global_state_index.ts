@@ -1,14 +1,14 @@
 import type { StringNumberSetMap } from "src/analysis_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
+import type { RuleContextContract } from "src/types";
 import type {
 	TypeScriptGlobalCollectionRegistryContract,
 	TypeScriptHiddenGlobalStateIndexContract,
 	TypeScriptHiddenGlobalStateMutationRequest,
 	TypeScriptHiddenGlobalStateReadRequest,
 	TypeScriptHiddenGlobalStateReportRequest,
-} from "src/rules/typescript/syntax-rules/types";
-import type { RuleContextContract } from "src/types";
+} from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _shared mutation ownership_, _hidden state reporting_. **/

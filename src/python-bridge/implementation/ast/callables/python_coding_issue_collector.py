@@ -41,27 +41,25 @@ class PythonCodingIssueCollector:
             return f"rule.{rule_id}"
         return f"python-rule-stage.{stage.__name__}"
 
-    def __init__(
-        self,
-        components: PythonCodingIssueComponentsContract,
-        execution_plan: PythonCodingIssueExecutionPlanContract,
-    ) -> None:
-        """Responsibilities: _initialization Python issue collection_."""
-        self._components: PythonCodingIssueComponentsContract = components
-        self._execution_plan: PythonCodingIssueExecutionPlanContract = execution_plan
-        self._stages: list[CallablePythonRuleStage] = execution_plan.rule_stages
-        self._timing: PythonCodingIssueTimingContract = PythonCodingIssueTiming(
-            execution_plan.proxy_analyzer.analyze,
-            self.collect_node,
-            self.node_analysis_index,
-        )
-        self._node_context: PythonCodingIssueNodeContract = PythonCodingIssueNode(
-            components,
-            self._timing,
-        )
+    def _collect_analysis_issues(self) -> list[JsonObject]:
+        """Responsibilities: _coding issue analysis stages_."""
+        started = perf_counter()
+        self._components.prepare()
+        self._timing.add_duration("prepare", (perf_counter() - started) * 1000)
+        proxy_issues: list[JsonObject] = []
+        started = perf_counter()
+        issues: list[JsonObject] = self._components.global_issues()
+        self._timing.add_duration("global-issues", (perf_counter() - started) * 1000)
+        started = perf_counter()
+        nodes = self._execution_plan.source_nodes
+        self._timing.add_duration("source-nodes", (perf_counter() - started) * 1000)
+        self._timing.collect(nodes, proxy_issues, issues)
+        for name, duration_ms in self._components.phase_timings().items():
+            self._timing.add_duration(name, duration_ms)
+        return proxy_issues + issues
 
     @cached_property
-    def node_analysis_index(self) -> PythonRuleNodeDispatchIndex:
+    def _node_analysis_index(self) -> PythonRuleNodeDispatchIndex:
         """Responsibilities: _Python AST analysis lookup_."""
         proxy_node_types = {ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda}
         node_types = set(STAGE_TYPES)
@@ -79,6 +77,25 @@ class PythonCodingIssueCollector:
             for node_type in node_types
         }
 
+    def __init__(
+        self,
+        components: PythonCodingIssueComponentsContract,
+        execution_plan: PythonCodingIssueExecutionPlanContract,
+    ) -> None:
+        """Responsibilities: _initialization Python issue collection_."""
+        self._components: PythonCodingIssueComponentsContract = components
+        self._execution_plan: PythonCodingIssueExecutionPlanContract = execution_plan
+        self._stages: list[CallablePythonRuleStage] = execution_plan.rule_stages
+        self._timing: PythonCodingIssueTimingContract = PythonCodingIssueTiming(
+            execution_plan.proxy_analyzer.analyze,
+            self.collect_node,
+            self._node_analysis_index,
+        )
+        self._node_context: PythonCodingIssueNodeContract = PythonCodingIssueNode(
+            components,
+            self._timing,
+        )
+
     @cached_property
     def rule_stage_catalog(self) -> list[str]:
         """Responsibilities: _Python rule stage catalog_."""
@@ -86,20 +103,10 @@ class PythonCodingIssueCollector:
 
     def collect(self) -> list[JsonObject]:
         """Responsibilities: _collection Python coding issues_."""
-        started = perf_counter()
-        self._components.prepare()
-        self._timing.add_duration("prepare", (perf_counter() - started) * 1000)
-        proxy_issues: list[JsonObject] = []
-        started = perf_counter()
-        issues: list[JsonObject] = self._components.global_issues()
-        self._timing.add_duration("global-issues", (perf_counter() - started) * 1000)
-        started = perf_counter()
-        nodes = self._execution_plan.source_nodes
-        self._timing.add_duration("source-nodes", (perf_counter() - started) * 1000)
-        self._timing.collect(nodes, proxy_issues, issues)
-        for name, duration_ms in self._components.phase_timings().items():
-            self._timing.add_duration(name, duration_ms)
-        return proxy_issues + issues
+        try:
+            return self._collect_analysis_issues()
+        finally:
+            self._timing.finish_collection()
 
     def timing(self) -> PythonCodingIssueTimingContract:
         """Responsibilities: _analysis timing access_."""

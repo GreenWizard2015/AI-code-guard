@@ -92,13 +92,13 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _source type alias resolution_. **/
-	private type_aliases(alias_source: ts.SourceFile): TypeScriptTypeAliasesContract {
+	private type_aliases(alias_source: ts.SourceFile, context: RuleContextContract): TypeScriptTypeAliasesContract {
 		const cached = this._aliases.get(alias_source);
 		if (cached !== undefined) {
 			return cached;
 		}
 		const aliases = new TypeScriptTypeAliases();
-		aliases.collect(alias_source);
+		aliases.collect_indexed(context.state().analysis.traversal.declaration_lists().type_aliases);
 		this._aliases.set(alias_source, aliases);
 		return aliases;
 	}
@@ -109,7 +109,7 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const rules = new AnyTypes(this.type_aliases(diagnostics_source), context.state().analysis.stage_timer);
+		const rules = new AnyTypes(this.type_aliases(diagnostics_source, context), context.state().analysis.stage_timer);
 		this._any_types.set(diagnostics_source, rules);
 		return rules;
 	}

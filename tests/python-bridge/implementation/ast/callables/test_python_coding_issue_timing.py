@@ -1,5 +1,7 @@
 import ast
+import gc
 import unittest
+import weakref
 from unittest.mock import Mock
 
 from implementation.ast.callables.coding_issue_protocols import (
@@ -18,6 +20,18 @@ from implementation.types import JsonObject
 
 class PythonCodingIssueTimingTest(unittest.TestCase):
     """Responsibilities: _rule duration accumulation_, _independent stage totals_."""
+
+    def test_completed_analysis_callback_can_be_released(self) -> None:
+        """Responsibilities: _analysis callback lifetime_."""
+        callback = Mock(return_value=[])
+        callback_reference = weakref.ref(callback)
+        timing = PythonCodingIssueTiming(lambda _node: [], callback, {})
+        del callback
+
+        timing.finish_collection()
+        gc.collect()
+
+        self.assertIsNone(callback_reference())
 
     def test_first_duration_initializes_the_stage_total(self) -> None:
         """Responsibilities: _initial stage duration_."""

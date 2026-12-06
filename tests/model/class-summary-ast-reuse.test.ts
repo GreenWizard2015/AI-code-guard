@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
+import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
 import { TypeScriptClassMembers } from "src/model/type_script_class_members";
-import { ASTVerifierRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/ast_verifier_registry";
 import { ASTVerifierTestContext } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_context";
 import ts from "typescript";
 
@@ -10,7 +10,7 @@ describe("TypeScript class summary AST verification", () => {
 		const source_file = ts.createSourceFile("protocols.ts", text, ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(text));
 
 		expect(scenario.rule_ids()).not.toContain("top-level-classes");
@@ -20,7 +20,7 @@ describe("TypeScript class summary AST verification", () => {
 		const source_file = ts.createSourceFile("empty.ts", "", ts.ScriptTarget.Latest, true);
 		const registry = new ASTVerifierRegistry();
 		registry.initialize();
-		const scenario = new ASTVerifierTestContext(source_file);
+		const scenario = new ASTVerifierTestContext({ source_file, project_names: [] });
 		scenario.append_tree(registry.build(source_file.text));
 
 		expect(scenario.rule_ids()).not.toContain("top-level-classes");

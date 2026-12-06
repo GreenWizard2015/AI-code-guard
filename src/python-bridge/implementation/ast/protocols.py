@@ -418,6 +418,8 @@ class PythonCodingIssueTimingContract(Protocol):
 
     def durations(self) -> dict[str, float]: ...
 
+    def finish_collection(self) -> None: ...
+
 
 class PythonTestOrderDependencyContract(Protocol):
     """Responsibilities: _shared mutable test-state contract_."""
