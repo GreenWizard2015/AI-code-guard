@@ -430,19 +430,27 @@ This repository is a private project configuration and rule set. The rules evolv
 The following benchmark measures AI-code-guard against its own repository with
 architecture review disabled. Each series contains 10 measured runs.
 
-Results recorded on 2026-11-24:
+Results recorded through 2026-12-06:
 
-| Mode | Average | Median | Files/sec |
-| --- | ---: | ---: | ---: |
-| **Date: 2026-10-19 Files: 1141 (892 TypeScript files and 249 Python files)** | | | |
-| Without cache | 15.912 sec | 15.920 sec | 71.7 |
-| With cache | 1.353 sec | 1.350 sec | 843.3 |
-| **Date: 2026-10-21 Files: 1131 (911 TypeScript files and 220 Python files)** | | | |
-| Without cache | 16.546 sec | 16.610 sec | 68.4 |
-| With cache | 1.325 sec | 1.320 sec | 853.6 |
-| **Date: 2026-11-09 Files: 1753 (1431 TypeScript files and 322 Python files)** | | | |
-| Without cache | 31.205 sec | 31.190 sec | 56.2 |
-| With cache | 2.469 sec | 2.460 sec | 710.0 |
-| **Date: 2026-11-24 Files: 1827 (1490 TypeScript files and 337 Python files)** | | | |
-| Without cache | 28.501 sec | 28.500 sec | 64.1 |
-| With cache | 0.941 sec | 0.940 sec | 1941.6 |
+| Mode | Average | Files/sec |
+| --- | ---: | ---: |
+| **Date: 2026-10-19 Files: 1141 (892 TypeScript files and 249 Python files)** | | |
+| Without cache | 15.912 sec | 71.7 |
+| With cache | 1.353 sec | 843.3 |
+| Relative (cold/hot) | 11.76× | — |
+| **Date: 2026-10-21 Files: 1131 (911 TypeScript files and 220 Python files)** | | |
+| Without cache | 16.546 sec | 68.4 |
+| With cache | 1.325 sec | 853.6 |
+| Relative (cold/hot) | 12.49× | — |
+| **Date: 2026-11-09 Files: 1753 (1431 TypeScript files and 322 Python files)** | | |
+| Without cache | 31.205 sec | 56.2 |
+| With cache | 2.469 sec | 710.0 |
+| Relative (cold/hot) | 12.64× | — |
+| **Date: 2026-11-24 Files: 1827 (1490 TypeScript files and 337 Python files)** | | |
+| Without cache | 28.501 sec | 64.1 |
+| With cache | 0.941 sec | 1941.6 |
+| Relative (cold/hot) | 30.29× | — |
+| **Date: 2026-12-06 Files: 1917 (1537 TypeScript files and 380 Python files)** | | |
+| Without cache | 29.651 sec | 64.7 |
+| With cache | 0.956 sec | 2005.2 |
+| Relative (cold/hot) | 31.02× | — |
