@@ -1,16 +1,16 @@
-import { join } from "node:path";
 import { NodeFileIO } from "src/io/node_file_io";
-import type { IOContract } from "src/io/protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { ProjectSourceOverlayIOContract } from "src/source_protocols";
 
 /** Responsibilities: _source text access_, _source line endings normalization_. **/
-export class SourceText implements ProjectSourceIOContract {
-	private readonly _file_io: IOContract;
+export class SourceText implements ProjectSourceOverlayIOContract {
+	private readonly _file_io: NodeFileIO;
+	private readonly _source_overrides: Map<string, string>;
+
 
 	/** Responsibilities: _recursive source path collection_. **/
 	private append_paths(directory: string, paths: string[], ignored_directories: ReadonlySet<string>): void {
 		for (const entry of this._file_io.list_entries(directory)) {
-			const path = join(directory, entry.name);
+			const path = this._file_io.child_path(directory, entry.name);
 			if (entry.is_directory) {
 				if (!ignored_directories.has(entry.name)) {
 					this.append_paths(path, paths, ignored_directories);
@@ -26,6 +26,7 @@ export class SourceText implements ProjectSourceIOContract {
 	/** Responsibilities: _project source adapter setup_. **/
 	public constructor() {
 		this._file_io = new NodeFileIO(process.cwd());
+		this._source_overrides = new Map<string, string>();
 	}
 
 	/** Responsibilities: _source path inventory_. **/
@@ -41,7 +42,13 @@ export class SourceText implements ProjectSourceIOContract {
 		if (!normalized_file) {
 			throw new Error("Source file path is required.");
 		}
-		const source = this._file_io.file(normalized_file).file_text();
+		const source_override = this._source_overrides.get(this._file_io.file(normalized_file).path());
+		let source = "";
+		if (source_override !== undefined) {
+			source = source_override;
+		} else {
+			source = this._file_io.file(normalized_file).file_text();
+		}
 		if (!source.includes("\r")) {
 			return source;
 		}
@@ -55,5 +62,17 @@ export class SourceText implements ProjectSourceIOContract {
 			return false;
 		}
 		return this._file_io.path_is_file(normalized_file);
+	}
+	/** Responsibilities: _source override configuration_. **/
+	public apply_source_overrides(overrides: ReadonlyMap<string, string>): void {
+		this._source_overrides.clear();
+		for (const [path, text] of overrides) {
+			this._source_overrides.set(this._file_io.file(path).path(), text);
+		}
+	}
+
+	/** Responsibilities: _source override cleanup_. **/
+	public clear_source_overrides(): void {
+		this._source_overrides.clear();
 	}
 }

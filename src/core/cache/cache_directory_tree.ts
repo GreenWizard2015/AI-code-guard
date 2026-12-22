@@ -1,8 +1,8 @@
-import { join, resolve } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import type { CacheDirectorySnapshot } from "src/core/cache/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { CACHE_DIRECTORY_ENTRY_KIND } from "src/core/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -15,13 +15,14 @@ export class CacheDirectoryTree {
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
 	private readonly _root: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _child directory filtering_. **/
 	private append_directory_entry(parent_directory: string, entry: FileEntry, pending: string[]): void {
 		if (!entry.is_directory || this._skipped_names.has(entry.name)) {
 			return;
 		}
-		pending.push(join(parent_directory, entry.name));
+		pending.push(this._path_adapter.join(parent_directory, entry.name));
 	}
 
 	/** Responsibilities: _child directory collection_. **/
@@ -140,11 +141,12 @@ export class CacheDirectoryTree {
 
 	/** Responsibilities: _directory topology traversal_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor(root: string, file_io: IOContract) {
+	public constructor(root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol) {
 		this._skipped_names = IGNORED_DIRS;
 		this._file_io = file_io;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
-		this._root = resolve(root);
+		this._root = path_adapter.resolve(root);
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _directory topology_. **/
@@ -166,7 +168,7 @@ export class CacheDirectoryTree {
 
 	/** Responsibilities: _cached directory snapshot comparison_. **/
 	public fingerprints_match(expected: readonly LintDirectoryFingerprint[]): boolean {
-		const expected_paths = new Set(expected.map((item) => resolve(item.directory)));
+		const expected_paths = new Set(expected.map((item) => this._path_adapter.resolve(item.directory)));
 		const current_directories = [...this.directory_names()];
 		for (const directory of current_directories) {
 			if (!expected_paths.has(directory)) {
@@ -186,7 +188,7 @@ export class CacheDirectoryTree {
 		const snapshot = this.directory_snapshot();
 		const directories = snapshot.directories;
 		for (const file of files) {
-			directories.add(resolve(file, ".."));
+			directories.add(this._path_adapter.resolve(file, ".."));
 		}
 		const ordered_directories = [...directories];
 		ordered_directories.sort();

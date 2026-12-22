@@ -4,16 +4,22 @@ import type {
 	FunctionPlacementRulesContract,
 	ImportFanOutContract,
 } from "src/contracts/protocols/lint_runtime_protocols";
-import type { LintFileNameContract } from "src/core/support/protocols";
+import type { FileRemainingViolationContext } from "src/lint_execution_types";
 import { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
-import type { FileRemainingViolationContext } from "src/linting/orchestration/runtime/file_linting/types";
-import type { NamedLine } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RemainingViolationOptions } from "src/model_types";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import type { LintFileNameContract } from "src/project_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { SingletonCollector } from "src/rules/singleton_collector";
+import type { SingletonCollectorOptions } from "src/rules/types";
 import type { CodingRuleLinterContract } from "src/shared_services_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptSourceFileAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NamedLine } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _per-file remaining violation stages_, _source AST reuse_. **/
 export class FileRemainingViolationCollector {
@@ -24,6 +30,7 @@ export class FileRemainingViolationCollector {
 	private readonly _coding_rule_linter: CodingRuleLinterContract;
 	private readonly _entry_point: boolean;
 	private readonly _source_file: ts.SourceFile;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _Python source type declarations_. **/
 	private append_type_declarations(
@@ -96,25 +103,34 @@ export class FileRemainingViolationCollector {
 			options.stage_timer.measure("rule.singleton.python", () => {
 				const normalized_ast = options.source.normalized_ast;
 				const local_class_names = new Set(normalized_ast.source.classes.map((node) => node.identity.name));
-				const collector = new SingletonCollector(options.file, local_class_names, normalized_ast, this._source_file);
+				const collector_options: SingletonCollectorOptions = {
+					file: options.file,
+					local_class_names,
+					normalized_ast,
+					source_file: this._source_file,
+					expression_names: new TypeScriptExpressionNames(),
+					ast_adapters: this._ast_adapters,
+				};
+				const collector = new SingletonCollector(collector_options);
 				options.violations.push(...collector.collect_violations(options.python));
 			}),
 		);
 	}
 
 	/** Responsibilities: _remaining stage initialization_, _source AST reuse_. **/
-	public constructor(context: FileRemainingViolationContext) {
+	public constructor(context: FileRemainingViolationContext, source_files: TypeScriptSourceFileAdapterProtocol) {
 		const { options, dependencies, entry_point } = context;
 		this._options = options;
 		this._import_fan_out = dependencies.import_fan_out;
 		this._function_placement_rules = dependencies.function_placement_rules;
 		this._text_rules = dependencies.text_rules;
 		this._coding_rule_linter = dependencies.coding_rule_linter;
+		this._ast_adapters = dependencies.typescript_ast_adapters;
 		this._entry_point = entry_point;
 		if (options.source.language === TYPESCRIPT_CACHE_OWNER) {
 			this._source_file = options.source.typescript_ast.source_file_node();
 		} else {
-			this._source_file = ts.createSourceFile(options.file, "", ts.ScriptTarget.Latest, true);
+			this._source_file = source_files.source_file(options.file, "", true, TYPESCRIPT_CACHE_OWNER);
 		}
 	}
 

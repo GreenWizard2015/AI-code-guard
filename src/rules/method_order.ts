@@ -1,8 +1,9 @@
+import type { AstClassNode } from "src/types";
 import type { MethodOrderContract } from "src/analysis_protocols";
 import { PRIVATE_VISIBILITY, PROTECTED_VISIBILITY } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
-import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/metrics/constants";
-import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
+import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/constants";
+import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";

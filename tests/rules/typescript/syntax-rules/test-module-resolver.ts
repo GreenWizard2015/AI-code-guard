@@ -1,6 +1,7 @@
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
-import type { TypeScriptModuleExportsContract, TypeScriptModuleSymbolReference } from "src/module-resolution/types";
-import { ResolvedTypeScriptDeclarationKind } from "src/module-resolution/types";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import { ResolvedTypeScriptDeclarationKind } from "src/type_script_module_protocols";
 
 /** Responsibilities: _module symbol resolution_, _declaration kind resolution_. **/
 export class TestModuleResolver implements TypeScriptModuleResolverContract, TypeScriptModuleExportsContract {

@@ -1,7 +1,7 @@
 import type { CallableObjectSourceVisitor } from "src/analysis_types";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptFactoryObjectSourcesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object source registration_, _source alias traversal_. **/
@@ -9,21 +9,42 @@ export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSo
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _source_file: ts.SourceFile;
 	private readonly _sources: Map<string, ts.ObjectLiteralExpression>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+
+	/** Responsibilities: _module variable collection_. **/
+	private collection_boundary(boundary_node: ts.Node): boolean {
+		const is_function = this._typescript.callable_declaration.function_like(boundary_node).visit(() => true, () => false);
+		if (is_function) {
+			return true;
+		}
+		return this._typescript.declaration_structure.class_like(boundary_node).visit(() => true, () => false);
+	}
+
+	/** Responsibilities: _variable declaration collection_. **/
+	private append_variable_declaration(candidate_declaration: ts.Node, declarations: ts.VariableDeclaration[]): boolean {
+		const declaration = this._typescript.member_declaration.variable_declaration(candidate_declaration).visit(
+			(value) => value,
+			() => undefined,
+		);
+		if (declaration === undefined) {
+			return false;
+		}
+		declarations.push(declaration);
+		return true;
+	}
+
+	/** Responsibilities: _module variable traversal_. **/
+	private append_variable_declarations(current_node: ts.Node, declarations: ts.VariableDeclaration[]): void {
+		if (this.collection_boundary(current_node) || this.append_variable_declaration(current_node, declarations)) {
+			return;
+		}
+		this._typescript.traversal.for_each_child(current_node, (child) => this.append_variable_declarations(child, declarations));
+	}
 
 	/** Responsibilities: _module variable collection_. **/
 	private variable_declarations(): readonly ts.VariableDeclaration[] {
 		const declarations: ts.VariableDeclaration[] = [];
-		const visit = (node: ts.Node): void => {
-			if (ts.isFunctionLike(node) || ts.isClassLike(node)) {
-				return;
-			}
-			if (ts.isVariableDeclaration(node)) {
-				declarations.push(node);
-				return;
-			}
-			ts.forEachChild(node, visit);
-		};
-		visit(this._source_file);
+		this.append_variable_declarations(this._source_file, declarations);
 		return declarations;
 	}
 
@@ -51,27 +72,34 @@ export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSo
 
 	/** Responsibilities: _object source declaration_. **/
 	private append_declaration(declaration: ts.VariableDeclaration): boolean {
-		if (!ts.isIdentifier(declaration.name)) {
-			return false;
-		}
 		if (declaration.initializer === undefined) {
 			return false;
 		}
 		const initializer = this._expression_names.unwrap_transparent_expression(declaration.initializer);
-		if (ts.isObjectLiteralExpression(initializer)) {
-			return this.append_literal(declaration.name.text, initializer);
-		}
-		if (!ts.isIdentifier(initializer)) {
-			return false;
-		}
-		return this.append_alias(declaration.name.text, initializer.text);
+		return this._typescript.syntax.identifier(declaration.name).visit(
+			(name) =>
+				this._typescript.expression_shape.object_literal_expression(initializer).visit(
+					(object_literal) => this.append_literal(name.text, object_literal),
+					() =>
+						this._typescript.syntax.identifier(initializer).visit(
+							(alias) => this.append_alias(name.text, alias.text),
+							() => false,
+						),
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _registry state_. **/
-	public constructor(source_file: ts.SourceFile) {
-		this._expression_names = new TypeScriptExpressionNames();
+	public constructor(
+		source_file: ts.SourceFile,
+		expression_names: ExpressionNamesContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
+		this._expression_names = expression_names;
 		this._sources = new Map<string, ts.ObjectLiteralExpression>();
 		this._source_file = source_file;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _object source registration_. **/
@@ -97,15 +125,18 @@ export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSo
 	public append(expression: ts.Expression, visitor: CallableObjectSourceVisitor): void {
 		this.register();
 		const source = this._expression_names.unwrap_transparent_expression(expression);
-		if (ts.isObjectLiteralExpression(source)) {
-			visitor(source);
-			return;
-		}
-		if (ts.isIdentifier(source)) {
-			const object_source = this._sources.get(source.text);
-			if (object_source !== undefined) {
-				visitor(object_source);
-			}
-		}
+		this._typescript.expression_shape.object_literal_expression(source).visit(
+			(object_literal) => visitor(object_literal),
+			() =>
+				this._typescript.syntax.identifier(source).visit(
+					(identifier) => {
+						const object_source = this._sources.get(identifier.text);
+						if (object_source !== undefined) {
+							visitor(object_source);
+						}
+					},
+					() => undefined,
+				),
+		);
 	}
 }

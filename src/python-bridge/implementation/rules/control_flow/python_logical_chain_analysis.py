@@ -83,16 +83,6 @@ class PythonLogicalChainAnalysis:
             },
         ]
 
-    def _conditional_execution_issues(self) -> list[JsonObject]:
-        """Responsibilities: _conditional execution classification_."""
-        expression = self._expression
-        if not self._logical_operator():
-            return []
-        if all(self._is_constant_value(value) for value in expression.values):
-            return []
-        parent = self.parent(expression)
-        return self._conditional_parent_issue(parent)
-
     def _logical_operator(self) -> bool:
         """Responsibilities: _logical operator recognition_."""
         match self._expression.op:
@@ -101,16 +91,12 @@ class PythonLogicalChainAnalysis:
             case _:
                 return False
 
-    def _conditional_parent_issue(self, parent: ast.AST) -> list[JsonObject]:
-        """Responsibilities: _conditional parent policy_."""
-        match parent:
-            case ast.Expr():
-                return self._conditional_execution_issue()
-            case _:
-                pass
-        if self._conditional_execution_exempt(parent):
-            return []
-        return self._conditional_execution_issue()
+    def _pure_logical_expression(self) -> bool:
+        """Responsibilities: _logical expression purity classification_."""
+        return all(
+            self._predicate_is_pure(candidate)
+            for candidate in self._node_index.nodes(self._expression)
+        )
 
     def _conditional_execution_exempt(self, parent: ast.AST) -> bool:
         """Responsibilities: _conditional execution exemptions_."""
@@ -119,7 +105,7 @@ class PythonLogicalChainAnalysis:
                 return True
             case _:
                 pass
-        if all(self._predicate_is_pure(candidate) for candidate in ast.walk(self._expression)):
+        if self._pure_logical_expression():
             return True
         if id(self._expression) in self._assignment_values:
             return False
@@ -129,9 +115,16 @@ class PythonLogicalChainAnalysis:
             case _:
                 return False
 
+    def _parent_node(self) -> ast.AST:
+        """Responsibilities: _logical expression parent lookup_."""
+        parents = self._node_index.parents(self._expression)
+        if parents:
+            return parents[-1]
+        return self._node_index.ast_module_adapter().empty_node()
+
     def _size_suppressed(self) -> bool:
         """Responsibilities: _logical size exemptions_."""
-        parent = self.parent(self._expression)
+        parent = self._parent_node()
         match parent:
             case ast.Assign(value=value) | ast.AnnAssign(value=value) if value is self._expression:
                 return True
@@ -165,23 +158,39 @@ class PythonLogicalChainAnalysis:
         expression: ast.BoolOp,
         options: PythonControlFlowOptionsContract,
     ) -> None:
-        """Responsibilities: _logical chain analysis initialization_."""
+        """Responsibilities: _logical analysis state initialization_."""
         self._expression: ast.BoolOp = expression
         self._node_index: PythonAstNodeIndexContract = options.node_index
         self._source_lines: list[str] = options.source_lines
         self._source_metrics: PythonSourceSegmentsContract = options.source_metrics
         self._assignment_values: set[int] = options.assignment_values
 
-    def parent(self, node: ast.AST) -> ast.AST:
-        """Responsibilities: _logical expression parent lookup_."""
-        parents = self._node_index.parents(node)
-        if parents:
-            return parents[-1]
-        return ast.AST()
+    def conditional_execution_issues(self) -> list[JsonObject]:
+        """Responsibilities: _conditional execution classification_."""
+        expression = self._expression
+        if not self._logical_operator():
+            return []
+        if all(self._is_constant_value(value) for value in expression.values):
+            return []
+        parent = self._parent_node()
+        match parent:
+            case ast.Expr():
+                return self._conditional_execution_issue()
+            case _:
+                pass
+        if self._conditional_execution_exempt(parent):
+            return []
+        return self._conditional_execution_issue()
 
     def issues(self) -> list[JsonObject]:
         """Responsibilities: _logical chain diagnostics collection_."""
-        issues = self._conditional_execution_issues()
+        issues = self.conditional_execution_issues()
+        issues.extend(self.logical_size_issues())
+        return issues
+
+    def logical_size_issues(self) -> list[JsonObject]:
+        """Responsibilities: _logical size issues_."""
+        issues: list[JsonObject] = []
         if self._size_suppressed():
             return issues
         if self._size_issue_required():

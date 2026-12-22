@@ -9,11 +9,11 @@ from implementation.ast.callables.module_instances.python_module_instance_statem
     PythonModuleInstanceStatement,
 )
 from implementation.ast.protocols import (
+    PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
     PythonModuleInstanceAliasStateContract,
     PythonModuleInstanceStatementContract,
 )
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import PythonReferenceAliasesContract
 from implementation.types import JsonObject, PythonAstNodeList
 
@@ -37,7 +37,7 @@ class PythonModuleInstanceCollector:
                     return []
             case ast.stmt():
                 statements.append(node)
-        return list(ast.iter_child_nodes(node))
+        return self._node_index.children(node)
 
     def _module_statement_nodes(self, nodes: PythonAstNodeList) -> PythonAstNodeList:
         """Responsibilities: _module statement traversal_."""
@@ -49,12 +49,18 @@ class PythonModuleInstanceCollector:
             pending.extend(reversed(children))
         return statements
 
-    def __init__(self, tree: ast.Module) -> None:
+    def __init__(
+        self,
+        tree: ast.Module,
+        reference_aliases: PythonReferenceAliasesContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+        node_index: PythonAstNodeIndexContract,
+    ) -> None:
         """Responsibilities: _module instance source initialization_."""
         self._tree: ast.Module = tree
-        self._reference_aliases: PythonReferenceAliasesContract = PythonReferenceAliases(
-            PythonReferenceAliasState(),
-        )
+        self._reference_aliases: PythonReferenceAliasesContract = reference_aliases
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
+        self._node_index: PythonAstNodeIndexContract = node_index
 
     def statement_instances(
         self,
@@ -63,17 +69,23 @@ class PythonModuleInstanceCollector:
     ) -> list[JsonObject]:
         """Responsibilities: _statement instance extraction_."""
         node = statement.node()
+        aliases.record(statement)
         match node:
-            case ast.AnnAssign(value=None):
+            case ast.Assign() | ast.AnnAssign(value=ast.expr()):
+                pass
+            case _:
                 return []
         value = statement.assignment_value()
-        aliases.record(statement)
         return aliases.instance_records(value)
 
     def collect(self) -> list[JsonObject]:
         """Responsibilities: _module instances extraction_."""
         instances: list[JsonObject] = []
-        aliases = PythonModuleInstanceAliasState(self._reference_aliases)
+        aliases = PythonModuleInstanceAliasState(
+            self._reference_aliases,
+            self._source_adapter,
+            self._node_index,
+        )
         for node in self._module_statement_nodes(list(self._tree.body)):
             statement = PythonModuleInstanceStatement(node)
             instances.extend(self.statement_instances(statement, aliases))

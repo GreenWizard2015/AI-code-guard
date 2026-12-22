@@ -1,6 +1,19 @@
 import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
+import type { JestAsyncAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { JestBindingIndexContract } from "src/testing_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _promise declaration_, _completion observation context_. **/
 export class JestAsyncResultObservation {
@@ -9,20 +22,27 @@ export class JestAsyncResultObservation {
 	private readonly _callback: ts.FunctionLikeDeclaration;
 	private readonly _bindings: JestBindingIndexContract;
 	private readonly _declaration_index: number;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
+	private readonly _loops: TypeScriptAstLoopStatementAdapterProtocol;
+	private readonly _adapter_dependencies: JestAsyncAdapters;
 
 	/** Responsibilities: _top-level callback statement index_. **/
 	private statement_index(observation: ts.Node, returned: boolean): number {
 		let statement: ts.Node = observation;
 		while (statement.parent !== this._body) {
-			if (statement.parent === undefined || ts.isFunctionLike(statement.parent)) {
+			if (statement.parent === undefined || this._callables.is_function_like(statement.parent)) {
 				return -1;
 			}
 			statement = statement.parent;
 		}
-		if (!ts.isStatement(statement)) {
+		if (!this._control_statements.is_statement(statement)) {
 			return -1;
 		}
-		if (returned && !ts.isReturnStatement(statement)) {
+		if (returned && !this._control_statements.is_return_statement(statement)) {
 			return -1;
 		}
 		return this._body.statements.indexOf(statement);
@@ -30,48 +50,48 @@ export class JestAsyncResultObservation {
 
 	/** Responsibilities: _conditional statement classification_. **/
 	private conditional_statement(statement: ts.Statement): boolean {
-		if (ts.isIfStatement(statement)) {
+		if (this._control_statements.is_if_statement(statement)) {
 			return true;
 		}
-		if (ts.isSwitchStatement(statement)) {
+		if (this._control_statements.is_switch_statement(statement)) {
 			return true;
 		}
-		if (ts.isIterationStatement(statement, false)) {
+		if (this._loops.is_iteration_statement(statement, false)) {
 			return true;
 		}
-		return ts.isTryStatement(statement);
+		return this._control_statements.is_try_statement(statement);
 	}
 
 	/** Responsibilities: _conditional expression classification_. **/
 	private conditional_expression(candidate: ts.Node): boolean {
-		if (ts.isConditionalExpression(candidate)) {
+		if (this._expression_wrappers.is_conditional_expression(candidate)) {
 			return true;
 		}
-		if (ts.isCatchClause(candidate)) {
+		if (this._control_statements.is_catch_clause(candidate)) {
 			return true;
 		}
-		if (!ts.isBinaryExpression(candidate)) {
+		if (!this._expression_shape.is_binary_expression(candidate)) {
 			return false;
 		}
-		const operator = candidate.operatorToken.kind;
-		if (operator === ts.SyntaxKind.AmpersandAmpersandToken) {
+		const operator = candidate.operatorToken.getText();
+		if (operator === "&&") {
 			return true;
 		}
-		if (operator === ts.SyntaxKind.BarBarToken) {
+		if (operator === "||") {
 			return true;
 		}
-		return operator === ts.SyntaxKind.QuestionQuestionToken;
+		return operator === "??";
 	}
 
 	/** Responsibilities: _conditional node classification_. **/
 	private conditional_node(candidate: ts.Node): boolean {
-		if (ts.isIfStatement(candidate)) {
+		if (this._control_statements.is_if_statement(candidate)) {
 			return true;
 		}
-		if (ts.isSwitchStatement(candidate)) {
+		if (this._control_statements.is_switch_statement(candidate)) {
 			return true;
 		}
-		if (ts.isIterationStatement(candidate, false)) {
+		if (this._loops.is_iteration_statement(candidate, false)) {
 			return true;
 		}
 		return this.conditional_expression(candidate);
@@ -87,7 +107,7 @@ export class JestAsyncResultObservation {
 			if (this.conditional_node(current)) {
 				return true;
 			}
-			if (ts.isFunctionLike(current) && current !== this._callback) {
+			if (this._callables.is_function_like(current) && current !== this._callback) {
 				return true;
 			}
 			if (current.parent === undefined) {
@@ -105,10 +125,10 @@ export class JestAsyncResultObservation {
 			if (this.conditional_statement(statement)) {
 				return true;
 			}
-			if (ts.isReturnStatement(statement)) {
+			if (this._control_statements.is_return_statement(statement)) {
 				return true;
 			}
-			if (ts.isThrowStatement(statement)) {
+			if (this._control_statements.is_throw_statement(statement)) {
 				return true;
 			}
 		}
@@ -117,7 +137,10 @@ export class JestAsyncResultObservation {
 
 	/** Responsibilities: _async result declaration reference_. **/
 	private declaration_reference(reference_candidate: ts.Node): boolean {
-		if (!ts.isIdentifier(reference_candidate) || reference_candidate === this._declaration.name) {
+		if (!this._expression_shape.is_identifier(reference_candidate)) {
+			return false;
+		}
+		if (reference_candidate === this._declaration.name) {
 			return false;
 		}
 		const expected_declaration = new Set<ts.Declaration>([this._declaration]);
@@ -126,8 +149,10 @@ export class JestAsyncResultObservation {
 
 	/** Responsibilities: _unconditional async-result observation_. **/
 	private valid_observation(observation: ts.Node): boolean {
-		const awaited = ts.isAwaitExpression(observation.parent) && observation.parent.expression === observation;
-		const returned = ts.isReturnStatement(observation.parent) && observation.parent.expression === observation;
+		const awaited = this._expression_wrappers.is_await_expression(observation.parent) &&
+			observation.parent.expression === observation;
+		const returned = this._control_statements.is_return_statement(observation.parent) &&
+			observation.parent.expression === observation;
 		if (!awaited && !returned) {
 			return false;
 		}
@@ -148,14 +173,22 @@ export class JestAsyncResultObservation {
 		body: ts.Block,
 		callback: ts.FunctionLikeDeclaration,
 		bindings: JestBindingIndexContract,
+		ast: JestAsyncAdapters,
 	) {
 		this._declaration = declaration;
 		this._body = body;
 		this._callback = callback;
 		this._bindings = bindings;
+		this._adapter_dependencies = ast;
+		this._callables = ast.declarations.callables;
+		this._members = ast.declarations.members;
+		this._expression_shape = ast.expressions.shape;
+		this._expression_wrappers = ast.expressions.wrappers;
+		this._control_statements = ast.statements.control;
+		this._loops = ast.statements.loops;
 		const statement = declaration.parent.parent;
 		let declaration_index = -1;
-		if (ts.isVariableStatement(statement)) {
+		if (this._members.is_variable_statement(statement)) {
 			declaration_index = body.statements.indexOf(statement);
 		}
 		this._declaration_index = declaration_index;
@@ -179,7 +212,7 @@ export class JestAsyncResultObservation {
 			if (this.observes(node)) {
 				result = true;
 			}
-		});
+		}, this._adapter_dependencies);
 		region.visit();
 		return result;
 	}

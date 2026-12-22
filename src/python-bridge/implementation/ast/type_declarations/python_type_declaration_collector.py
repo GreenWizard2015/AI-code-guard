@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import ast
-from collections import deque
 from collections.abc import Iterable
 from functools import cached_property
 
-from implementation.ast.protocols import PythonAstNodeIndexContract, PythonCallableArgumentsContract
+from implementation.ast.protocols import (
+    PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
+    PythonCallableArgumentsContract,
+)
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import PythonReferenceAliasesContract
@@ -63,9 +66,11 @@ class PythonTypeDeclarationCollector:
 
     def _factory_in_value(self, value: ast.AST) -> bool:
         """Responsibilities: _classification nested TypeAliasType factory_."""
-        pending = deque([value])
-        while pending:
-            node = pending.popleft()
+        pending: list[ast.AST] = [value]
+        pending_index = 0
+        while pending_index < len(pending):
+            node = pending[pending_index]
+            pending_index += 1
             match node:
                 case ast.Call() if self._type_alias_factory(node):
                     return True
@@ -109,7 +114,7 @@ class PythonTypeDeclarationCollector:
             return []
         target = node.targets[0]
         if self._factory_in_value(node.value):
-            return [{"name": ast.unparse(target), "line": node.lineno - 1}]
+            return [{"name": self._source_adapter.unparse(target), "line": node.lineno - 1}]
         return self._structural_declaration(node, target)
 
     def __init__(
@@ -117,16 +122,18 @@ class PythonTypeDeclarationCollector:
         tree: ast.Module,
         callable_arguments: PythonCallableArgumentsContract,
         node_index: PythonAstNodeIndexContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization type declaration collector_."""
         self._tree: ast.Module = tree
         self._callable_arguments: PythonCallableArgumentsContract = callable_arguments
         self._node_index: PythonAstNodeIndexContract = node_index
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
 
     @cached_property
     def aliases(self) -> PythonReferenceAliasesContract:
         """Responsibilities: _collection type declaration aliases_."""
-        aliases = PythonReferenceAliases(PythonReferenceAliasState())
+        aliases = PythonReferenceAliases(PythonReferenceAliasState(), self._source_adapter)
         aliases.collect(self._tree, self._node_index.nodes(self._tree))
         return aliases
 

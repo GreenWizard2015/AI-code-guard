@@ -5,6 +5,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import type { ReviewAgentSelection } from "src/task_review_types";
 import type { TaskReviewRunResult } from "src/task_review_types";
 import type { TaskFileSelectionRequest } from "src/task_selection_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	AgentPackageTaskReportingOptions,
 	CliOptionsParseResultContract,
@@ -43,6 +44,7 @@ export interface TaskIssueSourceFileContract {
 /** Responsibilities: _one CLI option application_. **/
 export type CliOptionApplicationInput = {
 	readonly options: CliOptions;
+	readonly path_adapter: NodePathAdapterProtocol;
 	readonly option: string;
 	readonly next_value: string;
 	readonly has_next_value: boolean;
@@ -65,7 +67,9 @@ export interface TaskReportingFormatContract {
 }
 
 /** Responsibilities: _diagnostic task reporting_. **/
-export interface TaskReportingContract extends TaskReportingFormatContract {}
+export interface TaskReportingContract extends TaskReportingFormatContract {
+	review_operations(): TaskReviewOperationsContract;
+}
 
 /** Responsibilities: _lint report rendering_. **/
 export interface TaskReportDocumentContract {

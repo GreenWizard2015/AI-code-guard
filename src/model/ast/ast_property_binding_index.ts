@@ -1,17 +1,32 @@
 import type { AstPropertyBindingIndexContract } from "src/source_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstDeclarationAdapterDependencies,
+	TypeScriptAstExpressionAdapterDependencies,
+	TypeScriptAstStatementAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _typed lexical binding indexing_, _alias ownership tracking_. **/
 export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract {
 	private readonly _binding_types: Map<string, ts.TypeNode>;
 	private readonly _binding_aliases: Map<string, string>;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _statements: TypeScriptAstStatementAdapterDependencies;
 
 	/** Responsibilities: _scope classification_. **/
 	private is_scope(scope_candidate: ts.Node): boolean {
-		if (ts.isSourceFile(scope_candidate) || ts.isBlock(scope_candidate) || ts.isModuleBlock(scope_candidate)) {
+		if (this._declarations.named.is_source_file(scope_candidate)) {
 			return true;
 		}
-		return ts.isFunctionLike(scope_candidate);
+		if (this._statements.loops.is_block(scope_candidate)) {
+			return true;
+		}
+		if (this._declarations.named.is_module_block(scope_candidate)) {
+			return true;
+		}
+		return this._declarations.callables.is_function_like(scope_candidate);
 	}
 
 	/** Responsibilities: _declaration scope resolution_. **/
@@ -50,7 +65,7 @@ export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract 
 
 	/** Responsibilities: _parameter type indexing_. **/
 	private register_parameter(declaration: ts.ParameterDeclaration): void {
-		if (!ts.isIdentifier(declaration.name)) {
+		if (!this._expressions.shape.is_identifier(declaration.name)) {
 			return;
 		}
 		const identifier = declaration.name;
@@ -62,7 +77,7 @@ export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract 
 
 	/** Responsibilities: _variable binding registration_. **/
 	private register_variable(declaration: ts.VariableDeclaration): void {
-		if (!ts.isIdentifier(declaration.name)) {
+		if (!this._expressions.shape.is_identifier(declaration.name)) {
 			return;
 		}
 		const key = this.key(this.declaration_scope(declaration.name), declaration.name.text);
@@ -72,7 +87,7 @@ export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract 
 		if (declaration.initializer === undefined) {
 			return;
 		}
-		if (ts.isIdentifier(declaration.initializer)) {
+		if (this._expressions.shape.is_identifier(declaration.initializer)) {
 			this._binding_aliases.set(key, declaration.initializer.text);
 			return;
 		}
@@ -119,13 +134,15 @@ export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract 
 		return unknown_type;
 	}
 
-	/** Responsibilities: _lexical binding type resolution_. **/
-	/** Responsibilities: _field initialization_. **/
-	public constructor() {
+	/** Responsibilities: _AST adapter initialization_. **/
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._binding_types = new Map<string, ts.TypeNode>();
 		this._binding_aliases = new Map<string, string>();
+		this._declarations = ast_adapters.declarations;
+		this._expressions = ast_adapters.expressions;
+		this._statements = ast_adapters.statements;
 	}
-	/** Responsibilities: _public operation_. **/
+	/** Responsibilities: _identifier type lookup_. **/
 	public type(identifier: ts.Identifier, unknown_type: ts.TypeNode): ts.TypeNode {
 		const key = this.lookup(identifier);
 		return this.resolve_type(key, unknown_type);
@@ -136,11 +153,11 @@ export class AstPropertyBindingIndex implements AstPropertyBindingIndexContract 
 		if (syntax_node.getSourceFile() !== source) {
 			return;
 		}
-		if (ts.isParameter(syntax_node)) {
+		if (this._declarations.members.is_parameter(syntax_node)) {
 			this.register_parameter(syntax_node);
 			return;
 		}
-		if (ts.isVariableDeclaration(syntax_node)) {
+		if (this._declarations.members.is_variable_declaration(syntax_node)) {
 			this.register_variable(syntax_node);
 		}
 	}

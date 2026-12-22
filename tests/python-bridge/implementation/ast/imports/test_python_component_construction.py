@@ -4,10 +4,11 @@ import unittest
 from implementation.ast.callable_nodes.python_function_selector import (
     PythonFunctionSelector,
 )
-from implementation.ast.callables.callable_metrics import CallableMetrics
+from implementation.ast.callables.callable_analysis.callable_metrics import CallableMetrics
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.rules.coding_issues.constructor_rules import ConstructorRules
 from implementation.rules.coding_issues.states.python_field_mutation_collector import (
     PythonFieldMutationCollector,
@@ -30,7 +31,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
             "        return 1\n"
             "    return nested_function()\n",
         )
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         function_nodes = function_selector.nodes()
         selected_names = [node.name for node in function_nodes]
 
@@ -39,7 +40,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
     def test_function_selector_keeps_class_methods(self) -> None:
         """Responsibilities: _class method selection_."""
         tree = ast.parse("class Service:\n    def method(self):\n        return 2\n")
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         function_nodes = function_selector.nodes()
         selected_names = [node.name for node in function_nodes]
 
@@ -48,7 +49,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
     def test_collects_statement_metrics(self) -> None:
         """Responsibilities: _statement metrics verification_."""
         parsed_source = ast.parse(METRIC_SOURCE)
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         function_selector = PythonFunctionSelector(parsed_source, node_index)
         function_nodes = function_selector.nodes()
         function_node = next(node for node in function_nodes if node.name == "measure")
@@ -66,7 +67,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
 
     def test_builds_statement_shapes(self) -> None:
         """Responsibilities: _statement shapes verification_."""
-        statements = CallableStatements(PythonAstNodeIndex())
+        statements = CallableStatements(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         assignment_tree = ast.parse("left = right", mode="exec")
         assignment = assignment_tree.body[0]
         destructured_tree = ast.parse("left, other = values", mode="exec")
@@ -99,10 +100,10 @@ class PythonComponentConstructionTest(unittest.TestCase):
 
     def test_collects_coding_issues(self) -> None:
         """Responsibilities: _coding diagnostics verification_."""
-        python_ast_tree = PythonAstTree(CONSTRUCTOR_SOURCE, ast.parse(CONSTRUCTOR_SOURCE))
+        python_ast_tree = PythonAstTree(CONSTRUCTOR_SOURCE, ast.parse(CONSTRUCTOR_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = {issue["kind"] for issue in python_ast_tree.coding_issues()}
         standalone_source = "ready and load()\n"
-        standalone_tree = PythonAstTree(standalone_source, ast.parse(standalone_source))
+        standalone_tree = PythonAstTree(standalone_source, ast.parse(standalone_source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         standalone_kinds = {issue["kind"] for issue in standalone_tree.coding_issues()}
         self.assertEqual(
             {
@@ -137,7 +138,7 @@ class PythonComponentConstructionTest(unittest.TestCase):
             "def build_candidate():\n"
             '    return type("ReturnedCandidate", (), {})\n'
         )
-        python_ast_tree = PythonAstTree(source, ast.parse(source))
+        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         dynamic_issues = [issue for issue in python_ast_tree.coding_issues() if issue["kind"] == "dynamic-type"]
         self.assertEqual(len(dynamic_issues), 7)
 
@@ -155,13 +156,13 @@ class PythonComponentConstructionTest(unittest.TestCase):
             "except exception_type:\n"
             "    pass\n"
         )
-        python_ast_tree = PythonAstTree(source, ast.parse(source))
+        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         broad_issues = [issue for issue in python_ast_tree.coding_issues() if issue["kind"] == "broad-except"]
         self.assertEqual(len(broad_issues), 2)
 
     def test_collects_base_exception(self) -> None:
         """Responsibilities: _base exception diagnostics verification_."""
         source = "try:\n    value = 1\nexcept BaseException:\n    value = 2\n"
-        python_ast_tree = PythonAstTree(source, ast.parse(source))
+        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = {issue["kind"] for issue in python_ast_tree.coding_issues()}
         self.assertIn("broad-except", kinds)

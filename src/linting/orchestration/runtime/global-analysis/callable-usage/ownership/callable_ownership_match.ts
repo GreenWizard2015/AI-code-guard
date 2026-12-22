@@ -1,13 +1,14 @@
 import type { CallableOwnershipMatchOptions } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/types";
-import type { AstClassNodeIdentity } from "src/model/ast/normalized_ast_types";
 import type { CallableNameRelationsResolver } from "src/runtime_types";
-import type { CallableOwnershipRequest } from "src/types";
+import type { AstClassNode, AstClassNodeIdentity, CallableOwnershipRequest } from "src/types";
 
 /** Responsibilities: _callable owner matching_, _interface method matching_. **/
 export class CallableOwnershipMatch {
 	private readonly _request: CallableOwnershipRequest;
 	private readonly _options: CallableOwnershipMatchOptions;
 	private readonly _class_identity: AstClassNodeIdentity;
+	private readonly _candidate_class_node: AstClassNode;
+	private readonly _candidate_class_identity: string;
 
 	/** Responsibilities: _reachable type identity traversal_. **/
 	private walk_names(start: string, related: CallableNameRelationsResolver): Set<string> {
@@ -55,61 +56,11 @@ export class CallableOwnershipMatch {
 		return names;
 	}
 
-	/** Responsibilities: _source-visible definition class identity_. **/
-	private definition_class_visible(): boolean {
-		const { owner, definition_file, source_file } = this._request;
-		const definition_identity = `${definition_file}::${this._class_identity.name}`;
-		return this._options.identities.class_identities(owner, source_file).includes(definition_identity);
-	}
-
-	/** Responsibilities: _inherited callable owner matching_. **/
-	private owner_inherits_definition(): boolean {
-		const { owner, class_node, definition_file, source_file } = this._request;
-		const definition_identity = `${definition_file}::${class_node.identity.name}`;
-		for (const owner_identity of this._options.identities.class_identities(owner, source_file)) {
-			if (this._options.identities.class_ancestors(owner_identity).has(definition_identity)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Responsibilities: _polymorphic base method dispatch_. **/
-	private definition_inherits_owner(): boolean {
-		const { owner, class_node, definition_file, source_file } = this._request;
-		const definition_identity = `${definition_file}::${class_node.identity.name}`;
-		const ancestors = this._options.identities.class_ancestors(definition_identity);
-		for (const owner_identity of this._options.identities.class_identities(owner, source_file)) {
-			if (ancestors.has(owner_identity)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	/** Responsibilities: _shared concrete descendant matching_. **/
 	private shares_concrete_subclass(): boolean {
-		const right_identity = `${this._request.source_file}::${this._class_identity.name}`;
-		let right_identities: readonly string[];
-		if (this._options.class_nodes.has(right_identity)) {
-			right_identities = [right_identity];
-		} else {
-			right_identities = this._options.identities.class_identities(
-				this._class_identity.name,
-				this._request.source_file,
-			);
-		}
-		return this._options.concrete_descendant_index.present(
-			right_identities,
-			this._request.owner,
-			this._options.identities,
-		);
-	}
-
-	/** Responsibilities: _related method lookup_. **/
-	private related_method_match(names: ReadonlySet<string>): boolean {
-		for (const name of names) {
-			if (this._options.symbols.type_member_names(name, this._request.source_file).has(this._request.method_name)) {
+		const definition_identity = `${this._request.definition_file}::${this._class_identity.name}`;
+		for (const descendant of this._options.concrete_descendant_index.candidates([definition_identity])) {
+			if (this._options.identities.class_ancestors(descendant).has(this._candidate_class_identity)) {
 				return true;
 			}
 		}
@@ -119,8 +70,9 @@ export class CallableOwnershipMatch {
 	/** Responsibilities: _declared method ownership_. **/
 	private declared_method_owner(): boolean {
 		const { owner } = this._request;
-		if (this.definition_class_visible()) {
-			return true;
+		const definition_identity = `${this._request.definition_file}::${this._class_identity.name}`;
+		if (this._candidate_class_node.identity.name === this._class_identity.name) {
+			return this._candidate_class_identity === definition_identity;
 		}
 		for (const interface_name of this._options.class_interfaces) {
 			if (interface_name === owner) {
@@ -130,22 +82,37 @@ export class CallableOwnershipMatch {
 		return this.matches_interface();
 	}
 
-	/** Responsibilities: _related type ownership_. **/
-	private related_type_owner(): boolean {
-		const names = this.type_names(this._request.owner);
-		if (names.has(this._class_identity.name)) {
+	/** Responsibilities: _class hierarchy ownership_. **/
+	private hierarchy_owner(): boolean {
+		const definition_identity = `${this._request.definition_file}::${this._class_identity.name}`;
+		const owner_inherits_definition = this._options.identities
+			.class_ancestors(this._candidate_class_identity)
+			.has(definition_identity);
+		if (owner_inherits_definition) {
 			return true;
 		}
-		if (this.owner_inherits_definition()) {
-			return true;
-		}
-		if (this.definition_inherits_owner()) {
+		const definition_inherits_owner = this._options.identities
+			.class_ancestors(definition_identity)
+			.has(this._candidate_class_identity);
+		if (definition_inherits_owner) {
 			return true;
 		}
 		if (this.shares_concrete_subclass()) {
 			return true;
 		}
-		return this.related_method_match(names);
+		return false;
+	}
+
+	/** Responsibilities: _related type ownership_. **/
+	private related_type_owner(): boolean {
+		if (this.hierarchy_owner()) {
+			return true;
+		}
+		const separator = this._candidate_class_identity.lastIndexOf("::");
+		const candidate_class_file = this._candidate_class_identity.slice(0, separator);
+		return this._options.symbols
+			.type_member_names(this._candidate_class_node.identity.name, candidate_class_file)
+			.has(this._request.method_name);
 	}
 
 	/** Responsibilities: _callable ownership evaluation initialization_. **/
@@ -153,6 +120,8 @@ export class CallableOwnershipMatch {
 		this._request = options.request;
 		this._options = options;
 		this._class_identity = options.request.class_node.identity;
+		this._candidate_class_node = options.candidate_class_node;
+		this._candidate_class_identity = options.candidate_class_identity;
 	}
 
 	/** Responsibilities: _interface method contract lookup_. **/

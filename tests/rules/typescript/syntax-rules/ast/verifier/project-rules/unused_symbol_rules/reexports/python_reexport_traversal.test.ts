@@ -1,11 +1,12 @@
 import { describe, expect, test } from "@jest/globals";
-import type { UnusedSymbolDefinition } from "src/core/types";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { PythonReexportTraversal } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_traversal";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
 
 describe("Python re-export traversal", () => {
 	test("shares visited symbol states between sibling branches", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
+		const scenario = new UnusedSymbolReferenceScenario(new SourceFileMapCache());
 		const source = scenario.consumer_source();
 		const root = new PythonReexportTraversal(source, "Token", new Set(), new Set());
 		root.enter();
@@ -20,7 +21,7 @@ describe("Python re-export traversal", () => {
 	});
 
 	test("emits one definition when sibling paths reach the same declaration", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
+		const scenario = new UnusedSymbolReferenceScenario(new SourceFileMapCache());
 		const source = scenario.consumer_source();
 		const root = new PythonReexportTraversal(source, "Token", new Set(), new Set());
 		const definition: UnusedSymbolDefinition = {

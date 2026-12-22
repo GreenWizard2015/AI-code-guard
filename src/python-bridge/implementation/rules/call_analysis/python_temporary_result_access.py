@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.references.protocols import PythonReferenceAliasesContract
 
 
 class PythonTemporaryResultAccess:
     """Responsibilities: _temporary receiver_, _member access policy_."""
+
+    _source_adapter: PythonAstSourceAdapterProtocol
 
     def _receiver(self, receiver_chain: ast.AST) -> ast.AST:
         """Responsibilities: _temporary access receiver resolution_."""
@@ -30,7 +32,7 @@ class PythonTemporaryResultAccess:
                     break
                 case _:
                     return ""
-        return ast.unparse(receiver.func)
+        return self._source_adapter.unparse(receiver.func)
 
     def _class_call_target(self, callable_name: str) -> bool:
         """Responsibilities: _class call target_."""
@@ -102,10 +104,12 @@ class PythonTemporaryResultAccess:
         self,
         reference_aliases: PythonReferenceAliasesContract,
         node_index: PythonAstNodeIndexContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _temporary access policy initialization_."""
         self._reference_aliases: PythonReferenceAliasesContract = reference_aliases
         self._node_index: PythonAstNodeIndexContract = node_index
+        self._source_adapter = source_adapter
 
     def constructor_result(self, constructor_expression: ast.AST) -> bool:
         """Responsibilities: _constructor result detection_."""
@@ -115,7 +119,7 @@ class PythonTemporaryResultAccess:
                 pass
             case _:
                 return False
-        return self._class_call_target(ast.unparse(function))
+        return self._class_call_target(self._source_adapter.unparse(function))
 
     def violates(self, candidate: ast.expr) -> bool:
         """Responsibilities: _temporary result rule decision_."""

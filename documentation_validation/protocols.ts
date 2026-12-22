@@ -1,6 +1,8 @@
 import type { Module } from "node:module";
 import type { Context } from "node:vm";
+import type { DocumentationAssertionComparisonRequest } from "documentation_validation/sandbox/types";
 import type {
+	CallableDocumentationTestCallback,
 	DocumentationExampleSourceFiles,
 	DocumentationTestResult,
 	TypeScriptExampleModuleRequest,
@@ -34,6 +36,18 @@ export interface DocumentationExampleExpectationContract<T> {
 	actual_value(): T;
 }
 
+/** Responsibilities: _typed matcher value_, _assertion operation access_. **/
+export interface DocumentationExampleAssertionMatcherContract<T> extends DocumentationExampleExpectationContract<T> {
+	assertion_adapter(): DocumentationAssertAdapterProtocol;
+}
+
+/** Responsibilities: _strict documentation example assertions_. **/
+export interface DocumentationAssertAdapterProtocol {
+	compare<TActual, TExpected>(request: DocumentationAssertionComparisonRequest<TActual, TExpected>): void;
+	ok<T>(value: T, message: string): void;
+	throws(candidate: CallableDocumentationTestCallback, expected: RegExp, message: string): void;
+}
+
 /** Responsibilities: _Jest compatibility boundary_. **/
 export interface DocumentationJestRuntimeContract {
 	supports(target: DocumentationExampleConsoleContract, method_name: string): boolean;
@@ -49,7 +63,6 @@ export interface TypeScriptExampleTestRuntimeContract {
 		test_files: readonly string[],
 		module_runtime: TypeScriptExampleModuleRuntimeContract,
 	): DocumentationTestResult;
-	run_registered_tests(context: Context): DocumentationTestResult;
 }
 
 /** Responsibilities: _virtual example source catalog_. **/
@@ -79,6 +92,12 @@ export interface TypeScriptRuntimeCapabilityPolicyContract {
 /** Responsibilities: _reflection access validation_. **/
 export interface TypeScriptReflectionPolicyContract {
 	issues(): readonly string[];
+}
+
+/** Responsibilities: _Python operation checks_, _Python reflection checks_. **/
+export interface PythonCapabilityPolicyContract {
+	unsafe_operation_issues(source: string): string[];
+	uses_reflective_access(source: string): boolean;
 }
 
 /** Responsibilities: _example source selection_, _example path metadata_. **/

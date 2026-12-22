@@ -1,6 +1,5 @@
-import { PythonImportFileIndex } from "src/core/project-source/python-imports/python_import_file_index";
 import { PythonProjectImportSession } from "src/core/project-source/python-imports/python_project_import_session";
-import type { PythonImportFileIndexContract } from "src/python_protocols";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { PythonImportSessionCache } from "src/python_types";
 import type { ProjectSourcePythonContract, PythonImportSessionContract } from "src/source_protocols";
 
@@ -11,9 +10,9 @@ export class ProjectSourcePython implements ProjectSourcePythonContract {
 	private readonly _sessions: PythonImportSessionCache;
 
 	/** Responsibilities: _Python import resolver initialization_. **/
-	public constructor(root: string) {
+	public constructor(root: string, file_index: PythonImportFileIndexContract) {
 		this._root = root;
-		this._file_index = new PythonImportFileIndex();
+		this._file_index = file_index;
 		this._sessions = new WeakMap<ReadonlySet<string>, PythonImportSessionContract>();
 	}
 

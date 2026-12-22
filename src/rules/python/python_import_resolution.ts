@@ -1,4 +1,4 @@
-import type { AstPythonImport, AstPythonImportName, ImportedFunction } from "src/model/ast/normalized_ast_types";
+import type { AstPythonImport, AstPythonImportName, ImportedFunction } from "src/types";
 import type { PythonImportResolutionContract } from "src/python_protocols";
 import type { ProjectSourcePythonContract } from "src/source_protocols";
 import type { PythonProjectImportContext } from "src/source_types";

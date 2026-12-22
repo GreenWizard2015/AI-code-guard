@@ -1,11 +1,12 @@
-import { normalize } from "node:path";
 import { DocumentationExampleSourcePath } from "documentation_validation/examples/documentation_example_source_path";
 import { DocumentationLanguage } from "documentation_validation/types";
 import type { DocumentationExample, DocumentationExampleSourceFiles } from "documentation_validation/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _example source path integrity_, _file declaration ordering_. **/
 export class DocumentationExamplePathValidation {
 	private readonly _example: DocumentationExample;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _analysis path validation_. **/
 	private append_analysis_path(issues: string[], seen: ReadonlySet<string>, analysis_path: string): void {
@@ -54,8 +55,9 @@ export class DocumentationExamplePathValidation {
 	}
 
 	/** Responsibilities: _path validation dependency ownership_. **/
-	public constructor(example: DocumentationExample) {
+	public constructor(example: DocumentationExample, path_adapter: NodePathAdapterProtocol) {
 		this._example = example;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _CLI declaration ordering_. **/
@@ -87,7 +89,7 @@ export class DocumentationExamplePathValidation {
 			return issues;
 		}
 		if (this._example.source_files.length > 0) {
-			const normalized_analysis_path = normalize(analysis_path).replaceAll("\\", "/");
+			const normalized_analysis_path = this._path_adapter.normalize(analysis_path).replaceAll("\\", "/");
 			this.append_analysis_path(issues, seen, normalized_analysis_path);
 		}
 		return issues;

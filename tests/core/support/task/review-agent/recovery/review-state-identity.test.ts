@@ -1,3 +1,5 @@
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
 import "src/core/project-context/lint_project_context_creator";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
@@ -11,7 +13,7 @@ describe("review state identity", () => {
 		const root = "/virtual/review-identity-boundary";
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
-		const identity = new ReviewStateIdentity(root, file_io);
+		const identity = new ReviewStateIdentity(root, file_io, new NodePathAdapter(), new NodeCryptoAdapter());
 		file_io.file(join(root, "a")).write_text("");
 		file_io.file(join(root, "bc")).write_text("X");
 		const first = identity.value();
@@ -27,7 +29,7 @@ describe("review state identity", () => {
 		const root = "/virtual/review-identity-content";
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(new Map([[join(root, "source.ts"), "const value = 1;"]]));
-		const identity = new ReviewStateIdentity(root, file_io);
+		const identity = new ReviewStateIdentity(root, file_io, new NodePathAdapter(), new NodeCryptoAdapter());
 		const first = identity.value();
 		file_io.file(join(root, "source.ts")).write_text("const value = 2;");
 
@@ -44,6 +46,7 @@ describe("review state identity", () => {
 			available: true,
 			file_io,
 			ownership_token: "",
+			path_adapter: new NodePathAdapter(),
 		});
 
 		const failure = identity.persist(root, "");

@@ -5,6 +5,7 @@ import unittest
 
 from derived_class_def_fixture import DerivedClassDef
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.instances.python_property_type import PythonPropertyType
 from implementation.references.instances.python_property_type_collector import (
@@ -18,10 +19,10 @@ class PythonPropertyTypeCollectionTest(unittest.TestCase):
     def test_tracks_properties(self) -> None:
         """Responsibilities: _property tracking verification_."""
         source = ast.parse("class Service:\n    current: Alias\n    model: Model\n")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         names = AnnotationNames(index)
         index.nodes(source)
-        property_types = PythonPropertyType({"Alias": "Model"}, {"Service", "Alias"}, names)
+        property_types = PythonPropertyType({"Alias": "Model"}, {"Service", "Alias"}, names, index.ast_module_adapter())
         collector = PythonPropertyTypeCollector(source, property_types, index)
         properties = collector.collect_properties()
         self.assertEqual(
@@ -46,10 +47,10 @@ class PythonPropertyTypeCollectionTest(unittest.TestCase):
         derived_class.add_annotated_field("current", "Alias")
         derived_class.add_method("read", [ast.Return(value=ast.Name(id="current", ctx=ast.Load()))])
         source = ast.Module(body=[derived_class], type_ignores=[])
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         names = AnnotationNames(index)
         index.nodes(source)
-        property_types = PythonPropertyType({}, {"Service", "Alias"}, names)
+        property_types = PythonPropertyType({}, {"Service", "Alias"}, names, index.ast_module_adapter())
         collector = PythonPropertyTypeCollector(source, property_types, index)
 
         self.assertEqual(collector.collect_properties(), {"Service.current": "Alias"})
@@ -62,10 +63,10 @@ class PythonPropertyTypeCollectionTest(unittest.TestCase):
             "    def __init__(self, model: Model):\n"
             "        self.model = model\n",
         )
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         names = AnnotationNames(index)
         index.nodes(source)
-        property_types = PythonPropertyType({}, {"Service", "Model"}, names)
+        property_types = PythonPropertyType({}, {"Service", "Model"}, names, index.ast_module_adapter())
         collector = PythonPropertyTypeCollector(source, property_types, index)
         properties = collector.collect_properties()
 
@@ -81,10 +82,10 @@ class PythonPropertyTypeCollectionTest(unittest.TestCase):
             "        self.from_constructor = Model()\n"
             "        self.from_annotation: Alias = model\n",
         )
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         names = AnnotationNames(index)
         index.nodes(source)
-        property_types = PythonPropertyType({"Alias": "Model"}, {"Model", "Service"}, names)
+        property_types = PythonPropertyType({"Alias": "Model"}, {"Model", "Service"}, names, index.ast_module_adapter())
         collector = PythonPropertyTypeCollector(source, property_types, index)
         properties = collector.collect_properties()
 

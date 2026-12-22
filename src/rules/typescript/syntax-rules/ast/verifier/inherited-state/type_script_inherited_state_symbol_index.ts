@@ -1,16 +1,23 @@
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleExportsContract, TypeScriptModuleSymbolReference } from "src/module-resolution/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptModuleExportsContract,
+	TypeScriptModuleSymbolReference,
+} from "src/type_script_module_protocols";
+import type { AstClassNode } from "src/types";
 import type {
 	InheritedStateDeclaration,
 	InheritedStateImportBinding,
 	InheritedStateImportScope,
 	InheritedStateModuleContext,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _project class identity index_, _canonical import identities_. **/
 export class TypeScriptInheritedStateSymbolIndex {
 	private readonly _module_exports: TypeScriptModuleExportsContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _imported symbol identity_. **/
 	private resolved_binding(symbol: TypeScriptModuleSymbolReference, namespace: boolean): InheritedStateImportBinding {
@@ -26,7 +33,7 @@ export class TypeScriptInheritedStateSymbolIndex {
 
 	/** Responsibilities: _namespace import bindings_. **/
 	private append_named_bindings(named_bindings: ts.NamedImportBindings, import_scope: InheritedStateImportScope): void {
-		if (ts.isNamespaceImport(named_bindings)) {
+		if (this._module_bindings.is_namespace_import(named_bindings)) {
 			import_scope.module.imports.set(named_bindings.name.text, {
 				symbol: { file: import_scope.module_file, name: "" },
 				namespace: true,
@@ -55,6 +62,42 @@ export class TypeScriptInheritedStateSymbolIndex {
 		}
 	}
 
+	/** Responsibilities: _external import binding registration_. **/
+	private append_external_bindings(
+		statement: ts.ImportDeclaration,
+		specifier: string,
+		clause: ts.ImportClause,
+		imports: Map<string, InheritedStateImportBinding>,
+	): void {
+		const source_file = statement.getSourceFile();
+		const module_file = this._module_exports.module_symbol(source_file.fileName, specifier);
+		if (module_file.length === 0) {
+			return;
+		}
+		this.append_import_clause(clause, {
+			module_file,
+			module: { source_file, imports },
+		});
+	}
+
+	/** Responsibilities: _source import binding registration_. **/
+	private append_import_statement(
+		statement: ts.Statement,
+		import_bindings: Map<string, InheritedStateImportBinding>,
+	): void {
+		if (!this._module_bindings.is_import_declaration(statement)) {
+			return;
+		}
+		if (!this._literals.is_string_literal(statement.moduleSpecifier)) {
+			return;
+		}
+		const clause = statement.importClause;
+		if (clause === undefined) {
+			return;
+		}
+		this.append_external_bindings(statement, statement.moduleSpecifier.text, clause, import_bindings);
+	}
+
 	/** Responsibilities: _namespace import identity_. **/
 	private namespace_base_id(
 		imports: ReadonlyMap<string, InheritedStateImportBinding>,
@@ -76,27 +119,37 @@ export class TypeScriptInheritedStateSymbolIndex {
 		return `${symbol.file}\u0000${symbol.name}`;
 	}
 
-	/** Responsibilities: _base symbol identity_. **/
-	private base_symbol_id(
-		imports: ReadonlyMap<string, InheritedStateImportBinding>,
-		source_file: ts.SourceFile,
-		name: string,
-	): string {
-		const direct = imports.get(name);
-		if (direct !== undefined && !direct.namespace) {
-			return `${direct.symbol.file}\u0000${direct.symbol.name}`;
+	/** Responsibilities: _class base identity indexing_. **/
+	private base_symbol_ids(classes: readonly AstClassNode[], module: InheritedStateModuleContext): string[][] {
+		const resolved: string[][] = [];
+		for (const node of classes) {
+			resolved.push(
+				node.structure.base_class_names.map((name) => {
+					const direct = module.imports.get(name);
+					if (direct !== undefined && !direct.namespace) {
+						return `${direct.symbol.file}\u0000${direct.symbol.name}`;
+					}
+					const local_identity = `${module.source_file.fileName}\u0000${name}`;
+					const namespace_separator = name.indexOf(".");
+					if (namespace_separator < 0) {
+						return local_identity;
+					}
+					return this.namespace_base_id(module.imports, name, namespace_separator, local_identity);
+				}),
+			);
 		}
-		const local_identity = `${source_file.fileName}\u0000${name}`;
-		const namespace_separator = name.indexOf(".");
-		if (namespace_separator < 0) {
-			return local_identity;
-		}
-		return this.namespace_base_id(imports, name, namespace_separator, local_identity);
+		return resolved;
 	}
 
 	/** Responsibilities: _module export resolver_. **/
-	public constructor(module_exports: TypeScriptModuleExportsContract) {
+	public constructor(
+		module_exports: TypeScriptModuleExportsContract,
+		module_bindings: ModuleBindingAdapterProtocol,
+		literals: TypeScriptAstExpressionLiteralAdapterProtocol,
+	) {
 		this._module_exports = module_exports;
+		this._module_bindings = module_bindings;
+		this._literals = literals;
 	}
 
 	/** Responsibilities: _source module import identities_. **/
@@ -106,31 +159,9 @@ export class TypeScriptInheritedStateSymbolIndex {
 			imports: new Map(),
 		};
 		for (const statement of source_file.statements) {
-			if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-				continue;
-			}
-			const clause = statement.importClause;
-			if (clause === undefined) {
-				continue;
-			}
-			const module_file = this._module_exports.module_symbol(source_file.fileName, statement.moduleSpecifier.text);
-			if (module_file.length > 0) {
-				this.append_import_clause(clause, { module_file, module });
-			}
+			this.append_import_statement(statement, module.imports);
 		}
 		return module;
-	}
-
-	/** Responsibilities: _source module base identities_. **/
-	public resolve_base_symbols(
-		module: InheritedStateModuleContext,
-		base_names: readonly (readonly string[])[],
-	): string[][] {
-		const resolved: string[][] = [];
-		for (const names of base_names) {
-			resolved.push(names.map((name) => this.base_symbol_id(module.imports, module.source_file, name)));
-		}
-		return resolved;
 	}
 
 	/** Responsibilities: _class inheritance records_. **/
@@ -139,10 +170,7 @@ export class TypeScriptInheritedStateSymbolIndex {
 		syntax_nodes: readonly ts.Node[],
 		module: InheritedStateModuleContext,
 	): InheritedStateDeclaration[] {
-		const base_symbol_ids = this.resolve_base_symbols(
-			module,
-			classes.map((node) => node.structure.base_class_names),
-		);
+		const base_symbol_ids = this.base_symbol_ids(classes, module);
 		const declarations: InheritedStateDeclaration[] = [];
 		for (let index = 0; index < classes.length; index += 1) {
 			const node = classes[index];

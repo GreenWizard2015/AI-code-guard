@@ -18,7 +18,7 @@ export class TaskPublicationRecoveryScenario {
 			message: `${rule_id} message`,
 			hint: `${rule_id} hint`,
 			rule_id,
-			priority: 3,
+			scope_category: "file",
 		});
 	}
 
@@ -33,7 +33,6 @@ export class TaskPublicationRecoveryScenario {
 	public prepare(reporting: TaskReportingContract): ReadonlyMap<string, string> {
 		reporting.format([this.violation("a.ts", "parse-error")], {
 			batch_size: 10,
-			policy: "all",
 			skip_review: false,
 		});
 		const previous = this.documents();

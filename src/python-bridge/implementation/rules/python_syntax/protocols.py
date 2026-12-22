@@ -4,6 +4,10 @@ import ast
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from implementation.ast.protocols import (
+        PythonAstNodeFactoryAdapterProtocol,
+        PythonAstTraversalAdapterProtocol,
+    )
     from implementation.protocols import (
         PythonExceptionBroadnessContract,
         PythonExceptionMultiplicityContract,
@@ -58,6 +62,9 @@ class PythonDynamicImportNamesOptionsContract(Protocol):
     @property
     def function_aliases(self) -> dict[str, str]: ...
 
+    @property
+    def assignment_aliases(self) -> PythonReferenceAliasesContract: ...
+
 
 class PythonDynamicTypeRulesOptionsContract(Protocol):
     """Responsibilities: _dynamic type names_, _container and reference resolution_."""
@@ -82,6 +89,9 @@ class PythonDynamicTypeRulesOptionsContract(Protocol):
 
     @property
     def assignment_aliases(self) -> PythonReferenceAliasesContract: ...
+
+    @property
+    def node_factory(self) -> PythonAstNodeFactoryAdapterProtocol: ...
 
 
 class PythonDynamicImportReferenceResolverContract(Protocol):
@@ -149,6 +159,15 @@ class PythonPrimaryTypeStateOptionsContract(Protocol):
 
     @property
     def exception_rules(self) -> PythonExceptionRulesContract: ...
+
+    @property
+    def type_factory_aliases(self) -> PythonReferenceAliasesContract: ...
+
+    @property
+    def tuple_type_aliases(self) -> PythonReferenceAliasesContract: ...
+
+    @property
+    def traversal_adapter(self) -> PythonAstTraversalAdapterProtocol: ...
 
 
 class PythonPrimaryExceptionBundleContract(Protocol):

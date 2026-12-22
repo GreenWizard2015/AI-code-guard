@@ -1,6 +1,7 @@
+import { NormalizedAstSource } from "src/types";
 import { PYTHON_TESTCASE_BASE, PYTHON_UNITTEST_FRAMEWORK } from "src/constants";
 import { PythonTestFrameworkIdentity } from "src/linting/orchestration/runtime/test-targets/python_test_framework_identity";
-import type { AstClassNode, NormalizedAstSource } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import type { PythonTestFramework } from "src/model_types";
 import type { LintSourceRecordData } from "src/source_types";
 

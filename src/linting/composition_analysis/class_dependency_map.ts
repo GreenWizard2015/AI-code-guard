@@ -1,6 +1,6 @@
 import type { ClassesByFile, ImportsByFile } from "src/contracts/types/composition_types";
 import type { CodeClass, ImportedSymbol } from "src/model_types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 
 /** Responsibilities: _class identity resolution_, _dependency graph construction_. **/
 export class ClassDependencyMap {

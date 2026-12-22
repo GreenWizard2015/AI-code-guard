@@ -1,4 +1,17 @@
 import type ts from "typescript";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { IOContract } from "src/io/protocols";
+
+/** Responsibilities: _analysis file identity inputs_. **/
+export type ProjectAnalysisFileIdentityOptions = {
+	readonly file_io: IOContract;
+	readonly analyzer_root: string;
+	readonly separator: string;
+	readonly runtime_search_path: string;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly path_adapter: NodePathAdapterProtocol;
+};
 
 /** Responsibilities: _source-file map lookup_. **/
 export interface SourceFileMapContract extends ReadonlyMap<string, ts.SourceFile> {}
@@ -40,3 +53,10 @@ export interface WorkerUrlPathsContract {
 	paths(expression: ts.Expression): readonly string[];
 	entry_paths(request: WorkerEntryPathRequest): readonly string[];
 }
+
+export type ContextProjectPaths = ReadonlySet<string>;
+export type CompositePathResolution = {
+	readonly matched: boolean;
+	readonly paths: readonly string[];
+};
+

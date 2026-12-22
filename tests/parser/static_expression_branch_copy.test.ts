@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("static expression conditional resolution", () => {
@@ -18,7 +20,12 @@ describe("static expression conditional resolution", () => {
 		const initializer = declaration.initializer;
 		assert.ok(initializer);
 		const values = new Map(Array.from({ length: 1000 }, (_, index) => [`unrelated_${index}`, "value"]));
-		const operations = new TypeScriptStaticExpressionOperations();
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const operations = new TypeScriptStaticExpressionOperations(
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 
 		const resolved = operations.append(values, "field_key", initializer);
 
@@ -42,7 +49,12 @@ describe("static expression conditional resolution", () => {
 		const initializer = declaration.initializer;
 		assert.ok(initializer);
 		const values = new Map<string, string>();
-		const operations = new TypeScriptStaticExpressionOperations();
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const operations = new TypeScriptStaticExpressionOperations(
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const resolved = operations.append(values, "key", initializer);
 
 		expect({ resolved, value: values.get("key") }).toEqual({ resolved: false, value: undefined });
@@ -56,7 +68,12 @@ describe("static expression conditional resolution", () => {
 			ts.factory.createStringLiteral("final"),
 		);
 		const values = new Map<string, string>();
-		const operations = new TypeScriptStaticExpressionOperations();
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const operations = new TypeScriptStaticExpressionOperations(
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const first_resolved = operations.append(values, "source_value", first_initializer);
 		const second_resolved = operations.append(values, "copied_value", second_initializer);
 

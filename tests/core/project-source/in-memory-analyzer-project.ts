@@ -7,7 +7,7 @@ export class InMemoryAnalyzerProject {
 	public readonly _file_io: InMemoryFileIO;
 
 	/** Responsibilities: _analyzer source inventory_. **/
-	public constructor() {
+	public constructor(file_io: InMemoryFileIO) {
 		const files = new Map<string, string>([
 			[join(this.root, "src/analyzer.ts"), "export const version = 1;\n"],
 			[join(this.root, "docs/rules/example.md"), "Rule documentation.\n"],
@@ -16,7 +16,7 @@ export class InMemoryAnalyzerProject {
 			[join(this.root, "requirements.txt"), "\n"],
 			[join(this.root, "tsconfig.json"), "{}\n"],
 		]);
-		this._file_io = new InMemoryFileIO();
+		this._file_io = file_io;
 		this._file_io.seed_files(files);
 	}
 

@@ -1,29 +1,19 @@
 import ts from "typescript";
 
+import { AstCallableReference, AstClassNode, AstImportIssue, AstParseIssue, AstResponsibilityTarget, NormalizedAstFile, NormalizedAstModuleDeclarations, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_METADATA_STAGE_PREFIX } from "src/constants";
 import { TypeScriptAstDeclarationMetadata } from "src/model/ast/metadata/type_script_ast_declaration_metadata";
+import { TypeScriptDeclarationNameIndex } from "src/model/ast/declarations/type_script_declaration_name_index";
 import { TypeScriptResponsibilityTargets } from "src/model/ast/metadata/type_script_responsibility_targets";
 import { TypeScriptTreeMetadataCollector } from "src/model/ast/metadata/type_script_tree_metadata_collector";
-import type {
-	AstCallableNode,
-	AstCallableReference,
-	AstClassNode,
-	AstImportIssue,
-	AstParseIssue,
-	AstResponsibilityTarget,
-	NormalizedAstFile,
-	NormalizedAstModuleDeclarations,
-	NormalizedAstSource,
-	NormalizedAstSymbolReferences,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableNode } from "src/types";
 import type { TypeScriptCallReferenceCollectorContract } from "src/model/protocols";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type {
 	TypeScriptDerivedMetadata,
 	TypeScriptMetadataSpans,
 	TypeScriptNormalizedFileParts,
 } from "src/model/types";
-import { Syntax } from "src/parser/analysis/syntax";
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptTypeDeclarations } from "src/parser/type_script_type_declarations";
 import type { CallableSourceLineResolver } from "src/runtime_types";
 import type { LintStageTimerContract, SyntaxContract } from "src/shared_services_protocols";
@@ -36,13 +26,17 @@ import type {
 	TypeScriptResponsibilityTargetsContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstMetadataAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _AST metadata assembly_, _syntax issue collection_. **/
 export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _traversal: TypeScriptAstTraversalContract;
-	private readonly _declaration_index: TypeScriptObjectAliasDeclarationIndexContract;
+	private readonly _require_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _call_reference_collector: TypeScriptCallReferenceCollectorContract;
 	private readonly _syntax: SyntaxContract;
 	private readonly _type_declarations: TypeScriptTypeDeclarations;
@@ -50,6 +44,9 @@ export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {
 	private readonly _responsibility_targets: TypeScriptResponsibilityTargetsContract;
 	private readonly _class_nodes: TypeScriptClassNodesContract;
 	private readonly _stage_timer: LintStageTimerContract;
+	private readonly _registry_constructor: TypeScriptAstNodeObserverRegistryConstructorContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _metadata_adapter: TypeScriptAstMetadataAdapterProtocol;
 
 	/** Responsibilities: _derived metadata assembly_. **/
 	private derived_metadata(
@@ -160,11 +157,14 @@ export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {
 		class_metadata: TypeScriptClassMetadataCollection,
 		line_for: CallableSourceLineResolver,
 	): TypeScriptTreeMetadata {
-		const tree_metadata_collector = new TypeScriptTreeMetadataCollector(
-			this._source_file,
-			new TypeScriptExpressionAliases("require", this._declaration_index),
-			this._traversal,
-		);
+		const tree_metadata_collector = new TypeScriptTreeMetadataCollector({
+			source_file: this._source_file,
+			require_aliases: this._require_aliases,
+			declaration_names: new TypeScriptDeclarationNameIndex(this._ast_adapters),
+			traversal: this._traversal,
+			registry_constructor: this._registry_constructor,
+			ast_adapters: this._ast_adapters,
+		});
 		return this._stage_timer.measure(
 			"startup.project-context.source-records.record-construction.metadata.call-references",
 			() =>
@@ -182,18 +182,27 @@ export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {
 	}
 
 	/** Responsibilities: _metadata dependency setup_. **/
-	public constructor(options: TypeScriptAstMetadataOptions) {
-		const { source_file, call_reference_collector, stage_timer, traversal, declaration_index, class_nodes } = options;
-		this._syntax = new Syntax();
-		this._type_declarations = new TypeScriptTypeDeclarations(source_file);
+	public constructor(
+		options: TypeScriptAstMetadataOptions,
+		syntax: SyntaxContract,
+		require_aliases: TypeScriptExpressionAliasesContract,
+		registry_constructor: TypeScriptAstNodeObserverRegistryConstructorContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		const { source_file, call_reference_collector, stage_timer, traversal, class_nodes } = options;
+		this._syntax = syntax;
+		this._type_declarations = new TypeScriptTypeDeclarations(source_file, ast_adapters);
 		this._source_file = source_file;
 		this._traversal = traversal;
-		this._declaration_index = declaration_index;
-		this._declaration_metadata = new TypeScriptAstDeclarationMetadata({ source_file, stage_timer });
+		this._require_aliases = require_aliases;
+		this._declaration_metadata = new TypeScriptAstDeclarationMetadata({ source_file, stage_timer }, ast_adapters);
 		this._call_reference_collector = call_reference_collector;
-		this._responsibility_targets = new TypeScriptResponsibilityTargets(source_file);
+		this._responsibility_targets = new TypeScriptResponsibilityTargets(source_file, ast_adapters);
 		this._stage_timer = stage_timer;
 		this._class_nodes = class_nodes;
+		this._registry_constructor = registry_constructor;
+		this._ast_adapters = ast_adapters;
+		this._metadata_adapter = ast_adapters.source_inspection.metadata;
 	}
 
 	/** Responsibilities: _syntax diagnostic mapping_. **/
@@ -207,9 +216,15 @@ export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {
 			if (start === undefined) {
 				start = 0;
 			}
+			let message: string;
+			if (typeof diagnostic.messageText === "string") {
+				message = this._metadata_adapter.flatten_diagnostic_text(diagnostic.messageText, " ");
+			} else {
+				message = this._metadata_adapter.flatten_diagnostic_chain(diagnostic.messageText, " ");
+			}
 			return {
 				line: line_for(start),
-				message: ts.flattenDiagnosticMessageText(diagnostic.messageText, " "),
+				message,
 			};
 		});
 	}

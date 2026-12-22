@@ -1,10 +1,12 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { TypeScriptPropertyModuleResolverContract } from "src/module-resolution/types";
 import { AstNamespaceTypeImports } from "src/rules/typescript/syntax-rules/ast/ast_namespace_type_imports";
 import { AstPropertySourceGraph } from "src/rules/typescript/syntax-rules/ast/ast_property_source_graph";
+import type { AstPropertySourceGraphAdapters } from "src/rules/typescript/syntax-rules/ast/types";
 import type { AstPropertySourceGraphContract, AstPropertySourceIndexContract } from "src/source_protocols";
 import type { AstNamespaceTypeImportsContract, AstPropertySourcesContract } from "src/source_protocols";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptPropertyModuleResolverContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _declaration sources_, _import sources_. **/
 export class AstPropertySources implements AstPropertySourcesContract {
@@ -13,6 +15,7 @@ export class AstPropertySources implements AstPropertySourcesContract {
 	private readonly _graph: AstPropertySourceGraphContract;
 	private readonly _namespace_imports: AstNamespaceTypeImportsContract;
 	private readonly _module_exports: TypeScriptPropertyModuleResolverContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _imported declaration key_. **/
 	private element_name(element: ts.ImportSpecifier): string {
@@ -61,31 +64,35 @@ export class AstPropertySources implements AstPropertySourcesContract {
 
 	/** Responsibilities: _import module specifier_. **/
 	private import_module(statement: ts.Statement): string {
-		if (!ts.isImportDeclaration(statement)) {
-			return "";
-		}
-		if (!ts.isStringLiteral(statement.moduleSpecifier)) {
-			return "";
-		}
-		return statement.moduleSpecifier.text;
+		return this._typescript.module_import.import_declaration(statement).visit(
+			(import_declaration) =>
+				this._typescript.syntax.string_literal(import_declaration.moduleSpecifier).visit(
+					(module_name) => module_name.text,
+					() => "",
+				),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _named import elements_. **/
 	private import_elements(statement: ts.Statement): readonly ts.ImportSpecifier[] {
-		if (!ts.isImportDeclaration(statement)) {
-			return [];
-		}
-		if (!ts.isStringLiteral(statement.moduleSpecifier)) {
-			return [];
-		}
-		const clause = statement.importClause;
-		if (clause === undefined || clause.namedBindings === undefined) {
-			return [];
-		}
-		if (!ts.isNamedImports(clause.namedBindings)) {
-			return [];
-		}
-		return clause.namedBindings.elements;
+		return this._typescript.module_import.import_declaration(statement).visit(
+			(import_declaration) =>
+				this._typescript.syntax.string_literal(import_declaration.moduleSpecifier).visit(
+					() => {
+						const clause = import_declaration.importClause;
+						if (clause === undefined || clause.namedBindings === undefined) {
+							return [];
+						}
+						return this._typescript.module_import.named_imports(clause.namedBindings).visit(
+							(named_imports): readonly ts.ImportSpecifier[] => named_imports.elements,
+							(): readonly ts.ImportSpecifier[] => [],
+						);
+					},
+					() => [],
+				),
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _initialization AST property sources_. **/
@@ -94,18 +101,25 @@ export class AstPropertySources implements AstPropertySourcesContract {
 		source_resolver: SourceFileResolverContract,
 		module_exports: TypeScriptPropertyModuleResolverContract,
 		source_index: AstPropertySourceIndexContract,
+		ast_adapters: AstPropertySourceGraphAdapters,
 	) {
-		this._unknown_type = ts.factory.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword);
+		this._unknown_type = ast_adapters.type_nodes.unknown_type_node();
 		this._declarations = new Map<string, ts.Declaration>();
 		this._module_exports = module_exports;
-		this._graph = new AstPropertySourceGraph(
-			source_file,
-			this._declarations,
-			this._module_exports,
+		this._typescript = ast_adapters.expressions.typescript;
+		this._graph = new AstPropertySourceGraph({
+			root_source: source_file,
+			declarations: this._declarations,
+			module_path: this._module_exports,
 			source_resolver,
 			source_index,
+			ast_adapters,
+		});
+		this._namespace_imports = new AstNamespaceTypeImports(
+			source_file,
+			this._module_exports,
+			ast_adapters.expressions.typescript,
 		);
-		this._namespace_imports = new AstNamespaceTypeImports(source_file, this._module_exports);
 	}
 
 	/** Responsibilities: _declaration key resolution_. **/

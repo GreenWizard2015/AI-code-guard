@@ -1,5 +1,5 @@
-import type { CallableReferencesByNameContract } from "src/metrics/types";
-import type { AstCallableReference } from "src/model/ast/normalized_ast_types";
+import type { CallableReferencesByNameContract } from "src/analysis/metrics/types";
+import type { AstCallableReference } from "src/types";
 
 /** Responsibilities: _reference bucket storage_, _reference access accounting_. **/
 export class CallableReferenceScanMap extends Map<string, readonly AstCallableReference[]> {

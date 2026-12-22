@@ -25,6 +25,8 @@ from implementation.ast.protocols import (
 from implementation.ast.type_declarations.python_type_declaration_collector import (
     PythonTypeDeclarationCollector,
 )
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.test_assertions.python_test_assertion_data import (
     PythonTestAssertionData,
 )
@@ -47,15 +49,25 @@ class PythonAstCallableDependencies:
                 options.source_segments,
                 options.container_aliases,
                 PythonFunctionSelector(options.tree, options.node_index),
-                PythonTestAssertionData(options.node_index, options.container_aliases),
+                PythonTestAssertionData(
+                    options.node_index,
+                    options.container_aliases,
+                    PythonReferenceAliases(PythonReferenceAliasState(), options.source_adapter),
+                ),
                 options.type_aliases,
+                options.source_adapter,
+                options.traversal,
             ),
         )
 
     def symbols(self) -> PythonAstSymbolNodesContract:
         """Responsibilities: _symbol dependency access_."""
         options = self._options
-        callable_arguments = CallableArguments(options.node_index, options.type_aliases)
+        callable_arguments = CallableArguments(
+            options.node_index,
+            options.type_aliases,
+            options.source_adapter,
+        )
         return PythonAstSymbolNodes(
             PythonAstSymbolNodesOptions(
                 options.tree,
@@ -65,7 +77,13 @@ class PythonAstCallableDependencies:
                     options.tree,
                     callable_arguments,
                     options.node_index,
+                    options.source_adapter,
                 ),
-                PythonModuleInstanceCollector(options.tree),
+                PythonModuleInstanceCollector(
+                    options.tree,
+                    PythonReferenceAliases(PythonReferenceAliasState(), options.source_adapter),
+                    options.source_adapter,
+                    options.node_index,
+                ),
             ),
         )

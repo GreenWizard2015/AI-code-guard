@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ast
 
-from implementation.references.protocols import (
+from implementation.references.python_instance_write_protocols import (
     PythonInstanceWriteLookupContract,
     PythonPositionedWriteContract,
 )

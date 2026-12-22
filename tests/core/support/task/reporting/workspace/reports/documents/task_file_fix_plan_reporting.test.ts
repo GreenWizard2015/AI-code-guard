@@ -1,24 +1,20 @@
-import { beforeEach, describe, expect, test } from "@jest/globals";
+import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
-import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 
 describe("task file fix plan reporting", () => {
-	let fixture: TaskReportingMemoryWorkspace;
-	let reporting: TaskReporting;
-	const class_minimum = new DiagnosticRule("class-min-size");
-	const callable_minimum = new DiagnosticRule("callable-min-size");
-	const callable_maximum = new DiagnosticRule("callable-max-size");
-	const directory_rule = new DiagnosticRule("directory-class-min-size");
-	const placement_rule = new DiagnosticRule("module-placement");
-	const naming = new DiagnosticRule("naming");
-	const full_batch = { batch_size: 10, policy: "all" as const, skip_review: false };
-
-	beforeEach(() => {
+	test("includes every rule for each selected file", () => {
+		const class_minimum = new DiagnosticRule("class-min-size");
+		const callable_minimum = new DiagnosticRule("callable-min-size");
+		const callable_maximum = new DiagnosticRule("callable-max-size");
+		const naming = new DiagnosticRule("naming");
+		const full_batch = { batch_size: 10 as const, skip_review: false };
 		const fixture_factory = new TaskReportingMemoryFixture();
-		fixture = fixture_factory.create(
+		const fixture = fixture_factory.create(
 			new Map([
 				["src/a.ts", "export class A {}\n"],
 				["src/b.ts", "export const b = 1;\n"],
@@ -26,12 +22,13 @@ describe("task file fix plan reporting", () => {
 				["src/placed.ts", "export class Placed {}\n"],
 			]),
 		);
-	});
-
-	test("includes every rule for each selected file", () => {
-		reporting = new TaskReporting(fixture._root, {
+		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		reporting.format(
 			[
@@ -68,18 +65,34 @@ describe("task file fix plan reporting", () => {
 
 		expect({
 			a_maximum_and_tie: report.includes(
-				`| \`${fixture._root}/src/a.ts\` | 3 | \`callable-min-size\`, \`class-min-size\`, \`naming\` | — | — | In current batch |`,
+				`| \`${fixture._root}/src/a.ts\` | file | \`callable-min-size\`, \`class-min-size\`, \`naming\` | — | — | In current batch |`,
 			),
 			b_maximum: report.includes(
-				`| \`${fixture._root}/src/b.ts\` | 3 | \`callable-max-size\` | — | — | In current batch |`,
+				`| \`${fixture._root}/src/b.ts\` | file | \`callable-max-size\` | — | — | In current batch |`,
 			),
 		}).toEqual({ a_maximum_and_tie: true, b_maximum: true });
 	});
 
 	test("keeps per-file rows sorted regardless of diagnostic order", () => {
-		reporting = new TaskReporting(fixture._root, {
+		const class_minimum = new DiagnosticRule("class-min-size");
+		const callable_maximum = new DiagnosticRule("callable-max-size");
+		const full_batch = { batch_size: 10 as const, skip_review: false };
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create(
+			new Map([
+				["src/a.ts", "export class A {}\n"],
+				["src/b.ts", "export const b = 1;\n"],
+				["src/dir/child.ts", "export class Child {}\n"],
+				["src/placed.ts", "export class Placed {}\n"],
+			]),
+		);
+		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const violations = [
 			class_minimum.parameterized_violation(
@@ -103,9 +116,24 @@ describe("task file fix plan reporting", () => {
 	});
 
 	test("reports files outside the batch cap as deferred", () => {
-		reporting = new TaskReporting(fixture._root, {
+		const class_minimum = new DiagnosticRule("class-min-size");
+		const callable_maximum = new DiagnosticRule("callable-max-size");
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create(
+			new Map([
+				["src/a.ts", "export class A {}\n"],
+				["src/b.ts", "export const b = 1;\n"],
+				["src/dir/child.ts", "export class Child {}\n"],
+				["src/placed.ts", "export class Placed {}\n"],
+			]),
+		);
+		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		reporting.format(
 			[
@@ -120,17 +148,33 @@ describe("task file fix plan reporting", () => {
 					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
 				),
 			],
-			{ batch_size: 1, policy: "all", skip_review: false },
+			{ batch_size: 1, skip_review: false },
 		);
 		const report = fixture.task_text("report.md");
 
-		expect(report.includes(`| \`${fixture._root}/src/b.ts\` | 3 | — | — | — | Deferred by batch cap |`)).toBe(true);
+		expect(report.includes(`| \`${fixture._root}/src/b.ts\` | file | — | — | — | Deferred by batch cap |`)).toBe(true);
 	});
 
 	test("suppresses descendant diagnostics under a directory finding", () => {
-		reporting = new TaskReporting(fixture._root, {
+		const directory_rule = new DiagnosticRule("directory-class-min-size");
+		const class_minimum = new DiagnosticRule("class-min-size");
+		const full_batch = { batch_size: 10 as const, skip_review: false };
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create(
+			new Map([
+				["src/a.ts", "export class A {}\n"],
+				["src/b.ts", "export const b = 1;\n"],
+				["src/dir/child.ts", "export class Child {}\n"],
+				["src/placed.ts", "export class Placed {}\n"],
+			]),
+		);
+		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		reporting.format(
 			[
@@ -159,10 +203,26 @@ describe("task file fix plan reporting", () => {
 		}).toEqual({ child_class_finding_visible: false, directory_suppression_reported: true });
 	});
 
-	test("suppresses code diagnostics on a placed file under the all policy", () => {
-		reporting = new TaskReporting(fixture._root, {
+	test("suppresses code diagnostics on a placed file before category selection", () => {
+		const placement_rule = new DiagnosticRule("module-placement");
+		const naming = new DiagnosticRule("naming");
+		const full_batch = { batch_size: 10 as const, skip_review: false };
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create(
+			new Map([
+				["src/a.ts", "export class A {}\n"],
+				["src/b.ts", "export const b = 1;\n"],
+				["src/dir/child.ts", "export class Child {}\n"],
+				["src/placed.ts", "export class Placed {}\n"],
+			]),
+		);
+		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		reporting.format(
 			[
@@ -198,10 +258,10 @@ describe("task file fix plan reporting", () => {
 
 		expect({
 			placement_rule_visible: report.includes(
-				`| \`${fixture._root}/src/placed.ts\` | 7 | \`module-placement\` | — | naming (line 2), placement suppression at \`${fixture._root}/src/placed.ts\` | In current batch |`,
+				`| \`${fixture._root}/src/placed.ts\` | folder | \`module-placement\` | — | naming (line 2), placement suppression at \`${fixture._root}/src/placed.ts\` | In current batch |`,
 			),
 			code_rule_not_visible: report.includes(
-				`| \`${fixture._root}/src/placed.ts\` | 7 | \`module-placement\`, \`naming\` | — | — | In current batch |`,
+				`| \`${fixture._root}/src/placed.ts\` | folder | \`module-placement\`, \`naming\` | — | — | In current batch |`,
 			),
 		}).toEqual({ placement_rule_visible: true, code_rule_not_visible: false });
 	});

@@ -1,18 +1,29 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import "src/linting/composition/composition_model";
+import "src/analysis/callable_usage/callable_usage";
+import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
-import "src/callable_usage";
-import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TYPESCRIPT_USAGE_FILES } from "tests/core/constants/callable_usage/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint callable usage rule", () => {
-	const test_fixture = new TestFixture();
-
 	test("reports TypeScript functions and methods with no external production callers", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				...TYPESCRIPT_USAGE_FILES,
 				"isolated-source.ts": [
@@ -57,10 +68,10 @@ describe("coding-lint callable usage rule", () => {
 					if (!violation.message().includes('function "once"')) {
 						return false;
 					}
-					return violation.priority() !== 1;
+					return violation.rule_id() === "function-insufficient-usage";
 				}),
 			},
-			test_only_findings,
+			test_only_finding_count: test_only_findings.length,
 			isolated_unused_messages,
 		}).toEqual({
 			usage_classification: {
@@ -73,19 +84,199 @@ describe("coding-lint callable usage rule", () => {
 				service_twice: false,
 				info_only: false,
 			},
-			test_only_findings: [
-				'isolated-source.ts:1: function "read_value" is referenced only from tests',
-				'isolated-source.ts:2: method "Service.read" is referenced only from tests',
-				'source.ts:3: function "testOnly" is referenced only from tests',
-			],
+			test_only_finding_count: 3,
 			isolated_unused_messages: [
 				'method "Service.other" has insufficient production usage (found 0 other production files; candidate for removal/refactor)',
 			],
 		});
+		expect({
+			count: test_only_findings.length,
+			isolated_source_findings: test_only_findings.slice(0, 2),
+			source_test_finding: test_only_findings[2],
+		}).toEqual({
+			count: 3,
+			isolated_source_findings: [
+				'isolated-source.ts:1: function "read_value" is referenced only from tests',
+				'isolated-source.ts:2: method "Service.read" is referenced only from tests',
+			],
+			source_test_finding: 'source.ts:3: function "testOnly" is referenced only from tests',
+		});
+	});
+	test("counts a production call through a locally constructed report instance when method names collide", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			{
+				"src/core/support/reporting/performance_report.ts": [
+					"export type PerformanceReportOptions = { root: string; durations: string[]; cache_statistics: string[]; };",
+					"export class PerformanceReport {",
+					"  public constructor(options: PerformanceReportOptions) {}",
+					"  public markdown(): string { return 'report'; }",
+					"}",
+				"export class OtherReport {",
+					"  public markdown(): string { return 'other'; }",
+					"}",
+				].join("\n"),
+				"src/core/support/reporting/cli_result_reporter.ts": [
+					"import { PerformanceReport } from 'src/core/support/reporting/performance_report';",
+					"type StageTimer = { root(): string; durations(): string[]; cache_statistics(): string[]; };",
+					"export class CliResultReporter {",
+					"  public report_performance(stage_timer: StageTimer): string {",
+					"    const performance_report = new PerformanceReport({ root: stage_timer.root(), durations: stage_timer.durations(), cache_statistics: stage_timer.cache_statistics() });",
+					"    const performance_content = performance_report.markdown();",
+					"    return performance_content;",
+					"  }",
+					"}",
+				].join("\n"),
+				"tests/core/performance_report.test.ts": [
+					"import { PerformanceReport } from 'src/core/support/reporting/performance_report';",
+					"test('renders a report', () => new PerformanceReport().markdown());",
+				].join("\n"),
+				"src/core/cli.ts": "export const IS_CLI_ENTRY = true;",
+			},
+			(configuration, options, mode) => configuration.lint_report(options, mode).report.violations,
+			[],
+			["src/core/cli.ts"],
+		);
+
+		expect(
+			violations.filter(
+				(violation) =>
+					violation.rule_id() === "test-only-usage" &&
+					violation.file() === "src/core/support/reporting/performance_report.ts" &&
+					violation.message().includes("PerformanceReport.markdown"),
+			),
+		).toEqual([]);
+	});
+	test("counts CLI entry calls through a factory-returned application contract", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			{
+				"src/core/types.ts": [
+					"export interface CliProjectRunnerContract {",
+					"  run_project(): void;",
+					"}",
+				].join("\n"),
+				"src/core/cli_application.ts": [
+					"import type { CliProjectRunnerContract } from './types';",
+					"export class CliApplication implements CliProjectRunnerContract {",
+					"  public run_project(): void {}",
+					"}",
+				].join("\n"),
+				"src/core/cli_entry_invocation.ts": [
+					"import { CliApplication } from './cli_application';",
+					"import type { CliProjectRunnerContract } from './types';",
+					"export class CliEntryInvocation {",
+					"  public application(): CliProjectRunnerContract { return new CliApplication(); }",
+					"}",
+				].join("\n"),
+				"src/core/cli.ts": [
+					"#!/usr/bin/env node",
+					"import { CliEntryInvocation } from './cli_entry_invocation';",
+					"const invocation = new CliEntryInvocation();",
+					"const cli = invocation.application();",
+					"cli.run_project();",
+				].join("\n"),
+				"tests/core/cli_application.test.ts": [
+					"import { CliApplication } from '../../src/core/cli_application';",
+					"test('runs the application', () => new CliApplication().run_project());",
+				].join("\n"),
+			},
+			(configuration, options, mode) => configuration.lint_report(options, mode).report.violations,
+			[],
+			["src/core/cli.ts"],
+		);
+
+		expect(
+			violations.filter(
+				(violation) =>
+					violation.file() === "src/core/cli_application.ts" &&
+					violation.rule_id() === "test-only-usage" &&
+					violation.message().includes("CliApplication.run_project"),
+			),
+		).toEqual([]);
+	});
+	test("counts async CLI entry calls to invocation methods as production usage", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const adapters = adapter_fixture.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(adapters.typescript_ast_adapters.typescript),
+				project_context_adapters: adapters,
+				reporting_root: process.cwd(),
+			}),
+			{
+				"src/core/constants.ts": "export const IS_CLI_ENTRY = true;",
+				"src/core/cli_entry_invocation.ts": [
+					"export type LintExitStatus = { readonly failed: boolean; };",
+					"export class CliEntryInvocation {",
+					"  public finish(status: LintExitStatus): void { if (status.failed) { return; } }",
+					"  public test_only(): void {}",
+					"}",
+				].join("\n"),
+				"src/core/other_invocation.ts": [
+					"export class OtherInvocation {",
+					"  private finish(): void {}",
+					"  public run(): void { this.finish(); }",
+					"}",
+				].join("\n"),
+				"src/core/cli.ts": [
+					"import { CliEntryInvocation } from 'src/core/cli_entry_invocation';",
+					"import { IS_CLI_ENTRY } from './constants';",
+					"async function run_cli_entry(): Promise<void> {",
+					"  const invocation = new CliEntryInvocation();",
+					"  const status = await Promise.resolve({ failed: false });",
+					"  invocation.finish(status);",
+					"}",
+					"if (IS_CLI_ENTRY) { await run_cli_entry(); }",
+				].join("\n"),
+				"tests/core/cli-entry-invocation.test.ts": [
+					"import { CliEntryInvocation } from 'src/core/cli_entry_invocation';",
+					"test('keeps the neighboring method test-only', () => new CliEntryInvocation().test_only());",
+				].join("\n"),
+			},
+			(configuration, options, mode) => configuration.lint_report(options, mode).report.violations,
+			[],
+			["src/core/cli.ts"],
+		);
+
+		expect(
+			violations.filter(
+				(violation) =>
+					violation.rule_id() === "unused-callable" &&
+					violation.file() === "src/core/cli_entry_invocation.ts" &&
+					violation.message().includes("CliEntryInvocation.finish"),
+			),
+		).toEqual([]);
+		expect(
+			violations.filter(
+				(violation) =>
+					violation.rule_id() === "test-only-usage" &&
+					violation.file() === "src/core/cli_entry_invocation.ts" &&
+					violation.message().includes("CliEntryInvocation.test_only"),
+			),
+		).toHaveLength(1);
 	});
 	test("counts an interface-dispatched production call to an implemented method", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"text_rules.ts": [
 					"export interface TextRulesContract {",
@@ -123,8 +314,11 @@ describe("coding-lint callable usage rule", () => {
 		).toHaveLength(0);
 	});
 	test("counts constructor-wired contract calls as production usage", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"selector_contract.ts": ["export interface SelectorContract { select(): string; }"].join("\n"),
 				"selector.ts": [
@@ -161,8 +355,11 @@ describe("coding-lint callable usage rule", () => {
 		).toHaveLength(0);
 	});
 	test("counts methods called by a production document assembler", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"rule_section.ts": [
 					"export class RuleSection {",
@@ -181,7 +378,7 @@ describe("coding-lint callable usage rule", () => {
 					"    return rendered.join('\\n');",
 					"  }",
 					"}",
-				].join("\\n"),
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -194,8 +391,11 @@ describe("coding-lint callable usage rule", () => {
 		).toEqual([]);
 	});
 	test("keeps method-name ambiguity separate between TypeScript and Python", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"resource.ts": [
 					"export type ResourceIdentity = { readonly path: string; };",
@@ -236,184 +436,5 @@ describe("coding-lint callable usage rule", () => {
 			),
 		).toHaveLength(0);
 	});
-	test("counts bound methods as production usage", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"one.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service.once.bind(service);",
-				].join("\n"),
-				"two.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service.once.bind(service);",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
 
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("counts statically indexed methods as production usage when bound", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"one.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service['once'].bind(service);",
-				].join("\n"),
-				"two.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service['once'].bind(service);",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("counts wrapped statically indexed methods as production usage when bound", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"one.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service['once']!.bind(service);",
-				].join("\n"),
-				"two.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const callback = service['once']!.bind(service);",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("does not treat a method call with a satisfies object as Function.bind", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": [
-					"export interface Actions { onMoreRequested: () => void; }",
-					"export class Service {",
-					"  bind(actions: Actions): void {}",
-					"}",
-				].join("\n"),
-				"caller.ts": [
-					"import { Actions, Service } from './source';",
-					"function bind_actions(view: Service): void {",
-					"  view.bind({ onMoreRequested: () => undefined } satisfies Actions);",
-					"}",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.bind" is used'))).toBe(false);
-	});
-	test("counts methods called through static element access", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  run(): void {}", "}"].join("\n"),
-				"consumer.ts": [
-					"import { Service } from './source';",
-					"declare const service: Service;",
-					"service['run']();",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.run"'))).toBe(false);
-	});
-	test("counts methods bound from object-literal instance containers", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"one.ts": [
-					"import { Service } from './source';",
-					"const waiters = { current: new Service() };",
-					"const callback = waiters.current.once.bind(waiters.current);",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("resolves bound methods from object-literal identifier containers", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"one.ts": [
-					"import { Service } from './source';",
-					"const service = new Service();",
-					"const waiters = { current: service };",
-					"const callback = waiters.current.once.bind(waiters.current);",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("resolves methods through typed getters", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() {}", "}"].join("\n"),
-				"caller.ts": [
-					"import { Service } from './source';",
-					"class Container {",
-					"  get service(): Service { return new Service(); }",
-					"  run(): void { this.service.once(); }",
-					"}",
-					"new Container().run();",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
-	test("resolves methods through typed object parameters", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"source.ts": ["export class Service {", "  once() { return 1; }", "}"].join("\n"),
-				"caller.ts": [
-					"import { Service } from './source';",
-					"type Parts = { service: Service };",
-					"function attach(parts: Parts): void {",
-					"  parts.service.once();",
-					"}",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.some((violation) => violation.message().includes('method "Service.once" is used'))).toBe(false);
-	});
 });

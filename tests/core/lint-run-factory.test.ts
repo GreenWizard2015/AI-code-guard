@@ -1,22 +1,34 @@
+
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { resolve } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { LintReportMode } from "src/core/types";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
+import { LintReportMode } from "src/lint_execution_types";
 import { NodeFileIO } from "src/io/node_file_io";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { InMemoryLintProject } from "tests/core/lint-run-configuration-project";
 
 describe("in-memory lint run configuration", () => {
 	test("excludes ignored files from selected lint targets", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
 				"kept.ts": "export const kept = 1;\n",
 				"ignored/ignored.ts": "export const ignored = 1;\n",
 			},
 			new InMemoryFileIO(),
+			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const files = configuration.input_files(project.root, ["ignored"]).files;
 		configuration.close_worker_session();
 		expect(files).toHaveLength(1);
@@ -24,15 +36,18 @@ describe("in-memory lint run configuration", () => {
 	});
 
 	test("keeps ignored production files in project context", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
 				"kept.ts": "export const kept = 1;\n",
 				"ignored/ignored.ts": "export const ignored = 1;\n",
 			},
 			new InMemoryFileIO(),
+			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const execution = configuration.lint_report(
 			project.options(configuration, ["ignored"]),
 			LintReportMode.IN_MEMORY_PROJECT,
@@ -43,6 +58,8 @@ describe("in-memory lint run configuration", () => {
 	});
 
 	test("classifies ignored imports as production targets for tests", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
 				"external/service.ts": "export class Service {}\n",
@@ -55,9 +72,10 @@ describe("in-memory lint run configuration", () => {
 				].join("\n"),
 			},
 			new InMemoryFileIO(),
+			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const options = project.options(configuration, ["external"]);
 		const execution = configuration.lint_report(options, LintReportMode.IN_MEMORY_PROJECT);
 		const external_file = resolve(project.root, "external/service.ts");
@@ -84,9 +102,11 @@ describe("in-memory lint run configuration", () => {
 	});
 
 	test("repeats in-memory analysis with stable file diagnostics", () => {
-		const project = new InMemoryLintProject({ "functions.ts": "type Value = string;\n" }, new InMemoryFileIO());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const project = new InMemoryLintProject({ "functions.ts": "type Value = string;\n" }, new InMemoryFileIO(), project_context_adapters_1);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration(project._source_io, new NodeFileIO(process.cwd()));
+		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const first = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.file() === "functions.ts");
@@ -94,11 +114,24 @@ describe("in-memory lint run configuration", () => {
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.file() === "functions.ts");
 		configuration.close_worker_session();
-		expect(
-			second.map((item) => [item.file(), item.line(), item.message(), item.hint(), item.rule_id(), item.priority()]),
-		).toEqual(
-			first.map((item) => [item.file(), item.line(), item.message(), item.hint(), item.rule_id(), item.priority()]),
-		);
+		/** Responsibilities: _lint diagnostic detail projection_. **/
+		const diagnostic_details = (items: typeof first): {
+			file: string;
+			line: number;
+			message: string;
+			hint: string;
+			rule_id: string;
+			scope_category: "file" | "folder" | "project";
+		}[] =>
+			items.map((item) => ({
+				file: item.file(),
+				line: item.line(),
+				message: item.message(),
+				hint: item.hint(),
+				rule_id: item.rule_id(),
+				scope_category: item.scope_category(),
+			}));
+		expect(diagnostic_details(second)).toEqual(diagnostic_details(first));
 		expect(second.length).toBeGreaterThan(0);
 	});
 });

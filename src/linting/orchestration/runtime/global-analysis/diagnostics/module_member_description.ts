@@ -1,12 +1,6 @@
-import {
-	MODULE_CLASS_KIND,
-	MODULE_CONSTANT_KIND,
-	MODULE_INTERFACE_KIND,
-	MODULE_PROTOCOL_KIND,
-	MODULE_TYPE_KIND,
-	MODULE_VARIABLE_KIND,
-} from "src/constants";
-import type { NamedSymbol, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import { NormalizedAstFile } from "src/types";
+import { MODULE_CLASS_KIND, MODULE_CONSTANT_KIND, MODULE_INTERFACE_KIND, MODULE_PROTOCOL_KIND, MODULE_TYPE_KIND, MODULE_VARIABLE_KIND, } from "src/constants";
+import type { NamedSymbol } from "src/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 
 /** Responsibilities: _module member description collection_, _destination ownership_. **/

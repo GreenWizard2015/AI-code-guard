@@ -3,18 +3,21 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 
-from implementation.ast.callables.coding_issue_protocols import PythonRuleStageEntryContract
+from protocols import PythonAstAdapterSetContract, PythonRuleStageEntryContract
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
+    PythonAstNodeFactoryAdapterProtocol,
+    PythonAstSourceAdapterProtocol,
+    PythonAstTraversalAdapterProtocol,
     PythonSourceSegmentsContract,
 )
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerKeysContract,
     PythonContainerValuesContract,
-    PythonReferenceAliasesContract,
     PythonScopedTypeAliasesContract,
 )
+from implementation.references.reference_alias_protocols import PythonReferenceAliasesContract
 from implementation.types import JsonObject
 
 
@@ -27,6 +30,8 @@ class PythonAstCallableDependenciesOptions:
     source_segments: PythonSourceSegmentsContract
     container_aliases: PythonContainerAliasesContract
     type_aliases: PythonScopedTypeAliasesContract
+    source_adapter: PythonAstSourceAdapterProtocol
+    traversal: PythonAstTraversalAdapterProtocol
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,7 @@ class PythonAstCodingIssueInputs:
     container_keys: PythonContainerKeysContract
     type_aliases: PythonScopedTypeAliasesContract
     reference_aliases: PythonReferenceAliasesContract
+    ast_adapters: PythonAstAdapterSetContract
 
 
 @dataclass(frozen=True)
@@ -82,3 +88,6 @@ class PythonClassNodeOptions:
     container_aliases: PythonContainerAliasesContract
     type_aliases: PythonScopedTypeAliasesContract
     module_body: list[ast.stmt]
+    source_adapter: PythonAstSourceAdapterProtocol
+    node_factory: PythonAstNodeFactoryAdapterProtocol
+    traversal: PythonAstTraversalAdapterProtocol

@@ -95,7 +95,7 @@ class ConstructorRules:
             case ast.AnnAssign(value=value) if value is not None:
                 return value
             case _:
-                return ast.Constant(value=None)
+                return item
 
     def _class_assignments(self, statements: list[ast.stmt]) -> list[ast.stmt]:
         """Responsibilities: _conditional class assignment collection_."""

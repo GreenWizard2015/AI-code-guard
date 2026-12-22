@@ -1,6 +1,6 @@
 import { DocumentationLanguage, ExampleKind } from "documentation_validation/types";
 import type { DocumentationExample, ExampleResult, RuleDocumentationDocument } from "documentation_validation/types";
-import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "src/constants";
+import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "constants/constants";
 
 /** Responsibilities: _root rule section policy_, _rule example validation_. **/
 export class RootRuleSectionValidation {
@@ -34,8 +34,12 @@ export class RootRuleSectionValidation {
 		const segments = this._document.file_path.split("/");
 		const root_document = segments.length === 3 && segments[0] === "docs" && segments[1] === "rules";
 		const shared_document =
-			SHARED_RULE_DOCUMENT_IDS.has(this._document.rule_id) || LANGUAGE_NEUTRAL_RULE_IDS.has(this._document.rule_id);
-		return root_document && shared_document;
+			SHARED_RULE_DOCUMENT_IDS.has(this._document.rule_id) ||
+			LANGUAGE_NEUTRAL_RULE_IDS.has(this._document.rule_id);
+		if (!root_document) {
+			return false;
+		}
+		return shared_document;
 	}
 
 	/** Responsibilities: _root section validation_. **/

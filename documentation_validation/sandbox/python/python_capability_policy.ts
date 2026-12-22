@@ -1,7 +1,8 @@
 import { PYTHON_FRAME_ATTRIBUTE_PATTERN, PYTHON_REFLECTIVE_ATTRIBUTE_NAMES } from "documentation_validation/constants";
+import type { PythonCapabilityPolicyContract } from "documentation_validation/protocols";
 
 /** Responsibilities: _Python operation restrictions_, _Python reflection restrictions_. **/
-export class PythonCapabilityPolicy {
+export class PythonCapabilityPolicy implements PythonCapabilityPolicyContract {
 	private readonly _unsafe_operations: Map<RegExp, string>;
 
 	/** Responsibilities: _Python operation policy setup_. **/

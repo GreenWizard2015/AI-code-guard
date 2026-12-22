@@ -1,26 +1,20 @@
-import { dirname } from "node:path";
 import {
 	NORMALIZED_AST_CACHE_KEY,
 	TYPESCRIPT_FUNCTIONS_STAGE,
 	TYPESCRIPT_METADATA_STAGE_PREFIX,
 	TYPESCRIPT_SOURCE_FILE_MISSING_NAME_ERROR,
 } from "src/constants";
-import ts from "typescript";
+import type { AstClassNode, NormalizedAstFile } from "src/types";
+import type ts from "typescript";
 
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import type { SourceFileResolverContract } from "src/core/project-source/types";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { LintStageTimer } from "src/lint_stage_timer";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { CallableNodes } from "src/model/ast/callables/callable_nodes";
 import { TypeScriptCallableData } from "src/model/ast/callables/type_script_callable_data";
 import { TypeScriptClassNodes } from "src/model/ast/declarations/type_script_class_nodes";
 import { TypeScriptAstFileMetadata } from "src/model/ast/metadata/type_script_ast_file_metadata";
-import type { AstCallableNode, AstClassNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import type { TypeScriptAstOptions } from "src/model/types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { AstCallableNode } from "src/types";
 import type { TypeScriptClassNodesContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstFileContract } from "src/typescript_runtime_protocols";
 
@@ -33,64 +27,58 @@ export class TypeScriptAstFile implements TypeScriptAstFileContract {
 	private readonly _normalized_cache: Map<string, NormalizedAstFile>;
 	private readonly _stage_timer: LintStageTimerContract;
 
-	/** Responsibilities: _initialization TypeScript AST file_. **/
-	public constructor(file: string, text: string);
-	/** Responsibilities: _initialization TypeScript AST file_. **/
-	public constructor(file: string, text: string, options: TypeScriptAstOptions);
 	/** Responsibilities: _initialization source text parser_. **/
-	public constructor(file: string, text: string, ...provided: readonly TypeScriptAstOptions[]) {
-		const options = provided[0];
-		let project_root = dirname(file);
-		let script_kind = ts.ScriptKind.TS;
-		if (file.endsWith(".tsx")) {
-			script_kind = ts.ScriptKind.TSX;
+	public constructor(file: string, text: string, options: TypeScriptAstOptions) {
+		const source = options.source;
+		const analysis_services = options.analysis_services;
+		const project_root = source.project_root;
+		const source_file = source.source_file;
+		if (source_file.fileName !== file) {
+			throw new Error("TypeScript AST options must identify the requested source file.");
 		}
-		let source_file: ts.SourceFile;
-		let stage_timer: LintStageTimerContract;
-		let source_resolver: SourceFileResolverContract;
-		let source_io: ProjectSourceIOContract;
-		if (options === undefined) {
-			source_file = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, script_kind);
-			stage_timer = new LintStageTimer();
-			const source_file_cache = new SourceFileMapCache();
-			source_resolver = source_file_cache.for_map(new Map<string, ts.SourceFile>());
-			source_io = new InMemoryProjectSourceIO(new Map());
-		} else {
-			project_root = options.project_root;
-			source_file = options.source_file;
-			stage_timer = options.stage_timer;
-			source_resolver = options.source_resolver;
-			source_io = options.source_io;
+		if (source_file.text !== text) {
+			throw new Error("TypeScript AST options must use the requested source text.");
 		}
+		const stage_timer = source.stage_timer;
+		const source_resolver = source.source_resolver;
+		const source_io = source.source_io;
 		const traversal = stage_timer.measure(
 			"startup.project-context.source-records.record-construction.traversal",
-			() => {
-				if (options === undefined) {
-					const traversal = new TypeScriptAstTraversal(source_file);
-					traversal.prepare_for_analysis();
-					return traversal;
-				}
-				return options.traversal;
-			},
+			() => source.traversal,
 		);
 		this._source_file = source_file;
-		const module_exports_context = new TypeScriptModuleExportsContext(project_root, source_resolver, false, source_io);
+		const module_exports_context = new TypeScriptModuleExportsContext({
+			project_root,
+			source_files: source_resolver,
+			filesystem_fallback: false,
+			source_io,
+			path_adapter: source.path_adapter,
+			typescript: options.ast_adapters.typescript,
+		});
 		const module_resolver = module_exports_context.module_exports();
-		const callable_data = new TypeScriptCallableData(source_file, source_resolver, module_resolver);
-		const callable_nodes = new CallableNodes(callable_data, source_file);
-		this._class_nodes = new TypeScriptClassNodes(source_file, callable_nodes, traversal);
-		this._metadata = new TypeScriptAstFileMetadata(
-			{
-				source_file,
-				project_root,
-				stage_timer,
-				source_resolver,
-				source_io,
-				traversal,
-			},
-			callable_nodes,
-			this._class_nodes,
+		const callable_data = new TypeScriptCallableData({
+			source_file,
+			source_resolver,
+			module_resolver,
+			statement_sloc: analysis_services.statement_sloc,
+			syntax: analysis_services.syntax,
+			ast_adapters: options.ast_adapters,
+		});
+		const callable_nodes = new CallableNodes(
+			callable_data,
+			source_file,
+			options.ast_adapters.declarations.callables,
+			options.ast_adapters.declarations.members,
+			options.ast_adapters.compiler.modifiers,
 		);
+		this._class_nodes = new TypeScriptClassNodes(
+			source_file,
+			callable_nodes,
+			traversal,
+			analysis_services.registry_constructor,
+			options.ast_adapters,
+		);
+		this._metadata = new TypeScriptAstFileMetadata(options, callable_nodes, this._class_nodes);
 		this._normalized_cache = new Map<string, NormalizedAstFile>();
 		this._stage_timer = stage_timer;
 	}

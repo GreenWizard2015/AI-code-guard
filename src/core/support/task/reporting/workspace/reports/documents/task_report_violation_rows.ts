@@ -24,7 +24,7 @@ export class TaskReportViolationRows {
 		return left_rule.localeCompare(right_rule);
 	}
 
-	/** Responsibilities: _rule priority order_. **/
+	/** Responsibilities: _rule count order_. **/
 	private sorted_rule_ids(): string[] {
 		const rule_ids = [...this._groups.keys()];
 		rule_ids.sort((left_rule, right_rule) => this.compare_rule_ids(left_rule, right_rule));
@@ -71,7 +71,12 @@ export class TaskReportViolationRows {
 				continue;
 			}
 			const files = new Set(violations.map((violation) => violation.file()));
-			rows.push(`| \`${rule_id}\` | ${violations.length} | ${files.size} |`);
+			let scope_category = "file";
+			for (const violation of violations) {
+				scope_category = violation.scope_category();
+				break;
+			}
+			rows.push(`| ${scope_category} | \`${rule_id}\` | ${violations.length} | ${files.size} |`);
 		}
 		return rows;
 	}
@@ -84,6 +89,6 @@ export class TaskReportViolationRows {
 			return "";
 		}
 		const file_count = this.remaining_file_count(rule_ids);
-		return `| ${REPORT_OTHER_RULES_LABEL} | ${problem_count} | ${file_count} |`;
+		return `| Mixed | ${REPORT_OTHER_RULES_LABEL} | ${problem_count} | ${file_count} |`;
 	}
 }

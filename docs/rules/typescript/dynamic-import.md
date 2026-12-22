@@ -1,7 +1,8 @@
 # `dynamic-import`
 
 Description: Use static imports for project-owned dependencies so the dependency graph and
-module contract remain visible at analysis time.
+module contract remain visible at analysis time. Runtime loading through `createRequire()` or
+`process.getBuiltinModule()` is also prohibited.
 
 ## Bad
 
@@ -37,6 +38,37 @@ import { ItemReporter } from "src/item_reporter";
 	const reporter = new ItemReporter("State");
 	await reporter.report();
 })();
+```
+
+Node module loader APIs are dynamic imports too:
+
+```ts
+// File: src/feature_loader.ts
+const module_loader = {
+	createRequire: (_url: string) => (_specifier: string): unknown => undefined,
+};
+
+interface RuntimeProcess {
+	getBuiltinModule(specifier: string): unknown;
+}
+
+export class FeatureLoader {
+	public load(): unknown {
+		const require_from_here = module_loader.createRequire("file:///feature_loader.js"); // <- error
+		return require_from_here("src/feature");
+	}
+	public load_builtin(runtime: RuntimeProcess): unknown {
+		return runtime.getBuiltinModule("node:fs"); // <- error
+	}
+	public report(): void {
+		console.log(this.load());
+	}
+}
+// File: cli.ts
+import { FeatureLoader } from "src/feature_loader";
+
+const loader = new FeatureLoader();
+loader.report();
 ```
 
 ## Good

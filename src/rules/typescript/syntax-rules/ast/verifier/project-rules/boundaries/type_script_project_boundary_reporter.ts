@@ -1,16 +1,14 @@
-import { ProjectTypeBoundary } from "src/metrics/project_type_boundary";
+import { AstClassField } from "src/types";
+import { ProjectTypeBoundary } from "src/analysis/metrics/project_type_boundary";
 import type {
-	ProjectTypeBoundaryNames as ProjectBoundaryNamesData,
-	ProjectTypeBoundarySource,
-	TypeScriptProjectBoundaryNamesContract,
-} from "src/metrics/types";
-import type { AstCallableNode, AstClassField } from "src/model/ast/normalized_ast_types";
+	ProjectTypeBoundaryNames as ProjectBoundaryNamesData, ProjectTypeBoundarySource, TypeScriptProjectBoundaryNamesContract, } from "src/analysis/metrics/types";
+import type { AstCallableNode } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { TypeScriptProjectBoundaryNames } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/type_script_project_boundary_names";
-import type { RuleContextContract, RuleContextState } from "src/types";
+import type { RuleContextContract, RuleContextState } from "src/linting/types";
+import type { TypeScriptProjectBoundaryReporterContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
 
 /** Responsibilities: _boundary input construction_, _violation evaluation_, _diagnostic delivery_. **/
-export class TypeScriptProjectBoundaryReporter {
+export class TypeScriptProjectBoundaryReporter implements TypeScriptProjectBoundaryReporterContract {
 	private readonly _names: TypeScriptProjectBoundaryNamesContract;
 
 	/** Responsibilities: _boundary reporting source assembly_. **/
@@ -35,8 +33,8 @@ export class TypeScriptProjectBoundaryReporter {
 	}
 
 	/** Responsibilities: _boundary name cache setup_. **/
-	public constructor() {
-		this._names = new TypeScriptProjectBoundaryNames();
+	public constructor(names: TypeScriptProjectBoundaryNamesContract) {
+		this._names = names;
 	}
 
 	/** Responsibilities: _boundary violation reporting_. **/

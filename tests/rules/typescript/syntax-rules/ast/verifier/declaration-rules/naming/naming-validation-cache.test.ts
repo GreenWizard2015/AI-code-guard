@@ -9,9 +9,10 @@ describe("naming validation word cache", () => {
 		const validation = new NamingValidation("first.ts");
 		const first = validation.name_words("loadSourceRecord");
 		const repeated = validation.name_words("loadSourceRecord");
+		const expected_words = ["load", "Source", "Record"];
 
 		expect({ words: first, same_result: repeated === first }).toEqual({
-			words: ["load", "Source", "Record"],
+			words: expected_words,
 			same_result: true,
 		});
 	});

@@ -1,5 +1,7 @@
 import { EMPTY_REPORT_MARKDOWN_ROW, REPORT_MARKDOWN_DIVIDER, REPORT_MARKDOWN_HEADER } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TaskFileFixPlan } from "src/core/support/task/reporting/workspace/reports/documents/task_file_fix_plan";
+import { TaskReportModuleApiRows } from "src/core/support/task/reporting/workspace/reports/documents/task_report_module_api_rows";
 import { TaskReportViolationRows } from "src/core/support/task/reporting/workspace/reports/documents/task_report_violation_rows";
 import type { TaskFileSelection } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -9,7 +11,26 @@ import type { TaskReportDocumentContract, TaskWorkspaceDocumentsContract } from 
 export class TaskReportDocument implements TaskReportDocumentContract {
 	private readonly _documents: TaskWorkspaceDocumentsContract;
 	private readonly _violation_rows: TaskReportViolationRows;
+	private readonly _module_rows: TaskReportModuleApiRows;
 	private readonly _file_fix_plan: TaskFileFixPlan;
+
+	/** Responsibilities: _module adapter plan_. **/
+	private module_api_plan(): string[] {
+		const rows = this._module_rows.rows();
+		if (rows.length === 0) {
+			return [];
+		}
+		return [
+			"",
+			"## Module API adapter plan",
+			"",
+			"Create one adapter per imported module and inject it in each listed source file.",
+			"",
+			"| Imported module | Diagnostics | Locations to replace |",
+			"| --- | ---: | --- |",
+			...rows,
+		];
+	}
 
 	/** Responsibilities: _file plan section rendering_. **/
 	private render_file_plan(): string[] {
@@ -19,13 +40,13 @@ export class TaskReportDocument implements TaskReportDocumentContract {
 			return lines;
 		}
 		lines.push(
-			"| Path | Max priority | In-batch rules | Deferred rules | Suppressed diagnostics | Batch status |",
-			"| --- | ---: | --- | --- | --- | --- |",
+			"| Path | Scope | In-batch rules | Deferred rules | Suppressed diagnostics | Batch status |",
+			"| --- | --- | --- | --- | --- | --- |",
 		);
 		const rows = this._file_fix_plan.rows();
 		for (const row of rows) {
 			lines.push(
-				`| \`${row.path}\` | ${row.max_priority} | ${row.in_batch_rules} | ${row.deferred_rules} | ${row.suppressed_diagnostics} | ${row.batch_status} |`,
+				`| \`${row.path}\` | ${row.scope_category} | ${row.in_batch_rules} | ${row.deferred_rules} | ${row.suppressed_diagnostics} | ${row.batch_status} |`,
 			);
 		}
 		return lines;
@@ -40,7 +61,7 @@ export class TaskReportDocument implements TaskReportDocumentContract {
 		const lines = ["", "## Deferred diagnostics", ""];
 		for (const violation of deferred) {
 			lines.push(
-				`- \`${violation.file()}:${violation.line()}\` (priority ${violation.priority()}, ${violation.rule_id()}): ${violation.message()}`,
+				`- \`${violation.file()}:${violation.line()}\` (${violation.scope_category()}, ${violation.rule_id()}): ${violation.message()}`,
 				`  Hint: ${violation.hint()}`,
 			);
 		}
@@ -53,10 +74,12 @@ export class TaskReportDocument implements TaskReportDocumentContract {
 		documents: TaskWorkspaceDocumentsContract,
 		violations: readonly ViolationContract[],
 		selection: TaskFileSelection,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._documents = documents;
 		this._violation_rows = new TaskReportViolationRows(selection.violations);
-		this._file_fix_plan = new TaskFileFixPlan(root, violations, selection);
+		this._module_rows = new TaskReportModuleApiRows(violations);
+		this._file_fix_plan = new TaskFileFixPlan(root, violations, selection, path_adapter);
 	}
 
 	/** Responsibilities: _lint reporting markdown rendering_. **/
@@ -70,6 +93,7 @@ export class TaskReportDocument implements TaskReportDocumentContract {
 			rows.push(EMPTY_REPORT_MARKDOWN_ROW);
 		}
 		const lines = ["# Lint report", "", REPORT_MARKDOWN_HEADER, REPORT_MARKDOWN_DIVIDER, ...rows, ""];
+		lines.push(...this.module_api_plan());
 		lines.push(...this.render_file_plan());
 		lines.push(...this.render_deferred_diagnostics());
 		return lines.join("\n");

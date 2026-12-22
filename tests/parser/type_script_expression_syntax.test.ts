@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("TypeScript expression syntax cache", () => {
 	test("resolves property and element member names", () => {
 		const source_file = ts.createSourceFile("syntax.ts", "target.member;", ts.ScriptTarget.Latest, true);
 		const expression_statement = source_file.statements.at(0);
-		const aliases = new TypeScriptExpressionAliases("target", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"target",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		let property_name = "";
 		if (expression_statement !== undefined && ts.isExpressionStatement(expression_statement)) {
 			property_name = aliases.member_name({ expression: expression_statement.expression });
@@ -30,7 +39,14 @@ describe("TypeScript expression syntax cache", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const aliases = new TypeScriptExpressionAliases("target", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"target",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const statements = source_file.statements.filter(ts.isExpressionStatement);
 		const dynamic_statement = statements[0];
 		assert.ok(dynamic_statement);
@@ -40,7 +56,14 @@ describe("TypeScript expression syntax cache", () => {
 
 	test("resolves a string literal element key as a static member name", () => {
 		const source_file = ts.createSourceFile("syntax.ts", "target['member'];", ts.ScriptTarget.Latest, true);
-		const aliases = new TypeScriptExpressionAliases("target", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"target",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const statement = source_file.statements[0];
 		assert.ok(statement);
 		assert.ok(ts.isExpressionStatement(statement));

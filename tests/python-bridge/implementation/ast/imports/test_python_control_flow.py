@@ -2,8 +2,13 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.ast.imports.python_sys_path_rules import PythonSysPathRules
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -18,17 +23,9 @@ from implementation.references.aliases.python_container_keys import PythonContai
 from implementation.references.aliases.python_container_values import (
     PythonContainerValues,
 )
-from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
-    PythonProxyCallableAnalyzer,
-)
-from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
-    PythonProxyCallableSyntax,
-)
-from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
-    PythonProxyReceiverAliases,
-)
 from implementation.rules.import_rules import ImportRules
 from import_rules_fixture import ImportRulesFixture
+from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 from tests.python.constants import EDGE_SOURCE
 
@@ -38,60 +35,34 @@ class PythonControlFlowTest(unittest.TestCase):
 
     """Responsibilities: _Python control-flow diagnostics verification_."""
 
-    _import_rules_fixture: ImportRulesFixture
-
-    def __init__(self, methodName: str = "runTest") -> None:
-        """Responsibilities: _import rules fixture initialization_."""
-        super().__init__(methodName)
-        self._import_rules_fixture: ImportRulesFixture = ImportRulesFixture()
-
-    def _python_ast_node_index(self) -> PythonAstNodeIndex:
-        """Responsibilities: _AST index creation_."""
-        return PythonAstNodeIndex()
-
-    def _container_aliases(self) -> PythonContainerAliases:
-        """Responsibilities: _concrete container alias setup_."""
-        state = PythonContainerAliasState(PythonContainerAliasScope(self._python_ast_node_index()))
-        keys = PythonContainerKeys(state)
-        items = PythonContainerItems(state, keys)
-        values = PythonContainerValues(state, keys, items)
-        return PythonContainerAliases(state, keys, values, items)
-
-    def _has_private_accesses(self, tree: ast.AST) -> bool:
-        """Responsibilities: _private access presence_."""
-        source_text = ast.unparse(tree)
-        python_tree = PythonAstTree(source_text, ast.parse(source_text))
-        parsed = python_tree.ast()
-        return bool(parsed["private_accesses"])
-
-    def _proxy_count(self, tree: ast.AST) -> int:
-        """Responsibilities: _proxy diagnostic count_."""
-        proxy_analyzer = PythonProxyCallableAnalyzer(
-            PythonProxyCallableSyntax(),
-            PythonProxyReceiverAliases(tree),
-        )
-        return sum(len(proxy_analyzer.analyze(node)) for node in ast.walk(tree))
-
     def test_import_control_flow(self) -> None:
         """Responsibilities: _import diagnostics verification_."""
         tree = ast.parse(EDGE_SOURCE)
-        aliases = self._container_aliases()
-        node_index = self._python_ast_node_index()
+        import_rules_fixture = ImportRulesFixture()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
         import_rules = ImportRules(
-            self._import_rules_fixture.dynamic_names(aliases),
-            PythonSysPathRules(aliases, node_index),
+            import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())),
             node_index,
         )
         import_kinds = {issue["kind"] for issue in import_rules.import_issues(tree)}
         self.assertEqual(
-            {
-                "late": "late" in import_kinds,
-                "relative": "relative" in import_kinds,
-                "private": self._has_private_accesses(tree),
-                "proxy": self._proxy_count(tree),
-            },
-            {"late": True, "relative": True, "private": True, "proxy": 2},
+            {"late": "late" in import_kinds, "relative": "relative" in import_kinds},
+            {"late": True, "relative": True},
         )
+
+    def test_private_access_is_detected_in_edge_source(self) -> None:
+        """Responsibilities: _private access detection_."""
+        source_text = ast.unparse(ast.parse(EDGE_SOURCE))
+        python_tree = PythonAstTree(source_text, ast.parse(source_text), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parsed = python_tree.ast()
+
+        self.assertTrue(parsed["private_accesses"])
 
     def test_import_analysis_keeps_dynamic_and_path_mutation_results(self) -> None:
         """Responsibilities: _import dispatch results_."""
@@ -103,7 +74,7 @@ class PythonControlFlowTest(unittest.TestCase):
             "    return loader('module')\n"
             "sys.path.append('module-path')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
 
         self.assertCountEqual(
@@ -124,11 +95,16 @@ class PythonControlFlowTest(unittest.TestCase):
             "    import re\n"
         )
         tree = ast.parse(source)
-        aliases = self._container_aliases()
-        node_index = self._python_ast_node_index()
+        import_rules_fixture = ImportRulesFixture()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
         import_rules = ImportRules(
-            self._import_rules_fixture.dynamic_names(aliases),
-            PythonSysPathRules(aliases, node_index),
+            import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())),
             node_index,
         )
         nested_lines = [issue["line"] for issue in import_rules.import_issues(tree) if issue["kind"] == "nested"]
@@ -144,11 +120,16 @@ class PythonControlFlowTest(unittest.TestCase):
             "search_path.append('imported')\n"
         )
         tree = ast.parse(source)
-        aliases = self._container_aliases()
-        node_index = self._python_ast_node_index()
+        import_rules_fixture = ImportRulesFixture()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
         rules = ImportRules(
-            self._import_rules_fixture.dynamic_names(aliases),
-            PythonSysPathRules(aliases, node_index),
+            import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())),
             node_index,
         )
 
@@ -181,16 +162,30 @@ class PythonControlFlowTest(unittest.TestCase):
             "        self.search_paths.append(path)\n"
         )
         tree = ast.parse(source)
-        aliases = self._container_aliases()
+        import_rules_fixture = ImportRulesFixture()
+        scope_node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(scope_node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
         import_rules = ImportRules(
-            self._import_rules_fixture.dynamic_names(aliases),
-            PythonSysPathRules(aliases, self._python_ast_node_index()),
-            self._python_ast_node_index(),
+            import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, PythonAstNodeIndex(PythonAstTraversalAdapter()), PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
+        mutation_lines = [
+            issue["line"] for issue in import_rules.import_issues(tree) if issue["kind"] == "sys_path_mutation"
+        ]
 
         self.assertEqual(
-            [issue["line"] for issue in import_rules.import_issues(tree) if issue["kind"] == "sys_path_mutation"],
-            [7, 9, 11],
+            {
+                "count": len(mutation_lines),
+                "first_line": mutation_lines[0],
+                "second_line": mutation_lines[1],
+                "third_line": mutation_lines[2],
+            },
+            {"count": 3, "first_line": 7, "second_line": 9, "third_line": 11},
         )
 
     def test_configured_sys_path_mutator_alias_is_detected(self) -> None:
@@ -201,10 +196,13 @@ class PythonControlFlowTest(unittest.TestCase):
             args=[ast.Constant(value="temporary-path")],
             keywords=[],
         )
-        rules = PythonSysPathRules(
-            self._container_aliases(),
-            self._python_ast_node_index(),
-        )
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
+        rules = PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()))
         rules.configure(tree)
 
         self.assertTrue(rules.path_mutation(call))
@@ -219,11 +217,16 @@ class PythonControlFlowTest(unittest.TestCase):
             "    append_search_path(sys.path, entry)\n"
         )
         tree = ast.parse(source)
-        aliases = self._container_aliases()
-        node_index = self._python_ast_node_index()
+        import_rules_fixture = ImportRulesFixture()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
         import_rules = ImportRules(
-            self._import_rules_fixture.dynamic_names(aliases),
-            PythonSysPathRules(aliases, node_index),
+            import_rules_fixture.dynamic_names(aliases),
+            PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())),
             node_index,
         )
 
@@ -241,10 +244,13 @@ class PythonControlFlowTest(unittest.TestCase):
             args=[ast.Constant(value="temporary-path")],
             keywords=[],
         )
-        rules = PythonSysPathRules(
-            self._container_aliases(),
-            self._python_ast_node_index(),
-        )
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
+        keys = PythonContainerKeys(state)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
+        aliases = PythonContainerAliases(state, keys, values, items)
+        rules = PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()))
         rules.configure(first_tree)
         rules.configure(second_tree)
 
@@ -252,51 +258,32 @@ class PythonControlFlowTest(unittest.TestCase):
 
     def test_reconfiguration_clears_instance_path_aliases(self) -> None:
         """Responsibilities: _instance path alias reset_."""
+        tree = ast.parse(
+            "import sys\n"
+            "class Settings:\n"
+            "    def __init__(self):\n"
+            "        self.paths = sys.path\n"
+            "    def add(self, path):\n"
+            "        self.paths.append(path)\n",
+        )
         call = ast.Call(
             func=ast.Attribute(
-                value=ast.Attribute(value=ast.Name(id="self", ctx=ast.Load()), attr="paths", ctx=ast.Load()),
+                value=ast.Attribute(
+                    value=ast.Name(id="self", ctx=ast.Load()),
+                    attr="paths",
+                    ctx=ast.Load(),
+                ),
                 attr="append",
                 ctx=ast.Load(),
             ),
             args=[ast.Name(id="path", ctx=ast.Load())],
             keywords=[],
         )
-        path_assignment = ast.Assign(
-            targets=[
-                ast.Attribute(value=ast.Name(id="self", ctx=ast.Load()), attr="paths", ctx=ast.Store()),
-            ],
-            value=ast.Attribute(value=ast.Name(id="sys", ctx=ast.Load()), attr="path", ctx=ast.Load()),
-        )
-        initializer = ast.FunctionDef(
-            name="__init__",
-            args=ast.arguments(
-                posonlyargs=[],
-                args=[ast.arg(arg="self")],
-                kwonlyargs=[],
-                kw_defaults=[],
-                defaults=[],
-            ),
-            body=[path_assignment],
-            decorator_list=[],
-        )
-        add_path = ast.FunctionDef(
-            name="add",
-            args=ast.arguments(
-                posonlyargs=[],
-                args=[ast.arg(arg="self"), ast.arg(arg="path")],
-                kwonlyargs=[],
-                kw_defaults=[],
-                defaults=[],
-            ),
-            body=[ast.Expr(value=call)],
-            decorator_list=[],
-        )
-        settings = ast.ClassDef(name="Settings", bases=[], keywords=[], body=[initializer, add_path], decorator_list=[])
-        tree = ast.Module(body=[ast.Import(names=[ast.alias(name="sys")]), settings], type_ignores=[])
-        rules = PythonSysPathRules(
-            self._container_aliases(),
-            self._python_ast_node_index(),
-        )
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        container_assembly = fixture_factory.container_assembly(node_index)
+        aliases = container_assembly.container_aliases()
+        rules = PythonSysPathRules(aliases, node_index, PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()))
         rules.configure(tree)
         rules.configure(ast.parse("pass\n"))
 

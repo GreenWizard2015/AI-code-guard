@@ -1,5 +1,5 @@
-import { basename, dirname, join } from "node:path";
-import { PYTHON_LANGUAGE, RULE_DATA, RULE_DOCUMENT_PATHS_BY_ID, TYPESCRIPT_CACHE_OWNER } from "src/constants";
+import { PYTHON_LANGUAGE, TYPESCRIPT_CACHE_OWNER } from "src/constants";
+import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import {
 	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
 	RESTRICTIONS_SOURCE_DOCUMENT_NAME,
@@ -7,11 +7,13 @@ import {
 } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
 import type { TaskRuleDocumentationContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _rule document validation_, _rule document publication_. **/
 export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	private readonly _documentation_root: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _rule document name validation_. **/
 	private validate_rule_names(documentation_directory: string, rule_ids: ReadonlySet<string>): void {
@@ -30,9 +32,9 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	/** Responsibilities: _nested documentation paths_. **/
 	private documentation_entries(documentation_directory: string, prefix = ""): string[] {
 		return this._file_io.list_entries(documentation_directory).flatMap((entry) => {
-			const nested_path = join(prefix, entry.name);
+			const nested_path = this._path_adapter.join(prefix, entry.name);
 			if (entry.is_directory) {
-				const nested_directory = join(documentation_directory, entry.name);
+				const nested_directory = this._path_adapter.join(documentation_directory, entry.name);
 				return this.documentation_entries(nested_directory, nested_path);
 			}
 			return [nested_path];
@@ -44,14 +46,17 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 		let shared_path = "";
 		for (const path of this.rule_documents(rule_id)) {
 			if (language.length === 0 || path.includes(`/${language}/`)) {
-				return join(this._documentation_root, path);
+				return this._path_adapter.join(this._documentation_root, path);
 			}
-			if (!path.includes("/typescript/") && !path.includes("/python/")) {
+			if (
+				!path.includes(`/${TYPESCRIPT_CACHE_OWNER}/`) &&
+				!path.includes(`/${PYTHON_LANGUAGE}/`)
+			) {
 				shared_path = path;
 			}
 		}
 		if (shared_path.length > 0) {
-			return join(this._documentation_root, shared_path);
+			return this._path_adapter.join(this._documentation_root, shared_path);
 		}
 		throw new Error(`Rule "${rule_label}" has no registered documentation path for ${language}.`);
 	}
@@ -60,7 +65,7 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	private copy_restriction_documents(staging_directory: string): void {
 		const restrictions = [
 			{
-				source: join(
+				source: this._path_adapter.join(
 					this._documentation_root,
 					"docs",
 					"agent",
@@ -70,26 +75,27 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 				name: TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
 			},
 			{
-				source: join(this._documentation_root, "docs", "agent", PYTHON_LANGUAGE, RESTRICTIONS_SOURCE_DOCUMENT_NAME),
+				source: this._path_adapter.join(this._documentation_root, "docs", "agent", PYTHON_LANGUAGE, RESTRICTIONS_SOURCE_DOCUMENT_NAME),
 				name: PYTHON_RESTRICTIONS_DOCUMENT_NAME,
 			},
 		];
 		for (const restriction of restrictions) {
-			const destination = this._file_io.file(join(staging_directory, restriction.name));
+			const destination = this._file_io.file(this._path_adapter.join(staging_directory, restriction.name));
 			this._file_io.file(restriction.source).copy_to(destination);
 		}
 	}
 
 	/** Responsibilities: _rule document initialization_. **/
-	public constructor(documentation_root: string, file_io: IOContract) {
+	public constructor(documentation_root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol) {
 		this._documentation_root = documentation_root;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _rule documentation path index_. **/
 	public rule_documents(rule_id: string): readonly string[] {
-		const paths = RULE_DOCUMENT_PATHS_BY_ID.get(rule_id);
-		if (paths === undefined) {
+		const paths = RULE_DOCUMENT_PATHS_BY_ID.get(rule_id) ?? [];
+		if (paths.length === 0) {
 			throw new Error(`Rule "${rule_id}" is not registered for documentation.`);
 		}
 		return paths;
@@ -109,11 +115,11 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 
 	/** Responsibilities: _rule document coverage_. **/
 	public validate_rule_documents(): void {
-		const documentation_directory = join(this._documentation_root, "docs", "rules");
-		const rule_ids = new Set(Object.keys(RULE_DATA));
+		const documentation_directory = this._path_adapter.join(this._documentation_root, "docs", "rules");
+		const rule_ids = new Set(RULE_DATA_BY_ID.keys());
 		for (const rule_id of rule_ids) {
 			for (const path of this.rule_documents(rule_id)) {
-				const documentation_file = join(this._documentation_root, path);
+				const documentation_file = this._path_adapter.join(this._documentation_root, path);
 				if (!this._file_io.path_is_file(documentation_file)) {
 					throw new Error(`Rule "${rule_id}" is missing documentation: ${documentation_file}`);
 				}
@@ -127,7 +133,7 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 		for (const rule_id of rule_ids) {
 			const source = this.source_path(rule_id);
 			const destination = documents.rule_document_path(rule_id);
-			this._file_io.create_directory(dirname(destination));
+			this._file_io.create_directory(this._path_adapter.dirname(destination));
 			this._file_io.file(source).copy_to(this._file_io.file(destination));
 		}
 	}
@@ -143,7 +149,7 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 			const source = this.source_path(rule_label);
 			this._file_io
 				.file(source)
-				.copy_to(this._file_io.file(join(staging_directory, basename(documents.rule_document_path(rule_label)))));
+				.copy_to(this._file_io.file(this._path_adapter.join(staging_directory, this._path_adapter.basename(documents.rule_document_path(rule_label)))));
 		}
 		if (rule_ids.length > 0) {
 			this.copy_restriction_documents(staging_directory);

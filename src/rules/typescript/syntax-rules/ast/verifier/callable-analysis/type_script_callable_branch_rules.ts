@@ -2,6 +2,7 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { MAX_CALLABLE_BRANCHES } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -9,6 +10,7 @@ import ts from "typescript";
 export class TypeScriptCallableBranchRules implements ASTSourceRuleContract {
 	private readonly _rule: DiagnosticRuleContract;
 	private readonly _branch_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
 
 	/** Responsibilities: _nested callable recognition_. **/
 	private callable(node: ts.Node): boolean {
@@ -26,7 +28,7 @@ export class TypeScriptCallableBranchRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _owned callable branch traversal_. **/
 	private visit_callable_node(current: ts.Node, root: ts.Node, pending: ts.Node[]): number {
-		if (current !== root && ts.isFunctionLike(current)) {
+		if (current !== root && this._callables.is_function_like(current)) {
 			return 0;
 		}
 		const count = this._branch_kinds.has(current.kind) ? 1 : 0;
@@ -65,7 +67,8 @@ export class TypeScriptCallableBranchRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _branch verifier initialization_. **/
-	public constructor() {
+	public constructor(callables: TypeScriptAstCallableDeclarationAdapterProtocol) {
+		this._callables = callables;
 		this._rule = new DiagnosticRule("callable-branch-count");
 		this._branch_kinds = new Set([
 			ts.SyntaxKind.IfStatement,

@@ -2,6 +2,7 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.context.python_lexical_scope import PythonLexicalScope
 
 
@@ -29,7 +30,7 @@ class PythonLexicalScopeTest(unittest.TestCase):
             decorator_list=[],
         )
         tree = ast.Module(body=[outer], type_ignores=[])
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         index.nodes(tree)
         element = comprehension.elt
         resolver = PythonLexicalScope(index)
@@ -67,11 +68,12 @@ class PythonLexicalScopeTest(unittest.TestCase):
         )
         container = ast.ClassDef(name="Container", bases=[], keywords=[], body=[method], decorator_list=[])
         tree = ast.Module(body=[container], type_ignores=[])
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         index.nodes(tree)
         resolver = PythonLexicalScope(index)
+        expected_scope_chain = [str(id(transform)), str(id(method)), str(id(container)), "module"]
 
         self.assertEqual(
             resolver.scope_chain(parameter),
-            [str(id(transform)), str(id(method)), str(id(container)), "module"],
+            expected_scope_chain,
         )

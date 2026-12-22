@@ -1,6 +1,6 @@
-import { relative } from "node:path";
-import { METRIC_KIND_FUNCTION } from "src/metrics/constants";
-import type { AstCallableReference } from "src/model/ast/normalized_ast_types";
+import { METRIC_KIND_FUNCTION } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstCallableReference } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 
 /** Responsibilities: _Python reference mapping_, _imported target resolution_. **/
@@ -58,7 +58,7 @@ export class PythonCallableReferenceMapping {
 	}
 
 	/** Responsibilities: _Python reference mapping result_. **/
-	public map(): AstCallableReference {
+	public map(path_adapter: NodePathAdapterProtocol): AstCallableReference {
 		let normalized = this._reference;
 		if (typeof this._reference.target_file !== "string") {
 			normalized = { ...this._reference, target_file: "" };
@@ -74,7 +74,7 @@ export class PythonCallableReferenceMapping {
 		return {
 			...normalized,
 			name,
-			target_file: relative(this._project_root, imported.file).replaceAll("\\", "/"),
+			target_file: path_adapter.relative(this._project_root, imported.file).replaceAll("\\", "/"),
 		};
 	}
 }

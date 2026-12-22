@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import type { ResponsibilityWordingCheckerContract } from "src/contracts/protocols/lint_runtime_protocols";
-import type { AstResponsibilityTarget } from "src/model/ast/normalized_ast_types";
+import type { AstResponsibilityTarget } from "src/types";
 import { ResponsibilityRules } from "src/rules/architecture/responsibility_rules";
 
 describe("Responsibilities wording rules", () => {

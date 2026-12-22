@@ -1,10 +1,8 @@
-import { join } from "node:path";
 import { REPORT_DOCUMENT_NAME } from "src/core/support/task/constants";
-import type { TaskPublicationRollbackContract } from "src/core/support/task/types";
-import type { TaskPublicationTransactionPathContract } from "src/core/support/task/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskPublicationRollbackContract, TaskPublicationTransactionPathContract, TaskWorkspaceDocument } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
-import type { TaskWorkspaceDocument } from "src/task_types";
 
 /** Responsibilities: _transaction backup restoration_, _rollback path ownership_. **/
 export class TaskPublicationRollback implements TaskPublicationRollbackContract {
@@ -12,10 +10,11 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 	private readonly _rules_root: string;
 	private readonly _transaction: TaskPublicationTransactionPathContract;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _task rules restoration_. **/
 	private restore_rules(rules_existed: boolean): void {
-		const backup_rules = join(this._transaction.value(), "rules");
+		const backup_rules = this._path_adapter.join(this._transaction.value(), "rules");
 		if (this._file_io.file(backup_rules).path_exists()) {
 			this._file_io.remove_path(this._rules_root);
 			this._file_io.move_path(backup_rules, this._rules_root);
@@ -27,7 +26,7 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 	/** Responsibilities: _task document restoration_. **/
 	private restore_documents(existing_documents: ReadonlySet<TaskWorkspaceDocument>): void {
 		for (const document of ["report"] as const) {
-			const backup = join(this._transaction.value(), REPORT_DOCUMENT_NAME);
+			const backup = this._path_adapter.join(this._transaction.value(), REPORT_DOCUMENT_NAME);
 			const current = this._documents.path_for_document(document);
 			if (this._file_io.file(backup).path_exists()) {
 				this._file_io.remove_path(current);
@@ -44,11 +43,13 @@ export class TaskPublicationRollback implements TaskPublicationRollbackContract 
 		rules_root: string,
 		transaction: TaskPublicationTransactionPathContract,
 		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._documents = documents;
 		this._rules_root = rules_root;
 		this._transaction = transaction;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _task state restoration_. **/

@@ -25,7 +25,7 @@ export class InMemoryFileIO implements IOContract {
 		}
 		const time = this._clock;
 		this._clock += 1;
-		this._metadata_values.set(absolute_path, { size, mtime_ms: time, ctime_ms: time });
+		this._metadata_values.set(absolute_path, { size, mtime_ms: time, ctime_ms: time, link_count: 1 });
 	}
 
 	/** Responsibilities: _virtual directory hierarchy registration_. **/

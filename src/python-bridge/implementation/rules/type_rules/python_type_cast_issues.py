@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 
 from implementation.rules.constants import (
     PYTHON_TYPE_CAST_KIND,
@@ -15,6 +16,7 @@ class PythonTypeCastIssues:
 
     _typing_modules: set[str]
     _cast_names: set[str]
+    _traversal: PythonAstTraversalAdapterProtocol
 
     def _configure_modules(self, node: ast.Import) -> None:
         """Responsibilities: _typing module aliases_."""
@@ -50,10 +52,11 @@ class PythonTypeCastIssues:
             case _:
                 return False
 
-    def __init__(self) -> None:
+    def __init__(self, traversal: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _type cast alias state_."""
         self._typing_modules = set()
         self._cast_names = set()
+        self._traversal = traversal
 
     def configure(self, tree: ast.AST) -> None:
         """Responsibilities: _type cast import aliases_."""
@@ -64,7 +67,7 @@ class PythonTypeCastIssues:
                 pass
             case _:
                 return
-        for node in ast.walk(tree):
+        for node in self._traversal.walk(tree):
             match node:
                 case ast.Import():
                     self._configure_modules(node)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.references.instances.python_assignment_effects import (
     PythonAssignmentEffects,
 )
@@ -11,6 +12,7 @@ class PythonAsyncModuleNameState:
     """Responsibilities: _module async binding lifecycle_, _import shadowing_."""
 
     _names: set[str]
+    _ast_adapter: PythonAstTraversalAdapterProtocol
 
     def _module_import_name(self, imported: ast.alias) -> str:
         """Responsibilities: _import binding identity_."""
@@ -46,7 +48,7 @@ class PythonAsyncModuleNameState:
                 pass
             case _:
                 return False
-        effects = PythonAssignmentEffects(statement)
+        effects = PythonAssignmentEffects(statement, self._ast_adapter)
         self._apply_assignment(
             effects.assigned_value(),
             effects.target_names(),
@@ -67,9 +69,10 @@ class PythonAsyncModuleNameState:
                 for imported in imports:
                     self._names.discard(self._module_import_name(imported))
 
-    def __init__(self) -> None:
+    def __init__(self, ast_adapter: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _module async name initialization_."""
         self._names = set()
+        self._ast_adapter = ast_adapter
 
     def prepare(self, tree: ast.Module) -> None:
         """Responsibilities: _module async name indexing_."""

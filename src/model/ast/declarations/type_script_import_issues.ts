@@ -1,7 +1,17 @@
 import { IMPORT_KINDS } from "src/constants";
-import type { AstImportIssue } from "src/model/ast/normalized_ast_types";
+import { TypeScriptRestrictedLoaderAliases } from "src/model/ast/declarations/type_script_restricted_loader_aliases";
 import type { TypeScriptNodeImportIssuesContract } from "src/model/protocols";
 import type { CallableLineOf } from "src/parser/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { AstImportIssue } from "src/types";
 import type { AstImportIssueFlags } from "src/types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
@@ -10,6 +20,11 @@ import ts from "typescript";
 export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContract {
 	private readonly _import_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _require_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _restricted_loader_aliases: TypeScriptRestrictedLoaderAliases;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _relative module name classification_. **/
 	private relative_module_name(module_name: string): boolean {
@@ -21,7 +36,7 @@ export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContrac
 
 	/** Responsibilities: _import declaration path classification_. **/
 	private relative_import_declaration(declaration: ts.ImportDeclaration): boolean {
-		if (!ts.isStringLiteral(declaration.moduleSpecifier)) {
+		if (!this._literals.is_string_literal(declaration.moduleSpecifier)) {
 			return false;
 		}
 		return this.relative_module_name(declaration.moduleSpecifier.text);
@@ -29,11 +44,14 @@ export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContrac
 
 	/** Responsibilities: _import assignment path classification_. **/
 	private relative_import_equals(declaration: ts.ImportEqualsDeclaration): boolean {
-		if (!ts.isExternalModuleReference(declaration.moduleReference)) {
+		if (declaration.moduleReference.kind !== ts.SyntaxKind.ExternalModuleReference) {
 			return false;
 		}
 		const expression = declaration.moduleReference.expression;
-		if (!ts.isStringLiteral(expression)) {
+		if (expression === undefined) {
+			return false;
+		}
+		if (!this._literals.is_string_literal(expression)) {
 			return false;
 		}
 		return this.relative_module_name(expression.text);
@@ -59,7 +77,7 @@ export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContrac
 		if (!is_import_kind) {
 			return false;
 		}
-		return !ts.isSourceFile(parent);
+		return parent.kind !== ts.SyntaxKind.SourceFile;
 	}
 
 	/** Responsibilities: _dynamic import classification_. **/
@@ -75,16 +93,28 @@ export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContrac
 		if (call.expression.kind === ts.SyntaxKind.ImportKeyword) {
 			return true;
 		}
-		if (!ts.isIdentifier(call.expression)) {
+		if (this._restricted_loader_aliases.call(call.expression, call)) {
+			return true;
+		}
+		if (call.expression.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		return this._require_aliases.receiver({ expression: call.expression, node: call });
 	}
 
 	/** Responsibilities: _import issue classification initialization_. **/
-	public constructor(require_aliases: TypeScriptExpressionAliasesContract) {
+	public constructor(
+		source_file: ts.SourceFile,
+		require_aliases: TypeScriptExpressionAliasesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._import_kinds = IMPORT_KINDS;
 		this._require_aliases = require_aliases;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._literals = ast_adapters.expressions.literals;
+		this._expressions = ast_adapters.expressions.shape;
+		this._typescript = ast_adapters.typescript;
+		this._restricted_loader_aliases = new TypeScriptRestrictedLoaderAliases(source_file, ast_adapters);
 	}
 	/** Responsibilities: _public operation_. **/
 	public late_import_issues(source_file: ts.SourceFile, line_of: CallableLineOf): AstImportIssue[] {
@@ -107,15 +137,21 @@ export class TypeScriptImportIssues implements TypeScriptNodeImportIssuesContrac
 
 	/** Responsibilities: _collection import issues represented_. **/
 	public node_import_issues(node: ts.Node, line: number): AstImportIssue[] {
-		const is_dynamic_call = ts.isCallExpression(node) && this.dynamic_call(node);
+		let is_dynamic_call = false;
+		if (this._expressions.is_call_expression(node)) {
+			is_dynamic_call = this.dynamic_call(node);
+		}
 		const dynamic = this.dynamic_import(node.kind, is_dynamic_call);
 		const nested = this.nested_import(node.parent, this._import_kinds.has(node.kind));
 		let relative = false;
-		if (ts.isImportDeclaration(node)) {
+		if (this._module_bindings.is_import_declaration(node)) {
 			relative = this.relative_import_declaration(node);
 		}
-		if (ts.isImportEqualsDeclaration(node)) {
-			relative = this.relative_import_equals(node);
+		if (this._module_bindings.import_equals_declaration(node)) {
+			relative = this._typescript.module_import.import_equals_declaration(node).visit(
+				(declaration) => this.relative_import_equals(declaration),
+				() => false,
+			);
 		}
 		return this.create_import_issues(line, { dynamic, nested, relative });
 	}

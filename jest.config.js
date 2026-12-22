@@ -5,6 +5,7 @@ export default {
 		"^.+\\.tsx?$": ["ts-jest", { useESM: true, diagnostics: false }],
 	},
 	moduleNameMapper: {
+		"^(constants)/(.*)$": "<rootDir>/$1/$2",
 		"^(documentation_validation|external|src|tests|test-runner)/(.*)$": "<rootDir>/$1/$2",
 	},
 	testEnvironment: "node",

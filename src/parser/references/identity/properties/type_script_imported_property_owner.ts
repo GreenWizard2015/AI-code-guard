@@ -1,9 +1,18 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { TypeScriptModuleExportsContract, TypeScriptModuleSymbolReference } from "src/module-resolution/types";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { TypeScriptPropertyTypeLookup } from "src/parser/references/identity/properties/type_script_property_type_lookup";
-import type { ProjectSourceIOContract } from "src/source_protocols";
-import ts from "typescript";
+import type { TypeScriptImportedPropertyOwnerInput } from "src/parser/references/identity/properties/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _imported type property ownership_, _canonical property owner resolution_. **/
 export class TypeScriptImportedPropertyOwner {
@@ -11,17 +20,23 @@ export class TypeScriptImportedPropertyOwner {
 	private readonly _source_files: SourceFileResolverContract;
 	private readonly _module_exports: TypeScriptModuleExportsContract;
 	private readonly _owner_files: Map<string, string>;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _named: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _types: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _named declaration classification_. **/
 	private is_owner_declaration(declaration: ts.Statement, declaration_name: string): boolean {
-		if (ts.isClassLike(declaration)) {
+		if (this._callables.is_class_declaration(declaration)) {
 			const name = declaration.name;
 			return name !== undefined && name.text === declaration_name;
 		}
-		if (ts.isInterfaceDeclaration(declaration)) {
+		if (this._named.is_interface_declaration(declaration)) {
 			return declaration.name.text === declaration_name;
 		}
-		if (ts.isTypeAliasDeclaration(declaration)) {
+		if (this._named.is_type_alias(declaration)) {
 			return declaration.name.text === declaration_name;
 		}
 		return false;
@@ -43,10 +58,10 @@ export class TypeScriptImportedPropertyOwner {
 
 	/** Responsibilities: _named import binding extraction_. **/
 	private import_bindings(import_declaration: ts.Statement): readonly ts.ImportSpecifier[] {
-		if (!ts.isImportDeclaration(import_declaration)) {
+		if (!this._module_bindings.is_import_declaration(import_declaration)) {
 			return [];
 		}
-		if (!ts.isStringLiteral(import_declaration.moduleSpecifier)) {
+		if (!this._literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return [];
 		}
 		const import_clause = import_declaration.importClause;
@@ -54,7 +69,7 @@ export class TypeScriptImportedPropertyOwner {
 			return [];
 		}
 		const bindings = import_clause.namedBindings;
-		if (bindings === undefined || !ts.isNamedImports(bindings)) {
+		if (bindings === undefined || !this._module_bindings.is_named_imports(bindings)) {
 			return [];
 		}
 		return bindings.elements;
@@ -74,10 +89,10 @@ export class TypeScriptImportedPropertyOwner {
 		import_declaration: ts.Statement,
 		binding: ts.ImportSpecifier,
 	): TypeScriptModuleSymbolReference {
-		if (!ts.isImportDeclaration(import_declaration)) {
+		if (!this._module_bindings.is_import_declaration(import_declaration)) {
 			return { file: "", name: "" };
 		}
-		if (!ts.isStringLiteral(import_declaration.moduleSpecifier)) {
+		if (!this._literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return { file: "", name: "" };
 		}
 		const module_file = this._module_exports.module_symbol(importer_file, import_declaration.moduleSpecifier.text);
@@ -117,16 +132,48 @@ export class TypeScriptImportedPropertyOwner {
 		return this.resolve_declaration(this._source_file.fileName, requested_owner);
 	}
 
+	/** Responsibilities: _property type declaration_. **/
+	private property_type_name(declaration: TypeScriptModuleSymbolReference, property: string): string {
+		const property_lookup = new TypeScriptPropertyTypeLookup({
+			source_files: this._source_files,
+			declaration_name: declaration.name,
+			property_name: property,
+			callables: this._callables,
+			members: this._members,
+			named: this._named,
+			types: this._types,
+		});
+		return property_lookup.type_name(declaration.file);
+	}
+
+	/** Responsibilities: _property type owner_. **/
+	private resolved_property_owner(declaration_file: string, type_name: string): string {
+		const resolved = this.resolve_declaration(declaration_file, type_name);
+		if (!resolved.name) {
+			return type_name;
+		}
+		this._owner_files.set(resolved.name, resolved.file);
+		return resolved.name;
+	}
+
 	/** Responsibilities: _imported property owner initialization_. **/
-	public constructor(
-		source_file: ts.SourceFile,
-		project_root: string,
-		source_files: SourceFileResolverContract,
-		source_io: ProjectSourceIOContract,
-	) {
-		this._source_file = source_file;
-		this._source_files = source_files;
-		const exports_context = new TypeScriptModuleExportsContext(project_root, source_files, false, source_io);
+	public constructor(options: TypeScriptImportedPropertyOwnerInput) {
+		this._source_file = options.source_file;
+		this._source_files = options.source_files;
+		this._callables = options.ast_adapters.declarations.callables;
+		this._named = options.ast_adapters.declarations.named;
+		this._members = options.ast_adapters.declarations.members;
+		this._types = options.ast_adapters.module_analysis.type_nodes;
+		this._module_bindings = options.ast_adapters.module_analysis.module_bindings;
+		this._literals = options.ast_adapters.expressions.literals;
+		const exports_context = new TypeScriptModuleExportsContext({
+			project_root: options.project_root,
+			source_files: options.source_files,
+			filesystem_fallback: false,
+			source_io: options.source_io,
+			path_adapter: options.path_adapter,
+			typescript: options.ast_adapters.typescript,
+		});
 		this._module_exports = exports_context.module_exports();
 		this._owner_files = new Map<string, string>();
 	}
@@ -146,16 +193,10 @@ export class TypeScriptImportedPropertyOwner {
 		if (!declaration.file || !declaration.name) {
 			return "";
 		}
-		const property_lookup = new TypeScriptPropertyTypeLookup(this._source_files, declaration.name, property);
-		const type_name = property_lookup.type_name(declaration.file);
+		const type_name = this.property_type_name(declaration, property);
 		if (!type_name) {
 			return "";
 		}
-		const resolved = this.resolve_declaration(declaration.file, type_name);
-		if (!resolved.name) {
-			return type_name;
-		}
-		this._owner_files.set(resolved.name, resolved.file);
-		return resolved.name;
+		return this.resolved_property_owner(declaration.file, type_name);
 	}
 }

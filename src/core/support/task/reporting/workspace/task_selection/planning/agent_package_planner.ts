@@ -1,9 +1,10 @@
 import { INVALID_AGENT_BATCH_SIZE_MESSAGE, MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
 import { AgentPackageFeasibleAssignment } from "src/core/support/task/reporting/workspace/task_selection/assignment/agent_package_feasible_assignment";
-import { AgentPackagePrioritySelection } from "src/core/support/task/reporting/workspace/task_selection/assignment/agent_package_priority_selection";
+import { AgentPackageScopeSelection } from "src/core/support/task/reporting/workspace/task_selection/assignment/agent_package_scope_selection";
 import { AgentFindingUnitCollection } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_finding_unit_collection";
 import { AgentPackageOwnership } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_ownership";
 import { AgentPackageHistory } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_history";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { AgentPackagePlanLayout } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_plan_layout";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
@@ -13,13 +14,13 @@ import type {
 	AgentPackagePlannerContract,
 	AgentPackagePlanningRequest,
 	AgentPackagePreviousAssignment,
-	AgentPackagePrioritySelectionContract,
+	AgentPackageScopeSelectionContract,
 } from "src/task_selection_types";
 import type { TestTargetLink } from "src/task_types";
 
 /** Responsibilities: _package planning_, _package layout_. **/
 export class AgentPackagePlanner implements AgentPackagePlannerContract {
-	private readonly _priority_selection: AgentPackagePrioritySelectionContract;
+	private readonly _scope_selection: AgentPackageScopeSelectionContract;
 	private readonly _plan_layout: AgentPackagePlanLayout;
 
 	/** Responsibilities: _package limits_. **/
@@ -34,9 +35,9 @@ export class AgentPackagePlanner implements AgentPackagePlannerContract {
 		return request;
 	}
 
-	/** Responsibilities: _priority-bounded plan_. **/
-	private priority_plan(request: AgentPackagePlanningRequest): AgentPackagePlan {
-		const selection = this._priority_selection.select(request);
+	/** Responsibilities: _scope-bounded plan_. **/
+	private scope_plan(request: AgentPackagePlanningRequest): AgentPackagePlan {
+		const selection = this._scope_selection.select(request);
 		const bins = selection.assignment.bins;
 		const packages = this._plan_layout.work_packages({ bins, links: request.links });
 		const plan_request = {
@@ -49,13 +50,17 @@ export class AgentPackagePlanner implements AgentPackagePlannerContract {
 	}
 
 	/** Responsibilities: _planner collaborators_. **/
-	public constructor(root: string, previous_assignments: readonly AgentPackagePreviousAssignment[] = []) {
-		const history: AgentPackageHistoryContract = new AgentPackageHistory(root, previous_assignments);
+	public constructor(
+		root: string,
+		path_adapter: NodePathAdapterProtocol,
+		previous_assignments: readonly AgentPackagePreviousAssignment[] = [],
+	) {
+		const history: AgentPackageHistoryContract = new AgentPackageHistory(root, previous_assignments, path_adapter);
 		const ownership = new AgentPackageOwnership(history);
 		const finding_units = new AgentFindingUnitCollection(ownership, history);
 		const feasible_assignment = new AgentPackageFeasibleAssignment(ownership);
-		this._priority_selection = new AgentPackagePrioritySelection(finding_units, feasible_assignment);
-		this._plan_layout = new AgentPackagePlanLayout(root);
+		this._scope_selection = new AgentPackageScopeSelection(finding_units, feasible_assignment);
+		this._plan_layout = new AgentPackagePlanLayout(root, path_adapter);
 	}
 
 	/** Responsibilities: _package plan_. **/
@@ -75,6 +80,6 @@ export class AgentPackagePlanner implements AgentPackagePlannerContract {
 				packages: [],
 			};
 		}
-		return this.priority_plan({ violations, links, limits });
+		return this.scope_plan({ violations, links, limits });
 	}
 }

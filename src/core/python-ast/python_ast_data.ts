@@ -1,17 +1,15 @@
-import { randomUUID } from "node:crypto";
+import type { PythonAstCacheBatch, PythonBatchAstOptions } from "src/core/python-ast/types";
 import { performance } from "node:perf_hooks";
+import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import { AstModel } from "src/core/ast_model";
 import {
-	PYTHON_AST_EMPTY_SOURCE_RESULT_MESSAGE,
-	PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE,
-	PYTHON_AST_STAGE_PREFIX,
-} from "src/core/python-ast/constants";
+	PYTHON_AST_EMPTY_SOURCE_RESULT_MESSAGE, PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE, } from "src/core/python-ast/constants";
 import { PythonAstBatchCache } from "src/core/python-ast/python_ast_batch_cache";
 import { PythonAstBatchResult } from "src/core/python-ast/python_ast_batch_result";
 import type { PythonAstBridgeOptions, PythonBatchAstPreparation } from "src/core/python-ast/types";
-import { LintStageTimer } from "src/lint_stage_timer";
-import type { NormalizedAstFile, PythonAstCacheBatch, PythonBatchAstOptions } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstDataContract } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstModelContract } from "src/source_protocols";
@@ -25,6 +23,7 @@ export class PythonAstData implements PythonAstDataContract {
 	private readonly _worker: PythonAstWorkerCapabilityContract;
 	private readonly _pending_batches: Map<string, PythonBatchAstPreparation>;
 	private readonly _split_batch_enabled: boolean;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _Python snapshot retention_. **/
 	private retain_snapshot_texts(snapshot_texts: readonly string[], project_scoped: boolean): void {
@@ -91,7 +90,7 @@ export class PythonAstData implements PythonAstDataContract {
 	/** Responsibilities: _split batch request start_. **/
 	private begin_worker_batch(batch: PythonAstCacheBatch): string {
 		const options = batch.options;
-		const batch_id = randomUUID();
+		const batch_id = this._unique_token_adapter.unique_token();
 		const prefix = this.stage_prefix(options.stage_prefix);
 		const sources = options.stage_timer.measure(`${prefix}.batch-source-map`, () =>
 			this.source_map(batch.cache.missing_texts),
@@ -151,16 +150,20 @@ export class PythonAstData implements PythonAstDataContract {
 	/** Responsibilities: _worker and cache initialization_, _default bridge composition_. **/
 	public constructor(options: PythonAstBridgeOptions) {
 		this._parsed_ast_cache = new Map<string, NormalizedAstFile>();
-		this._default_stage_timer = new LintStageTimer();
+		this._default_stage_timer = options.default_stage_timer;
 		this._ast_model = new AstModel("python");
-		this._batch_cache = new PythonAstBatchCache(
-			this._parsed_ast_cache,
-			options.cache_enabled,
-			options.analysis_identity,
-			options.file_io,
-		);
+		this._batch_cache = new PythonAstBatchCache({
+			parsed_ast_cache: this._parsed_ast_cache,
+			disk_cache_enabled: options.cache_enabled,
+			analysis_identity: options.analysis_identity,
+			file_io: options.file_io,
+			path_adapter: options.path_adapter,
+			crypto_adapter: options.crypto_adapter,
+			unique_token_adapter: options.unique_token_adapter,
+		});
 		this._pending_batches = new Map<string, PythonBatchAstPreparation>();
 		this._split_batch_enabled = options.split_batch_enabled;
+		this._unique_token_adapter = options.unique_token_adapter;
 		this._worker = options.worker;
 		this._worker.register_release_resource(this);
 	}
@@ -208,7 +211,12 @@ export class PythonAstData implements PythonAstDataContract {
 			if (texts.length === 0) {
 				return [];
 			}
-			return this.worker_batch_results(randomUUID(), texts, options.stage_timer, options.stage_prefix);
+			return this.worker_batch_results(
+				this._unique_token_adapter.unique_token(),
+				texts,
+				options.stage_timer,
+				options.stage_prefix,
+			);
 		});
 		this.retain_snapshot_texts(options.texts, options.files.length > 0);
 		return results;

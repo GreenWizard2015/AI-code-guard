@@ -1,20 +1,14 @@
-import { delimiter, join, resolve } from "node:path";
 import type { QualityCheckRunnerContract } from "src/task_types";
 import {
-	JEST_EXECUTABLE,
-	NODE_VM_MODULES_ARGUMENT,
 	PACKAGE_MANAGER,
-	PERFORMANCE_TEST_DIRECTORY,
-	PYTEST_MODULE,
-	PYTHON_BRIDGE_DIRECTORY,
-	PYTHON_EXECUTABLE,
-	PYTHON_TEST_DIRECTORY,
 } from "test-runner/constants";
 import { QualityCheckProcess } from "test-runner/quality_check_process";
 import { TestRunnerArguments } from "test-runner/test_runner_arguments";
+import { TestSuiteExecution } from "test-runner/test_suite_execution";
 import type {
 	CommandRunnerContract,
 	PreparedTestExecution,
+	QualityCheckProcessOptions,
 	QualityStageRequest,
 	TestExecutionRequest,
 	TestRunnerOutput,
@@ -27,6 +21,7 @@ export class TestExecution {
 	private readonly _quality_checks: QualityCheckRunnerContract;
 	private readonly _command_runner: CommandRunnerContract;
 	private readonly _output: TestRunnerOutput;
+	private readonly _suite_execution: TestSuiteExecution;
 
 	/** Responsibilities: _child commands execution_. **/
 	private run_command(
@@ -99,51 +94,6 @@ Examples:
 		return this.run_command(PACKAGE_MANAGER, ["--dir", this._project_root, "build:cli"], environment);
 	}
 
-	/** Responsibilities: _Python test environment_. **/
-	private python_test_environment(parent_environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-		return {
-			...parent_environment,
-			PYTHONPATH: [
-				join(this._project_root, PYTHON_BRIDGE_DIRECTORY),
-				join(this._project_root, PYTHON_TEST_DIRECTORY),
-			].join(delimiter),
-		};
-	}
-
-	/** Responsibilities: _TypeScript test execution_. **/
-	private run_typescript_tests(jest_run: TestExecutionRequest): number {
-		const { jest_arguments, environment } = jest_run;
-		const node_options_key = "NODE_OPTIONS";
-		const node_options = [environment[node_options_key], NODE_VM_MODULES_ARGUMENT].filter(Boolean).join(" ");
-		return this.run_command(
-			PACKAGE_MANAGER,
-			["--dir", this._project_root, "exec", JEST_EXECUTABLE, ...jest_arguments],
-			{
-				...environment,
-				NODE_OPTIONS: node_options,
-			},
-		);
-	}
-
-	/** Responsibilities: _suite execution_. **/
-	private execute_tests(test_run: TestExecutionRequest): number {
-		const { environment: test_environment } = test_run;
-		const python_status = this.run_command(
-			PYTHON_EXECUTABLE,
-			[
-				"-m",
-				PYTEST_MODULE,
-				join(this._project_root, PYTHON_TEST_DIRECTORY),
-				join(this._project_root, PERFORMANCE_TEST_DIRECTORY),
-			],
-			this.python_test_environment(test_environment),
-		);
-		if (python_status !== 0) {
-			return python_status;
-		}
-		return this.run_typescript_tests(test_run);
-	}
-
 	/** Responsibilities: _requested quality checks_. **/
 	private execute_quality_stage(request: QualityStageRequest): number {
 		if (request.skip_quality) {
@@ -212,11 +162,24 @@ Examples:
 	}
 
 	/** Responsibilities: _runner state initialization_. **/
-	public constructor(project_root: string, command_runner: CommandRunnerContract, output: TestRunnerOutput) {
-		this._project_root = resolve(project_root);
-		this._command_runner = command_runner;
-		this._output = output;
-		this._quality_checks = new QualityCheckProcess(this._project_root, command_runner, output);
+	public constructor(options: QualityCheckProcessOptions) {
+		this._project_root = options.path_adapter.resolve(options.project_root);
+		this._command_runner = options.command_runner;
+		this._output = options.output;
+		this._suite_execution = new TestSuiteExecution(
+			this._project_root,
+			options.command_runner,
+			options.output,
+			options.path_adapter,
+		);
+		this._quality_checks = new QualityCheckProcess({
+			project_root: this._project_root,
+			command_runner: options.command_runner,
+			output: options.output,
+			source_text: options.source_text,
+			path_adapter: options.path_adapter,
+			operating_system: options.operating_system,
+		});
 	}
 
 	/** Responsibilities: _repository test execution_. **/
@@ -227,7 +190,11 @@ Examples:
 				return install_status;
 			}
 		}
-		return this.execute_tests(test_request);
+		const python_status = this._suite_execution.run_python_tests(test_request);
+		if (python_status !== 0) {
+			return python_status;
+		}
+		return this._suite_execution.run_typescript_tests(test_request);
 	}
 	/** Responsibilities: _runner requests handling_. **/
 	public run(request: TestRunnerRequest): number {

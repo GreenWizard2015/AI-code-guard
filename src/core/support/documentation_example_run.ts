@@ -1,11 +1,11 @@
-import { resolve } from "node:path";
 import type { DocumentationExampleSourceFiles } from "documentation_validation/types";
-import type { DocumentationExampleLintConfigurationContract } from "src/core/support/protocols";
-import type { DocumentationExampleRunOptions } from "src/core/support/protocols";
-import { LintReportMode } from "src/core/types";
+import { LintReportMode } from "src/lint_execution_types";
 import { LintStageTimer } from "src/lint_stage_timer";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { DocumentationExampleLintConfigurationContract } from "src/project_protocols";
+import type { DocumentationExampleRunOptions } from "src/project_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { PROJECT_ANALYSIS_RULE_IDS } from "src/rules/catalog/modules/constants";
+import { PROJECT_ANALYSIS_RULE_IDS } from "src/rules/constants";
 import type { LintExecutionReport } from "src/runtime_types";
 
 /** Responsibilities: _documentation example inputs_, _virtual project diagnostics_. **/
@@ -16,6 +16,7 @@ export class DocumentationExampleRun {
 	private readonly _source_files: DocumentationExampleSourceFiles;
 	private readonly _absolute_files: readonly string[];
 	private readonly _configuration: DocumentationExampleLintConfigurationContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _example source text mapping_. **/
 	private source_texts(): Map<string, string> {
@@ -59,6 +60,11 @@ export class DocumentationExampleRun {
 				configuration_snapshot_complete: true,
 				entry_files: this.entry_files(),
 				project_analysis_enabled: PROJECT_ANALYSIS_RULE_IDS.has(this._rule_id),
+				cache_miss_usage: 101,
+				source_filters: {
+					check_source_filters: false,
+					apply_source_filters: true,
+				},
 			},
 			LintReportMode.IN_MEMORY_PROJECT,
 		);
@@ -70,13 +76,16 @@ export class DocumentationExampleRun {
 		this._source_path = options.source_path;
 		this._rule_id = options.rule_id;
 		this._source_files = options.source_files;
-		this._absolute_files = options.source_files.map((source_file) => resolve(options.repo_root, source_file.path));
+		this._path_adapter = options.path_adapter;
+		this._absolute_files = options.source_files.map((source_file) =>
+			options.path_adapter.resolve(options.repo_root, source_file.path),
+		);
 		this._configuration = options.configuration;
 	}
 
 	/** Responsibilities: _example source path validation_. **/
 	public validate_paths(): void {
-		const absolute_source_path = resolve(this._repo_root, this._source_path);
+		const absolute_source_path = this._path_adapter.resolve(this._repo_root, this._source_path);
 		if (!this._absolute_files.includes(absolute_source_path)) {
 			throw new Error(`Documentation example source was not discovered: ${this._source_path}`);
 		}

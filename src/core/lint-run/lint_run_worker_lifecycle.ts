@@ -1,5 +1,6 @@
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
-import type { LintRunWorkerLifecycleOptions, LintRunWorkerSessionState } from "src/core/types";
+import { LintStageTimer } from "src/lint_stage_timer";
+import type { LintRunWorkerLifecycleOptions, LintRunWorkerSessionState } from "src/core/lint-run/types";
 import type {
 	PythonAstDataContract,
 	PythonAstWorkerCapabilityContract,
@@ -20,6 +21,10 @@ export class LintRunWorkerLifecycle implements LintRunWorkerLifecycleContract {
 		const parser = new PythonAstData({
 			worker: worker,
 			analysis_identity: this._options.analysis_identity,
+			path_adapter: this._options.path_adapter,
+			crypto_adapter: this._options.crypto_adapter,
+			unique_token_adapter: this._options.unique_token_adapter,
+			default_stage_timer: new LintStageTimer(),
 			split_batch_enabled: true,
 			file_io: this._options.file_io,
 			cache_enabled: this._options.cache_enabled,

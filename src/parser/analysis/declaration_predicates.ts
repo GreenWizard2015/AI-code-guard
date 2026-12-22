@@ -1,176 +1,91 @@
-import type { ConstructorRulesContract, DeclarationPredicatesContract } from "src/parser/analysis/protocols";
+import type {
+	ConstructorExpressionRulesAdapterProtocol,
+	ConstructorRulesContract,
+	DeclarationPredicatesContract,
+} from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptClassDeclarationPredicatesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstDeclarationAdapterDependencies, TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _static declaration detection_, _temporary access analysis_. **/
+/** Responsibilities: _declaration classification_, _constructor analysis_. **/
 export class DeclarationPredicates
 	implements DeclarationPredicatesContract, TypeScriptClassDeclarationPredicatesContract
 {
 	private readonly _static_kind: ts.SyntaxKind;
 	private readonly _constructor_rules: ConstructorRulesContract;
+	private readonly _expression_rules: ConstructorExpressionRulesAdapterProtocol;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _modifiers: TypeScriptAstModifierAdapterProtocol;
+	private readonly _parameter_property_kinds: ReadonlySet<ts.SyntaxKind>;
 
-	/** Responsibilities: _classification method declaration static_. **/
-	private has_static_method(node: ts.HasModifiers): boolean {
-		const modifiers = ts.getModifiers(node);
-		if (modifiers === undefined) {
-			return false;
-		}
-		return modifiers.some((modifier) => modifier.kind === this._static_kind);
-	}
-
-	/** Responsibilities: _temporary receiver wrapper removal_. **/
-	private unwrap_receiver(receiver: ts.Expression): ts.Expression {
-		if (ts.isParenthesizedExpression(receiver)) {
-			return receiver.expression;
-		}
-		if (ts.isAsExpression(receiver) || ts.isTypeAssertionExpression(receiver)) {
-			return receiver.expression;
-		}
-		if (ts.isNonNullExpression(receiver) || ts.isSatisfiesExpression(receiver)) {
-			return receiver.expression;
-		}
-		return receiver;
-	}
-
-	/** Responsibilities: _temporary receiver normalization_. **/
-	private normalized_receiver(receiver: ts.Expression): ts.Expression {
-		let current = this.unwrap_receiver(receiver);
-		while (true) {
-			const next = this.unwrap_receiver(current);
-			if (next === current) {
-				return current;
-			}
-			current = next;
-		}
-	}
-
-	/** Responsibilities: _temporary receiver classification_. **/
-	private temporary_receiver(expression: ts.Expression): boolean {
-		let receiver = this.normalized_receiver(expression);
-		while (ts.isPropertyAccessExpression(receiver) || ts.isElementAccessExpression(receiver)) {
-			receiver = this.normalized_receiver(receiver.expression);
-		}
-		if (ts.isNewExpression(receiver)) {
-			return true;
-		}
-		if (ts.isArrayLiteralExpression(receiver)) {
-			return receiver.elements.some((element) => ts.isSpreadElement(element));
-		}
-		if (ts.isObjectLiteralExpression(receiver)) {
-			return receiver.properties.some((property) => ts.isSpreadAssignment(property));
-		}
-		return false;
-	}
-
-	/** Responsibilities: _indexed call receiver classification_. **/
-	private call_index_receiver(access: ts.ElementAccessExpression): boolean {
-		let receiver = this.normalized_receiver(access.expression);
-		while (ts.isPropertyAccessExpression(receiver)) {
-			receiver = this.normalized_receiver(receiver.expression);
-		}
-		return ts.isCallExpression(receiver);
-	}
-
-	/** Responsibilities: _temporary receiver members_. **/
-	private temporary_call_access(node: ts.CallExpression): boolean {
-		const expression = node.expression;
-		if (!ts.isPropertyAccessExpression(expression) && !ts.isElementAccessExpression(expression)) {
-			return false;
-		}
-		return this.temporary_receiver(expression.expression);
-	}
-
-	/** Responsibilities: _temporary member access_. **/
-	private temporary_member_access(access: ts.Expression): boolean {
-		if (!ts.isPropertyAccessExpression(access) && !ts.isElementAccessExpression(access)) {
-			return false;
-		}
-		if (ts.isElementAccessExpression(access) && this.call_index_receiver(access)) {
-			return true;
-		}
-		if (!this.outermost_constructor_access(access)) {
-			return false;
-		}
-		return this.temporary_receiver(access.expression);
-	}
-
-	/** Responsibilities: _constructor access chain_. **/
-	private outermost_constructor_access(node: ts.Expression): boolean {
-		const parent = node.parent;
-		if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
-			return false;
-		}
-		if (ts.isElementAccessExpression(parent) && parent.expression === node) {
-			return false;
-		}
-		if (ts.isCallExpression(parent) && parent.expression === node) {
-			return false;
-		}
-		return true;
-	}
-
-	/** Responsibilities: _reporting static method field_. **/
-	/** Responsibilities: _field initialization_. **/
-	public constructor(constructor_rules: ConstructorRulesContract) {
+	/** Responsibilities: _declaration predicate initialization_. **/
+	public constructor(
+		constructor_rules: ConstructorRulesContract,
+		expression_rules: ConstructorExpressionRulesAdapterProtocol,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._static_kind = ts.SyntaxKind.StaticKeyword;
 		this._constructor_rules = constructor_rules;
+		this._expression_rules = expression_rules;
+		this._declarations = ast_adapters.declarations;
+		this._modifiers = ast_adapters.compiler.modifiers;
+		this._parameter_property_kinds = new Set([
+			ts.SyntaxKind.PublicKeyword,
+			ts.SyntaxKind.ProtectedKeyword,
+			ts.SyntaxKind.PrivateKeyword,
+			ts.SyntaxKind.ReadonlyKeyword,
+			ts.SyntaxKind.OverrideKeyword,
+		]);
 	}
-	/** Responsibilities: _public operation_. **/
+
+	/** Responsibilities: _static declaration classification_. **/
 	public static_declaration(declaration_node: ts.Node): boolean {
-		if (ts.isMethodDeclaration(declaration_node)) {
-			return this.has_static_method(declaration_node);
+		const callables = this._declarations.callables;
+		if (callables.is_method_declaration(declaration_node)) {
+			return this._modifiers.modifiers(declaration_node).some((modifier) => modifier.kind === this._static_kind);
 		}
-		if (ts.isGetAccessor(declaration_node)) {
-			return this.has_static_method(declaration_node);
+		if (callables.is_get_accessor(declaration_node)) {
+			return this._modifiers.modifiers(declaration_node).some((modifier) => modifier.kind === this._static_kind);
 		}
-		if (ts.isSetAccessor(declaration_node)) {
-			return this.has_static_method(declaration_node);
+		if (callables.is_set_accessor(declaration_node)) {
+			return this._modifiers.modifiers(declaration_node).some((modifier) => modifier.kind === this._static_kind);
 		}
-		if (!ts.isPropertyDeclaration(declaration_node)) {
+		if (!this._declarations.members.is_property_declaration(declaration_node)) {
 			return false;
 		}
-		const modifiers = ts.getModifiers(declaration_node);
-		if (modifiers === undefined) {
-			return false;
-		}
+		const modifiers = this._modifiers.modifiers(declaration_node);
 		return modifiers.some((modifier) => modifier.kind === this._static_kind);
 	}
 
-	/** Responsibilities: _temporary result access_. **/
-	public temporary_result_access(expression_candidate: ts.Node): boolean {
-		if (ts.isCallExpression(expression_candidate)) {
-			return this.temporary_call_access(expression_candidate);
-		}
-		if (ts.isPropertyAccessExpression(expression_candidate)) {
-			return this.temporary_member_access(expression_candidate);
-		}
-		if (ts.isElementAccessExpression(expression_candidate)) {
-			return this.temporary_member_access(expression_candidate);
-		}
-		return false;
-	}
-
-	/** Responsibilities: _report constructor parameter properties_. **/
+	/** Responsibilities: _constructor parameter property_. **/
 	public parameter_property(parameter_node: ts.Node): boolean {
-		if (!ts.isParameter(parameter_node) || !ts.isConstructorDeclaration(parameter_node.parent)) {
+		if (!this._declarations.members.is_parameter(parameter_node)) {
 			return false;
 		}
-		return ts.isParameterPropertyDeclaration(parameter_node, parameter_node.parent);
+		if (!this._declarations.callables.is_constructor_declaration(parameter_node.parent)) {
+			return false;
+		}
+		const modifiers = this._modifiers.modifiers(parameter_node);
+		return modifiers.some((modifier) => this._parameter_property_kinds.has(modifier.kind));
 	}
 
-	/** Responsibilities: _reporting constructors complex initialization_. **/
+	/** Responsibilities: _constructor complexity classification_. **/
 	public complex_constructor(constructor_node: ts.Node): boolean {
-		if (!ts.isConstructorDeclaration(constructor_node) || !constructor_node.body) {
+		if (!this._declarations.callables.is_constructor_declaration(constructor_node) || !constructor_node.body) {
 			return false;
 		}
 		return constructor_node.body.statements.some((statement) => !this._constructor_rules.statement_allowed(statement));
 	}
 
-	/** Responsibilities: _instance field initialization classification_. **/
+	/** Responsibilities: _instance field complexity_. **/
 	public complex_field(field_node: ts.Node): boolean {
-		if (!ts.isPropertyDeclaration(field_node) || this.static_declaration(field_node)) {
+		if (!this._declarations.members.is_property_declaration(field_node)) {
 			return false;
 		}
-		return !this._constructor_rules.field_initializer_allowed(field_node);
+		if (this.static_declaration(field_node)) {
+			return false;
+		}
+		return !this._expression_rules.field_initializer_allowed(field_node);
 	}
 }

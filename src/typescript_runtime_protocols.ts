@@ -1,16 +1,17 @@
 import type { CallableObjectSourceVisitor } from "src/analysis_types";
-import type {
-	AstReferenceAlias,
-	CallableReferenceIdentity,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { RuleContextContract } from "src/linting/types";
 import type { TypeScriptReferenceQuery, TypeScriptReferenceResolutionContract } from "src/model/protocols";
-import type { ResolvedTypeScriptDeclarationKind } from "src/module-resolution/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { CallableSpreadValueAppender } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { Assignment, CallableRuleAppender, RuleContextContract } from "src/types";
+import type { TypeAliasResolverContract } from "src/shared_services_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { ResolvedTypeScriptDeclarationKind } from "src/type_script_module_protocols";
+import type { CallableReferenceIdentity, NormalizedAstFile } from "src/types";
+import type { AstReferenceAlias } from "src/types";
+import type { Assignment, CallableRuleAppender } from "src/types";
 import type {
 	CallableTypeScriptAstTraversalVisitor,
 	CallableTypeScriptFunctionOwnerVisitor,
@@ -28,7 +29,6 @@ export interface LexicalBindingScopeContract {
 /** Responsibilities: _class declaration rule predicates_. **/
 export interface TypeScriptClassDeclarationPredicatesContract {
 	static_declaration(node: ts.Node): boolean;
-	temporary_result_access(node: ts.Node): boolean;
 	complex_constructor(node: ts.Node): boolean;
 	complex_field(node: ts.Node): boolean;
 }
@@ -231,9 +231,9 @@ export type TypeScriptExpressionReceiverQuery = {
 };
 
 /** Responsibilities: _TypeScript type alias resolution_. **/
-export interface TypeScriptTypeAliasesContract {
+/** Responsibilities: _TypeScript source alias collection_. **/
+export interface TypeScriptTypeAliasesContract extends TypeAliasResolverContract {
 	collect(source_file: ts.SourceFile): void;
-	resolve(name: string): string;
 }
 
 /** Responsibilities: _static object arguments contract_. **/
@@ -250,15 +250,22 @@ export interface TypeScriptObjectPropertyCollectorContract {
 /** Responsibilities: _TypeScript object alias operations_. **/
 export interface TypeScriptObjectAliasesContract {
 	collect(scope: ts.Node): void;
-	value(expression: ts.Expression): ts.Expression;
-	property_values(expression: ts.Expression, property_name: string): readonly ts.Expression[];
+	value(query: TypeScriptExpressionQuery): ts.Expression;
+	property_values(query: TypeScriptObjectPropertyValuesQuery): readonly ts.Expression[];
 }
+
+/** Responsibilities: _object property values query_. **/
+export type TypeScriptObjectPropertyValuesQuery = {
+	readonly expression: ts.Expression;
+	readonly property_name: string;
+};
 
 /** Responsibilities: _object property value search_. **/
 export type TypeScriptObjectPropertyValueSearchOptions = {
 	readonly aliases: TypeScriptObjectAliasesContract;
 	readonly expression_names: ExpressionNamesContract;
 	readonly property_name: string;
+	readonly expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 };
 
 /** Responsibilities: _object alias declaration application_. **/
@@ -273,6 +280,7 @@ export interface TypeScriptVariableDeclarationScopeContract {
 /** Responsibilities: _AST-scoped object alias declarations_. **/
 export interface TypeScriptObjectAliasDeclarationIndexContract {
 	declarations(scope: ts.Node): readonly ts.Node[];
+	member_declarations_adapter(): TypeScriptAstMemberDeclarationAdapterProtocol;
 	variable_scope(ast_scope: ts.Node): TypeScriptVariableDeclarationScopeContract;
 	append(scope: ts.Node, append_declaration: CallableTypeScriptObjectAliasDeclarationAppender): boolean;
 	normalize_expression(expression: ts.Expression, normalizer: TypeScriptExpressionNormalizerContract): ts.Expression;

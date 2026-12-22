@@ -79,8 +79,8 @@ class PythonContainerAliases:
         match expression:
             case ast.Dict():
                 return self._dictionary_items(expression)
-            case ast.List() | ast.Tuple() | ast.Set():
-                return {str(index): item for index, item in enumerate(ast.iter_child_nodes(expression))}
+            case ast.List(elts=items) | ast.Tuple(elts=items) | ast.Set(elts=items):
+                return {str(index): item for index, item in enumerate(items)}
             case _:
                 return {}
 

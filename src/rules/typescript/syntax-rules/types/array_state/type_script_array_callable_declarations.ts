@@ -1,76 +1,64 @@
-import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/metrics/constants";
+import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/constants";
 import { TypeScriptTypeAliases } from "src/parser/typescript-aliases/type_script_type_aliases";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import { TypeScriptArrayCallableDeclarationIndex } from "src/rules/typescript/syntax-rules/types/array_state/type_script_array_callable_declaration_index";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { SourceFileCallableCache, SourceFileCallableMap } from "src/source_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable declaration indexing_, _single-item array result classification_. **/
 export class TypeScriptArrayCallableDeclarations {
 	private readonly _cache: SourceFileCallableCache;
+	private readonly _declaration_index: TypeScriptArrayCallableDeclarationIndex;
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _callable_results: WeakMap<ts.FunctionLikeDeclaration, boolean>;
 	private readonly _array_type_names: ReadonlySet<string>;
 	private readonly _type_aliases: WeakMap<ts.SourceFile, TypeScriptTypeAliasesContract>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
-	/** Responsibilities: _callable declaration traversal_. **/
-	private append_node(node: ts.Node, declarations: Map<string, ts.FunctionLikeDeclaration[]>): void {
-		if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
-			this.append_named(node.name.text, node, declarations);
-		}
-		if (ts.isClassLike(node)) {
-			for (const member of node.members) {
-				if (ts.isMethodDeclaration(member) && member.name !== undefined) {
-					this.append_named(member.name.getText(), member, declarations);
-				}
+	/** Responsibilities: _array type reference classification_. **/
+	private rightmost_type_name(type_reference: ts.TypeReferenceNode): ts.EntityName {
+		let type_name = type_reference.typeName;
+		while (true) {
+			const right = this._typescript.syntax.qualified_name(type_name).visit(
+				 (qualified_name) => qualified_name.right,
+				 () => undefined,
+			);
+			if (right === undefined) {
+				break;
 			}
+			type_name = right;
 		}
-		if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer !== undefined) {
-			const initializer = node.initializer;
-			if (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)) {
-				this.append_named(node.name.text, initializer, declarations);
-			}
-		}
-		node.forEachChild((child) => this.append_node(child, declarations));
-	}
-
-	/** Responsibilities: _named callable insertion_. **/
-	private append_named(
-		name: string,
-		declaration: ts.FunctionLikeDeclaration,
-		declarations: Map<string, ts.FunctionLikeDeclaration[]>,
-	): void {
-		let named = declarations.get(name);
-		if (named === undefined) {
-			named = [];
-			declarations.set(name, named);
-		}
-		named.push(declaration);
+		return type_name;
 	}
 
 	/** Responsibilities: _array type reference classification_. **/
 	private array_type_reference(type_reference: ts.TypeReferenceNode, alias_source: ts.SourceFile): boolean {
-		let type_name = type_reference.typeName;
-		while (ts.isQualifiedName(type_name)) {
-			type_name = type_name.right;
-		}
-		if (!ts.isIdentifier(type_name)) {
-			return false;
-		}
-		if (this._array_type_names.has(type_name.text)) {
-			return true;
-		}
-		if (type_name.text.endsWith("Array") && READONLY_BUILTIN_TYPES.has(type_name.text)) {
-			return true;
-		}
-		return this.array_type_alias(type_name.text, alias_source);
+		const type_name = this.rightmost_type_name(type_reference);
+		return this._typescript.syntax.identifier(type_name).visit(
+			 (identifier) => {
+				if (this._array_type_names.has(identifier.text)) {
+					return true;
+				}
+				if (identifier.text.endsWith("Array") && READONLY_BUILTIN_TYPES.has(identifier.text)) {
+					return true;
+				}
+				return this.array_type_alias(identifier.text, alias_source);
+			},
+			 () => false,
+		);
 	}
 
 	/** Responsibilities: _source-scoped array alias resolution_. **/
 	private array_type_alias(type_name: string, source_file: ts.SourceFile): boolean {
 		let aliases = this._type_aliases.get(source_file);
 		if (aliases === undefined) {
-			aliases = new TypeScriptTypeAliases();
+			aliases = new TypeScriptTypeAliases(this._ast_adapters);
 			aliases.collect(source_file);
 			this._type_aliases.set(source_file, aliases);
 		}
@@ -112,16 +100,26 @@ export class TypeScriptArrayCallableDeclarations {
 	private returned_expressions(body: ts.Block): ts.Expression[] {
 		const returns: ts.Expression[] = [];
 		const visit = (node: ts.Node): void => {
-			if (ts.isReturnStatement(node)) {
-				if (node.expression !== undefined) {
-					returns.push(node.expression);
-				}
+			const is_return = this._typescript.statement.return_statement(node).visit(
+				 (statement) => {
+					if (statement.expression !== undefined) {
+						returns.push(statement.expression);
+					}
+					return true;
+				},
+				 () => false,
+			);
+			if (is_return) {
 				return;
 			}
-			if (ts.isFunctionLike(node)) {
+			const is_callable = this._typescript.callable_declaration.function_like(node).visit(
+				 () => true,
+				 () => false,
+			);
+			if (is_callable) {
 				return;
 			}
-			ts.forEachChild(node, visit);
+			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(body);
 		return returns;
@@ -130,28 +128,37 @@ export class TypeScriptArrayCallableDeclarations {
 	/** Responsibilities: _single-item array expression classification_. **/
 	private single_item_array(array_result: ts.Expression): boolean {
 		const expression = this._expression_names.unwrap_transparent_expression(array_result);
-		if (ts.isConditionalExpression(expression)) {
-			return this.single_item_array(expression.whenTrue) && this.single_item_array(expression.whenFalse);
+		const conditional = this._typescript.expression_construction.conditional_expression(expression).visit(
+			 (conditional_expression) =>
+				this.single_item_array(conditional_expression.whenTrue) && this.single_item_array(conditional_expression.whenFalse),
+			 () => undefined,
+		);
+		if (conditional !== undefined) {
+			return conditional;
 		}
-		return ts.isArrayLiteralExpression(expression) && expression.elements.length <= 1;
+		return this._typescript.expression_construction.array_literal_expression(expression).visit(
+			 (array) => array.elements.length <= 1,
+			 () => false,
+		);
 	}
 
 	/** Responsibilities: _array return type classification_. **/
-	private returns_array(returning_callable: ts.FunctionLikeDeclaration): boolean {
-		const type = returning_callable.type;
-		if (type === undefined) {
-			return false;
-		}
-		if (ts.isArrayTypeNode(type)) {
+	private array_type_node(type: ts.TypeNode, alias_source: ts.SourceFile): boolean {
+		if (this._type_nodes.is_array_type(type)) {
 			return true;
 		}
-		if (ts.isTypeOperatorNode(type) && type.operator === ts.SyntaxKind.ReadonlyKeyword) {
-			return ts.isArrayTypeNode(type.type);
+		const readonly_array = this._typescript.declaration_structure.type_operator_node(type).visit(
+			 (operator) =>
+				operator.operator === ts.SyntaxKind.ReadonlyKeyword && this._type_nodes.is_array_type(operator.type),
+			 () => undefined,
+		);
+		if (readonly_array !== undefined) {
+			return readonly_array;
 		}
-		if (!ts.isTypeReferenceNode(type)) {
+		if (!this._type_nodes.is_type_reference(type)) {
 			return false;
 		}
-		return this.array_type_reference(type, returning_callable.getSourceFile());
+		return this.array_type_reference(type, alias_source);
 	}
 
 	/** Responsibilities: _single-item callable return classification_. **/
@@ -160,20 +167,30 @@ export class TypeScriptArrayCallableDeclarations {
 		if (body === undefined) {
 			return false;
 		}
-		if (!ts.isBlock(body)) {
-			return this.single_item_array(body);
-		}
-		const returns = this.returned_expressions(body);
-		return returns.length > 0 && returns.every((expression) => this.single_item_array(expression));
+		return this._typescript.statement.block(body).visit(
+			 (block) => {
+				const returns = this.returned_expressions(block);
+				return returns.length > 0 && returns.every((expression) => this.single_item_array(expression));
+			},
+			 () =>
+				this._typescript.expression_construction.expression(body).visit(
+					 (expression) => this.single_item_array(expression),
+					 () => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _callable declaration cache initialization_. **/
-	public constructor(expression_names: ExpressionNamesContract) {
+	public constructor(expression_names: ExpressionNamesContract, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._cache = new WeakMap<ts.SourceFile, SourceFileCallableMap>();
+		this._declaration_index = new TypeScriptArrayCallableDeclarationIndex(ast_adapters.typescript);
 		this._expression_names = expression_names;
 		this._callable_results = new WeakMap<ts.FunctionLikeDeclaration, boolean>();
 		this._array_type_names = new Set([TYPESCRIPT_ARRAY_TYPE_NAME]);
 		this._type_aliases = new WeakMap<ts.SourceFile, TypeScriptTypeAliasesContract>();
+		this._typescript = ast_adapters.typescript;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
+		this._ast_adapters = ast_adapters;
 	}
 
 	/** Responsibilities: _callable declaration collection_. **/
@@ -183,7 +200,7 @@ export class TypeScriptArrayCallableDeclarations {
 			return cached;
 		}
 		const declarations_by_name = new Map<string, ts.FunctionLikeDeclaration[]>();
-		this.append_node(source_file, declarations_by_name);
+		this._declaration_index.append_node(source_file, declarations_by_name);
 		this._cache.set(source_file, declarations_by_name);
 		return declarations_by_name;
 	}
@@ -194,7 +211,8 @@ export class TypeScriptArrayCallableDeclarations {
 		if (cached !== undefined) {
 			return cached;
 		}
-		if (!this.returns_array(array_callable)) {
+		const return_type = array_callable.type;
+		if (return_type === undefined || !this.array_type_node(return_type, array_callable.getSourceFile())) {
 			this._callable_results.set(array_callable, false);
 			return false;
 		}

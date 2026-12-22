@@ -1,14 +1,24 @@
 import { resolve } from "node:path";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
-/** Responsibilities: _read-count tracking_, _file text interception_. **/
+/** Responsibilities: _file-read tracking_, _directory-entry policy_. **/
 export class AstDiskCacheReadCountingFileIO extends InMemoryFileIO {
 	private readonly _file_reads: Map<string, number>;
+	private _directory_listing_empty: boolean;
 
 	/** Responsibilities: _counter map initialization_. **/
-	public constructor() {
+	public constructor(empty_directory_listing = false) {
 		super();
 		this._file_reads = new Map<string, number>();
+		this._directory_listing_empty = empty_directory_listing;
+	}
+
+	/** Responsibilities: _directory entry enumeration_. **/
+	public override list_files(directory: string): readonly string[] {
+		if (this._directory_listing_empty) {
+			return [];
+		}
+		return super.list_files(directory);
 	}
 
 	/** Responsibilities: _read-count accounting_. **/

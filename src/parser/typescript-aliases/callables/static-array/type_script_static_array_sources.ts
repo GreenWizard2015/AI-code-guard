@@ -12,6 +12,7 @@ import type {
 	TypeScriptStaticArrayValuesContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _array source alias tracking_, _numeric source tracking_. **/
@@ -23,6 +24,7 @@ export class TypeScriptStaticArraySources implements TypeScriptStaticArraySource
 	private readonly _assignment_names: Set<string>;
 	private readonly _index_values: TypeScriptStaticArrayIndexValuesContract;
 	private readonly _array_values: TypeScriptStaticArrayValuesContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _array source equality_. **/
 	private same_values(left: StaticExpressionArrayContract, right: StaticExpressionArrayContract): boolean {
@@ -92,7 +94,7 @@ export class TypeScriptStaticArraySources implements TypeScriptStaticArraySource
 			return false;
 		}
 		const values = this._array_values.sequence(current);
-		if (values.size() === 0n && !ts.isArrayLiteralExpression(current)) {
+		if (values.size() === 0n && !this._expression_adapters.shape.is_array_literal(current)) {
 			return false;
 		}
 		this._array_sources.set(name, values);
@@ -125,24 +127,32 @@ export class TypeScriptStaticArraySources implements TypeScriptStaticArraySource
 		numeric_sources: Map<string, number>,
 		expression_names: ExpressionNamesContract,
 		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
 	) {
 		this._uncertain_array_sources = new Set<string>();
 		this._assignment_names = new Set<string>();
 		this._array_sources = array_sources;
 		this._numeric_sources = numeric_sources;
 		this._expression_names = expression_names;
-		this._index_values = new TypeScriptStaticArrayIndexValues(this._numeric_sources, declaration_index);
+		this._expression_adapters = expression_adapters;
+		this._index_values = new TypeScriptStaticArrayIndexValues(
+			this._numeric_sources,
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
 		this._array_values = new TypeScriptStaticArrayValues(
 			this._array_sources,
 			this._numeric_sources,
 			expression_names,
 			declaration_index,
+			expression_adapters,
 		);
 	}
 
 	/** Responsibilities: _array source declaration collection_. **/
 	public append_source(node: ts.VariableDeclaration): boolean {
-		if (!ts.isIdentifier(node.name)) {
+		if (node.name.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		if (node.initializer === undefined) {
@@ -167,7 +177,8 @@ export class TypeScriptStaticArraySources implements TypeScriptStaticArraySource
 	/** Responsibilities: _array rest source collection_. **/
 	public append_rest(source: StaticArrayAssignment): boolean {
 		const { name, values } = source;
-		if (this._array_sources.has(name)) {
+		const existing = this._array_sources.get(name);
+		if (existing !== undefined && (existing.size() > 0n || values.size() === 0n)) {
 			return false;
 		}
 		this._array_sources.set(name, values);

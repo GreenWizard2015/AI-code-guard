@@ -1,6 +1,10 @@
+import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/constants";
 import { COLLECTION_TYPE_NAMES } from "src/constants";
-import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/metrics/constants";
 import { TypeScriptAstTypeShape } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_ast_type_shape";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptClassFieldClassification,
 	TypeScriptClassFieldClassifierContract,
@@ -10,18 +14,8 @@ import ts from "typescript";
 /** Responsibilities: _class field classification_, _collection ownership_. **/
 export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClassifierContract {
 	private readonly _declaration: ts.ClassLikeDeclaration;
-
-	/** Responsibilities: _collection initializer recognition_. **/
-	private collection_initializer(initializer: ts.Expression): boolean {
-		if (!ts.isNewExpression(initializer)) {
-			return false;
-		}
-		if (!ts.isIdentifier(initializer.expression)) {
-			return false;
-		}
-		const name = initializer.expression.text;
-		return this.collection_name(name);
-	}
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _collection type recognition_. **/
 	private collection_name(name: string): boolean {
@@ -35,11 +29,12 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 	}
 
 	/** Responsibilities: _field visibility classification_. **/
-	private is_public(member: ts.PropertyDeclaration): boolean {
-		if (!ts.canHaveModifiers(member)) {
+	private is_public(field_member: ts.PropertyDeclaration): boolean {
+		const can_have_modifiers = this._typescript.traversal.modifier_target(field_member).visit(() => true, () => false);
+		if (!can_have_modifiers) {
 			return true;
 		}
-		const modifiers = ts.getModifiers(member);
+		const modifiers = this._typescript.traversal.modifiers(field_member);
 		if (modifiers === undefined) {
 			return true;
 		}
@@ -54,38 +49,53 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 		return true;
 	}
 
+	/** Responsibilities: _inferred collection field classification_. **/
+	private inferred_collection(collection_member: ts.PropertyDeclaration): boolean {
+		const initializer = collection_member.initializer;
+		if (initializer === undefined) {
+			return false;
+		}
+		return this._typescript.expression_construction.new_expression(initializer).visit(
+			(new_expression) =>
+				this._typescript.syntax.identifier(new_expression.expression).visit(
+					(identifier) => this.collection_name(identifier.text),
+					() => false,
+				),
+			() => false,
+		);
+	}
+
 	/** Responsibilities: _field type classification_. **/
-	private field_shape(member: ts.PropertyDeclaration): TypeScriptClassFieldClassification {
-		let data = false;
-		let scalar = false;
-		let collection = false;
-		if (member.type === undefined && member.initializer !== undefined) {
-			data = this.collection_initializer(member.initializer);
-			collection = data;
-		} else if (member.type !== undefined) {
-			const shape = new TypeScriptAstTypeShape(member.type);
-			data = shape.data_type();
-			scalar = shape.scalar_type();
-			collection = shape.collection_type();
+	private field_shape(field_member: ts.PropertyDeclaration): TypeScriptClassFieldClassification {
+		const type = field_member.type;
+		if (type === undefined) {
+			const collection = this.inferred_collection(field_member);
+			return { data: collection, scalar: false, collection, is_public: this.is_public(field_member) };
 		}
-		return { data, scalar, collection, is_public: this.is_public(member) };
+		const shape = new TypeScriptAstTypeShape(
+				type,
+				this._ast_adapters.module_analysis.type_nodes,
+				this._ast_adapters.expressions.shape,
+			);
+		return {
+			data: shape.data_type(),
+			scalar: shape.scalar_type(),
+			collection: shape.collection_type(),
+			is_public: this.is_public(field_member),
+		};
 	}
 
-	/** Responsibilities: _collection constructor argument recognition_. **/
-	private is_collection_argument(argument: ts.Expression): boolean {
-		if (!ts.isPropertyAccessExpression(argument)) {
-			return false;
-		}
-		if (argument.expression.kind !== ts.SyntaxKind.ThisKeyword) {
-			return false;
-		}
-		return this.field(argument.name.text).collection;
-	}
-
+	/** Responsibilities: _field type classification_. **/
 	/** Responsibilities: _collection argument inspection_. **/
 	private has_collection_argument(node: ts.NewExpression): boolean {
 		for (const argument of node.arguments ?? []) {
-			if (this.is_collection_argument(argument)) {
+			const is_collection = this._typescript.expression_shape.property_access_expression(argument).visit(
+				(property_access) =>
+					property_access.expression.kind === ts.SyntaxKind.ThisKeyword &&
+					this.field(property_access.name.text).collection,
+				() => false,
+			);
+			if (is_collection) {
 				return true;
 			}
 		}
@@ -95,55 +105,65 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 	/** Responsibilities: _collection field availability check_. **/
 	private has_collection_field(): boolean {
 		for (const member of this._declaration.members) {
-			if (!ts.isPropertyDeclaration(member)) {
-				continue;
-			}
-			if (this.field_shape(member).collection) {
+			const has_collection = this._typescript.member_declaration.property_declaration(member).visit((property) => this.field_shape(property).collection, () => false);
+			if (has_collection) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	/** Responsibilities: _class field classifier initialization_. **/
-	public constructor(declaration: ts.ClassLikeDeclaration) {
-		this._declaration = declaration;
-	}
-
-	/** Responsibilities: _field classification lookup_. **/
-	public field(name: string): TypeScriptClassFieldClassification {
-		for (const member of this._declaration.members) {
-			if (!ts.isPropertyDeclaration(member)) {
-				continue;
-			}
-			if (!ts.isIdentifier(member.name)) {
-				continue;
-			}
-			if (member.name.text === name) {
-				return this.field_shape(member);
-			}
-		}
-		return { data: false, scalar: false, collection: false, is_public: false };
-	}
-
-	/** Responsibilities: _collection delegation detection_. **/
-	public delegates_collection(): boolean {
-		if (!this.has_collection_field()) {
-			return false;
-		}
+	/** Responsibilities: _collection delegation tree scan_. **/
+	private subtree_delegates_collection(): boolean {
 		const pending: ts.Node[] = [this._declaration];
 		while (pending.length > 0) {
 			const node = pending.pop();
 			if (node === undefined) {
 				continue;
 			}
-			if (ts.isNewExpression(node) && this.has_collection_argument(node)) {
+			const delegates = this._typescript.expression_construction.new_expression(node).visit((expression) => this.has_collection_argument(expression), () => false);
+			if (delegates) {
 				return true;
 			}
-			ts.forEachChild(node, (child) => {
+			this._typescript.traversal.for_each_child(node, (child) => {
 				pending.push(child);
 			});
 		}
 		return false;
+	}
+
+	/** Responsibilities: _class field classifier initialization_. **/
+	public constructor(declaration: ts.ClassLikeDeclaration, ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._declaration = declaration;
+		this._ast_adapters = ast_adapters;
+		this._typescript = ast_adapters.typescript;
+	}
+
+	/** Responsibilities: _collection delegation detection_. **/
+	public field(name: string): TypeScriptClassFieldClassification {
+		for (const member of this._declaration.members) {
+			const classification = this._typescript.member_declaration.property_declaration(member).visit(
+				(property) =>
+					this._typescript.syntax.identifier(property.name).visit(
+						(identifier) => {
+							if (identifier.text === name) {
+								return this.field_shape(property);
+							}
+							return undefined;
+						},
+						() => undefined,
+					),
+				() => undefined,
+			);
+			if (classification !== undefined) {
+				return classification;
+			}
+		}
+		return { data: false, scalar: false, collection: false, is_public: false };
+	}
+
+	/** Responsibilities: _field classification lookup_. **/
+	public delegates_collection(): boolean {
+		return this.has_collection_field() && this.subtree_delegates_collection();
 	}
 }

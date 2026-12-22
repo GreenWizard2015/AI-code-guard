@@ -3,19 +3,21 @@ import type {
 	UnusedSymbolParameterShadowContract,
 	UnusedSymbolPropertyOwnershipContract,
 } from "src/contracts/protocols/global_analysis_protocols";
+import type { UnusedSymbolReceiverContract } from "src/contracts/protocols/lint_runtime_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	UnusedFieldOwner,
 	UnusedParameterInterval,
 	UnusedParameterIntervalCache,
 	UnusedSourceImportCache,
 	UnusedSymbolDefinition,
-} from "src/core/types";
+} from "src/core/unused_symbol_types";
 import { UnusedSymbolSourceOwnership } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_source_ownership";
 import { UnusedFieldOwnershipIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_field_ownership_index";
-import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
+import type { UnusedSymbolOwnershipOptions } from "src/rules/unused_symbol_rule_types";
 import ts from "typescript";
 
 /** Responsibilities: _field owner resolution_, _parameter shadow detection_, _parameter interval indexing_. **/
@@ -25,42 +27,51 @@ export class UnusedSymbolOwnership
 	private readonly _scanner: ProjectSourceScanContract;
 	private readonly _available_files: Set<string>;
 	private readonly _import_cache: UnusedSourceImportCache;
-	private readonly _receiver: UnusedSymbolReceiver;
+	private readonly _receiver: UnusedSymbolReceiverContract;
+	private readonly _callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
 	private readonly _fields: UnusedFieldOwnershipIndex;
 	private readonly _parameter_intervals: UnusedParameterIntervalCache;
+	private readonly _building_parameter_intervals: Map<string, UnusedParameterInterval[]>;
 
-	/** Responsibilities: _parameter interval indexing_. **/
-	private append_parameter_intervals(
-		source_file: ts.SourceFile,
-		traversal: TypeScriptAstTraversalContract,
-		index: Map<string, UnusedParameterInterval[]>,
+	/** Responsibilities: _function-like parameter interval collection_. **/
+	private append_function_parameters(source_file: ts.SourceFile, node: ts.Node): void {
+		const executable = this._callable_declarations.executable_function_like(node);
+		executable.evaluate(
+			() => false,
+			(declaration) => {
+				this.append_parameter_interval(
+					source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1,
+					source_file.getLineAndCharacterOfPosition(declaration.end).line + 1,
+					declaration.parameters,
+				);
+				return true;
+			},
+		);
+	}
+
+	/** Responsibilities: _parameter declaration interval insertion_. **/
+	private append_parameter_interval(
+		start: number,
+		end: number,
+		parameters: readonly ts.ParameterDeclaration[],
 	): void {
-		traversal.visit((traversal_node) => {
-			const node = traversal_node.node;
-			if (!ts.isFunctionLike(node)) {
-				return;
+		const interval: UnusedParameterInterval = { start, end };
+		for (const parameter of parameters) {
+			if (parameter.name.kind !== ts.SyntaxKind.Identifier) {
+				continue;
 			}
-			const interval: UnusedParameterInterval = {
-				start: source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1,
-				end: source_file.getLineAndCharacterOfPosition(node.end).line + 1,
-			};
-			for (const parameter of node.parameters) {
-				if (!ts.isIdentifier(parameter.name)) {
-					continue;
-				}
-				let intervals = index.get(parameter.name.text);
-				if (intervals === undefined) {
-					intervals = [];
-					index.set(parameter.name.text, intervals);
-				}
-				intervals.push(interval);
+			let intervals = this._building_parameter_intervals.get(parameter.name.text);
+			if (intervals === undefined) {
+				intervals = [];
+				this._building_parameter_intervals.set(parameter.name.text, intervals);
 			}
-		});
+			intervals.push(interval);
+		}
 	}
 
 	/** Responsibilities: _parameter interval coalescing_. **/
-	private merge_parameter_intervals(index: Map<string, UnusedParameterInterval[]>): void {
-		for (const [name, intervals] of index) {
+	private merge_parameter_intervals(): void {
+		for (const [name, intervals] of this._building_parameter_intervals) {
 			intervals.sort((first, second) => first.start - second.start || first.end - second.end);
 			const merged: UnusedParameterInterval[] = [];
 			for (const interval of intervals) {
@@ -72,7 +83,7 @@ export class UnusedSymbolOwnership
 				merged.pop();
 				merged.push({ start: previous.start, end: Math.max(previous.end, interval.end) });
 			}
-			index.set(name, merged);
+			this._building_parameter_intervals.set(name, merged);
 		}
 	}
 
@@ -86,8 +97,14 @@ export class UnusedSymbolOwnership
 			return cached;
 		}
 		const index = new Map<string, UnusedParameterInterval[]>();
-		this.append_parameter_intervals(source_file, traversal, index);
-		this.merge_parameter_intervals(index);
+		this._building_parameter_intervals.clear();
+		traversal.visit((traversal_node) => {
+			this.append_function_parameters(source_file, traversal_node.node);
+		});
+		this.merge_parameter_intervals();
+		for (const [name, intervals] of this._building_parameter_intervals) {
+			index.set(name, [...intervals]);
+		}
 		this._parameter_intervals.set(source_file, index);
 		return index;
 	}
@@ -117,18 +134,15 @@ export class UnusedSymbolOwnership
 	}
 
 	/** Responsibilities: _ownership resolver initialization_. **/
-	public constructor(
-		scanner: ProjectSourceScanContract,
-		available_files: Set<string>,
-		definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>,
-		import_cache: UnusedSourceImportCache,
-	) {
-		this._scanner = scanner;
-		this._available_files = available_files;
-		this._import_cache = import_cache;
-		this._receiver = new UnusedSymbolReceiver();
-		this._fields = new UnusedFieldOwnershipIndex(definitions_by_file);
+	public constructor(options: UnusedSymbolOwnershipOptions) {
+		this._scanner = options.scanner;
+		this._available_files = options.available_files;
+		this._import_cache = options.import_cache;
+		this._receiver = options.receiver;
+		this._callable_declarations = options.callable_declarations;
+		this._fields = new UnusedFieldOwnershipIndex(options.definitions_by_file);
 		this._parameter_intervals = new WeakMap<ts.SourceFile, Map<string, UnusedParameterInterval[]>>();
+		this._building_parameter_intervals = new Map<string, UnusedParameterInterval[]>();
 	}
 
 	/** Responsibilities: _parameter shadow result_. **/
@@ -153,6 +167,7 @@ export class UnusedSymbolOwnership
 			import_cache: this._import_cache,
 			receiver: this._receiver,
 			fields: this._fields,
+			callable_declarations: this._callable_declarations,
 		});
 		const owned = source_ownership.property_owners(receiver);
 		if (owned.length > 0) {

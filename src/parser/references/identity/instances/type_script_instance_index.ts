@@ -1,21 +1,28 @@
-import ts from "typescript";
+import type ts from "typescript";
 
-import type { TypeScriptInstanceStoreContract } from "src/model/protocols";
+import type {
+	TypeScriptInstanceBinding,
+	TypeScriptInstanceBindingsContract,
+	TypeScriptInstanceStoreContract,
+} from "src/model/protocols";
 import type { DestructuredAlias } from "src/model/types";
 import type { TypeScriptInstanceLookup } from "src/model/types";
 import type { DestructuredInstanceOptions } from "src/model/types";
-import type { InstanceBinding } from "src/parser/references/identity/instances/protocols";
-import { TypeScriptInstanceBindings } from "src/parser/references/identity/instances/type_script_instance_bindings";
 import { TypeScriptLexicalScope } from "src/parser/references/instance/type_script_lexical_scope";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 
 /** Responsibilities: _scoped instance indexing_, _destructured alias storage_. **/
 export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract {
 	private readonly _scope_resolver: TypeScriptLexicalScope;
-	private readonly _instances: TypeScriptInstanceBindings;
+	private readonly _instances: TypeScriptInstanceBindingsContract;
 	private readonly _imported_instances: Map<string, string>;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _binding position search_. **/
-	private binding_position(bindings: readonly InstanceBinding[], reference_start: number): number {
+	private binding_position(bindings: readonly TypeScriptInstanceBinding[], reference_start: number): number {
 		let lower = 0;
 		let upper = bindings.length;
 		while (lower < upper) {
@@ -31,7 +38,7 @@ export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract 
 	}
 
 	/** Responsibilities: _binding owner before reference_. **/
-	private binding_owner(bindings: readonly InstanceBinding[], reference: ts.Node): TypeScriptInstanceLookup {
+	private binding_owner(bindings: readonly TypeScriptInstanceBinding[], reference: ts.Node): TypeScriptInstanceLookup {
 		const reference_start = reference.getStart(reference.getSourceFile());
 		const binding = bindings[this.binding_position(bindings, reference_start)];
 		if (binding === undefined) {
@@ -41,10 +48,16 @@ export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract 
 	}
 
 	/** Responsibilities: _initialization source file scope_. **/
-	public constructor(source_file: ts.SourceFile) {
-		this._instances = new TypeScriptInstanceBindings();
+	public constructor(
+		source_file: ts.SourceFile,
+		instances: TypeScriptInstanceBindingsContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._instances = instances;
 		this._imported_instances = new Map<string, string>();
-		this._scope_resolver = new TypeScriptLexicalScope(source_file);
+		this._scope_resolver = new TypeScriptLexicalScope(source_file, ast_adapters);
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._members = ast_adapters.declarations.members;
 	}
 
 	/** Responsibilities: _instance owner more addition_. **/
@@ -52,8 +65,10 @@ export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract 
 		const node = nodes[0];
 		if (node) {
 			let scope = this._scope_resolver.declaration_scope(node);
-			if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left)) {
-				scope = this._scope_resolver.assignment_scope(node);
+			if (this._expression_shape.is_binary_expression(node)) {
+				if (this._expression_shape.is_identifier(node.left)) {
+					scope = this._scope_resolver.assignment_scope(node);
+				}
 			}
 			this._instances.add(scope, name, node, owner);
 			return;
@@ -71,7 +86,7 @@ export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract 
 	/** Responsibilities: _indexing instances introduced destructured_. **/
 	public add_destructured(options: DestructuredInstanceOptions): void {
 		const { node, initializer, current_owner, source_file, property_state } = options;
-		if (!ts.isObjectBindingPattern(node.name)) {
+		if (!this._members.is_object_pattern(node.name)) {
 			return;
 		}
 		this.add_all(property_state.destructured_aliases(node.name, source_file, initializer, current_owner), node);

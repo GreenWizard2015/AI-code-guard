@@ -45,6 +45,7 @@ class PythonCodingIssueTypeState:
             source.tree,
             source.node_index,
             rules.aliases.values.type_aliases,
+            context.ast_adapters().source,
         )
 
     def union_rules(self) -> PythonUnionRulesContract:

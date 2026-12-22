@@ -1,5 +1,7 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import type { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _callable reference replacement_, _owner bucket lookup_. **/
 export class CallableReferenceReplacementScenario {
@@ -13,7 +15,9 @@ export class CallableReferenceReplacementScenario {
 	/** Responsibilities: _source AST replacement_. **/
 	public append_source(call: string): void {
 		const source = `declare const worker: Worker; worker.${call}();`;
-		const source_file = new TypeScriptAstFile("worker.ts", source);
+		const fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const options = fixture.options("worker.ts", source);
+		const source_file = new TypeScriptAstFile("worker.ts", source, options);
 		const ast = source_file.normalized();
 		this._references.append_file({
 			file: "worker.ts",

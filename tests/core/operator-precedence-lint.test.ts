@@ -1,14 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint operator precedence rules", () => {
 	test("allows single boolean operators around comparison operands", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration: LintRunConfiguration = fixture.lint_configuration();
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"single-boolean.ts": [
 					"const conjunction = enabled && count > 0;",
@@ -17,16 +18,16 @@ describe("coding-lint operator precedence rules", () => {
 				"single-boolean.py": ["conjunction = enabled and count > 0", "disjunction = enabled or count > 0"].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 
 		expect(violations.filter((item) => item.rule_id() === "mixed-boolean-precedence")).toEqual([]);
 	});
 
 	test("requires grouping for mixed boolean and arithmetic operators", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"operators.ts": [
 					"const mixed_boolean = first && second || third;",
@@ -79,7 +80,7 @@ describe("coding-lint operator precedence rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const boolean_violations = violations.filter((item) => item.rule_id() === "mixed-boolean-precedence");
 		const arithmetic_violations = violations.filter((item) => item.rule_id() === "mixed-arithmetic-precedence");
@@ -98,9 +99,9 @@ describe("coding-lint operator precedence rules", () => {
 	});
 
 	test("counts logical parts inside parentheses", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"logical.ts":
 					"function ready(first: boolean, second: boolean, third: boolean, fourth: boolean): boolean { return first || (second && third) || fourth; }",
@@ -108,7 +109,7 @@ describe("coding-lint operator precedence rules", () => {
 					"def ready(first: bool, second: bool, third: bool, fourth: bool) -> bool:\n    return first or (second and third) or fourth",
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const logical = violations.filter((item) => item.rule_id() === "logical-chain-size");
 
@@ -120,15 +121,15 @@ describe("coding-lint operator precedence rules", () => {
 	});
 
 	test("checks mixed operators inside a parenthesized subexpression", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"nested.ts": "const total = base + (first * second + third);",
 				"nested.py": "total = base + (first * second + third)",
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const arithmetic = violations.filter((item) => item.rule_id() === "mixed-arithmetic-precedence");
 
@@ -140,9 +141,9 @@ describe("coding-lint operator precedence rules", () => {
 	});
 
 	test("checks modulo, floor division, and exponentiation precedence", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"arithmetic.ts": ["const modulo = first + second % third;", "const exponent = first * second ** third;"].join(
 					"\n",
@@ -150,7 +151,7 @@ describe("coding-lint operator precedence rules", () => {
 				"arithmetic.py": ["modulo = first + second % third", "floor = first // second - third"].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const arithmetic = violations.filter((item) => item.rule_id() === "mixed-arithmetic-precedence");
 
@@ -162,9 +163,9 @@ describe("coding-lint operator precedence rules", () => {
 	});
 
 	test("requires grouping for negation applied to comparisons", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"negation.ts": [
 					"const first = !value === expected;",
@@ -180,7 +181,7 @@ describe("coding-lint operator precedence rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const boolean = violations.filter((item) => item.rule_id() === "mixed-boolean-precedence");
 
@@ -192,12 +193,12 @@ describe("coding-lint operator precedence rules", () => {
 	});
 
 	test("handles unicode before Python operator expressions", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{ "unicode.py": "éééééééééé = first + second / third\n" },
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 
 		expect(violations.filter((item) => item.rule_id() === "mixed-arithmetic-precedence")).toHaveLength(1);

@@ -89,6 +89,8 @@ export const SHORT_FUNCTION_NODE = {
 	metrics: { argument_count: 0, characters: 100, control_flow_depth: 0, lines: 2, sloc: 2 },
 	signature: {
 		statements: [],
+		exception_bindings: [],
+		local_bindings: [],
 		parameter_types: [],
 		return_type: "",
 		argument_uses: [],

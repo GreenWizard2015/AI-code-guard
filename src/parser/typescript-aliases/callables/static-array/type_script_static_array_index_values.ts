@@ -2,6 +2,8 @@ import type { StaticExpressionArrayContract } from "src/analysis_protocols";
 import type { StaticArraySourceAppenderContract } from "src/analysis_protocols";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticArrayIndexOperation } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_index_operation";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptStaticArrayIndexValuesContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
@@ -12,6 +14,9 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 	private readonly _expression_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _numeric_sources: Map<string, number>;
 	private readonly _operation_categories: ReadonlyMap<ts.SyntaxKind, number>;
+	private readonly _index_operation: TypeScriptStaticArrayIndexOperation;
+	private readonly _expression_names: ExpressionNamesContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _static array index recovery_. **/
 	private prefix_index(expression: ts.PrefixUnaryExpression): number {
@@ -35,16 +40,11 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 		if (left < 0 || right < 0) {
 			return -1;
 		}
-		const operation = new TypeScriptStaticArrayIndexOperation(
-			expression.operatorToken.kind,
-			left,
-			right,
-			this._operation_categories,
-		);
-		if (!operation.supported()) {
+		const operation = { kind: expression.operatorToken.kind, left, right };
+		if (!this._index_operation.supports(operation)) {
 			return -1;
 		}
-		return operation.index();
+		return this._index_operation.evaluate(operation);
 	}
 
 	/** Responsibilities: _static conditional index_. **/
@@ -59,10 +59,10 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 
 	/** Responsibilities: _named static array index_. **/
 	private named_index(expression: ts.Expression): number {
-		if (ts.isNumericLiteral(expression)) {
+		if (this._expression_adapters.literals.is_numeric_literal(expression)) {
 			return Number(expression.text);
 		}
-		if (!ts.isIdentifier(expression)) {
+		if (!this._expression_adapters.shape.is_identifier(expression)) {
 			return -1;
 		}
 		const value = this._numeric_sources.get(expression.text);
@@ -83,10 +83,10 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 			return false;
 		}
 		const value = source.at(BigInt(index));
-		if (ts.isArrayLiteralExpression(value)) {
+		if (this._expression_adapters.shape.is_array_literal(value)) {
 			return append_source.append(values, value);
 		}
-		if (ts.isIdentifier(value) && append_source.append(values, value)) {
+		if (this._expression_adapters.shape.is_identifier(value) && append_source.append(values, value)) {
 			return true;
 		}
 		values.push(value);
@@ -97,8 +97,12 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 	public constructor(
 		numeric_sources: Map<string, number>,
 		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_names: ExpressionNamesContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
 	) {
-		this._expression_aliases = new TypeScriptExpressionAliases("", declaration_index);
+		this._expression_names = expression_names;
+		this._expression_adapters = expression_adapters;
+		this._expression_aliases = new TypeScriptExpressionAliases("", declaration_index, this._expression_names, expression_adapters);
 		this._operation_categories = new Map<ts.SyntaxKind, number>([
 			[ts.SyntaxKind.PlusToken, 1],
 			[ts.SyntaxKind.MinusToken, 1],
@@ -116,19 +120,20 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 			[ts.SyntaxKind.QuestionQuestionToken, 4],
 			[ts.SyntaxKind.CommaToken, 4],
 		]);
+		this._index_operation = new TypeScriptStaticArrayIndexOperation(this._operation_categories);
 		this._numeric_sources = numeric_sources;
 	}
 
 	/** Responsibilities: _static array index recovery_. **/
 	public numeric_index(expression: ts.Expression): number {
 		const current = this._expression_aliases.unwrapped(expression);
-		if (ts.isPrefixUnaryExpression(current)) {
+		if (this._expression_adapters.wrappers.is_prefix_unary(current)) {
 			return this.prefix_index(current);
 		}
-		if (ts.isBinaryExpression(current)) {
+		if (this._expression_adapters.shape.is_binary_expression(current)) {
 			return this.binary_index(current);
 		}
-		if (ts.isConditionalExpression(current)) {
+		if (this._expression_adapters.wrappers.is_conditional_expression(current)) {
 			return this.conditional_index(current);
 		}
 		return this.named_index(current);

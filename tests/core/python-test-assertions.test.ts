@@ -1,12 +1,25 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint Python unittest assertions", () => {
 	test("applies test-count rules to unittest cases", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const oversized_methods = Array.from(
 			{ length: 16 },
 			(_, index) => `    def test_case_${index}(self):\n        self.assertEqual(${index}, ${index})`,
@@ -21,7 +34,7 @@ describe("coding-lint Python unittest assertions", () => {
 		];
 		const count_source = count_lines.join("\n");
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "tests/test_count.py": count_source },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -33,7 +46,9 @@ describe("coding-lint Python unittest assertions", () => {
 	});
 
 	test("reports unittest methods outside their size bounds", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const boundary_assignments = Array.from({ length: 13 }, (_, index) => `        boundary_${index} = ${index}`);
 		const long_method_assignments = Array.from({ length: 16 }, (_, index) => `        value_${index} = ${index}`);
 		const size_lines = [
@@ -58,7 +73,7 @@ describe("coding-lint Python unittest assertions", () => {
 		];
 		const size_source = size_lines.join("\n");
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "tests/test_size.py": size_source },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -77,7 +92,9 @@ describe("coding-lint Python unittest assertions", () => {
 	});
 
 	test("ignores long functions and methods outside unittest cases", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const assignments = Array.from({ length: 16 }, (_, index) => `    value_${index} = ${index}`);
 		const lines = [
 			"def test_free_function():",
@@ -91,7 +108,7 @@ describe("coding-lint Python unittest assertions", () => {
 		];
 		const source = lines.join("\n");
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "tests/non_unittest.py": source },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -104,7 +121,9 @@ describe("coding-lint Python unittest assertions", () => {
 	});
 
 	test("rejects an exceptionally large unittest method", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const assignments = Array.from({ length: 160 }, (_, index) => `        value_${index} = ${index}`);
 		const lines = [
 			"import unittest",
@@ -115,7 +134,7 @@ describe("coding-lint Python unittest assertions", () => {
 		];
 		const source = lines.join("\n");
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "tests/test_large.py": source },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -128,7 +147,9 @@ describe("coding-lint Python unittest assertions", () => {
 	});
 
 	test("checks direct, reflected, and test-level assertion behavior", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const helper_assertions = Array.from({ length: 6 }, (_, index) => `        self.assertEqual(${index}, ${index})`);
 		const test_assertions = Array.from({ length: 6 }, (_, index) => `        self.assertEqual(${index}, ${index})`);
 		const fixture_assertions = Array.from({ length: 6 }, (_, index) => `        self.assertEqual(${index}, ${index})`);
@@ -145,7 +166,7 @@ describe("coding-lint Python unittest assertions", () => {
 		];
 		const assertion_scope_source = assertion_scope_lines.join("\n");
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"tests/unittest_test.py": [
 					"import unittest",
@@ -201,9 +222,11 @@ describe("coding-lint Python unittest assertions", () => {
 	});
 
 	test("rejects exception-only assertions and exception-handling bypasses", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"tests/exception_test.py": [
 					"import unittest",
@@ -248,17 +271,30 @@ describe("coding-lint Python unittest assertions", () => {
 		);
 
 		const exception_only = violations.filter((item) => item.rule_id() === "test-exception-only");
+		const bypass_lines = exception_only
+			.filter((item) => item.file().endsWith("bypass_test.py"))
+			.map((item) => item.line());
 		expect({
 			unittest: exception_only.filter((item) => item.file().endsWith("exception_test.py")).length,
-			bypass: exception_only.filter((item) => item.file().endsWith("bypass_test.py")).length,
-			lines: exception_only.filter((item) => item.file().endsWith("bypass_test.py")).map((item) => item.line()),
-		}).toEqual({ unittest: 2, bypass: 3, lines: [2, 8, 14] });
+			bypass_count: bypass_lines.length,
+			first_bypass_line: bypass_lines[0],
+			second_bypass_line: bypass_lines[1],
+			third_bypass_line: bypass_lines[2],
+		}).toEqual({
+			unittest: 2,
+			bypass_count: 3,
+			first_bypass_line: 2,
+			second_bypass_line: 8,
+			third_bypass_line: 14,
+		});
 	});
 
 	test("requires explicit Python property accessors", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"properties.py": [
 					"class Service:",

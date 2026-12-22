@@ -1,30 +1,33 @@
-import type { CallableDefinition, ParsedFile } from "src/metrics/types";
+import type { CallableDefinition, ParsedFile } from "src/analysis/metrics/types";
+import type { RemainingViolationOptions } from "src/model_types";
+import type { DirectoryFileSet } from "src/project_analysis_types";
+import type { ViolationContract } from "src/reporting_protocols";
+import type { LintStageDuration } from "src/runtime_types";
+import type { CacheLookup, CacheStatistic } from "src/runtime_types";
+import type { CallableAsyncOperation, CallableOperation } from "src/runtime_types";
+import type { CallableMapValueAppender } from "src/runtime_types";
+import type { ProjectSourceIOContract, SourceFileAstContract } from "src/source_protocols";
+import type { LintSourceRecordData } from "src/source_types";
+import type { SourceReference, SourceReferenceRelation } from "src/source_types";
+import type { CodingRuleSourceData } from "src/source_types";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
 import type {
-	AstCallableNode,
 	AstClassNode,
 	AstLanguage,
 	AstParseIssue,
 	AstSourceSpan,
 	AstTypeKind,
 	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
-import type { DirectoryFileViolationOptions, RemainingViolationOptions } from "src/model_types";
-import type { DirectoryFileSet } from "src/project_analysis_types";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { LintStageDuration } from "src/runtime_types";
-import type { CallableAsyncOperation, CallableOperation } from "src/runtime_types";
-import type { ProjectSourceIOContract, SourceFileAstContract } from "src/source_protocols";
-import type { LintSourceRecordData } from "src/source_types";
-import type { SourceReference, SourceReferenceRelation } from "src/source_types";
-import type { CodingRuleSourceData } from "src/source_types";
-import type {
-	CommentScanResult,
-	LintRunStatistics,
-	ParseLanguage,
-	RuleParametersContract,
-	TestPathKind,
 } from "src/types";
+import type { AstCallableNode } from "src/types";
+import type { ParseLanguage } from "src/types";
+import type { CommentScanResult } from "src/types";
+import type { LintRunStatistics, TestPathKind } from "src/types";
 import type { TypeScriptTypeNameLookupContract } from "src/typescript_runtime_protocols";
+import type {
+	TypeScriptExpressionAliasesContract,
+	TypeScriptObjectAliasDeclarationIndexContract,
+} from "src/typescript_runtime_protocols";
 import type { TypeScriptAstNodeCollection } from "src/typescript_runtime_types";
 import type ts from "typescript";
 
@@ -40,8 +43,20 @@ export interface CommentLineScannerContract {
 	scan_comment_segments(input: CommentLineScan): CommentScanResult;
 }
 
+/** Responsibilities: _static expression binding operations_. **/
+export interface StaticExpressionBindingsContract {
+	append_source(node: ts.VariableDeclaration): boolean;
+	append(values: Map<string, string>, node: ts.VariableDeclaration): boolean;
+	append_assignment(node: ts.BinaryExpression): boolean;
+}
+
 /** Responsibilities: _static expression operation resolution_. **/
 export interface StaticExpressionOperationsContract {
+	expression_bindings(
+		append_value: CallableMapValueAppender,
+		expression_aliases: TypeScriptExpressionAliasesContract,
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+	): StaticExpressionBindingsContract;
 	unwrapped(expression: ts.Expression): ts.Expression;
 	append(values: Map<string, string>, name: string, initializer: ts.Expression): boolean;
 	literal(values: ReadonlyMap<string, string>, expression: ts.Expression): string;
@@ -68,6 +83,8 @@ export interface PropertyOwnerCallbacksContract {
 
 /** Responsibilities: _lint stage measurement_. **/
 export interface LintStageTimerContract {
+	cache_lookup(lookup: CacheLookup): void;
+	cache_statistics(): readonly CacheStatistic[];
 	add_duration(duration: LintStageDuration): void;
 	start_measurement(): number;
 	finish_measurement(stage_name: string, start_time: number): void;
@@ -80,6 +97,14 @@ export interface LintStageTimerContract {
 /** Responsibilities: _test path classification_. **/
 export interface TestPathSyntaxContract {
 	classify(file: string): ReadonlySet<TestPathKind>;
+	category_for_path(path: string, labels: readonly string[]): string;
+}
+
+/** Responsibilities: _integration test path policy_. **/
+export interface TestIntegrationPathSyntaxContract extends TestPathSyntaxContract {
+	inside_integration_tree(file: string): boolean;
+	integration_path_misplaced(file: string): boolean;
+	integration_import_present(import_specifiers: readonly string[]): boolean;
 }
 
 /** Responsibilities: _keyed source reference indexing_. **/
@@ -127,7 +152,6 @@ export interface FileNameRulesContract {
 
 /** Responsibilities: _directory rule aggregation_. **/
 export interface DirectoryRulesContract {
-	append_file_violation(options: DirectoryFileViolationOptions, stage_timer: LintStageTimerContract): void;
 	collect_directory_violations(
 		files: string[],
 		repo_root: string,
@@ -166,6 +190,11 @@ export type AnyTypeFieldDiagnosticsContext = {
 	readonly file: string;
 	readonly classes: readonly AstClassNode[];
 };
+
+/** Responsibilities: _type alias resolution_. **/
+export interface TypeAliasResolverContract {
+	resolve(name: string): string;
+}
 
 /** Responsibilities: _TypeScript any/unknown type diagnostics_. **/
 export interface AnyTypesContract {

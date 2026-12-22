@@ -2,8 +2,9 @@ import ast
 import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
-from implementation.ast.callables.callable_metrics import CallableMetrics
+from implementation.ast.callables.callable_analysis.callable_metrics import CallableMetrics
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 
 
 class PythonCallableMetricsTest(unittest.TestCase):
@@ -18,7 +19,7 @@ class PythonCallableMetricsTest(unittest.TestCase):
             "            while active:\n"
             "                pass\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         function_selector = PythonFunctionSelector(tree, node_index)
         functions = function_selector.nodes()
         function = functions[0]
@@ -36,7 +37,7 @@ class PythonCallableMetricsTest(unittest.TestCase):
             "                if deeper:\n"
             "                    pass\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         function_selector = PythonFunctionSelector(tree, node_index)
         functions = function_selector.nodes()
         function = functions[0]

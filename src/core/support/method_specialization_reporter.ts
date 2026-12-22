@@ -1,17 +1,12 @@
+import { AstClassNode, AstClassNodeClassification, AstClassNodeFieldAnalysis, AstClassNodeIdentity, AstClassNodeStructure } from "src/types";
 import { RULE_IDS } from "src/linting/constants";
-import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/metrics/constants";
-import type {
-	AstCallableNode,
-	AstClassNode,
-	AstClassNodeClassification,
-	AstClassNodeFieldAnalysis,
-	AstClassNodeIdentity,
-	AstClassNodeStructure,
-} from "src/model/ast/normalized_ast_types";
+import { ADAPTER_PROTOCOL_SUFFIX, CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/constants";
+import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _public API metrics_, _implementation specialization checks_. **/
 export class MethodSpecializationReporter {
@@ -27,6 +22,7 @@ export class MethodSpecializationReporter {
 
 	private readonly _methods: readonly AstCallableNode[];
 	private readonly _public_method_count: number;
+	private readonly _adapter_protocol_implementation: boolean;
 	private readonly _inherits_contract: boolean;
 	private readonly _declares_interface: boolean;
 
@@ -64,6 +60,9 @@ export class MethodSpecializationReporter {
 
 	/** Responsibilities: _aggregation implementation metrics concrete_. **/
 	private append_implementation_rules(methods: readonly AstCallableNode[]): void {
+		if (this._adapter_protocol_implementation) {
+			return;
+		}
 		this._stage_timer.measure(`rule.${RULE_IDS.class_method_max_count}`, () => {
 			const count = methods.filter((method) => method.identity.visibility !== "public").length;
 			if (count > 15) {
@@ -101,7 +100,7 @@ export class MethodSpecializationReporter {
 	/** Responsibilities: _maximum public method diagnostics_. **/
 	private append_public_maximum(): boolean {
 		return this._stage_timer.measure(`rule.${RULE_IDS.class_method_max_count}`, () => {
-			if (this._public_method_count <= 15) {
+			if (this._adapter_protocol_implementation || this._public_method_count <= 15) {
 				return false;
 			}
 			this.append_public_violation(RULE_IDS.class_method_max_count);
@@ -122,6 +121,9 @@ export class MethodSpecializationReporter {
 
 	/** Responsibilities: _public method count information_. **/
 	private append_count_info(): void {
+		if (this._adapter_protocol_implementation) {
+			return;
+		}
 		this._stage_timer.measure(`rule.${RULE_IDS.class_method_count_info}`, () => {
 			if (this._public_method_count > 6) {
 				this.append_public_violation(RULE_IDS.class_method_count_info);
@@ -162,6 +164,13 @@ export class MethodSpecializationReporter {
 		this._field_analysis = node.field_analysis;
 		this._methods = this._class_structure.methods.filter((method) => this.included_method(method));
 		this._public_method_count = this._methods.filter((method) => method.identity.visibility === "public").length;
+		const implemented_contracts = [
+			...this._class_structure.interfaces,
+			...this._class_structure.base_class_names,
+		];
+		this._adapter_protocol_implementation = implemented_contracts.some((name) =>
+			name.endsWith(ADAPTER_PROTOCOL_SUFFIX),
+		);
 		this._declares_interface = this._class_structure.interfaces.length > 0;
 		this._inherits_contract = this._declares_interface || this._class_structure.base_class_names.length > 0;
 	}

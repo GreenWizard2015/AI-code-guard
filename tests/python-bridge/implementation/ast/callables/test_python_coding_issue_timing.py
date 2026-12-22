@@ -4,13 +4,10 @@ import unittest
 import weakref
 from unittest.mock import Mock
 
-from implementation.ast.callables.coding_issue_protocols import (
-    PythonRuleNodeDispatchContract,
-)
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.python_coding_issue_node import PythonCodingIssueNode
-from implementation.ast.callables.python_coding_issue_timing import (
-    PythonCodingIssueTiming,
-)
+from python_perf_counter_adapter import PythonPerfCounterAdapter
+from implementation.ast.callables.python_coding_issue_timing import PythonCodingIssueTiming
 from implementation.ast.callables.types import PythonRuleNodeDispatch
 from implementation.data_models import PythonRuleStageEntry
 from implementation.rules.constants import PYTHON_NODE_RULE_ANALYSIS_STAGE
@@ -25,7 +22,7 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
         """Responsibilities: _analysis callback lifetime_."""
         callback = Mock(return_value=[])
         callback_reference = weakref.ref(callback)
-        timing = PythonCodingIssueTiming(lambda _node: [], callback, {})
+        timing = PythonCodingIssueTiming(lambda _node: [], callback, {}, PythonPerfCounterAdapter())
         del callback
 
         timing.finish_collection()
@@ -33,16 +30,76 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
         self.assertIsNone(callback_reference())
 
+    def test_measure_uses_the_injected_performance_counter(self) -> None:
+        """Responsibilities: _injected performance timing_."""
+        counter_readings = Mock(side_effect=[4.0, 4.25])
+        elapsed_milliseconds = Mock(side_effect=lambda started_at: (counter_readings() - started_at) * 1000)
+        performance_counter = Mock(
+            spec=PythonTimeAdapterProtocol,
+            perf_counter=counter_readings,
+            elapsed_seconds=Mock(side_effect=lambda started_at: counter_readings() - started_at),
+            milliseconds=Mock(side_effect=lambda elapsed_seconds: elapsed_seconds * 1000),
+            elapsed_milliseconds=elapsed_milliseconds,
+        )
+        timing = PythonCodingIssueTiming(
+            lambda _node: [],
+            lambda _node, _dispatch: [],
+            {},
+            performance_counter,
+        )
+
+        with timing.measure("rule.sample"):
+            pass
+
+        self.assertEqual(timing.durations(), {"rule.sample": 250.0})
+
+    def test_proxy_duration_uses_the_injected_performance_counter(self) -> None:
+        """Responsibilities: _injected proxy timing_, _single proxy analysis_."""
+        counter_readings = Mock(side_effect=[0.0, 1.0, 1.25, 2.0])
+        elapsed_milliseconds = Mock(side_effect=lambda started_at: (counter_readings() - started_at) * 1000)
+        performance_counter = Mock(
+            spec=PythonTimeAdapterProtocol,
+            perf_counter=counter_readings,
+            elapsed_seconds=Mock(side_effect=lambda started_at: counter_readings() - started_at),
+            milliseconds=Mock(side_effect=lambda elapsed_seconds: elapsed_seconds * 1000),
+            elapsed_milliseconds=elapsed_milliseconds,
+        )
+        proxy_analysis = Mock(return_value=[{"kind": "proxy"}])
+        dispatch = PythonRuleNodeDispatch([], checks_precedence=False, checks_proxy=True)
+        timing = PythonCodingIssueTiming(
+            proxy_analysis,
+            lambda _node, _dispatch: [],
+            {ast.FunctionDef: dispatch},
+            performance_counter,
+        )
+        parsed_source = ast.parse("def target():\n    pass\n")
+        node = parsed_source.body[0]
+        proxy_issues: list[JsonObject] = []
+
+        timing.collect([node], proxy_issues, [])
+
+        durations = timing.durations()
+        proxy_duration = durations["proxy-analysis"]
+
+        self.assertEqual(
+            (proxy_issues, proxy_analysis.call_count, proxy_duration),
+            ([{"kind": "proxy"}], 1, 250.0),
+        )
+
     def test_first_duration_initializes_the_stage_total(self) -> None:
         """Responsibilities: _initial stage duration_."""
-        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {})
+        timing = PythonCodingIssueTiming(
+            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
+        )
         timing.add_duration("rule.sample", 1.25)
 
         self.assertEqual(timing.durations(), {"rule.sample": 1.25})
 
     def test_repeated_durations_accumulate_for_the_same_stage(self) -> None:
         """Responsibilities: _repeated stage duration totals_."""
-        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {})
+        timing = PythonCodingIssueTiming(
+            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
+        )
         timing.add_duration("rule.sample", 1.25)
         timing.add_duration("rule.sample", 2.75)
 
@@ -50,7 +107,9 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
     def test_duration_totals_remain_separate_by_stage(self) -> None:
         """Responsibilities: _stage duration ownership_."""
-        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {})
+        timing = PythonCodingIssueTiming(
+            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
+        )
         timing.add_duration("rule.sample", 1.25)
         timing.add_duration("rule.other", 4.0)
 
@@ -65,22 +124,15 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
             [PythonRuleStageEntry(lambda _node: [], "rule.name")],
             checks_precedence=False,
         )
-        collected_nodes: list[ast.AST] = []
-        collected_dispatches: list[PythonRuleNodeDispatchContract] = []
-
-        def collect_node(
-            node: ast.AST,
-            node_dispatch: PythonRuleNodeDispatchContract,
-        ) -> list[JsonObject]:
-            """Responsibilities: _dispatch record observation_."""
-            collected_nodes.append(node)
-            collected_dispatches.append(node_dispatch)
-            return []
-
-        timing = PythonCodingIssueTiming(lambda _node: [], collect_node, {ast.Name: dispatch})
+        collect_node = Mock(return_value=[])
+        timing = PythonCodingIssueTiming(
+            lambda _node: [], collect_node, {ast.Name: dispatch}, PythonPerfCounterAdapter()
+        )
         name = ast.Name(id="value", ctx=ast.Load())
         constant = ast.Constant(value=1)
         timing.collect([name, constant], [], [])
+        collected_nodes = [call.args[0] for call in collect_node.call_args_list]
+        collected_dispatches = [call.args[1] for call in collect_node.call_args_list]
 
         self.assertEqual(
             {
@@ -92,19 +144,8 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
     def test_combined_pass_preserves_proxy_and_rule_issue_order(self) -> None:
         """Responsibilities: _combined issue output ordering_."""
-        proxy_nodes: list[str] = []
-        rule_nodes: list[str] = []
-
-        def proxy_analysis(node: ast.AST) -> list[JsonObject]:
-            """Responsibilities: _proxy candidate observation_."""
-            proxy_nodes.append(ast.unparse(node))
-            return [{"kind": "proxy"}]
-
-        def node_analysis(node: ast.AST, _dispatch: PythonRuleNodeDispatchContract) -> list[JsonObject]:
-            """Responsibilities: _rule candidate observation_."""
-            rule_nodes.append(ast.unparse(node))
-            return [{"kind": "rule"}]
-
+        proxy_analysis = Mock(return_value=[{"kind": "proxy"}])
+        node_analysis = Mock(return_value=[{"kind": "rule"}])
         rule_dispatch = PythonRuleNodeDispatch(
             [PythonRuleStageEntry(lambda _node: [], "rule.name")],
             checks_precedence=False,
@@ -114,11 +155,14 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
             proxy_analysis,
             node_analysis,
             {ast.Name: rule_dispatch, ast.Lambda: proxy_dispatch, ast.FunctionDef: proxy_dispatch},
+            PythonPerfCounterAdapter(),
         )
         nodes = list(ast.walk(ast.parse("def target():\n    return lambda: target\n")))
         proxy_issues: list[JsonObject] = []
         rule_issues: list[JsonObject] = []
         timing.collect(nodes, proxy_issues, rule_issues)
+        proxy_nodes = [ast.unparse(call.args[0]) for call in proxy_analysis.call_args_list]
+        rule_nodes = [ast.unparse(call.args[0]) for call in node_analysis.call_args_list]
 
         self.assertEqual(
             (proxy_nodes, rule_nodes, len(proxy_issues), len(rule_issues), set(timing.durations())),
@@ -133,17 +177,15 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
     def test_empty_rule_results_skip_diagnostic_timing_but_keep_stage_duration(self) -> None:
         """Responsibilities: _empty stage duration preservation_."""
-        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {})
+        performance_counter = PythonPerfCounterAdapter()
+        timing = PythonCodingIssueTiming(
+            lambda _node: [], lambda _node, _dispatch: [], {}, performance_counter
+        )
         components = Mock(spec=PythonCodingIssueComponentsContract)
-        coding_issue_node = PythonCodingIssueNode(components, timing)
-        stage_calls: list[ast.AST] = []
-
-        def empty_stage(node: ast.AST) -> list[JsonObject]:
-            """Responsibilities: _empty rule result production_."""
-            stage_calls.append(node)
-            return []
-
+        coding_issue_node = PythonCodingIssueNode(components, timing, performance_counter)
+        empty_stage = Mock(return_value=[])
         node = ast.Constant(value=1)
         result = coding_issue_node.timed_stage(node, empty_stage, "rule.sample")
+        stage_calls = [call.args[0] for call in empty_stage.call_args_list]
 
         self.assertEqual((result, stage_calls, set(timing.durations())), ([], [node], {"rule.sample"}))

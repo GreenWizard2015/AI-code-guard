@@ -1,15 +1,28 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { DYNAMIC_IMPORT_FILES } from "tests/core/constants/alias_analysis/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("import and runtime policy analysis", () => {
 	test("detects Object.prototype.toString through a local alias", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"object-string-alias.ts": [
 					"export class ObjectTagReader {",
@@ -73,9 +86,11 @@ describe("import and runtime policy analysis", () => {
 	});
 
 	test("detects dynamic, nested, late, and relative imports", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				...DYNAMIC_IMPORT_FILES,
 				"require-alias.ts": ["const load = require;", "load(module_name);"].join("\n"),
@@ -93,13 +108,51 @@ describe("import and runtime policy analysis", () => {
 			nested_imports: messages.filter((message) => message === "avoid nested imports").length,
 			late_imports: messages.filter((message) => message === "imports must be at the beginning of the file").length,
 			relative_imports: violations.filter((item) => item.rule_id() === "relative-import").length,
-		}).toEqual({ dynamic_imports: 15, nested_imports: 1, late_imports: 2, relative_imports: 6 });
+		}).toEqual({ dynamic_imports: 19, nested_imports: 1, late_imports: 2, relative_imports: 6 });
+	});
+
+	test("detects Unicode-escaped dynamic loader identifiers", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			{
+				"escaped-require.ts": "const loaded = requ\\u0069re('./legacy');",
+				"escaped-create-require.ts": [
+					"const { createRequ\\u0069re: load_module } = module;",
+					"load_module('./feature');",
+				].join("\n"),
+				"escaped-get-builtin-module.ts": [
+					"const load_builtin = process.getBu\\u0069ltinModule;",
+					"load_builtin('node:fs');",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+		const dynamic_import_violations = violations.filter((item) => item.message() === "avoid dynamic imports");
+		const files = new Set(dynamic_import_violations.map((item) => item.file()));
+
+		expect({
+			violation_count: dynamic_import_violations.length,
+			require_reported: files.has("escaped-require.ts"),
+			create_require_reported: files.has("escaped-create-require.ts"),
+			get_builtin_module_reported: files.has("escaped-get-builtin-module.ts"),
+		}).toEqual({
+			violation_count: 3,
+			require_reported: true,
+			create_require_reported: true,
+			get_builtin_module_reported: true,
+		});
 	});
 
 	test("detects Python path mutation, object runtime hacks, and reflective APIs", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"path.py": [
 					"import sys as system",

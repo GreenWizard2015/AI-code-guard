@@ -1,33 +1,25 @@
-import {
-	MAX_CLASS_LINES,
-	MAX_TESTS_PER_SUITE,
-	MAX_TEST_LINES,
-	MIN_CLASS_LINES,
-	MIN_TESTS_PER_SUITE,
-	MIN_TEST_LINES,
-} from "src/constants";
-import type { JestSuite } from "src/model/ast/normalized_ast_types";
+import { MAX_CLASS_LINES, MAX_TESTS_PER_SUITE, MAX_TEST_LINES, MIN_CLASS_LINES, MIN_TESTS_PER_SUITE, MIN_TEST_LINES, } from "src/constants";
+import type { JestSuite } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestTestEndingRule } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_test_ending_rule";
+import { JestMatcherAccess } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_matcher_access";
 import { JestAsyncCompletionRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_async_completion_rules";
 import { JestSetupRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_setup_rules";
 import { JestTestShapeViolations } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/jest_test_shape_violations";
 import { JestTestSize } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/jest_test_size";
 import type {
 	JestRulePair,
+	JestTestShapeAstAdapters,
 	JestTestSuitePolicyOptions,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { JestInlineAssertionObjectLiteralsContract } from "src/testing_protocols";
 import type {
-	JestAsyncCompletionRulesContract,
-	JestSetupRulesContract,
-	JestSuiteCollectorContract,
-	JestTestSizeContract,
-} from "src/testing_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+	JestAsyncCompletionRulesContract, JestSetupRulesContract, JestSuiteCollectorContract, JestTestSizeContract, } from "src/testing_protocols";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
@@ -49,6 +41,7 @@ export class JestTestSuitePolicy {
 	private readonly _async_completion: JestAsyncCompletionRulesContract;
 	private readonly _setup_rules: JestSetupRulesContract;
 	private readonly _stage_timer: LintStageTimerContract;
+	private readonly _ast_adapters: JestTestShapeAstAdapters;
 	private readonly _violations: ViolationContract[];
 
 	/** Responsibilities: _suite size_, _test count_. **/
@@ -119,12 +112,14 @@ export class JestTestSuitePolicy {
 
 	/** Responsibilities: _Jest suite policy initialization_. **/
 	public constructor(options: JestTestSuitePolicyOptions) {
-		const { file, source_file, suite_collector, expect_aliases, suites, bindings, stage_timer, inline_objects } =
-			options;
+		const { file, source_file, suites } = options.context;
+		const { suite_collector, inline_objects, bindings } = options.collaborators;
+		const { expect_aliases, stage_timer, statement_sloc, expression_identity, ast_adapters } = options.analysis;
 		this._file = file;
 		this._violations = [];
 		this._source_file = source_file;
 		this._stage_timer = stage_timer;
+		this._ast_adapters = ast_adapters;
 		this._expect_aliases = expect_aliases;
 		this._suite_collector = suite_collector;
 		this._suite_tests = suites.flatMap((suite) => suite.tests);
@@ -140,22 +135,42 @@ export class JestTestSuitePolicy {
 			first: new DiagnosticRule("test-min-size"),
 			second: new DiagnosticRule("test-max-size"),
 		};
-		this._test_ending_rule = new JestTestEndingRule(expect_aliases);
+		this._test_ending_rule = new JestTestEndingRule(expect_aliases, ast_adapters);
 		this._inline_objects = inline_objects;
 		this._test_ending_diagnostic = new DiagnosticRule("typescript-jest-test-ending");
 		this._suite_rules = {
 			first: new DiagnosticRule("typescript-jest-describe-count"),
 			second: new DiagnosticRule("typescript-jest-nested-describe"),
 		};
-		this._test_size = new JestTestSize(source_file, this._suite_collector, this._test_ending_rule);
-		this._async_completion = new JestAsyncCompletionRules(this._suite_collector, bindings);
-		this._setup_rules = new JestSetupRules(this._suite_collector, this._test_size, file, source_file);
+		this._test_size = new JestTestSize(
+			source_file,
+			this._suite_collector,
+			this._test_ending_rule,
+			statement_sloc,
+			ast_adapters,
+		);
+		this._async_completion = new JestAsyncCompletionRules(this._suite_collector, bindings, ast_adapters);
+		this._setup_rules = new JestSetupRules({
+			suite_collector: this._suite_collector,
+			test_size: this._test_size,
+			file,
+			source_file,
+			expression_identity,
+			ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _suite shape_, _test callback rules_. **/
 	public append_suite(suite: JestSuite): void {
 		this.append_suite_limits(suite);
-		const shape = new JestTestShapeViolations(this._file, this._source_file, suite.tests, this._expect_aliases);
+		const shape = new JestTestShapeViolations({
+			file: this._file,
+			source_file: this._source_file,
+			tests: suite.tests,
+			expect_aliases: this._expect_aliases,
+			matcher_access: new JestMatcherAccess(this._ast_adapters),
+			ast_adapters: this._ast_adapters,
+		});
 		this._violations.push(
 			...shape.shape_diagnostics(),
 			...shape.result_diagnostics(),

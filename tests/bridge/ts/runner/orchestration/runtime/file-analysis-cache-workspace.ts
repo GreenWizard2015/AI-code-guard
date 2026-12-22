@@ -4,10 +4,16 @@ import type { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
+import type { NodePathAdapter } from "src/node_path_adapter";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _cache fixture source state_, _cache operation access_. **/
 export class FileAnalysisCacheWorkspace {
 	private readonly _temporary_write_paths: Set<string>;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _path_adapter: NodePathAdapter;
+	public readonly _typescript: TypeScriptModuleAdapterDependencies;
 	public readonly _root: string;
 	public readonly _file: string;
 	public readonly _typescript_config_file: string;
@@ -24,12 +30,19 @@ export class FileAnalysisCacheWorkspace {
 		root: string,
 		file_io: AstDiskCacheFixture["_file_io"],
 		analysis_identity: AstDiskCacheFixture["_identity"],
+		_crypto_adapter: AstDiskCacheFixture["_crypto_adapter"],
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+		path_adapter: AstDiskCacheFixture["_path_adapter"],
 		source_texts: Map<string, string>,
 		source_io: InMemoryProjectSourceIO,
 		record: LintSourceRecordData,
 		violation: ViolationContract,
+		typescript: TypeScriptModuleAdapterDependencies,
 	) {
 		this._temporary_write_paths = new Set();
+		this._unique_token_adapter = unique_token_adapter;
+		this._path_adapter = path_adapter;
+		this._typescript = typescript;
 		this._root = root;
 		this._file = join(root, "module.ts");
 		this._typescript_config_file = join(root, "tsconfig.json");
@@ -56,16 +69,22 @@ export class FileAnalysisCacheWorkspace {
 		entry_files: readonly string[],
 	): GlobalAnalysisCacheOptions {
 		return {
-			repo_root: this._root,
-			records: [this._record],
-			files,
-			ignored_files,
-			entry_files,
-			identity: this._analysis_identity,
-			context_identity: this._analysis_identity.context([this._record]),
-			file_io: this._file_io,
-			source_io: this._source_io,
-			temporary_write_paths: this._temporary_write_paths,
+			project: {
+				repo_root: this._root,
+				files,
+				ignored_files,
+				entry_files,
+				identity: this._analysis_identity,
+				context_identity: this._analysis_identity.context([this._record]),
+			},
+			dependencies: {
+				file_io: this._file_io,
+				path_adapter: this._path_adapter,
+				unique_token_adapter: this._unique_token_adapter,
+				source_io: this._source_io,
+				temporary_write_paths: this._temporary_write_paths,
+				typescript: this._typescript,
+			},
 		};
 	}
 
@@ -75,7 +94,7 @@ export class FileAnalysisCacheWorkspace {
 		for (const name of this._file_io.list_files(directory)) {
 			const path = join(directory, name);
 			const serialized_record = this._file_io.file(path).file_text();
-			const malformed_record = serialized_record.replace(/,"priority":\d+/u, "");
+			const malformed_record = serialized_record.replace(/,"scope_category":"file"/u, "");
 			if (malformed_record === serialized_record) {
 				return false;
 			}

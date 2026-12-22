@@ -4,17 +4,32 @@ import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_ex
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
 import { LintExecutionCachePreparer } from "src/core/cache/lint_execution/lint_execution_cache_preparer";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { LintInputFiles } from "src/project_analysis_types";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheFixture } from "tests/bridge/ts/core/complete-cache-fixture";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("complete cache result validation", () => {
 	test("invalidates results after an analyzer upgrade", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		const marker = join(fixture.analyzer_root, "src", "analyzer.ts");
 		const old_context = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map(), fixture._analysis_identity),
@@ -23,7 +38,15 @@ describe("complete cache result validation", () => {
 		old_cache.write({ files: [fixture._file], violations: [] });
 		fixture._file_io.file(marker).write_text("export const analyzer = 2;\n");
 		const new_context = new LintExecutionCacheContext(
-			fixture.cache_context_options(new Map(), new ProjectAnalysisIdentity(fixture._file_io, fixture.analyzer_root)),
+			fixture.cache_context_options(
+				new Map(),
+				new ProjectAnalysisIdentity(
+					fixture._file_io,
+					new NodeCryptoAdapter(),
+					new NodePathAdapter(),
+					fixture.analyzer_root,
+				),
+			),
 		);
 		const new_cache = new_context.lint_cache();
 		const result = new_cache.cached_result();
@@ -31,7 +54,16 @@ describe("complete cache result validation", () => {
 	});
 
 	test("invalidates results after TypeScript resolution config changes", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		const cache = context.lint_cache();
 		cache.write({ files: [fixture._file], violations: [] });
@@ -45,8 +77,17 @@ describe("complete cache result validation", () => {
 	});
 
 	test("uses a prepared markdown snapshot after the source changes", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
-		const discovery = new TextFileDiscovery(fixture._source_io);
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
+		const discovery = new TextFileDiscovery(fixture._source_io, new NodePathAdapter(), new NodePlatformAdapter());
 		const preparer = new LintExecutionCachePreparer({
 			options: fixture._options,
 			stage_timer: new LintStageTimer(),
@@ -54,6 +95,10 @@ describe("complete cache result validation", () => {
 			file_io: fixture._file_io,
 			source_io: fixture._source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+			typescript: fixture._typescript,
 		});
 		const prepared = preparer.prepare_for_inputs(fixture._inputs);
 		const project = discovery.for_project(fixture.root, new Set());
@@ -64,8 +109,17 @@ describe("complete cache result validation", () => {
 	});
 
 	test("reads cache input snapshots from the injected source provider", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
-		const source_io = new InMemoryProjectSourceIO(new Map(fixture._source_texts));
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
+		const source_io = new InMemoryProjectSourceIO(new Map(fixture._source_texts), fixture._path_adapter);
 		fixture._file_io.file(fixture._file).remove_file();
 		const preparer = new LintExecutionCachePreparer({
 			options: fixture._options,
@@ -74,6 +128,11 @@ describe("complete cache result validation", () => {
 			file_io: fixture._file_io,
 			source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+
+			typescript: fixture._typescript,
 		});
 		const prepared = preparer.prepare_for_inputs(fixture._inputs);
 
@@ -81,18 +140,41 @@ describe("complete cache result validation", () => {
 	});
 
 	test("invalidates publication when an input appears during analysis", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		const cache = context.lint_cache();
 		fixture.write_source(join(fixture.root, "publication-window.ts"), "export const next = 2;\n");
 		cache.write({ files: [fixture._file], violations: [] });
-		const lookup = new LintExecutionCacheLookup(fixture.root, fixture._file_io);
+		const lookup = new LintExecutionCacheLookup(
+			fixture.root,
+			fixture._file_io,
+			fixture._path_adapter,
+			fixture._crypto_adapter,
+		);
 		const result = lookup.reusable_inputs(fixture._options);
 		expect(result.available).toBe(false);
 	});
 
 	test("keeps metadata-only cache candidates from taking a duplicate source snapshot", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		let source_file_reads = 0;
 		const source_io = {
 			source_available: (file: string): boolean => fixture._source_io.source_available(file),
@@ -112,6 +194,11 @@ describe("complete cache result validation", () => {
 			file_io: fixture._file_io,
 			source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+
+			typescript: fixture._typescript,
 		});
 		const full_snapshot = preparer.prepare_for_inputs(fixture._inputs);
 		full_snapshot.cache.write({ files: [fixture._file], violations: [] });
@@ -126,7 +213,16 @@ describe("complete cache result validation", () => {
 	});
 
 	test("does not reuse a clean report when source changes between snapshot and fingerprint", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		const changed_source = "export function read(value: unknown): string { return value; }";
 		let change_after_snapshot = true;
 		const source_io = {
@@ -149,10 +245,15 @@ describe("complete cache result validation", () => {
 			file_io: fixture._file_io,
 			source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+
+			typescript: fixture._typescript,
 		});
 		const prepared_snapshot = preparer.prepare_for_inputs(fixture._inputs);
 		prepared_snapshot.cache.write({ files: [fixture._file], violations: [] });
-		const changed_fixture = new TestFixture();
+		const changed_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const changed_violations = changed_fixture.collect_fixture_violations({ "module.ts": changed_source });
 		const fresh_violations = changed_violations.filter((item) => item.rule_id() === "unbounded-type");
 		const warm_candidate = preparer.complete_cache();
@@ -174,7 +275,16 @@ describe("complete cache result validation", () => {
 	});
 
 	test("reuses the complete cache for unchanged CRLF source files", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const ast_adapters = new TypeScriptAstAdapters();
+				const ast_dependencies = ast_adapters.dependencies();
+				return ast_dependencies.typescript;
+			})(),
+		);
 		const raw_source = "export const value = 1;\r\n";
 		const normalized_source = "export const value = 1;\n";
 		fixture.write_source(fixture._file, raw_source);

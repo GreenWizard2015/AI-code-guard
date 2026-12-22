@@ -1,80 +1,103 @@
-import ts from "typescript";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _local class-name collection_, _imported class-name collection_. **/
 export class TypeScriptCompositionNameCollector {
 	private readonly _source_file: ts.SourceFile;
-	private readonly _names: Set<string>;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
 
 	/** Responsibilities: _local class name registration_. **/
-	private append_local_class(class_statement: ts.Statement): void {
-		if (ts.isClassDeclaration(class_statement)) {
+	private statement_class_names(class_statement: ts.Statement): Set<string> {
+		const names = new Set<string>();
+		const { callables, members } = this._ast_adapters.declarations;
+		if (callables.is_class_declaration(class_statement)) {
 			if (class_statement.name !== undefined) {
-				this._names.add(class_statement.name.text);
+				names.add(class_statement.name.text);
 			}
-			return;
+			return names;
 		}
-		if (!ts.isVariableStatement(class_statement)) {
-			return;
+		if (!members.is_variable_statement(class_statement)) {
+			return names;
 		}
 		for (const declaration of class_statement.declarationList.declarations) {
-			if (declaration.initializer && ts.isClassExpression(declaration.initializer)) {
-				this._names.add(declaration.name.getText(this._source_file));
+			if (declaration.initializer && callables.is_class_expression(declaration.initializer)) {
+				names.add(declaration.name.getText(this._source_file));
 			}
 		}
+		return names;
 	}
 
 	/** Responsibilities: _imported binding name registration_. **/
-	private append_imported_bindings(named_imports: ts.NamedImports): void {
+	private named_import_names(named_imports: ts.NamedImports): Set<string> {
+		const names = new Set<string>();
 		for (const item of named_imports.elements) {
-			this._names.add(item.name.text);
+			names.add(item.name.text);
 		}
+		return names;
+	}
+
+	/** Responsibilities: _import binding name registration_. **/
+	private binding_names(bindings: ts.NamedImportBindings): Set<string> {
+		if (this._module_bindings.is_named_imports(bindings)) {
+			return this.named_import_names(bindings);
+		}
+		return new Set([bindings.name.text]);
 	}
 
 	/** Responsibilities: _import clause name registration_. **/
-	private append_clause_names(clause: ts.ImportClause): void {
+	private import_clause_names(clause: ts.ImportClause): Set<string> {
+		const names = new Set<string>();
 		if (clause.name !== undefined) {
-			this._names.add(clause.name.text);
+			names.add(clause.name.text);
 		}
 		const bindings = clause.namedBindings;
-		if (bindings === undefined) {
-			return;
+		if (bindings !== undefined) {
+			for (const name of this.binding_names(bindings)) {
+				names.add(name);
+			}
 		}
-		if (ts.isNamedImports(bindings)) {
-			this.append_imported_bindings(bindings);
-			return;
-		}
-		if (ts.isNamespaceImport(bindings)) {
-			this._names.add(bindings.name.text);
-		}
+		return names;
 	}
 
 	/** Responsibilities: _imported class name registration_. **/
-	private append_imported_names(import_statement: ts.ImportDeclaration): void {
+	private imported_names_from(import_statement: ts.ImportDeclaration): Set<string> {
 		const clause = import_statement.importClause;
 		if (clause === undefined) {
-			return;
+			return new Set();
 		}
-		this.append_clause_names(clause);
+		return this.import_clause_names(clause);
 	}
 
-	/** Responsibilities: _composition-name source initialization_. **/
-	public constructor(source_file: ts.SourceFile) {
+	/** Responsibilities: _composition name collector initialization_. **/
+	public constructor(source_file: ts.SourceFile, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._source_file = source_file;
-		this._names = new Set<string>();
+		this._ast_adapters = ast_adapters;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
 	}
 
-	/** Responsibilities: _composition class-name collection_. **/
-	public collect(): void {
+	/** Responsibilities: _local class name collection_. **/
+	public local_class_names(): ReadonlySet<string> {
+		const names = new Set<string>();
 		for (const statement of this._source_file.statements) {
-			this.append_local_class(statement);
-			if (ts.isImportDeclaration(statement)) {
-				this.append_imported_names(statement);
+			for (const name of this.statement_class_names(statement)) {
+				names.add(name);
 			}
 		}
+		return names;
 	}
 
-	/** Responsibilities: _composition class-name index access_. **/
-	public class_names(): ReadonlySet<string> {
-		return this._names;
+	/** Responsibilities: _imported class name collection_. **/
+	public imported_names(): ReadonlySet<string> {
+		const names = new Set<string>();
+		for (const statement of this._source_file.statements) {
+			if (this._module_bindings.is_import_declaration(statement)) {
+				for (const name of this.imported_names_from(statement)) {
+					names.add(name);
+				}
+			}
+		}
+		return names;
 	}
 }

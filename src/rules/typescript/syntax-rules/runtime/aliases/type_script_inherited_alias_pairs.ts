@@ -2,12 +2,19 @@ import type {
 	CallableMatchingAliasFields,
 	CallableNamedFieldIndex,
 } from "src/rules/typescript/syntax-rules/types/types";
+import type { TypeScriptAliasAstAdapters } from "src/rules/typescript/syntax-rules/runtime/aliases/types";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _inherited alias-pair detection_, _inherited interface field lookup_. **/
 export class TypeScriptInheritedAliasPairs {
 	private readonly _named_fields: CallableNamedFieldIndex;
 	private readonly _has_matching_types: CallableMatchingAliasFields;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _interface heritage lookup_. **/
 	private heritage_types(parent_contract: ts.InterfaceDeclaration): readonly ts.ExpressionWithTypeArguments[] {
@@ -26,10 +33,14 @@ export class TypeScriptInheritedAliasPairs {
 	private named_interfaces(source_file: ts.SourceFile, interface_name: string): readonly ts.InterfaceDeclaration[] {
 		const matches: ts.InterfaceDeclaration[] = [];
 		const visit = (candidate: ts.Node): void => {
-			if (ts.isInterfaceDeclaration(candidate) && candidate.name.text === interface_name) {
+			if (!this._named_declarations.is_interface_declaration(candidate)) {
+				this._traversal.for_each_child(candidate, visit);
+				return;
+			}
+			if (candidate.name.text === interface_name) {
 				matches.push(candidate);
 			}
-			ts.forEachChild(candidate, visit);
+			this._traversal.for_each_child(candidate, visit);
 		};
 		visit(source_file);
 		return matches;
@@ -50,9 +61,16 @@ export class TypeScriptInheritedAliasPairs {
 	}
 
 	/** Responsibilities: _alias-pair collaborator setup_. **/
-	public constructor(named_fields: CallableNamedFieldIndex, has_matching_types: CallableMatchingAliasFields) {
+	public constructor(
+		named_fields: CallableNamedFieldIndex,
+		has_matching_types: CallableMatchingAliasFields,
+		adapters: TypeScriptAliasAstAdapters,
+	) {
 		this._named_fields = named_fields;
 		this._has_matching_types = has_matching_types;
+		this._named_declarations = adapters.declarations.named;
+		this._expression_shape = adapters.expressions.shape;
+		this._traversal = adapters.traversal;
 	}
 
 	/** Responsibilities: _inherited alias-pair detection_. **/
@@ -81,7 +99,7 @@ export class TypeScriptInheritedAliasPairs {
 		}
 		seen.add(interface_contract.name.text);
 		for (const heritage of this.heritage_types(interface_contract)) {
-			if (!ts.isIdentifier(heritage.expression)) {
+			if (!this._expression_shape.is_identifier(heritage.expression)) {
 				continue;
 			}
 			for (const parent of this.named_interfaces(interface_contract.getSourceFile(), heritage.expression.text)) {

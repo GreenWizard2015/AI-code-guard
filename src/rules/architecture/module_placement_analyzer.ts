@@ -1,18 +1,20 @@
-import { dirname, extname, relative } from "node:path";
 import { CODING_LINT_PATH_PREFIX, SOURCE_EXTENSIONS } from "src/constants";
 import { ModuleMemberPlacement } from "src/linting/orchestration/runtime/global-analysis/diagnostics/module_member_placement";
 import { PlacementAnalysis } from "src/linting/orchestration/runtime/global-rules/placement_analysis";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { PlacementAnalysisContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _module importer collection_, _placement violation analysis_. **/
 export class ModulePlacementAnalyzer {
 	private readonly _root: string;
+
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	private readonly _project_files: readonly string[];
 
@@ -30,10 +32,10 @@ export class ModulePlacementAnalyzer {
 	private directory_source_counts(files: ReadonlySet<string>): Map<string, number> {
 		const counts = new Map<string, number>();
 		for (const file of files) {
-			if (!SOURCE_EXTENSIONS.has(extname(file))) {
+			if (!SOURCE_EXTENSIONS.has(this._path_adapter.extname(file))) {
 				continue;
 			}
-			const directory = dirname(file);
+			const directory = this._path_adapter.dirname(file);
 			let count = counts.get(directory);
 			if (count === undefined) {
 				count = 0;
@@ -58,7 +60,7 @@ export class ModulePlacementAnalyzer {
 		if (this._ignored_files.has(target)) {
 			return false;
 		}
-		if (relative(this._root, target).startsWith(CODING_LINT_PATH_PREFIX)) {
+		if (this._path_adapter.relative(this._root, target).startsWith(CODING_LINT_PATH_PREFIX)) {
 			return false;
 		}
 		return placement.valid();
@@ -82,14 +84,21 @@ export class ModulePlacementAnalyzer {
 		importers: string[],
 		directory_source_counts: ReadonlyMap<string, number>,
 	): ViolationContract[] {
-		const placement = new PlacementAnalysis(this._root, this._files, target, importers, directory_source_counts);
+		const placement = new PlacementAnalysis({
+			root: this._root,
+			files: this._files,
+			target,
+			importers,
+			directory_source_counts,
+			path_adapter: this._path_adapter,
+		});
 		if (!this.candidate(placement)) {
 			return [];
 		}
 		const rule = new DiagnosticRule("module-placement");
 		return [
 			rule.parameterized_violation(
-				relative(this._root, target),
+				this._path_adapter.relative(this._root, target),
 				1,
 				placement.parameters(this._member_placement.descriptions(placement)),
 			),
@@ -99,6 +108,7 @@ export class ModulePlacementAnalyzer {
 	/** Responsibilities: _analysis dependency initialization_. **/
 	public constructor(options: ProjectSourceAnalysisOptionsContract) {
 		this._root = options.root();
+		this._path_adapter = options.path_adapter();
 		this._project_files = options.project_files();
 		this._context = options.context();
 		this._ignored_files = options.ignored_files();
@@ -134,7 +144,7 @@ export class ModulePlacementAnalyzer {
 		const directory_source_counts = this.directory_source_counts(this._files);
 		const violations: ViolationContract[] = [];
 		for (const [target, importers] of importers_by_target) {
-			if (!SOURCE_EXTENSIONS.has(extname(target))) {
+			if (!SOURCE_EXTENSIONS.has(this._path_adapter.extname(target))) {
 				continue;
 			}
 			if (this._context.source_record(target).language !== language) {

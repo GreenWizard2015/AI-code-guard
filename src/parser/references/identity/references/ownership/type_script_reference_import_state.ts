@@ -1,16 +1,17 @@
-import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { CallableReferenceIdentity } from "src/model/ast/normalized_ast_types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
+import type { TypeScriptReferenceImportStateOptions } from "src/parser/references/identity/references/ownership/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { CallableReferenceIdentity } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _imported callable binding collection_, _local alias indexing_. **/
 export class TypeScriptReferenceImportState {
 	private readonly _source_file: ts.SourceFile;
-	private readonly _project_root: string;
-	private readonly _source_files: SourceFileResolverContract;
 	private readonly _module_exports: TypeScriptModuleResolverContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _import_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _function import binding_. **/
 	private append_function_binding(
@@ -37,7 +38,7 @@ export class TypeScriptReferenceImportState {
 
 	/** Responsibilities: _named import bindings_. **/
 	private named_imports(import_declaration: ts.Statement): readonly ts.ImportSpecifier[] {
-		if (!ts.isImportDeclaration(import_declaration)) {
+		if (!this._module_bindings.is_import_declaration(import_declaration)) {
 			return [];
 		}
 		const import_clause = import_declaration.importClause;
@@ -48,7 +49,7 @@ export class TypeScriptReferenceImportState {
 		if (bindings === undefined) {
 			return [];
 		}
-		if (!ts.isNamedImports(bindings)) {
+		if (bindings.kind !== ts.SyntaxKind.NamedImports) {
 			return [];
 		}
 		return bindings.elements;
@@ -56,13 +57,14 @@ export class TypeScriptReferenceImportState {
 
 	/** Responsibilities: _imported module file_. **/
 	private imported_file(module_statement: ts.Statement, file_resolver: TypeScriptModuleResolverContract): string {
-		if (!ts.isImportDeclaration(module_statement)) {
+		if (!this._module_bindings.is_import_declaration(module_statement)) {
 			return "";
 		}
-		if (!ts.isStringLiteral(module_statement.moduleSpecifier)) {
+		const import_declaration = module_statement;
+		if (!this._import_literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return "";
 		}
-		return file_resolver.module_symbol(this._source_file.fileName, module_statement.moduleSpecifier.text);
+		return file_resolver.module_symbol(this._source_file.fileName, import_declaration.moduleSpecifier.text);
 	}
 
 	/** Responsibilities: _function import statement_. **/
@@ -105,21 +107,18 @@ export class TypeScriptReferenceImportState {
 	}
 
 	/** Responsibilities: _import state source setup_. **/
-	public constructor(
-		source_file: ts.SourceFile,
-		project_root: string,
-		source_files: SourceFileResolverContract,
-		source_io: ProjectSourceIOContract,
-	) {
-		this._source_file = source_file;
-		this._project_root = project_root;
-		this._source_files = source_files;
-		const exports_context = new TypeScriptModuleExportsContext(
-			this._project_root,
-			this._source_files,
-			false,
-			source_io,
-		);
+	public constructor(options: TypeScriptReferenceImportStateOptions) {
+		this._source_file = options.source_file;
+		this._module_bindings = options.module_bindings;
+		this._import_literals = options.import_literals;
+		const exports_context = new TypeScriptModuleExportsContext({
+			project_root: options.project_root,
+			source_files: options.source_files,
+			filesystem_fallback: false,
+			source_io: options.source_io,
+			path_adapter: options.path_adapter,
+			typescript: options.ast_adapters.typescript,
+		});
 		this._module_exports = exports_context.module_exports();
 	}
 

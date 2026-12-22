@@ -1,5 +1,6 @@
+import type { AstTypeMembersSerialized, NormalizedAstFile } from "src/types";
 import type { AstCacheAst, AstCacheAstModuleMetadata, AstCacheAstReferences } from "src/cache_types";
-import type { AstTypeMembers, AstTypeMembersSerialized, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstTypeMembers } from "src/types";
 
 /** Responsibilities: _AST cache representation_, _cache metadata contracts_. **/
 export class AstCacheAstSerializer {

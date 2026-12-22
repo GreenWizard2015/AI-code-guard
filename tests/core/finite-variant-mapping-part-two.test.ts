@@ -1,14 +1,27 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("finite variant mapping", () => {
 	test("reports a Python Literal mapping with a lossy fallback", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() });
+		const violations = fixture.with_lint_request(
+			configuration,
 			{
 				"functions.py": [
 					"from typing import Literal",
@@ -23,15 +36,17 @@ describe("finite variant mapping", () => {
 					'convert("ready")',
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
 
 	test("does not infer finite variants from an unrelated symbol named Literal", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"functions.py": [
 					"def convert(value: str) -> str:",
@@ -44,15 +59,17 @@ describe("finite variant mapping", () => {
 					"    return map_value(value)",
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
 
 	test("resolves an aliased typing Literal import", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"functions.py": [
 					"from typing import Literal as Variant",
@@ -66,15 +83,17 @@ describe("finite variant mapping", () => {
 					"    return map_value(value)",
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
 
 	test("reports a TypedDict discriminated-union mapping with a lossy fallback", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"functions.py": [
 					"from typing import Literal, TypedDict",
@@ -107,15 +126,17 @@ describe("finite variant mapping", () => {
 					'        case _: return {"state": "rejected"}',
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
 
 	test("resolves imported TypeScript discriminated unions", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"src/contracts.ts": [
 					'export type Ready = { kind: "ready" };',
@@ -135,15 +156,17 @@ describe("finite variant mapping", () => {
 					"}",
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
 
 	test("does not infer missing cases from enum aliases with duplicate values", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"functions.ts": [
 					"enum Source { Ready = 1, AlsoReady = 1, Failed = 2 }",
@@ -165,15 +188,17 @@ describe("finite variant mapping", () => {
 					"        case _: return Target.ERROR",
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
 
 	test("does not count Python Enum names excluded by _ignore_ as variants", () => {
-		const fixture = new TestFixture();
-		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			fixture.lint_configuration(),
 			{
 				"functions.py": [
 					"from enum import Enum",
@@ -189,7 +214,9 @@ describe("finite variant mapping", () => {
 					"        case _: return Target.ERROR",
 				].join("\n"),
 			},
-		);
+
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});

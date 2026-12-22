@@ -1,15 +1,31 @@
+import type { CallableClassIndex, ParsedFile } from "src/analysis/metrics/types";
 import type { ReadonlyStringSetMap } from "src/analysis_types";
-import type { CallableClassIndex, ParsedFile } from "src/metrics/types";
+import type { SourceFileResolverContract } from "src/core/project-source/types";
+import type { RuleContextContract } from "src/linting/types";
 import type {
-	AstCallableNode,
+	DirectorySourceAnalysis,
+	DirectorySourceAnalysisInput,
+	ReadonlySourceDirectoryChildren,
+	SubdirectoryViolationInput,
+} from "src/model_types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { AstPropertySourceIndexContract } from "src/source_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptPropertyModuleResolverContract } from "src/type_script_module_protocols";
+import type {
 	AstClassNode,
 	AstTypeMemberRecord,
 	DuplicateTypeShape,
 	NamedLine,
 	NamedSymbol,
-} from "src/model/ast/normalized_ast_types";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { CallableOwnershipRequest, RuleContextContract } from "src/types";
+	NormalizedAstFile,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
+import type { CallableRuleAppender } from "src/types";
+import type { CallableOwnershipRequest } from "src/types";
 import type { TypeScriptStaticArrayValuesContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
@@ -35,6 +51,47 @@ export interface ProcessLivenessContract {
 export interface ProcessKillContract {
 	kill(pid: number, signal: number): boolean;
 }
+
+/** Responsibilities: _declaration name lookup_, _symbol reference indexing_. **/
+export interface TypeScriptDeclarationNameIndexContract {
+	name_matches(declaration_node: ts.Node, identifier_node: ts.Node): boolean;
+	append_symbol_reference(candidate: ts.Node, line: number, references: NamedLine[]): void;
+}
+
+/** Responsibilities: _directory facade diagnostics_. **/
+export interface DirectoryFacadeRulesContract {
+	facade_violations(
+		repo_root: string,
+		source_files: readonly string[],
+		source_asts: ReadonlyMap<string, NormalizedAstFile>,
+	): ViolationContract[];
+}
+
+/** Responsibilities: _directory source indexing_, _directory structure diagnostics_. **/
+export interface DirectorySourceStructureContract {
+	source_directory_children(source_directories: Iterable<string>): ReadonlySourceDirectoryChildren;
+	directories_to_check(source_directories: Iterable<string>, selection_root: string): Set<string>;
+	source_subdirectory_violation(request: SubdirectoryViolationInput): ViolationContract[];
+	source_analysis(request: DirectorySourceAnalysisInput): DirectorySourceAnalysis;
+}
+
+/** Responsibilities: _unnecessary undefined-check syntax adapters_. **/
+export type UnnecessaryUndefinedCheckAdapters = {
+	readonly module_bindings: ModuleBindingAdapterProtocol;
+	readonly expressions: TypeScriptAstExpressionAdapterDependencies;
+	readonly type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+};
+
+/** Responsibilities: _unnecessary undefined-check dependencies_. **/
+export type UnnecessaryUndefinedCheckOptions = {
+	readonly source_file: ts.SourceFile;
+	readonly append_rule: CallableRuleAppender;
+	readonly source_resolver: SourceFileResolverContract;
+	readonly module_exports: TypeScriptPropertyModuleResolverContract;
+	readonly source_index: AstPropertySourceIndexContract;
+	readonly expression_names: ExpressionNamesContract;
+	readonly ast_adapters: UnnecessaryUndefinedCheckAdapters;
+};
 
 /** Responsibilities: _process signal handling_. **/
 export type ProcessGroupReference = { id: number };
@@ -100,6 +157,7 @@ export interface CallableSourceIdentityGraphContract {
 
 /** Responsibilities: _concrete descendant relationships lookup_. **/
 export interface CallableConcreteDescendantIndexContract {
+	candidates(right_ids: readonly string[]): readonly string[];
 	present(right_ids: readonly string[], left: string, identities: CallableSourceIdentityGraphContract): boolean;
 }
 
@@ -189,7 +247,6 @@ export interface ValueRulesContract {
 
 /** Responsibilities: _rest union rule classification_. **/
 export interface RestUnionRuleContract {
-	rest_parameter(node: ts.Node): boolean;
 	append_rule(node: ts.Node, context: RuleContextContract): void;
 }
 

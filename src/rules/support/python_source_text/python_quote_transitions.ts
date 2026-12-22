@@ -3,7 +3,6 @@ import type {
 	PythonFStringExpressionScannerContract,
 	PythonQuoteTransitionsContract,
 } from "src/rules/support/protocols";
-import { PythonFStringExpressionScanner } from "src/rules/support/python_source_text/python_f_string_expression_scanner";
 
 /** Responsibilities: _quote state_, _expression boundary state_. **/
 export class PythonQuoteTransitions implements PythonQuoteTransitionsContract {
@@ -147,9 +146,9 @@ export class PythonQuoteTransitions implements PythonQuoteTransitionsContract {
 	}
 
 	/** Responsibilities: _quote state initialization_. **/
-	public constructor() {
+	public constructor(expressions: PythonFStringExpressionScannerContract) {
 		this._literals = [];
-		this._expressions = new PythonFStringExpressionScanner();
+		this._expressions = expressions;
 		this._state = {
 			line: "",
 			line_number: 0,

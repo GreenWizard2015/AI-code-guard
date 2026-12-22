@@ -1,8 +1,8 @@
 import type { TypeScriptFactoryNestedObjectExpressionsContract } from "src/contracts/protocols/lint_runtime_protocols";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptFactoryNestedObjectExpressions } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_nested_object_expressions";
 import { TypeScriptFactoryObjectPropertyLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_object_property_lookup";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptFactoryArrayAliasesContract,
 	TypeScriptFactoryObjectPropertiesContract,
@@ -15,15 +15,25 @@ export class TypeScriptFactoryObjectProperties implements TypeScriptFactoryObjec
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _object_sources: Map<string, ts.ObjectLiteralExpression>;
 	private readonly _nested_expressions: TypeScriptFactoryNestedObjectExpressionsContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _initialization factory object properties_. **/
 	public constructor(
 		object_sources: Map<string, ts.ObjectLiteralExpression>,
 		array_aliases: TypeScriptFactoryArrayAliasesContract,
+		expression_names: ExpressionNamesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
-		this._expression_names = new TypeScriptExpressionNames();
+		this._expression_names = expression_names;
 		this._object_sources = object_sources;
-		this._nested_expressions = new TypeScriptFactoryNestedObjectExpressions(object_sources, this, array_aliases);
+		this._ast_adapters = ast_adapters;
+		this._nested_expressions = new TypeScriptFactoryNestedObjectExpressions(
+			object_sources,
+			this,
+			array_aliases,
+			expression_names,
+			ast_adapters,
+		);
 	}
 
 	/** Responsibilities: _factory expression source_. **/
@@ -31,13 +41,14 @@ export class TypeScriptFactoryObjectProperties implements TypeScriptFactoryObjec
 		initializer: ts.ObjectLiteralExpression,
 		property_name: string,
 	): TypeScriptFactoryObjectPropertyLookupContract {
-		return new TypeScriptFactoryObjectPropertyLookup(
+		return new TypeScriptFactoryObjectPropertyLookup({
 			initializer,
 			property_name,
-			this._object_sources,
-			this._expression_names,
-			new Map<string, ts.FunctionLikeDeclarationBase>(),
-		);
+			object_sources: this._object_sources,
+			expression_names: this._expression_names,
+			collected_expressions: new Map<string, ts.FunctionLikeDeclarationBase>(),
+			ast_adapters: this._ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _static property name_. **/

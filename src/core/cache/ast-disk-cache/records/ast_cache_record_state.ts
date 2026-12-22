@@ -1,14 +1,15 @@
-import { createHash } from "node:crypto";
-import { join, resolve } from "node:path";
 import { AstCacheHit } from "src/core/cache/ast-disk-cache/ast_cache_hit";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstCacheMemberShape } from "src/core/cache/ast-disk-cache/records/ast_cache_member_shape";
 import type { AstCacheSourceIdentity } from "src/core/cache/ast-disk-cache/types";
 import { AST_ANALYSIS_CACHE_VERSION } from "src/core/constants";
 import type { IOContract } from "src/io/protocols";
-import type { AstTypeMembers } from "src/model/ast/normalized_ast_types";
+import type { AstTypeMembers } from "src/types";
 import type { AstCacheRecord } from "src/model_types";
 import type { AstCacheEntryContract } from "src/source_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstCacheRecordStateOptions } from "src/core/cache/ast-disk-cache/types";
 
 /** Responsibilities: _AST cache record state_, _source identity validation_. **/
 export class AstCacheRecordState {
@@ -16,6 +17,8 @@ export class AstCacheRecordState {
 	private readonly _cache_file: string;
 	private readonly _project_identity: string;
 	private readonly _record: AstCacheRecord;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _cache source fields_. **/
 	private source_fields_valid(): boolean {
@@ -80,13 +83,11 @@ export class AstCacheRecordState {
 
 	/** Responsibilities: _cache file identity_. **/
 	private expected_file(): string {
-		const source_file = resolve(this._record.source_file);
-		const key = createHash("sha256")
-			.update(
-				`${AST_ANALYSIS_CACHE_VERSION}\u0000${this._project_identity}\u0000${source_file}\u0000${this._record.source_hash}`,
-			)
-			.digest("hex");
-		return join(this._cache_directory, `${key}.json`);
+		const source_file = this._path_adapter.resolve(this._record.source_file);
+		const key = this._crypto_adapter.digest_text([
+			`${AST_ANALYSIS_CACHE_VERSION}\u0000${this._project_identity}\u0000${source_file}\u0000${this._record.source_hash}`,
+		]);
+		return this._path_adapter.join(this._cache_directory, `${key}.json`);
 	}
 
 	/** Responsibilities: _source cache freshness_. **/
@@ -94,13 +95,13 @@ export class AstCacheRecordState {
 		if (!this.identity_valid()) {
 			return false;
 		}
-		if (resolve(this._record.source_file) !== resolve(identity.source_file)) {
+		if (this._path_adapter.resolve(this._record.source_file) !== this._path_adapter.resolve(identity.source_file)) {
 			return false;
 		}
 		if (this._record.source_hash !== identity.source_hash) {
 			return false;
 		}
-		return resolve(this._cache_file) === resolve(this.expected_file());
+		return this._path_adapter.resolve(this._cache_file) === this._path_adapter.resolve(this.expected_file());
 	}
 
 	/** Responsibilities: _source cache entry validation_. **/
@@ -109,7 +110,7 @@ export class AstCacheRecordState {
 		if (!source.path_exists()) {
 			return new AstCacheMiss(record_source_file, "source file is missing");
 		}
-		const source_hash = createHash("sha256").update(source.file_text()).digest("hex");
+		const source_hash = this._crypto_adapter.digest_text([source.file_text()]);
 		if (!this.current({ source_file: record_source_file, source_hash })) {
 			return new AstCacheMiss(record_source_file, "cache identity changed");
 		}
@@ -117,11 +118,13 @@ export class AstCacheRecordState {
 	}
 
 	/** Responsibilities: _record state initialization_. **/
-	public constructor(cache_directory: string, cache_file: string, project_identity: string, record: AstCacheRecord) {
-		this._cache_directory = cache_directory;
-		this._cache_file = cache_file;
-		this._project_identity = project_identity;
-		this._record = record;
+	public constructor(options: AstCacheRecordStateOptions) {
+		this._cache_directory = options.cache_directory;
+		this._cache_file = options.cache_file;
+		this._project_identity = options.project_identity;
+		this._record = options.record;
+		this._path_adapter = options.path_adapter;
+		this._crypto_adapter = options.crypto_adapter;
 	}
 
 	/** Responsibilities: _cached AST entry_. **/

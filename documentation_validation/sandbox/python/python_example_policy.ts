@@ -1,13 +1,15 @@
-import type { DocumentationExamplePathContract } from "documentation_validation/protocols";
+import type {
+	DocumentationExamplePathContract,
+	PythonCapabilityPolicyContract,
+} from "documentation_validation/protocols";
 import { PythonImportPolicy } from "documentation_validation/sandbox/python/imports/python_import_policy";
-import { PythonCapabilityPolicy } from "documentation_validation/sandbox/python/python_capability_policy";
 import { PythonModuleGraph } from "documentation_validation/sandbox/python/python_module_graph";
 import type { DocumentationExampleSourceFile, DocumentationExampleSourceFiles } from "documentation_validation/types";
 
 /** Responsibilities: _Python source safety_, _module import validation_, _example output policy_. **/
 export class PythonExamplePolicy {
 	private readonly _modules: PythonModuleGraph;
-	private readonly _capabilities: PythonCapabilityPolicy;
+	private readonly _capabilities: PythonCapabilityPolicyContract;
 
 	/** Responsibilities: _reachable source safety validation_. **/
 	private source_safety_issues(sources: DocumentationExampleSourceFiles, entry: string): string[] {
@@ -79,9 +81,9 @@ export class PythonExamplePolicy {
 	}
 
 	/** Responsibilities: _Python validation dependencies_. **/
-	public constructor(source_files: ReadonlyMap<string, string>) {
+	public constructor(source_files: ReadonlyMap<string, string>, capabilities: PythonCapabilityPolicyContract) {
 		this._modules = new PythonModuleGraph(source_files);
-		this._capabilities = new PythonCapabilityPolicy();
+		this._capabilities = capabilities;
 	}
 
 	/** Responsibilities: _source import diagnostics_. **/

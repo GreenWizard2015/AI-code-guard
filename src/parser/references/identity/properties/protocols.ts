@@ -3,12 +3,14 @@ import type { DeclarationPredicatesContract } from "src/parser/analysis/protocol
 import type { TypeScriptPropertySide } from "src/types";
 import type { TypeScriptReferenceBindingContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _property node analysis dependencies_. **/
 export type TypeScriptPropertyNodeCollectorOptions = {
 	readonly properties: Map<string, string>;
 	readonly reference_binding: TypeScriptReferenceBindingContract;
 	readonly call_owner: CallOwnerResolverContract;
+	readonly ast_adapters: TypeScriptAstAdapterDependencies;
 };
 
 /** Responsibilities: _property node ownership collection_. **/
@@ -25,6 +27,7 @@ export type TypeScriptPropertyInstanceFileEntryOptions = {
 	readonly imported_binding_files: ReadonlyMap<string, string>;
 	readonly files: Map<string, string>;
 	readonly declaration_predicates: DeclarationPredicatesContract;
+	readonly ast_adapters: TypeScriptAstAdapterDependencies;
 };
 
 /** Responsibilities: _property file entry registration_. **/

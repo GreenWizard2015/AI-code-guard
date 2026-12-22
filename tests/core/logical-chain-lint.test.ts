@@ -1,14 +1,26 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint logical chain rules", () => {
 	test("requires a named condition for more than three parts", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"conditions.ts":
 					"function ready(a: boolean, b: boolean, c: boolean, d: boolean): boolean { return a && b && c && d; }",
@@ -21,9 +33,11 @@ describe("coding-lint logical chain rules", () => {
 	});
 
 	test("requires a named condition when a three-part expression is 100+ characters", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"conditions.ts":
 					"function ready(request: Request): boolean { return request.user.permission_names_that_are_loaded_from_the_remote_permission_registry && request.user.is_active && request.user.is_verified; }",
@@ -37,9 +51,11 @@ describe("coding-lint logical chain rules", () => {
 	});
 
 	test("allows a long chain inside a named variable", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"conditions.ts":
 					"function ready(a: boolean, b: boolean, c: boolean, d: boolean): boolean { const is_ready = a && b && c && d; return is_ready; }",
@@ -53,9 +69,11 @@ describe("coding-lint logical chain rules", () => {
 	});
 
 	test("rejects long chains in concise arrow bodies", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"concise-arrow.ts":
 					"const ready = (a: boolean, b: boolean, c: boolean, d: boolean): boolean => a && b && c && d;",
@@ -67,9 +85,11 @@ describe("coding-lint logical chain rules", () => {
 	});
 
 	test("requires a named condition for 100+ character two-part chains but ignores one part", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"conditions.ts": [
 					"function two(request: Request): boolean { return request.user.permission_names_that_are_loaded_from_the_remote_permission_registry && request.user.is_active; }",
@@ -93,9 +113,11 @@ describe("coding-lint logical chain rules", () => {
 	});
 
 	test("counts only the logical expression, not its surrounding function", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"conditions.ts": [
 					"function ready(a: boolean, b: boolean, third_parameter_with_a_descriptive_name: string, fourth_parameter_with_a_descriptive_name: string): boolean {",

@@ -27,7 +27,7 @@ class CountingAsyncCompletion(PythonUnassertedAsyncCompletion, PythonAsyncModule
         snapshots: Counter[str],
     ) -> None:
         """Responsibilities: _async analysis instrumentation initialization_."""
-        super().__init__(node_index)
+        super().__init__(node_index, self)
         self._snapshots = snapshots
         self._names = set()
         self._module_names = self

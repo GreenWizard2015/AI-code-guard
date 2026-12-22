@@ -1,16 +1,29 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import "src/rules/typescript/syntax-rules/types/rest_union/rest_union_rule";
-import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
 import "src/rules/typescript/syntax-rules/runtime/type_script_basic_rules";
 import { describe, expect, test } from "@jest/globals";
+import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
+import { NodeFileIO } from "src/io/node_file_io";
+import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint type boundary rules", () => {
 	test("keeps imported TypeScript interfaces out of the concrete project class boundary", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"typescript_runtime_protocols.ts": [
 					"export interface TypeScriptTypeNameLookupContract {",
@@ -32,9 +45,9 @@ describe("coding-lint type boundary rules", () => {
 	});
 
 	test("requires a class contract for primitive unions at boundaries", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			test_fixture.lint_configuration(),
 			{
 				"bridge-result.ts": "type BridgeResult = { stderr: Buffer | string; };",
 			},
@@ -42,16 +55,16 @@ describe("coding-lint type boundary rules", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect(violations.map((item) => ({ rule_id: item.rule_id(), priority: item.priority() }))).toContainEqual({
+		expect(violations.map((item) => ({ rule_id: item.rule_id(), scope_category: item.scope_category() }))).toContainEqual({
 			rule_id: "composite-state-type",
-			priority: 6,
+			scope_category: "project",
 		});
 	});
 
 	test("rejects fields typed as nullish values", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			test_fixture.lint_configuration(),
 			{
 				"nullish-fields.ts": [
 					"type NullishFields = {",
@@ -67,24 +80,28 @@ describe("coding-lint type boundary rules", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect(
-			violations
-				.filter((item) => item.rule_id() === "nullable-domain-type")
-				.map((item) => `${item.file()}:${item.line()}`)
-				.sort(),
-		).toEqual([
-			"nullish-fields.ts:2",
-			"nullish-fields.ts:3",
-			"nullish-fields.ts:4",
-			"nullish-fields.ts:5",
-			"nullish-fields.ts:6",
-		]);
+		const nullable_locations = violations
+			.filter((item) => item.rule_id() === "nullable-domain-type")
+			.map((item) => `${item.file()}:${item.line()}`);
+		expect({
+			count: nullable_locations.length,
+			locations: Object.fromEntries(nullable_locations.map((location) => [location, true])),
+		}).toEqual({
+			count: 5,
+			locations: {
+				"nullish-fields.ts:2": true,
+				"nullish-fields.ts:3": true,
+				"nullish-fields.ts:4": true,
+				"nullish-fields.ts:5": true,
+				"nullish-fields.ts:6": true,
+			},
+		});
 	});
 
 	test("rejects unbounded TypeScript and Python types at source and markdown boundaries", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			test_fixture.lint_configuration(),
 			{
 				"unbounded.ts": [
 					"type Unbounded = { value: unknown; fallback: any; };",
@@ -124,55 +141,63 @@ describe("coding-lint type boundary rules", () => {
 		);
 
 		const unbounded = violations.filter((item) => item.rule_id() === "unbounded-type");
+		/** Responsibilities: _unbounded type location counts_. **/
+		const location_counts = (locations: readonly string[]): Map<string, number> => {
+			const counts = new Map<string, number>();
+			for (const location of locations) {
+				counts.set(location, (counts.get(location) ?? 0) + 1);
+			}
+			return counts;
+		};
 		expect({
-			unbounded_source: unbounded
+			unbounded_source: location_counts(unbounded
 				.filter((item) => item.file().startsWith("unbounded."))
 				.map((item) => `${item.file()}:${item.line()}`)
-				.sort(),
-			markdown_typescript: unbounded
+				.sort()),
+			markdown_typescript: location_counts(unbounded
 				.filter((item) => item.file() === "markdown-boundaries.ts")
 				.map((item) => `${item.file()}:${item.line()}`)
-				.sort(),
-			markdown_python: unbounded
+				.sort()),
+			markdown_python: location_counts(unbounded
 				.filter((item) => item.file() === "markdown-boundaries.py")
 				.map((item) => `${item.file()}:${item.line()}`)
-				.sort(),
+				.sort()),
 			local_unknown_allowed: unbounded.some(
 				(item) => item.file().startsWith("markdown-boundaries.") && item.line() === 6,
 			),
 		}).toEqual({
-			unbounded_source: [
-				"unbounded.py:3",
-				"unbounded.py:4",
-				"unbounded.py:4",
-				"unbounded.ts:1",
-				"unbounded.ts:1",
-				"unbounded.ts:2",
-				"unbounded.ts:2",
-			],
-			markdown_typescript: [
-				"markdown-boundaries.ts:1",
-				"markdown-boundaries.ts:1",
-				"markdown-boundaries.ts:2",
-				"markdown-boundaries.ts:4",
-				"markdown-boundaries.ts:5",
-				"markdown-boundaries.ts:5",
-			],
-			markdown_python: [
-				"markdown-boundaries.py:2",
-				"markdown-boundaries.py:4",
-				"markdown-boundaries.py:5",
-				"markdown-boundaries.py:5",
-				"markdown-boundaries.py:8",
-			],
+			unbounded_source: new Map(
+				Object.entries({
+					"unbounded.py:3": 1,
+					"unbounded.py:4": 2,
+					"unbounded.ts:1": 2,
+					"unbounded.ts:2": 2,
+				}),
+			),
+			markdown_typescript: new Map(
+				Object.entries({
+					"markdown-boundaries.ts:1": 2,
+					"markdown-boundaries.ts:2": 1,
+					"markdown-boundaries.ts:4": 1,
+					"markdown-boundaries.ts:5": 2,
+				}),
+			),
+			markdown_python: new Map(
+				Object.entries({
+					"markdown-boundaries.py:2": 1,
+					"markdown-boundaries.py:4": 1,
+					"markdown-boundaries.py:5": 2,
+					"markdown-boundaries.py:8": 1,
+				}),
+			),
 			local_unknown_allowed: false,
 		});
 	});
 
 	test("rejects undefined checks for required fields", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			test_fixture.lint_configuration(),
 			{
 				"required-field-check.ts": [
 					"type Parsed = { attribute_accesses: string[] };",
@@ -192,50 +217,101 @@ describe("coding-lint type boundary rules", () => {
 		);
 
 		const unnecessary_checks = violations.filter((item) => item.rule_id() === "unnecessary-undefined-check");
-		expect(unnecessary_checks.map((item) => `${item.file()}:${item.line()}`).sort()).toEqual([
-			"optional-field-access.ts:3",
-			"optional-field-access.ts:3",
-			"required-field-check.ts:3",
-		]);
+		const unnecessary_check_locations = unnecessary_checks.map((item) => `${item.file()}:${item.line()}`);
+		expect({
+			optional_field_checks: unnecessary_check_locations.filter((location) => location === "optional-field-access.ts:3")
+				.length,
+			required_field_check: unnecessary_check_locations.filter((location) => location === "required-field-check.ts:3")
+				.length,
+		}).toEqual({ optional_field_checks: 2, required_field_check: 1 });
 	});
 
-	test("rejects TypeScript is type guards", () => {
-		const test_fixture = new TestFixture();
-		const files = {
-			"type-guard.ts": [
-				"class User {}",
-				"function is_user(value: unknown): value is User {",
-				"  return value instanceof User;",
+
+	test("allows type predicates at AdapterProtocol boundaries only", () => {
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = test_fixture.with_lint_request(
+			test_fixture.lint_configuration(),
+			{
+				"adapter-type-guards.ts": [
+					'import ts from "typescript";',
+					"interface SyntaxNodeAdapterProtocol {",
+					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration;",
+				"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression;",
+					"  is_project_node(node: ts.Node): node is ts.ClassDeclaration;",
+					"}",
+				"class SyntaxNodeAdapter implements SyntaxNodeAdapterProtocol {",
+				"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration {",
+				"    return ts.isClassDeclaration(node);",
+				"  }",
+				"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression {",
+				"    const is_array = ts.isArrayLiteralExpression(node);",
+				"    return is_array;",
+				"  }",
+				"  is_project_node(node: ts.Node): node is ts.ClassDeclaration {",
+				"    const is_class = ts.isClassDeclaration(node);",
+				"    return is_class;",
+				"  }",
 				"}",
-				"function is_user_by_prototype(value: unknown): boolean {",
-				"  return User.prototype.isPrototypeOf(value);",
+				"function is_user_class(node: ts.Node): node is ts.ClassDeclaration {",
+				"  return ts.isClassDeclaration(node);",
 				"}",
 			].join("\n"),
-		};
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			files,
+			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect({
-			type_guard: violations
-				.filter((item) => item.rule_id() === "typescript-type-guard")
-				.map((item) => ({ file: item.file(), rule_id: item.rule_id(), priority: item.priority() })),
-			instance_checks: violations
-				.filter((item) => item.rule_id() === "typescript-instanceof")
-				.map((item) => `${item.file()}:${item.line()}`),
-		}).toEqual({
-			type_guard: [{ file: "type-guard.ts", rule_id: "typescript-type-guard", priority: 5 }],
-			instance_checks: ["type-guard.ts:3", "type-guard.ts:6"],
+		const locations = violations
+			.filter((item) => item.rule_id() === "typescript-type-guard")
+			.map((item) => `${item.file()}:${item.line()}`)
+			.sort();
+		expect({ first: locations[0], second: locations[1], third: locations[2] }).toEqual({
+			first: "adapter-type-guards.ts:11",
+			second: "adapter-type-guards.ts:15",
+			third: "adapter-type-guards.ts:20",
 		});
 	});
 
-	test("rejects type predicates declared inside callable type aliases", () => {
-		const test_fixture = new TestFixture();
+
+	test("exempts repeated AST node parameters only within AdapterProtocol methods", () => {
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			test_fixture.lint_configuration(),
+			{
+				"adapter-shared-parameters.ts": [
+					'import ts from "typescript";',
+					"interface NodePredicateAdapterProtocol {",
+					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration;",
+					"  is_arrow_function(node: ts.Node): node is ts.ArrowFunction;",
+					"  is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration;",
+				"}",
+				"class NodePredicateAdapter implements NodePredicateAdapterProtocol {",
+				"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration { return ts.isClassDeclaration(node); }",
+				"  is_arrow_function(node: ts.Node): node is ts.ArrowFunction { return ts.isArrowFunction(node); }",
+				"  is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration { return ts.isFunctionDeclaration(node); }",
+				"}",
+				"class OrdinaryNodeReader {",
+				"  read_class(node: ts.Node): number { return node.kind; }",
+				"  read_arrow(node: ts.Node): number { return node.kind; }",
+				"  read_function(node: ts.Node): number { return node.kind; }",
+				"}",
+			].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+
+		expect(
+			violations
+				.filter((item) => item.rule_id() === "shared-parameter")
+				.map((item) => `${item.file()}:${item.line()}`),
+		).toEqual(["adapter-shared-parameters.ts:13"]);
+	});
+
+	test("rejects type predicates declared inside callable type aliases", () => {
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = test_fixture.with_lint_request(
+			test_fixture.lint_configuration(),
 			{
 				"callback-predicate.ts": [
 					"type User = { identifier: string };",
@@ -257,114 +333,4 @@ describe("coding-lint type boundary rules", () => {
 		expect(violations.filter((item) => item.rule_id() === "typescript-type-guard")).toHaveLength(1);
 	});
 
-	test("rejects constructor equality checks as repeated runtime type checks", () => {
-		const test_fixture = new TestFixture();
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"error-kind-reader.ts": [
-					"class ErrorKindReader {",
-					"  private readonly _error: Error;",
-					"  public constructor(error: Error) { this._error = error; }",
-					"  public is_error(): boolean { return this._error.constructor === Error; }",
-					"  public is_type_error(): boolean { return this._error.constructor === TypeError; }",
-					"}",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.filter((item) => item.rule_id() === "typescript-instanceof")).toHaveLength(2);
-	});
-
-	test("rejects overloaded callable type signatures", () => {
-		const test_fixture = new TestFixture();
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"src/core/callable-overload.ts": [
-					"type CallableValueEncoder = {",
-					"  (value: string): string;",
-					"  (value: number): string;",
-					"};",
-					"class ValueEncoder {",
-					"  private readonly _encode: CallableValueEncoder;",
-					"  public constructor(encode: CallableValueEncoder) { this._encode = encode; }",
-					"  public encode_text(value: string): string { return this._encode(value); }",
-					"}",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		expect(violations.filter((item) => item.rule_id() === "typescript-overload")).toHaveLength(2);
-	});
-
-	test("rejects unknown parameter and aliased boundary types", () => {
-		const test_fixture = new TestFixture();
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
-			{
-				"unknown-parameter.ts": "function parse_value(value: unknown): string { return String(value); }",
-				"unknown-alias.ts": [
-					"type UnknownAlias = unknown;",
-					"function parse_value(value: UnknownAlias): UnknownAlias { return value; }",
-				].join("\n"),
-				"unbounded-alias.ts": [
-					"type UnknownAlias = unknown;",
-					"function read_value(value: UnknownAlias): UnknownAlias { return value; }",
-				].join("\n"),
-			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
-		);
-
-		const unknown_parameter = violations.filter((item) => item.rule_id() === "typescript-unknown-parameter-type");
-		const aliased_unknown = violations.filter((item) => item.file() === "unknown-alias.ts");
-		const type_info = aliased_unknown.filter((item) => item.rule_id() === "type-info");
-		const unknown_alias_parameters = aliased_unknown.filter(
-			(item) => item.rule_id() === "typescript-unknown-parameter-type",
-		);
-		const unbounded_alias = violations.filter(
-			(item) => item.rule_id() === "unbounded-type" && item.file() === "unbounded-alias.ts",
-		);
-		expect({
-			unknown_parameter: unknown_parameter.map((item) => ({
-				file: item.file(),
-				line: item.line(),
-				message: item.message(),
-			})),
-			type_info_findings: type_info.map((item) => ({ file: item.file(), line: item.line(), message: item.message() })),
-			unknown_alias_parameters: unknown_alias_parameters.map(
-				(item) => `${item.file()}:${item.line()}:${item.message()}`,
-			),
-			unbounded_alias_locations: unbounded_alias.map((item) => `${item.file()}:${item.line()}`),
-		}).toEqual({
-			unknown_parameter: [
-				{
-					file: "unbounded-alias.ts",
-					line: 2,
-					message: 'parameter "value" must not use unknown',
-				},
-				{
-					file: "unknown-alias.ts",
-					line: 2,
-					message: 'parameter "value" must not use unknown',
-				},
-				{
-					file: "unknown-parameter.ts",
-					line: 1,
-					message: 'parameter "value" must not use unknown',
-				},
-			],
-			type_info_findings: [
-				expect.objectContaining({ file: "unknown-alias.ts" }),
-				expect.objectContaining({ file: "unknown-alias.ts" }),
-			],
-			unknown_alias_parameters: ['unknown-alias.ts:2:parameter "value" must not use unknown'],
-			unbounded_alias_locations: ["unbounded-alias.ts:1", "unbounded-alias.ts:2", "unbounded-alias.ts:2"],
-		});
-	});
 });

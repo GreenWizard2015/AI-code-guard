@@ -1,23 +1,35 @@
-import type { TypeScriptModuleSymbolReference } from "src/module-resolution/types";
+import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptCollaboratorImports } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_collaborator_imports";
 import type {
 	TypeScriptCollaboratorTypeIndexContract,
 	TypeScriptImportedImplementationIndex,
 	TypeScriptNameMap,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/types";
-import ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import { SyntaxKind } from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _imported class resolution_, _contract membership indexing_. **/
 export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTypeIndexContract {
 	private readonly _implementations: TypeScriptImportedImplementationIndex;
 	private readonly _context: RuleContextContract;
 	private readonly _imports: TypeScriptCollaboratorImports;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _named: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _local class declaration lookup_. **/
 	private declaration(class_source: ts.SourceFile, class_name: string): ts.Node {
 		for (const statement of class_source.statements) {
-			if (ts.isClassDeclaration(statement)) {
+			if (this._callables.is_class_declaration(statement)) {
 				const name = statement.name;
 				if (name !== undefined && name.text === class_name) {
 					return statement;
@@ -30,13 +42,15 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 	/** Responsibilities: _interface method membership_. **/
 	private contract_members(contract_source: ts.SourceFile, contract_name: string): Set<string> {
 		const declaration = contract_source.statements.find(
-			(item) => ts.isInterfaceDeclaration(item) && item.name.text === contract_name,
+			(item) => this._named.is_interface_declaration(item) && item.name.text === contract_name,
 		);
-		if (declaration === undefined || !ts.isInterfaceDeclaration(declaration)) {
+		if (declaration === undefined || !this._named.is_interface_declaration(declaration)) {
 			return new Set();
 		}
 		return new Set(
-			declaration.members.filter(ts.isMethodSignature).map((member) => member.name.getText(contract_source)),
+			declaration.members
+				.filter((member) => this._members.is_method_signature(member))
+				.map((member) => member.name.getText(contract_source)),
 		);
 	}
 
@@ -64,7 +78,7 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 		implemented: ReadonlySet<string>,
 		contracts: TypeScriptNameMap,
 	): void {
-		if (!ts.isIdentifier(heritage.expression)) {
+		if (!this._expressions.is_identifier(heritage.expression)) {
 			return;
 		}
 		const contract = this._imports.symbol(heritage.expression.text);
@@ -78,6 +92,17 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 		this.append_contract_members(contract, source_resolver.source_file(contract.file), implemented, contracts);
 	}
 
+	/** Responsibilities: _implemented class method names_. **/
+	private implemented_methods(implementation: ts.ClassDeclaration, source_file: ts.SourceFile): ReadonlySet<string> {
+		const names = new Set<string>();
+		for (const member of implementation.members) {
+			if (this._callables.is_method_declaration(member)) {
+				names.add(member.name.getText(source_file));
+			}
+		}
+		return names;
+	}
+
 	/** Responsibilities: _class interface associations_. **/
 	private append_class_contracts(
 		implementation: ts.ClassDeclaration,
@@ -88,11 +113,9 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 		if (clauses === undefined) {
 			return contracts;
 		}
-		const implemented = new Set(
-			implementation.members.filter(ts.isMethodDeclaration).map((member) => member.name.getText(implementation_file)),
-		);
+		const implemented = this.implemented_methods(implementation, implementation_file);
 		for (const clause of clauses) {
-			if (clause.token !== ts.SyntaxKind.ImplementsKeyword) {
+			if (clause.token !== SyntaxKind.ImplementsKeyword) {
 				continue;
 			}
 			for (const heritage of clause.types) {
@@ -110,7 +133,7 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 		}
 		const imported_file = source_resolver.source_file(resolved.file);
 		const class_declaration = this.declaration(imported_file, resolved.name);
-		if (!ts.isClassDeclaration(class_declaration)) {
+		if (!this._callables.is_class_declaration(class_declaration)) {
 			return;
 		}
 		const contracts = this.append_class_contracts(class_declaration, imported_file);
@@ -120,10 +143,23 @@ export class TypeScriptCollaboratorTypeIndex implements TypeScriptCollaboratorTy
 	}
 
 	/** Responsibilities: _collaborator contract index initialization_. **/
-	public constructor(source_file: ts.SourceFile, context: RuleContextContract) {
+	public constructor(
+		source_file: ts.SourceFile,
+		context: RuleContextContract,
+		adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._implementations = new Map();
 		this._context = context;
-		this._imports = new TypeScriptCollaboratorImports(source_file, context);
+		this._callables = adapters.declarations.callables;
+		this._named = adapters.declarations.named;
+		this._members = adapters.declarations.members;
+		this._expressions = adapters.expressions.shape;
+		this._imports = new TypeScriptCollaboratorImports(
+			source_file,
+			context,
+			adapters.module_analysis.module_bindings,
+			adapters.expressions.literals,
+		);
 	}
 
 	/** Responsibilities: _imported contract index preparation_. **/

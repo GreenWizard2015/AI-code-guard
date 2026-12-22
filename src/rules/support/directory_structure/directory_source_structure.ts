@@ -1,5 +1,7 @@
-import { dirname, extname, isAbsolute, relative, sep } from "node:path";
+import { sep } from "node:path";
+import type { DirectorySourceStructureContract } from "src/analysis_protocols";
 import { MAX_SOURCE_SUBDIRECTORIES, SOURCE_EXTENSIONS, TEST_PATH_SUFFIXES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type {
 	DirectorySourceAnalysis,
@@ -10,16 +12,18 @@ import type {
 	TestSourceViolationInput,
 } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { DIRECTORY_RULE_IDS } from "src/rules/constants";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _source directory indexing_, _source subdirectory diagnostics_. **/
-export class DirectorySourceStructure {
+export class DirectorySourceStructure implements DirectorySourceStructureContract {
 	private readonly _test_path_syntax: TestPathSyntaxContract;
 	private readonly _maximum_source_subdirectories: number;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _source file category indexing_. **/
 	private index_source_file(
@@ -27,10 +31,10 @@ export class DirectorySourceStructure {
 		source_files: Map<string, string[]>,
 		directory_counts: Map<string, DirectoryTestSourceCounts>,
 	): void {
-		if (!SOURCE_EXTENSIONS.has(extname(file))) {
+		if (!SOURCE_EXTENSIONS.has(this._path_adapter.extname(file))) {
 			return;
 		}
-		const directory = dirname(file);
+		const directory = this._path_adapter.dirname(file);
 		const is_test = this._test_path_syntax.classify(file).has(TestPathKind.TestFile);
 		const counts = directory_counts.get(directory) ?? { test_count: 0, production_count: 0 };
 		directory_counts.set(directory, this.increment_source_count(counts, is_test));
@@ -63,7 +67,7 @@ export class DirectorySourceStructure {
 		if (root_relative_path.startsWith(`..${sep}`)) {
 			return true;
 		}
-		return isAbsolute(root_relative_path);
+		return this._path_adapter.absolute(root_relative_path);
 	}
 
 	/** Responsibilities: _source category count transition_. **/
@@ -78,8 +82,8 @@ export class DirectorySourceStructure {
 	private add_parent_directories(directories: Set<string>, source_directory: string, parent_root: string): void {
 		let child_directory = source_directory;
 		while (child_directory !== parent_root) {
-			const parent = dirname(child_directory);
-			const root_relative_path = relative(parent_root, parent);
+			const parent = this._path_adapter.dirname(child_directory);
+			const root_relative_path = this._path_adapter.relative(parent_root, parent);
 			if (this.outside_project(root_relative_path)) {
 				break;
 			}
@@ -101,7 +105,7 @@ export class DirectorySourceStructure {
 			const rule = new DiagnosticRule(DIRECTORY_RULE_IDS.test_production_mix);
 			violations.push(
 				rule.parameterized_violation(
-					relative(request.diagnostic_root, directory),
+					this._path_adapter.relative(request.diagnostic_root, directory),
 					1,
 					new RuleParameters(
 						new Map<RuleParameterName, string>([
@@ -116,7 +120,8 @@ export class DirectorySourceStructure {
 	}
 
 	/** Responsibilities: _path syntax initialization_. **/
-	public constructor() {
+	public constructor(path_adapter: NodePathAdapterProtocol) {
+		this._path_adapter = path_adapter;
 		this._maximum_source_subdirectories = MAX_SOURCE_SUBDIRECTORIES;
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 	}
@@ -127,7 +132,7 @@ export class DirectorySourceStructure {
 		for (const source_directory of source_directories) {
 			let child = source_directory;
 			while (true) {
-				const parent = dirname(child);
+				const parent = this._path_adapter.dirname(child);
 				if (parent === child) {
 					break;
 				}
@@ -161,7 +166,7 @@ export class DirectorySourceStructure {
 		const rule = new DiagnosticRule(DIRECTORY_RULE_IDS.source_subdirectories_maximum);
 		return [
 			rule.parameterized_violation(
-				relative(request.diagnostic_root, request.directory),
+				this._path_adapter.relative(request.diagnostic_root, request.directory),
 				1,
 				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(count)]])),
 			),

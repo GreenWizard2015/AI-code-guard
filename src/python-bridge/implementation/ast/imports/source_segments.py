@@ -3,10 +3,13 @@ from __future__ import annotations
 import ast
 
 from implementation.types import PythonCharacterColumnsByLine
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 
 
 class SourceSegments:
     """Responsibilities: _source span access_, _UTF-8 column mapping_."""
+
+    _ast_adapter: PythonAstTraversalAdapterProtocol
 
     def _segment_text(self, line: int, end_line: int, start_column: int, end_column: int) -> str:
         """Responsibilities: _UTF-8 AST span slicing_."""
@@ -43,9 +46,10 @@ class SourceSegments:
             position.end_col_offset,
         )
 
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, ast_adapter: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _source segment state initialization_."""
         self._source: str = source
+        self._ast_adapter = ast_adapter
         self._lines: list[str] = source.splitlines(keepends=True)
         unsupported_line_breaks = (
             "\v",
@@ -85,10 +89,10 @@ class SourceSegments:
         """Responsibilities: _AST source segment extraction_."""
         try:
             if self._has_non_ast_line_break:
-                source_segment = ast.get_source_segment(self._source, node)
-                if source_segment is None:
+                source_segment = self._ast_adapter.source_segment(self._source, node)
+                if not source_segment.available:
                     return ""
-                return source_segment
+                return source_segment.text
             return self._ast_segment(node)
         except IndexError:
             return ""

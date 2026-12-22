@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
 import ts from "typescript";
 
@@ -11,7 +12,13 @@ describe("unused symbol receiver type lookup", () => {
 			true,
 		);
 		const function_node = source.statements.at(1);
-		const receiver = new UnusedSymbolReceiver();
+		const ast_adapter_owner = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_owner.dependencies();
+		const receiver = new UnusedSymbolReceiver(
+			ast_adapters.expressions.shape,
+			ast_adapters.declarations,
+			ast_adapters.module_analysis.type_nodes,
+		);
 		let result = "";
 		if (function_node !== undefined && ts.isFunctionDeclaration(function_node)) {
 			const parameter = function_node.parameters[0];
@@ -30,7 +37,13 @@ describe("unused symbol receiver type lookup", () => {
 			true,
 		);
 		const statement = source.statements.at(1);
-		const receiver = new UnusedSymbolReceiver();
+		const ast_adapter_owner = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_owner.dependencies();
+		const receiver = new UnusedSymbolReceiver(
+			ast_adapters.expressions.shape,
+			ast_adapters.declarations,
+			ast_adapters.module_analysis.type_nodes,
+		);
 		let result = "";
 		if (statement !== undefined && ts.isVariableStatement(statement)) {
 			const declaration = statement.declarationList.declarations[0];
@@ -49,7 +62,13 @@ describe("unused symbol receiver type lookup", () => {
 			true,
 		);
 		const function_node = source.statements.at(0);
-		const receiver = new UnusedSymbolReceiver();
+		const ast_adapter_owner = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_owner.dependencies();
+		const receiver = new UnusedSymbolReceiver(
+			ast_adapters.expressions.shape,
+			ast_adapters.declarations,
+			ast_adapters.module_analysis.type_nodes,
+		);
 		let parameter_type = "";
 		if (function_node !== undefined && ts.isFunctionDeclaration(function_node)) {
 			const parameter = function_node.parameters[0];

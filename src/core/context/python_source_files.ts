@@ -1,9 +1,8 @@
+import type { PythonSourceAstBatch } from "src/core/python-ast/types";
+import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import {
-	PYTHON_AST_SPLIT_BATCH_CLEANUP_UNAVAILABLE_MESSAGE,
-	PYTHON_AST_SPLIT_BATCH_COMPLETION_UNAVAILABLE_MESSAGE,
-	PYTHON_AST_STAGE_PREFIX,
-} from "src/core/python-ast/constants";
-import type { NormalizedAstFile, PythonSourceAstBatch } from "src/model/ast/normalized_ast_types";
+	PYTHON_AST_SPLIT_BATCH_CLEANUP_UNAVAILABLE_MESSAGE, PYTHON_AST_SPLIT_BATCH_COMPLETION_UNAVAILABLE_MESSAGE, } from "src/core/python-ast/constants";
+import type { NormalizedAstFile } from "src/types";
 import type { PythonAstDataContract, PythonSourceFilesContract } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 

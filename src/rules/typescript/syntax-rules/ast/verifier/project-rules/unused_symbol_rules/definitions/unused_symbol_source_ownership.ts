@@ -4,10 +4,11 @@ import type {
 	UnusedFieldOwnershipIndexContract,
 	UnusedSymbolReceiverContract,
 } from "src/contracts/protocols/lint_runtime_protocols";
-import type { UnusedFieldOwner } from "src/core/types";
-import type { UnusedSourceImportCache } from "src/core/types";
+import type { UnusedFieldOwner } from "src/core/unused_symbol_types";
+import type { UnusedSourceImportCache } from "src/core/unused_symbol_types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _source import resolution_, _receiver field ownership_. **/
@@ -18,17 +19,19 @@ export class UnusedSymbolSourceOwnership {
 	private readonly _import_cache: UnusedSourceImportCache;
 	private readonly _receiver: UnusedSymbolReceiverContract;
 	private readonly _fields: UnusedFieldOwnershipIndexContract;
+	private readonly _callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
 
 	/** Responsibilities: _class receiver field owners_. **/
 	private this_field_owners(node: ts.Node): readonly UnusedFieldOwner[] {
-		if (!ts.isClassDeclaration(node)) {
+		if (!this._callable_declarations.is_class_declaration(node)) {
 			return [];
 		}
-		if (node.name === undefined) {
+		const class_declaration = node;
+		if (class_declaration.name === undefined) {
 			return [];
 		}
 		return this._fields
-			.owner_fields(this._source.absolute_path, node.name.text, this.source_imports())
+			.owner_fields(this._source.absolute_path, class_declaration.name.text, this.source_imports())
 			.filter((item) => item.file === this._source.relative_path);
 	}
 
@@ -51,6 +54,7 @@ export class UnusedSymbolSourceOwnership {
 		this._import_cache = options.import_cache;
 		this._receiver = options.receiver;
 		this._fields = options.fields;
+		this._callable_declarations = options.callable_declarations;
 	}
 
 	/** Responsibilities: _source import targets_. **/

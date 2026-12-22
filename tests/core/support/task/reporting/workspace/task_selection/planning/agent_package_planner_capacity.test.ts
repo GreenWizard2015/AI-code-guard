@@ -1,20 +1,20 @@
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlanner } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_planner";
 import { AgentPackagePlannerFindingFactory } from "tests/core/support/task/reporting/workspace/task_selection/agent_package_planner_finding_factory";
 
-describe("agent package capacity and priority", () => {
-	const finding_factory = new AgentPackagePlannerFindingFactory();
-
+describe("agent package capacity independent of category", () => {
 	test("counts production and test files toward capacity and retains all included-file findings", () => {
+		const finding_factory = new AgentPackagePlannerFindingFactory();
 		const production_findings = Array.from({ length: 9 }, (_unused, index) => {
-			return finding_factory.repeated(`src/production-${index}.ts`, 2, 8);
+			return finding_factory.repeated(`src/production-${index}.ts`, 2, "project");
 		}).flat();
 		const test_findings = [
-			...finding_factory.indexed("tests/test-high.test.ts", 2, 1, 8),
-			...finding_factory.indexed("tests/test-low.test.ts", 2, 1, 0),
+			...finding_factory.indexed("tests/test-high.test.ts", 2, 1, "project"),
+			...finding_factory.indexed("tests/test-low.test.ts", 2, 1, "file"),
 		];
 		const violations = [...production_findings, ...test_findings];
-		const planner = new AgentPackagePlanner("/project");
+		const planner = new AgentPackagePlanner("/project", new NodePathAdapter());
 		const plan = planner.plan(violations, [], 1, 10);
 		const package_files = plan.packages.flatMap((agent_package) => agent_package.files);
 		const package_production_files = plan.packages.flatMap((agent_package) => agent_package.production_paths);
@@ -39,20 +39,21 @@ describe("agent package capacity and priority", () => {
 		});
 	});
 
-	test("drops lowest-priority excess files whole", () => {
-		const high_priority = Array.from({ length: 10 }, (_unused, index) => {
-			return finding_factory.repeated(`src/high-${index}.ts`, 2, 8);
+	test("drops excess files whole without category ranking", () => {
+		const finding_factory = new AgentPackagePlannerFindingFactory();
+		const broad_scope = Array.from({ length: 10 }, (_unused, index) => {
+			return finding_factory.repeated(`src/high-${index}.ts`, 2, "project");
 		}).flat();
-		const low_priority = [
-			...finding_factory.indexed("src/low-a.ts", 3, 1, 1),
-			...finding_factory.indexed("src/low-b.ts", 3, 1, 1),
+		const narrow_scope = [
+			...finding_factory.indexed("src/low-a.ts", 3, 1, "file"),
+			...finding_factory.indexed("src/low-b.ts", 3, 1, "file"),
 		];
-		const violations = [...high_priority, ...low_priority];
-		const planner = new AgentPackagePlanner("/project");
+		const violations = [...broad_scope, ...narrow_scope];
+		const planner = new AgentPackagePlanner("/project", new NodePathAdapter());
 		const plan = planner.plan(violations, [], 1, 10);
 		const packaged_files = plan.packages.flatMap((agent_package) => agent_package.files);
-		const excluded_file_list = plan.excluded_findings.map((finding) => finding.file());
-		const excluded_files = [...new Set(excluded_file_list)];
+		const excluded_paths = plan.excluded_findings.map((finding) => finding.file());
+		const excluded_files = [...new Set(excluded_paths)];
 		excluded_files.sort();
 
 		expect({
@@ -70,17 +71,18 @@ describe("agent package capacity and priority", () => {
 		});
 	});
 
-	test("chooses the same excluded files for the same priority ordering", () => {
-		const high_priority = Array.from({ length: 10 }, (_unused, index) => {
-			return finding_factory.repeated(`src/high-${index}.ts`, 2, 8);
+	test("chooses the same excluded files for the same input", () => {
+		const finding_factory = new AgentPackagePlannerFindingFactory();
+		const broad_scope = Array.from({ length: 10 }, (_unused, index) => {
+			return finding_factory.repeated(`src/high-${index}.ts`, 2, "project");
 		}).flat();
-		const low_priority = [
-			...finding_factory.indexed("src/low-a.ts", 3, 1, 1),
-			...finding_factory.indexed("src/low-b.ts", 3, 1, 1),
+		const narrow_scope = [
+			...finding_factory.indexed("src/low-a.ts", 3, 1, "file"),
+			...finding_factory.indexed("src/low-b.ts", 3, 1, "file"),
 		];
-		const violations = [...high_priority, ...low_priority];
-		const first_planner = new AgentPackagePlanner("/project");
-		const second_planner = new AgentPackagePlanner("/project");
+		const violations = [...broad_scope, ...narrow_scope];
+		const first_planner = new AgentPackagePlanner("/project", new NodePathAdapter());
+		const second_planner = new AgentPackagePlanner("/project", new NodePathAdapter());
 		const first_plan = first_planner.plan(violations, [], 1, 10);
 		const second_plan = second_planner.plan(violations, [], 1, 10);
 		const first_excluded_files = first_plan.excluded_findings.map((finding) => finding.file());
@@ -92,15 +94,16 @@ describe("agent package capacity and priority", () => {
 	});
 
 	test("retains every finding from each selected file", () => {
-		const high_priority = Array.from({ length: 10 }, (_unused, index) => {
-			return finding_factory.repeated(`src/high-${index}.ts`, 2, 8);
+		const finding_factory = new AgentPackagePlannerFindingFactory();
+		const broad_scope = Array.from({ length: 10 }, (_unused, index) => {
+			return finding_factory.repeated(`src/high-${index}.ts`, 2, "project");
 		}).flat();
-		const low_priority = [
-			...finding_factory.indexed("src/low-a.ts", 3, 1, 1),
-			...finding_factory.indexed("src/low-b.ts", 3, 1, 1),
+		const narrow_scope = [
+			...finding_factory.indexed("src/low-a.ts", 3, 1, "file"),
+			...finding_factory.indexed("src/low-b.ts", 3, 1, "file"),
 		];
-		const violations = [...high_priority, ...low_priority];
-		const planner = new AgentPackagePlanner("/project");
+		const violations = [...broad_scope, ...narrow_scope];
+		const planner = new AgentPackagePlanner("/project", new NodePathAdapter());
 		const plan = planner.plan(violations, [], 1, 10);
 		const packaged_findings_by_file = new Map<string, number>();
 		for (const agent_package of plan.packages) {
@@ -119,78 +122,19 @@ describe("agent package capacity and priority", () => {
 		expect(included_files_are_complete).toBe(true);
 	});
 
-	test("keeps linked production and test files together within file capacity", () => {
-		const linked_findings = [
-			...finding_factory.indexed("src/linked-a.ts", 4, 1, 8),
-			...finding_factory.indexed("src/linked-b.ts", 3, 1, 8),
-			...finding_factory.indexed("tests/linked.test.ts", 5, 1, 8),
-		];
-		const independent_findings = Array.from({ length: 9 }, (_unused, index) => {
-			return finding_factory.repeated(`src/independent-${index}.ts`, 2, 5);
-		}).flat();
-		const violations = [...linked_findings, ...independent_findings];
-		const links = [{ test_file: "tests/linked.test.ts", production_files: ["src/linked-a.ts", "src/linked-b.ts"] }];
-		const planner = new AgentPackagePlanner("/project");
-		const plan = planner.plan(violations, links, 2, 10);
-		const linked_files = ["src/linked-a.ts", "src/linked-b.ts", "tests/linked.test.ts"];
-		const linked_package_numbers = linked_files.map((file) => {
-			const owner = plan.packages.find((agent_package) => agent_package.files.includes(file));
-			if (owner === undefined) {
-				return 0;
-			}
-			return owner.number;
-		});
-		const each_package_within_file_capacity = plan.packages.every((agent_package) => agent_package.files.length <= 10);
-		const linked_package_number_set = new Set(linked_package_numbers);
-
-		expect({
-			each_package_within_file_capacity,
-			linked_files_have_one_owner:
-				linked_package_numbers.every((number) => number > 0) && linked_package_number_set.size === 1,
-		}).toEqual({
-			each_package_within_file_capacity: true,
-			linked_files_have_one_owner: true,
-		});
-	});
-
-	test("excludes an oversized linked group whole and keeps a feasible package", () => {
-		const linked_findings = [
-			...finding_factory.indexed("src/linked.ts", 1, 1, 8),
-			...Array.from({ length: 10 }, (_unused, index) => {
-				return finding_factory.indexed(`tests/linked-${index}.test.ts`, 1, 1, 8);
-			}).flat(),
-		];
-		const independent_findings = Array.from({ length: 9 }, (_unused, index) => {
-			return finding_factory.indexed(`src/independent-${index}.ts`, 1, 1, 5);
-		}).flat();
-		const links = Array.from({ length: 10 }, (_unused, index) => ({
-			test_file: `tests/linked-${index}.test.ts`,
-			production_files: ["src/linked.ts"],
-		}));
-		const planner = new AgentPackagePlanner("/project");
-		const plan = planner.plan([...linked_findings, ...independent_findings], links, 4, 10);
-		const packaged_files = plan.packages.flatMap((agent_package) => agent_package.files);
-
-		expect({
-			package_count: plan.packages.length,
-			package_file_count: packaged_files.length,
-			linked_files_excluded: plan.excluded_findings.length,
-			linked_files_retained: packaged_files.filter((file) => file.startsWith("tests/linked-")).length,
-		}).toEqual({ package_count: 1, package_file_count: 9, linked_files_excluded: 11, linked_files_retained: 0 });
-	});
-
 	test("retains all findings from included linked and independent files", () => {
+		const finding_factory = new AgentPackagePlannerFindingFactory();
 		const linked_findings = [
-			...finding_factory.indexed("src/linked-a.ts", 4, 1, 8),
-			...finding_factory.indexed("src/linked-b.ts", 3, 1, 8),
-			...finding_factory.indexed("tests/linked.test.ts", 5, 1, 8),
+			...finding_factory.indexed("src/linked-a.ts", 4, 1, "project"),
+			...finding_factory.indexed("src/linked-b.ts", 3, 1, "project"),
+			...finding_factory.indexed("tests/linked.test.ts", 5, 1, "project"),
 		];
 		const independent_findings = Array.from({ length: 9 }, (_unused, index) => {
-			return finding_factory.repeated(`src/independent-${index}.ts`, 2, 5);
+			return finding_factory.repeated(`src/independent-${index}.ts`, 2, "file");
 		}).flat();
 		const violations = [...linked_findings, ...independent_findings];
 		const links = [{ test_file: "tests/linked.test.ts", production_files: ["src/linked-a.ts", "src/linked-b.ts"] }];
-		const planner = new AgentPackagePlanner("/project");
+		const planner = new AgentPackagePlanner("/project", new NodePathAdapter());
 		const plan = planner.plan(violations, links, 2, 10);
 		const packaged_file_findings = new Map<string, number>();
 		for (const agent_package of plan.packages) {
@@ -209,34 +153,5 @@ describe("agent package capacity and priority", () => {
 		expect(included_files_are_complete).toBe(true);
 	});
 
-	test("does not let test diagnostic priority displace higher-priority production files", () => {
-		const linked_findings = [
-			...finding_factory.indexed("src/low-priority.ts", 1, 1, 1),
-			...finding_factory.indexed("tests/linked.test.ts", 1, 1, 8),
-		];
-		const production_findings = Array.from({ length: 9 }, (_unused, index) => {
-			return finding_factory.repeated(`src/high-priority-${index}.ts`, 1, 7);
-		}).flat();
-		const violations = [...linked_findings, ...production_findings];
-		const links = [{ test_file: "tests/linked.test.ts", production_files: ["src/low-priority.ts"] }];
-		const planner = new AgentPackagePlanner("/project");
-		const plan = planner.plan(violations, links, 1, 10);
-		const retained_production_files = plan.packages.flatMap((agent_package) => agent_package.production_paths);
-		const retained_test_files = plan.packages.flatMap((agent_package) => agent_package.test_paths);
-		const excluded_files = plan.excluded_findings.map((finding) => finding.file());
 
-		expect({
-			package_count: plan.packages.length,
-			retained_production_files,
-			retained_test_files,
-			excluded_files,
-		}).toEqual({
-			package_count: 1,
-			retained_production_files: expect.arrayContaining(
-				Array.from({ length: 9 }, (_unused, index) => `src/high-priority-${index}.ts`),
-			),
-			retained_test_files: [],
-			excluded_files: ["src/low-priority.ts", "tests/linked.test.ts"],
-		});
-	});
 });

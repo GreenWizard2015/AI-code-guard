@@ -1,5 +1,4 @@
 // @ts-check
-import { spawn, spawnSync } from "node:child_process";
 import { closeSync, mkdtempSync, openSync, readFileSync, rmdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +14,7 @@ import { PythonAstWorkerTransport } from "../python-ast-worker-transport.mjs";
 /** @implements {PythonAstWorkerContract} */
 export class PythonAstWorker {
 	/** @param {PythonAstWorkerOptions} options */
-	constructor({ arguments_list, options, persistent, io_timeout_ms }) {
+	constructor({ arguments_list, options, persistent, io_timeout_ms, process_launcher }) {
 		/** @type {string[]} */
 		this.arguments_list = arguments_list;
 		/** @type {import("node:child_process").SpawnOptions} */
@@ -24,6 +23,8 @@ export class PythonAstWorker {
 		this.persistent = persistent;
 		/** @type {number} */
 		this.io_timeout_ms = io_timeout_ms;
+		/** @type {import("src/python_protocols").PythonAstProcessLauncherContract} */
+		this.process_launcher = process_launcher;
 		/** @type {PythonAstWorkerTransport} */
 		this.transport = new PythonAstWorkerTransport(io_timeout_ms);
 		/** @type {import("node:child_process").ChildProcess | null} */
@@ -58,7 +59,11 @@ export class PythonAstWorker {
 		this.stderr_fd = openSync(this.stderr_path, "w+");
 		/** @type {import("node:child_process").SpawnOptions} */
 		const options = { ...this.options, stdio: ["pipe", "pipe", this.stderr_fd] };
-		const child = spawn("python3", this.arguments_list, options);
+		const child = this.process_launcher.spawn({
+			command: "python3",
+			arguments_list: this.arguments_list,
+			options,
+		});
 		this.child = child;
 		this.exit_observed = false;
 		this.exit_promise = new Promise((resolve) => {
@@ -233,13 +238,17 @@ export class PythonAstWorker {
 	single_batch_result(request) {
 		const payload = Buffer.from(request, "utf8");
 		const frame = Buffer.concat([Buffer.from(`${String(payload.length)}\n`), payload, Buffer.from("\n")]);
-		const result = spawnSync("python3", this.arguments_list, {
-			...this.options,
-			input: frame,
-			encoding: "buffer",
-			maxBuffer: 64 * 1024 * 1024,
-			timeout: this.io_timeout_ms,
-			killSignal: "SIGKILL",
+		const result = this.process_launcher.spawn_sync({
+			command: "python3",
+			arguments_list: this.arguments_list,
+			options: {
+				...this.options,
+				input: frame,
+				encoding: "buffer",
+				maxBuffer: 64 * 1024 * 1024,
+				timeout: this.io_timeout_ms,
+				killSignal: "SIGKILL",
+			},
 		});
 		let stderr_content = "";
 		if (Buffer.isBuffer(result.stderr)) {

@@ -1,9 +1,10 @@
-import type { InstanceBinding, InstanceBindingsByName } from "src/parser/references/identity/instances/protocols";
+import type { TypeScriptInstanceBinding, TypeScriptInstanceBindingsContract } from "src/model/protocols";
+import type { TypeScriptInstanceBindingsByName } from "src/parser/types";
 import type ts from "typescript";
 
 /** Responsibilities: _lexical binding storage_, _declaration owner lookup_. **/
-export class TypeScriptInstanceBindings {
-	private readonly _values: Map<ts.Node, InstanceBindingsByName>;
+export class TypeScriptInstanceBindings implements TypeScriptInstanceBindingsContract {
+	private readonly _values: Map<ts.Node, TypeScriptInstanceBindingsByName>;
 
 	/** Responsibilities: _binding storage initialization_. **/
 	public constructor() {
@@ -26,7 +27,7 @@ export class TypeScriptInstanceBindings {
 	}
 
 	/** Responsibilities: _lexical binding lookup_. **/
-	public bindings(scope: ts.Node, name: string): readonly InstanceBinding[] {
+	public bindings(scope: ts.Node, name: string): readonly TypeScriptInstanceBinding[] {
 		const scope_bindings = this._values.get(scope);
 		if (scope_bindings === undefined) {
 			return [];

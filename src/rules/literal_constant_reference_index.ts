@@ -1,18 +1,19 @@
 import { IMPLEMENTATION_RELATION } from "src/constants";
-import { SourceReferenceIndex } from "src/core/source_reference_index";
-import type { AstLiteralReference } from "src/model/ast/normalized_ast_types";
+import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
+import type { AstLiteralReference } from "src/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _literal reference indexing_, _constant reuse findings_. **/
 export class LiteralConstantReferenceIndex {
 	private readonly _sources: readonly LintSourceRecordData[];
 	private readonly _rule: RuleContract;
 	private readonly _repeated_rule: RuleContract;
-	private readonly _references: SourceReferenceIndex<string>;
+	private readonly _references: SourceReferenceIndexContract<string>;
 	private readonly _constant_names: Map<string, string>;
 	private readonly _stage_timer: LintStageTimerContract;
 
@@ -64,11 +65,12 @@ export class LiteralConstantReferenceIndex {
 		rule: RuleContract,
 		repeated_rule: RuleContract,
 		stage_timer: LintStageTimerContract,
+		references: SourceReferenceIndexContract<string>,
 	) {
 		this._sources = sources;
 		this._rule = rule;
 		this._repeated_rule = repeated_rule;
-		this._references = new SourceReferenceIndex<string>();
+		this._references = references;
 		this._constant_names = new Map();
 		this._stage_timer = stage_timer;
 	}

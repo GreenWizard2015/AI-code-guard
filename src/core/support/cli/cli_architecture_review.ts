@@ -15,16 +15,16 @@ export class CliArchitectureReview {
 		violations: readonly ViolationContract[],
 		review_pending: boolean,
 	): Promise<TaskReviewRunResult> {
-		const agent_selected = options.review_agent !== "none";
-		let report_is_clean = options.force_review;
+		const agent_selected = options.review.review_agent !== "none";
+		let report_is_clean = options.review.force_review;
 		if (violations.length === 0) {
 			report_is_clean = true;
 		}
 		if (review_pending && agent_selected && report_is_clean) {
 			return this._stage_timer.measure_async("architecture-review", () =>
-				this._review_state.run_review_agent(options.review_agent, {
-					force_review: options.force_review,
-					review_stages: options.review_stages,
+				this._review_state.run_review_agent(options.review.review_agent, {
+					force_review: options.review.force_review,
+					review_stages: options.review.review_stages,
 				}),
 			);
 		}
@@ -42,8 +42,8 @@ export class CliArchitectureReview {
 		const initial_review_status = this._review_state.review_status();
 		const review_is_eligible = violations.length === 0 && !initial_review_status.completed;
 		let review_pending = false;
-		if (options.review_agent !== "none") {
-			review_pending = options.force_review;
+		if (options.review.review_agent !== "none") {
+			review_pending = options.review.force_review;
 			if (!review_pending && review_is_eligible) {
 				review_pending = true;
 			}

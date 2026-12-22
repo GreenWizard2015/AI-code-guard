@@ -1,5 +1,5 @@
-import { isAbsolute, relative, sep } from "node:path";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_LANGUAGE } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { SourceNameCollection } from "src/core/support/source_name_collection";
 import type {
 	ProjectLanguage,
@@ -14,6 +14,7 @@ export class ProjectNameRegistry {
 	private readonly _sources: readonly LintSourceRecordData[];
 	private readonly _production_sources: readonly LintSourceRecordData[];
 	private readonly _repo_root: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _type names_. **/
 	private type_names(): ReadonlySet<string> {
@@ -31,11 +32,15 @@ export class ProjectNameRegistry {
 
 	/** Responsibilities: _project root containment_. **/
 	private within_root(source_path: string): boolean {
-		const relative_path = relative(this._repo_root, source_path);
+		const relative_path = this._path_adapter.relative(this._repo_root, source_path);
 		if (relative_path.length === 0 || relative_path === "..") {
 			return relative_path.length === 0;
 		}
-		if (relative_path.startsWith(`..${sep}`) || isAbsolute(relative_path)) {
+		const parent_segments = relative_path.startsWith("../") || relative_path.startsWith("..\\");
+		if (parent_segments) {
+			return false;
+		}
+		if (this._path_adapter.absolute(relative_path)) {
 			return false;
 		}
 		return true;
@@ -87,7 +92,8 @@ export class ProjectNameRegistry {
 		const names = new Set<string>();
 		for (const source of this._production_sources) {
 			const source_names = new SourceNameCollection(source);
-			for (const name of source_names.protocol_names()) {
+			const classifications = source_names.classification_names();
+			for (const name of classifications.protocol_names) {
 				names.add(name);
 			}
 		}
@@ -99,7 +105,8 @@ export class ProjectNameRegistry {
 		const names = new Set<string>();
 		for (const source of this._production_sources) {
 			const source_names = new SourceNameCollection(source);
-			for (const name of source_names.contract_names()) {
+			const classifications = source_names.classification_names();
+			for (const name of classifications.contract_names) {
 				names.add(name);
 			}
 		}
@@ -114,7 +121,8 @@ export class ProjectNameRegistry {
 				continue;
 			}
 			const source_names = new SourceNameCollection(source);
-			for (const name of source_names.interface_names()) {
+			const classifications = source_names.classification_names();
+			for (const name of classifications.interface_names) {
 				names.add(name);
 			}
 		}
@@ -122,11 +130,12 @@ export class ProjectNameRegistry {
 	}
 
 	/** Responsibilities: _project name source state_. **/
-	public constructor(input: ProjectNameContext) {
+	public constructor(input: ProjectNameContext, path_adapter: NodePathAdapterProtocol) {
 		const sources = input.context.files();
 		this._sources = sources;
 		this._production_sources = sources.filter((source) => !source.file_name.test());
 		this._repo_root = input.repo_root;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _source declaration names_. **/

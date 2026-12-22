@@ -1,15 +1,19 @@
 import { TypeScriptOverloadSiblingNames } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_overload_sibling_names";
+import type { TypeScriptOverloadRulesContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptOverloadSiblingNamesContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptCallSignatureContainer } from "src/rules/typescript/syntax-rules/callables/call-aliases/types";
 import ts from "typescript";
 
 /** Responsibilities: _overload rules_, _signature checks_. **/
-export class TypeScriptOverloadRules {
+export class TypeScriptOverloadRules implements TypeScriptOverloadRulesContract {
 	private readonly _overload_cache: WeakMap<ts.Node, boolean>;
 	private readonly _sibling_names: WeakMap<ts.Node, TypeScriptOverloadSiblingNamesContract>;
 	private readonly _sibling_parent_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _function_parent_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _class_parent_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _contract_parent_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _function declaration overload resolution_. **/
 	private function_overload_result(node: ts.FunctionDeclaration): boolean {
@@ -33,7 +37,7 @@ export class TypeScriptOverloadRules {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const index = new TypeScriptOverloadSiblingNames();
+		const index = new TypeScriptOverloadSiblingNames(this._typescript);
 		if (this._sibling_parent_kinds.has(parent.kind)) {
 			parent.forEachChild((declaration) => index.append(declaration));
 		}
@@ -41,8 +45,22 @@ export class TypeScriptOverloadRules {
 		return index;
 	}
 
+	/** Responsibilities: _call signature count_. **/
+	private multiple_signatures(parent: TypeScriptCallSignatureContainer): boolean {
+		let count = 0;
+		for (const member of parent.members) {
+			this._typescript.callable_declaration.call_signature_declaration(member).visit(
+				() => {
+					count += 1;
+				},
+				() => {},
+			);
+		}
+		return count > 1;
+	}
+
 	/** Responsibilities: _overload index initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._overload_cache = new WeakMap<ts.Node, boolean>();
 		this._sibling_names = new WeakMap<ts.Node, TypeScriptOverloadSiblingNamesContract>();
 		this._sibling_parent_kinds = new Set([
@@ -57,6 +75,7 @@ export class TypeScriptOverloadRules {
 		this._function_parent_kinds = new Set([ts.SyntaxKind.SourceFile, ts.SyntaxKind.ModuleBlock, ts.SyntaxKind.Block]);
 		this._class_parent_kinds = new Set([ts.SyntaxKind.ClassDeclaration, ts.SyntaxKind.ClassExpression]);
 		this._contract_parent_kinds = new Set([ts.SyntaxKind.InterfaceDeclaration, ts.SyntaxKind.TypeLiteral]);
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _function overload detection_. **/
@@ -108,15 +127,13 @@ export class TypeScriptOverloadRules {
 	/** Responsibilities: _call signature overload detection_. **/
 	public call_signature_overload(node: ts.CallSignatureDeclaration): boolean {
 		const parent = node.parent;
-		if (!ts.isInterfaceDeclaration(parent) && !ts.isTypeLiteralNode(parent)) {
-			return false;
-		}
-		let count = 0;
-		for (const member of parent.members) {
-			if (ts.isCallSignatureDeclaration(member)) {
-				count += 1;
-			}
-		}
-		return count > 1;
+		return this._typescript.declaration_structure.interface_declaration(parent).visit(
+			(declaration) => this.multiple_signatures(declaration),
+			() =>
+				this._typescript.syntax.type_literal_node(parent).visit(
+					(literal) => this.multiple_signatures(literal),
+					() => false,
+				),
+		);
 	}
 }

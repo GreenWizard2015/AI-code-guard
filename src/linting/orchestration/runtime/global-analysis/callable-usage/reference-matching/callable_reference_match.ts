@@ -1,10 +1,6 @@
-import type {
-	CallableMatcherContext,
-	CallableMatcherIndexes,
-	ParsedFilesByName,
-	SharedCallableKind,
-} from "src/metrics/types";
-import type { AstCallableIdentity, AstCallableReference, AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference, AstClassNode } from "src/types";
+import type { CallableMatcherContext, CallableMatcherIndexes, ParsedFilesByName, SharedCallableKind, } from "src/analysis/metrics/types";
+import type { AstCallableIdentity } from "src/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 
 /** Responsibilities: _callable reference matching_, _external target detection_. **/
@@ -66,6 +62,32 @@ export class CallableReferenceMatch {
 		return this.matches_same_owner() || this.matches_different_owner();
 	}
 
+	/** Responsibilities: _unique exact method target_. **/
+	private exact_method_count(): number {
+		let matching_definitions = 0;
+		for (const definition of this._context.project.definitions) {
+			if (definition.kind !== "method") {
+				continue;
+			}
+			if (definition.file !== this._definition_file || definition.node.identity.name !== this._definition_name) {
+				continue;
+			}
+			matching_definitions += 1;
+		}
+		return matching_definitions;
+	}
+
+	/** Responsibilities: _unique exact method target_. **/
+	private unique_exact_method(): boolean {
+		if (this._definition_kind !== "method") {
+			return false;
+		}
+		if (this._reference.target_file !== this._definition_file) {
+			return false;
+		}
+		return this.exact_method_count() === 1;
+	}
+
 	/** Responsibilities: _definition class ownership_. **/
 	private matches_definition_class(): boolean {
 		const class_node = this._matcher_indexes.classes.get(`${this._definition_file}::${this._definition_owner}`);
@@ -81,6 +103,7 @@ export class CallableReferenceMatch {
 			method_name: this._reference.name,
 			definition_file: this._definition_file,
 			source_file: this._source_file,
+			reference: this._reference,
 		});
 	}
 
@@ -164,6 +187,9 @@ export class CallableReferenceMatch {
 		}
 		if (this.external_target()) {
 			return false;
+		}
+		if (this.unique_exact_method()) {
+			return true;
 		}
 		if (this._definition_kind === MODULE_FUNCTION_KIND) {
 			return !this.external_target();

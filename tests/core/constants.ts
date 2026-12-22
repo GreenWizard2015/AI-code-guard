@@ -38,7 +38,7 @@ export const OUTSIDE_PROJECT_MODULE_NAME = "outside-project.mjs";
 export const TSX_IMPORT_WORKER_SOURCE = `
 	const { parentPort, workerData } = require("node:worker_threads");
 	import(workerData.tsx_api_path).then(({ tsImport }) =>
-		tsImport(workerData.module_path, { parentURL: workerData.parent_url }),
+		tsImport(workerData.module_path, { parentURL: workerData.parent_url, tsconfig: workerData.tsconfig_path }),
 	).then(
 		() => parentPort.postMessage("loaded"),
 		(error) => parentPort.postMessage(String(error)),

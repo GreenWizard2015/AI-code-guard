@@ -1,5 +1,5 @@
-import { dirname, join } from "node:path";
 import { TASK_PUBLICATION_LOCK_DIRECTORY } from "src/core/support/task/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TaskPublicationJournal } from "src/core/support/task/publication/journal/task_publication_journal";
 import { TaskPublicationJournalFile } from "src/core/support/task/publication/journal/task_publication_journal_file";
 import { TaskPublicationOwner } from "src/core/support/task/publication/task_publication_owner";
@@ -11,16 +11,17 @@ import type {
 	TaskPublicationRecoveryContract,
 	TaskPublicationRollbackContract,
 	TaskPublicationTransactionPathContract,
-} from "src/core/support/task/types";
+	TaskWorkspaceDocument,
+} from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
-import type { TaskWorkspaceDocument } from "src/task_types";
 
 /** Responsibilities: _task publication rollback_, _workspace document restoration_. **/
 export class TaskPublicationRecovery implements TaskPublicationRecoveryContract {
 	private readonly _documents: TaskWorkspaceDocumentsContract;
 	private readonly _rules_root: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _publication lock ownership verification_. **/
 	private verify_lock_owner(owner_path: string, expected_owner: TaskPublicationOwnerContract): void {
@@ -28,13 +29,14 @@ export class TaskPublicationRecovery implements TaskPublicationRecoveryContract 
 			throw new Error(`Task publication lock owner changed during recovery: ${owner_path}`);
 		}
 		const [pid_text, transaction_text = "", token = ""] = this._file_io.file(owner_path).file_text().split("\n");
-		const current_owner = new TaskPublicationOwner(
-			Number(pid_text),
-			transaction_text.trim(),
-			token.trim(),
-			"",
-			this._file_io,
-		);
+		const current_owner = new TaskPublicationOwner({
+			pid: Number(pid_text),
+			transaction: transaction_text.trim(),
+			token: token.trim(),
+			process_identity: "",
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+		});
 		const same_token = expected_owner.same_token(current_owner);
 		const same_transaction = expected_owner.abandoned_transaction() === current_owner.abandoned_transaction();
 		if (!same_token || !same_transaction) {
@@ -52,7 +54,11 @@ export class TaskPublicationRecovery implements TaskPublicationRecoveryContract 
 		if (!journal.valid()) {
 			throw new Error(`Task publication transaction journal is unavailable: ${transaction.value()}`);
 		}
-		const owner_path = join(dirname(this._rules_root), TASK_PUBLICATION_LOCK_DIRECTORY, "owner");
+		const owner_path = this._path_adapter.join(
+			this._path_adapter.dirname(this._rules_root),
+			TASK_PUBLICATION_LOCK_DIRECTORY,
+			"owner",
+		);
 		this.verify_lock_owner(owner_path, owner);
 		if (journal.committed()) {
 			this._file_io.remove_path(transaction.value());
@@ -62,17 +68,28 @@ export class TaskPublicationRecovery implements TaskPublicationRecoveryContract 
 	}
 
 	/** Responsibilities: _task rollback dependencies_. **/
-	public constructor(documents: TaskWorkspaceDocumentsContract, rules_root: string, file_io: IOContract) {
+	public constructor(
+		documents: TaskWorkspaceDocumentsContract,
+		rules_root: string,
+		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._documents = documents;
 		this._file_io = file_io;
 		this._rules_root = rules_root;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _transaction rollback scope_. **/
 	public for_transaction(transaction: string): TaskPublicationRollbackContract {
-		const path = new TaskPublicationTransactionPath(transaction, dirname(dirname(this._rules_root)), this._file_io);
+		const path = new TaskPublicationTransactionPath(
+			transaction,
+			this._path_adapter.dirname(this._path_adapter.dirname(this._rules_root)),
+			this._file_io,
+			this._path_adapter,
+		);
 		path.validate();
-		return new TaskPublicationRollback(this._documents, this._rules_root, path, this._file_io);
+		return new TaskPublicationRollback(this._documents, this._rules_root, path, this._file_io, this._path_adapter);
 	}
 
 	/** Responsibilities: _existing task documents_. **/
@@ -94,14 +111,15 @@ export class TaskPublicationRecovery implements TaskPublicationRecoveryContract 
 		}
 		const transaction_path = new TaskPublicationTransactionPath(
 			transaction,
-			dirname(dirname(this._rules_root)),
+			this._path_adapter.dirname(this._path_adapter.dirname(this._rules_root)),
 			this._file_io,
+			this._path_adapter,
 		);
 		transaction_path.validate();
 		if (!this._file_io.file(transaction_path.value()).path_exists()) {
 			return;
 		}
-		const journal_path = join(transaction_path.value(), "journal");
+		const journal_path = this._path_adapter.join(transaction_path.value(), "journal");
 		const journal_file = new TaskPublicationJournalFile(journal_path, this._file_io);
 		const journal = new TaskPublicationJournal(journal_file.state());
 		this.recover_journal(owner, journal, transaction_path);

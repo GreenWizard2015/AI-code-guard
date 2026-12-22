@@ -15,7 +15,10 @@ from implementation.ast.sys_path_protocols import (
     PythonSysPathReferencesContract,
     PythonSysPathStateContract,
 )
-from implementation.references.protocols import PythonContainerAliasesContract
+from implementation.references.protocols import (
+    PythonContainerAliasesContract,
+    PythonReferenceAliasesContract,
+)
 
 
 class PythonSysPathRules:
@@ -25,12 +28,13 @@ class PythonSysPathRules:
         self,
         container_aliases: PythonContainerAliasesContract,
         node_index: PythonAstNodeIndexContract,
+        reference_aliases: PythonReferenceAliasesContract,
     ) -> None:
         """Responsibilities: _sys.path diagnostics setup_."""
         import_aliases: PythonSysPathImportAliasesContract = PythonSysPathImportAliases(
             node_index,
         )
-        aliases = PythonSysPathAliases(container_aliases, node_index, import_aliases)
+        aliases = PythonSysPathAliases(container_aliases, node_index, import_aliases, reference_aliases)
         references = PythonSysPathReferences(
             aliases,
             import_aliases,

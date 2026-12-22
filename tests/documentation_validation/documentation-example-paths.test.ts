@@ -10,6 +10,7 @@ import type {
 	DocumentationExampleLintContract,
 } from "documentation_validation/types";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { CLI_FILE_ORDER_EXAMPLES, MULTI_FILE_MARKDOWN_EXAMPLE } from "tests/documentation_validation/constants";
 import { DocumentationExampleExecutorProbe } from "tests/documentation_validation/documentation_example_executor_probe";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
@@ -32,8 +33,8 @@ describe("documentation example paths", () => {
 			text: "value = True",
 			source_files: [{ path: "src/example.py", text: "value = True" }],
 		};
-		const typescript_validation = new DocumentationExamplePathValidation(typescript_example);
-		const python_validation = new DocumentationExamplePathValidation(python_example);
+		const typescript_validation = new DocumentationExamplePathValidation(typescript_example, new NodePathAdapter());
+		const python_validation = new DocumentationExamplePathValidation(python_example, new NodePathAdapter());
 
 		expect({
 			typescript: typescript_validation.cli_order_issues(),
@@ -63,7 +64,7 @@ describe("documentation example paths", () => {
 				source_files: [{ path: "tests/test_example.py", text: "def test_works(): pass" }],
 			},
 		];
-		const validations = examples.map((example) => new DocumentationExamplePathValidation(example));
+		const validations = examples.map((example) => new DocumentationExamplePathValidation(example, new NodePathAdapter()));
 		const issues = validations.map((validation) => validation.cli_order_issues());
 
 		expect(issues).toEqual([[], []]);
@@ -131,7 +132,7 @@ describe("documentation example paths", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/cli-order", {
 			"docs/rules/cli-order.md": CLI_FILE_ORDER_EXAMPLES,
 		});
-		fixture.initialize_sources();
+		fixture.initialize_sources(new NodePathAdapter());
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
 			lint: (_project_root, source_path, _rule_id, source_files) => {
@@ -143,7 +144,7 @@ describe("documentation example paths", () => {
 							message: "invalid cli file order",
 							hint: "move cli to the end",
 							rule_id: "cli-order",
-							priority: 1,
+							scope_category: "file",
 						}),
 					];
 				}
@@ -152,48 +153,69 @@ describe("documentation example paths", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			fixture._root,
-			["cli-order"],
-			lint_runner,
-			executor,
-			fixture._source_io,
+			{
+				root: fixture._root,
+				rule_ids: ["cli-order"],
+				lint_runner,
+				executor,
+				source_io: fixture._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const results = validator
 			.validate([])
-			.results.map(({ example, structural_errors, passed }) => [
-				example.kind,
-				example.language,
+			.results.map(({ example, structural_errors, passed }) => ({
+				kind: example.kind,
+				language: example.language,
 				structural_errors,
 				passed,
-			]);
+			}));
 
-		expect(results).toEqual([
-			[
-				ExampleKind.BAD,
-				DocumentationLanguage.TYPESCRIPT,
-				["cli.ts must be the last File: entry in its Markdown block"],
-				false,
-			],
-			[
-				ExampleKind.BAD,
-				DocumentationLanguage.PYTHON,
-				["cli.py must be the last File: entry in its Markdown block"],
-				false,
-			],
-			[ExampleKind.GOOD, DocumentationLanguage.TYPESCRIPT, [], true],
-			[ExampleKind.GOOD, DocumentationLanguage.PYTHON, [], true],
-		]);
+		expect({
+			count: results.length,
+			bad_typescript: results[0],
+			bad_python: results[1],
+			good_typescript: results[2],
+			good_python: results[3],
+		}).toEqual({
+			count: 4,
+			bad_typescript: {
+				kind: ExampleKind.BAD,
+				language: DocumentationLanguage.TYPESCRIPT,
+				structural_errors: ["cli.ts must be the last File: entry in its Markdown block"],
+				passed: false,
+			},
+			bad_python: {
+				kind: ExampleKind.BAD,
+				language: DocumentationLanguage.PYTHON,
+				structural_errors: ["cli.py must be the last File: entry in its Markdown block"],
+				passed: false,
+			},
+			good_typescript: {
+				kind: ExampleKind.GOOD,
+				language: DocumentationLanguage.TYPESCRIPT,
+				structural_errors: [],
+				passed: true,
+			},
+			good_python: {
+				kind: ExampleKind.GOOD,
+				language: DocumentationLanguage.PYTHON,
+				structural_errors: [],
+				passed: true,
+			},
+		});
 	});
 
 	test("keeps all marked files in one documentation example", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/multi-file-example", {
 			"docs/rules/typescript-multi-file-example.md": MULTI_FILE_MARKDOWN_EXAMPLE,
 		});
-		fixture.initialize_sources();
+		fixture.initialize_sources(new NodePathAdapter());
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-multi-file-example"],
 			fixture._source_io,
+			new NodePathAdapter(),
 		);
 		const catalog = documentation_catalog.describe_rule("typescript-multi-file-example");
 		const good_examples = catalog.examples.get(ExampleKind.GOOD);
@@ -202,18 +224,29 @@ describe("documentation example paths", () => {
 		if (example !== undefined) {
 			files = example.source_files.map((source_file) => source_file.path);
 		}
-		expect(files).toEqual(["cli.ts", "src/domain/status.ts", "tests/domain/status.test.ts"]);
+		expect({
+			file_count: files.length,
+			entry_file: files[0],
+			production_file: files[1],
+			test_file: files[2],
+		}).toEqual({
+			file_count: 3,
+			entry_file: "cli.ts",
+			production_file: "src/domain/status.ts",
+			test_file: "tests/domain/status.test.ts",
+		});
 	});
 
 	test("selects production, test, and analysis paths from marked files", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/multi-file-paths", {
 			"docs/rules/typescript-multi-file-example.md": MULTI_FILE_MARKDOWN_EXAMPLE,
 		});
-		fixture.initialize_sources();
+		fixture.initialize_sources(new NodePathAdapter());
 		const documentation_catalog = new RuleDocumentationCatalog(
 			fixture._root,
 			["typescript-multi-file-example"],
 			fixture._source_io,
+			new NodePathAdapter(),
 		);
 		const catalog = documentation_catalog.describe_rule("typescript-multi-file-example");
 		let examples: readonly DocumentationExample[] = [];
@@ -263,9 +296,9 @@ describe("documentation example paths", () => {
 		};
 
 		const duplicate_paths = new DocumentationExamplePathLayout(duplicate);
-		const duplicate_validation = new DocumentationExamplePathValidation(duplicate);
+		const duplicate_validation = new DocumentationExamplePathValidation(duplicate, new NodePathAdapter());
 		const escaping_paths = new DocumentationExamplePathLayout(escaping);
-		const escaping_validation = new DocumentationExamplePathValidation(escaping);
+		const escaping_validation = new DocumentationExamplePathValidation(escaping, new NodePathAdapter());
 		expect({
 			duplicate: duplicate_validation.source_path_issues(duplicate_paths.analysis_path()),
 			escaping: escaping_validation.source_path_issues(escaping_paths.analysis_path()),

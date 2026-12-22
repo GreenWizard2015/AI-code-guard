@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstSourceAdapterProtocol
+
 from implementation.references.aliases.python_annotated_type_alias_collector import (
     PythonAnnotatedTypeAliasCollector,
 )
@@ -68,7 +70,7 @@ class PythonReferenceAliases(ast.NodeVisitor):
     def _append_assignment_aliases(self, target_values: dict[str, ast.AST]) -> None:
         """Responsibilities: _assigned reference alias publication_."""
         for target, value in target_values.items():
-            self._state.aliases.append({"name": target, "target": ast.unparse(value)})
+            self._state.aliases.append({"name": target, "target": self._source_adapter.unparse(value)})
 
     def _starred_values(
         self,
@@ -153,9 +155,14 @@ class PythonReferenceAliases(ast.NodeVisitor):
             return False
         return alias not in visited_aliases
 
-    def __init__(self, state: PythonReferenceAliasStateContract) -> None:
+    def __init__(
+        self,
+        state: PythonReferenceAliasStateContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+    ) -> None:
         """Responsibilities: _alias state ownership_."""
         self._state: PythonReferenceAliasStateContract = state
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
         self._assignment_alias_enabled: bool = False
 
     def target_values(
@@ -177,7 +184,7 @@ class PythonReferenceAliases(ast.NodeVisitor):
             self._state.aliases.extend(self._state.tree_cache[tree])
             self._rebuild_alias_index()
             return self._state.aliases
-        type_alias_collector = PythonAnnotatedTypeAliasCollector(self._state.aliases)
+        type_alias_collector = PythonAnnotatedTypeAliasCollector(self._state.aliases, self._source_adapter)
         for node in nodes:
             self._assignment_alias_enabled = not type_alias_collector.append_type_alias(node)
             self.visit(node)

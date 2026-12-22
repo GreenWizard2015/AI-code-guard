@@ -1,5 +1,9 @@
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_sys_path_rules import PythonSysPathRules
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.aliases.python_container_aliases import (
     PythonContainerAliases,
 )
@@ -36,12 +40,13 @@ class ImportRulesFixture:
                 module_aliases,
                 builtin_module_aliases,
                 function_aliases,
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
             ),
         )
 
     def rules(self, aliases: PythonContainerAliases) -> ImportRules:
         """Responsibilities: _import rules fixture_."""
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         return ImportRules(
             self.dynamic_names(aliases),
             PythonSysPathRules(aliases, node_index),

@@ -6,43 +6,63 @@ import type {
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import type { VisibleVariableDeclarationQuery } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _lexical scope resolution_, _visible declaration lookup_. **/
 export class TypeScriptVariableBinding implements TypeScriptVariableBindingContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _type_nodes: Map<ts.TypeNode, TypeScriptTypeNodeContract>;
 	private readonly _declaration_index: TypeScriptVariableDeclarationIndexContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
 
-	/** Responsibilities: _classification lexical scope nodes_. **/
-	private is_scope(node: ts.Node): boolean {
-		if (ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node)) {
+	/** Responsibilities: _iteration scope classification_. **/
+	private is_iteration_scope(scope_candidate: ts.Node): boolean {
+		const { loops } = this._ast_adapters.statements;
+		if (loops.is_for_statement(scope_candidate) || loops.is_for_in(scope_candidate)) {
 			return true;
 		}
-		if (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) {
+		return loops.is_for_of(scope_candidate);
+	}
+
+	/** Responsibilities: _lexical scope classification_. **/
+	private is_scope(scope_candidate: ts.Node): boolean {
+		const { named } = this._ast_adapters.declarations;
+		const { loops } = this._ast_adapters.statements;
+		if (named.is_source_file(scope_candidate) || loops.is_block(scope_candidate)) {
 			return true;
 		}
-		return ts.isCaseBlock(node);
+		if (named.is_module_block(scope_candidate)) {
+			return true;
+		}
+		if (this.is_iteration_scope(scope_candidate)) {
+			return true;
+		}
+		return loops.is_case_block(scope_candidate);
 	}
 
 	/** Responsibilities: _resolution declaration scope_. **/
-	private declaration_scope(node: ts.VariableDeclaration): ts.Node {
-		let current: ts.Node = node.parent;
-		while (!this.is_scope(current) && !ts.isSourceFile(current)) {
+	private declaration_scope(declaration: ts.VariableDeclaration): ts.Node {
+		const { named } = this._ast_adapters.declarations;
+		let current: ts.Node = declaration.parent;
+		while (!this.is_scope(current) && !named.is_source_file(current)) {
 			current = current.parent;
 		}
 		return current;
 	}
 
 	/** Responsibilities: _collection reference scope chain_. **/
-	private scope_chain(node: ts.Node): ts.Node[] {
+	private scope_chain(reference_node: ts.Node): ts.Node[] {
+		const { named } = this._ast_adapters.declarations;
 		const scopes: ts.Node[] = [];
-		let current: ts.Node | undefined = node;
+		let current: ts.Node | undefined = reference_node;
 		while (current !== undefined) {
 			if (this.is_scope(current)) {
 				scopes.push(current);
 			}
-			if (ts.isSourceFile(current)) {
+			if (named.is_source_file(current)) {
 				break;
 			}
 			current = current.parent;
@@ -56,7 +76,7 @@ export class TypeScriptVariableBinding implements TypeScriptVariableBindingContr
 		if (existing !== undefined) {
 			return existing;
 		}
-		const type_node = new TypeScriptTypeNode(node);
+		const type_node = new TypeScriptTypeNode(node, this._ast_adapters.module_analysis.type_nodes);
 		this._type_nodes.set(node, type_node);
 		return type_node;
 	}
@@ -71,7 +91,11 @@ export class TypeScriptVariableBinding implements TypeScriptVariableBindingContr
 		if (scope_index < selected_scope) {
 			return true;
 		}
-		if (scope_index !== selected_scope || !ts.isVariableDeclaration(current)) {
+		const same_scope = scope_index === selected_scope;
+		if (!same_scope) {
+			return false;
+		}
+		if (!this._member_declarations.is_variable_declaration(current)) {
 			return false;
 		}
 		return candidate.pos > current.pos;
@@ -112,10 +136,17 @@ export class TypeScriptVariableBinding implements TypeScriptVariableBindingContr
 	}
 
 	/** Responsibilities: _initialization source variable bindings_. **/
-	public constructor(source_file: ts.SourceFile, declaration_index: TypeScriptVariableDeclarationIndexContract) {
+	public constructor(
+		source_file: ts.SourceFile,
+		declaration_index: TypeScriptVariableDeclarationIndexContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+		member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol,
+	) {
 		this._type_nodes = new Map<ts.TypeNode, TypeScriptTypeNodeContract>();
 		this._declaration_index = declaration_index;
 		this._source_file = source_file;
+		this._ast_adapters = ast_adapters;
+		this._member_declarations = member_declarations;
 	}
 
 	/** Responsibilities: _exposure visible variable declaration_. **/
@@ -131,7 +162,7 @@ export class TypeScriptVariableBinding implements TypeScriptVariableBindingContr
 			return false;
 		}
 		const declaration = this.declaration(name, reference);
-		if (!ts.isVariableDeclaration(declaration)) {
+		if (!this._member_declarations.is_variable_declaration(declaration)) {
 			return false;
 		}
 		if (declaration.type === undefined) {

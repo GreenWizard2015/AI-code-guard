@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from functools import cached_property
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.coding_issue_aliases import (
     PythonCodingIssueAliases,
     PythonCodingIssueValueAliases,
@@ -12,7 +12,7 @@ from implementation.ast.callables.coding_issue_options import (
     PythonCodingIssueRules,
     PythonCodingIssueSource,
 )
-from implementation.ast.callables.coding_issue_protocols import (
+from protocols import (
     PythonAstCodingIssueInputsContract,
     PythonAstCodingIssueResultContract,
     PythonCodingIssueCollectorContract,
@@ -40,6 +40,7 @@ from implementation.rules.coding_issues.python_coding_issue_primary_rules import
 from implementation.rules.control_flow.python_terminal_branch_rules import (
     PythonTerminalBranchRules,
 )
+from implementation.rules.type_rules.python_type_cast_issues import PythonTypeCastIssues
 from implementation.rules.protocols import (
     PythonCodingIssueAliasesContract,
     PythonCodingIssueComponentsContract,
@@ -56,6 +57,7 @@ class PythonAstCodingIssues:
     """Responsibilities: _coding issue aggregation_, _rule component coordination_."""
 
     _inputs: PythonAstCodingIssueInputsContract
+    _performance_counter: PythonTimeAdapterProtocol
     _setup_durations: dict[str, float]
 
     def _source_options(self) -> PythonCodingIssueSourceContract:
@@ -80,7 +82,10 @@ class PythonAstCodingIssues:
 
     def _alias_groups(self) -> PythonCodingIssueAliasesContract:
         """Responsibilities: _coding issue alias grouping_."""
-        container_alias_groups = PythonCodingIssueContainerAliasGroups(self._inputs.node_index)
+        container_alias_groups = PythonCodingIssueContainerAliasGroups(
+            self._inputs.node_index,
+            self._inputs.ast_adapters.node_factory,
+        )
         containers = container_alias_groups.for_coding_rules(
             self._inputs.container_aliases,
         )
@@ -89,13 +94,13 @@ class PythonAstCodingIssues:
 
     def _options(self) -> PythonCodingIssueOptionsContract:
         """Responsibilities: _coding issue options assembly_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         options = PythonCodingIssueCollectorOptions(
             self._source_options(),
             self._alias_groups(),
             PythonCodingIssueRules(PythonTerminalBranchRules()),
         )
-        self._setup_durations["setup.options"] = (perf_counter() - started) * 1000
+        self._setup_durations["setup.options"] = self._performance_counter.elapsed_milliseconds(started)
         return options
 
     def _components(
@@ -103,24 +108,32 @@ class PythonAstCodingIssues:
         collector_options: PythonCodingIssueOptionsContract,
     ) -> PythonCodingIssueComponentsContract:
         """Responsibilities: _coding issue component assembly_."""
-        started = perf_counter()
-        context = PythonCodingIssueComponentContext(collector_options)
+        started = self._performance_counter.perf_counter()
+        context = PythonCodingIssueComponentContext(
+            collector_options,
+            self._inputs.ast_adapters,
+            self._performance_counter,
+        )
         source = context.source()
         binding_index = PythonNameBindingIndex(source.tree, source.node_index)
         primary_assembly = PythonPrimaryTypeAssembly(context, binding_index)
         rule_set = primary_assembly.primary_rule_set()
-        primary = PythonCodingIssuePrimaryRules(context, rule_set)
+        primary = PythonCodingIssuePrimaryRules(
+            context,
+            rule_set,
+            PythonTypeCastIssues(self._inputs.ast_adapters.traversal),
+        )
         components = PythonCodingIssueComponents(context, primary, binding_index)
-        self._setup_durations["setup.components"] = (perf_counter() - started) * 1000
+        self._setup_durations["setup.components"] = self._performance_counter.elapsed_milliseconds(started)
         return components
 
     def _setup_collector(self) -> PythonCodingIssueCollectorContract:
         """Responsibilities: _timed coding issue assembly_."""
         options = self._options()
         components = self._components(options)
-        started = perf_counter()
-        collector = PythonCodingIssueCollector(components, components.execution_plan())
-        self._setup_durations["setup.collector"] = (perf_counter() - started) * 1000
+        started = self._performance_counter.perf_counter()
+        collector = PythonCodingIssueCollector(components, components.execution_plan(), self._performance_counter)
+        self._setup_durations["setup.collector"] = self._performance_counter.elapsed_milliseconds(started)
         for name, duration in self._setup_durations.items():
             collector.timing().add_duration(name, duration)
         return collector
@@ -137,9 +150,14 @@ class PythonAstCodingIssues:
             collector.timing().durations(),
         )
 
-    def __init__(self, inputs: PythonAstCodingIssueInputsContract) -> None:
+    def __init__(
+        self,
+        inputs: PythonAstCodingIssueInputsContract,
+        performance_counter: PythonTimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _coding issue inputs_."""
         self._inputs: PythonAstCodingIssueInputsContract = inputs
+        self._performance_counter = performance_counter
         self._setup_durations = {}
 
     def issues(self) -> list[JsonObject]:

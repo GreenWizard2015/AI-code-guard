@@ -1,10 +1,12 @@
 import { performance } from "node:perf_hooks";
+import type { RuleNodeDiagnosticContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { type RuleParameterName, RuleParameters, type RuleParametersContract } from "src/types";
-import type { RuleNodeDiagnosticContextContract } from "src/types";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
+import type { RuleParameterName } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _node-scoped rule diagnostics_, _source-position mapping_. **/

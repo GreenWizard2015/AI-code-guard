@@ -80,7 +80,7 @@ class PythonAstMetadata:
         if not body:
             return
         expression = body[0]
-        if not self._tree.analysis_state().tree_dependencies().callable_statements().string_statement(expression):
+        if not self._tree.analysis_state().tree_dependencies().source_span_analysis().string_statement(expression):
             return
         match expression:
             case ast.Expr(value=ast.Constant() as value):

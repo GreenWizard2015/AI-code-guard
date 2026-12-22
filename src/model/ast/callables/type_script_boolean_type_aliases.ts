@@ -1,18 +1,30 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import type { BooleanTypeAliasLookup, BooleanTypeAliasResolution } from "src/model/ast/callables/types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _boolean type alias resolution_, _imported type ownership_. **/
 export class TypeScriptBooleanTypeAliases {
 	private readonly _source_resolver: SourceFileResolverContract;
 	private readonly _module_resolver: TypeScriptModuleExportsContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _local alias declarations_. **/
 	private local_aliases(local_lookup: BooleanTypeAliasLookup): ts.TypeAliasDeclaration[] {
 		const declarations: ts.TypeAliasDeclaration[] = [];
 		for (const statement of local_lookup.source_file.statements) {
-			if (ts.isTypeAliasDeclaration(statement) && statement.name.text === local_lookup.name) {
+			if (!this._named_declarations.is_type_alias(statement)) {
+				continue;
+			}
+			if (statement.name.text === local_lookup.name) {
 				declarations.push(statement);
 			}
 		}
@@ -29,7 +41,7 @@ export class TypeScriptBooleanTypeAliases {
 			return [];
 		}
 		const named_bindings = import_clause.namedBindings;
-		if (named_bindings === undefined || !ts.isNamedImports(named_bindings)) {
+		if (named_bindings === undefined || !this._module_bindings.is_named_imports(named_bindings)) {
 			return [];
 		}
 		return named_bindings.elements.filter((binding) => binding.name.text === binding_lookup.name);
@@ -38,7 +50,7 @@ export class TypeScriptBooleanTypeAliases {
 	/** Responsibilities: _import module paths_. **/
 	private imported_module_paths(module_owner: ts.SourceFile, source_statement: ts.ImportDeclaration): string[] {
 		const module_specifier = source_statement.moduleSpecifier;
-		if (!ts.isStringLiteral(module_specifier)) {
+		if (!this._expression_literals.is_string_literal(module_specifier)) {
 			return [];
 		}
 		const module_path = this._module_resolver.module_symbol(module_owner.fileName, module_specifier.text);
@@ -86,7 +98,7 @@ export class TypeScriptBooleanTypeAliases {
 	/** Responsibilities: _imported alias resolution_. **/
 	private imported_alias_resolutions(import_lookup: BooleanTypeAliasLookup): BooleanTypeAliasResolution[] {
 		for (const statement of import_lookup.source_file.statements) {
-			if (!ts.isImportDeclaration(statement)) {
+			if (!this._module_bindings.is_import_declaration(statement)) {
 				continue;
 			}
 			const targets = this.statement_alias_targets(import_lookup, statement);
@@ -115,7 +127,10 @@ export class TypeScriptBooleanTypeAliases {
 			return true;
 		}
 		const alias_type = resolution.declaration.type;
-		if (!ts.isTypeReferenceNode(alias_type) || !ts.isIdentifier(alias_type.typeName)) {
+		if (!this._type_nodes.is_type_reference(alias_type)) {
+			return false;
+		}
+		if (this._type_nodes.is_qualified_name(alias_type.typeName)) {
 			return false;
 		}
 		return this.resolves_boolean({ source_file: resolution.source_file, name: alias_type.typeName.text }, visited);
@@ -136,9 +151,17 @@ export class TypeScriptBooleanTypeAliases {
 	}
 
 	/** Responsibilities: _resolver initialization_. **/
-	public constructor(source_resolver: SourceFileResolverContract, module_resolver: TypeScriptModuleExportsContract) {
+	public constructor(
+		source_resolver: SourceFileResolverContract,
+		module_resolver: TypeScriptModuleExportsContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._source_resolver = source_resolver;
 		this._module_resolver = module_resolver;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._named_declarations = ast_adapters.declarations.named;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
 	}
 
 	/** Responsibilities: _boolean parameter classification_. **/
@@ -146,7 +169,10 @@ export class TypeScriptBooleanTypeAliases {
 		if (type_node.kind === ts.SyntaxKind.BooleanKeyword) {
 			return true;
 		}
-		if (!ts.isTypeReferenceNode(type_node) || !ts.isIdentifier(type_node.typeName)) {
+		if (!this._type_nodes.is_type_reference(type_node)) {
+			return false;
+		}
+		if (this._type_nodes.is_qualified_name(type_node.typeName)) {
 			return false;
 		}
 		return this.resolves_boolean({ source_file: origin, name: type_node.typeName.text }, new Set());

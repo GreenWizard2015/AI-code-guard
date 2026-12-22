@@ -57,7 +57,8 @@ class PythonPrimaryTypeAssembly:
                 aliases,
                 aliases.state(),
                 aliases.container_values(),
-                PythonReferenceAliases(PythonReferenceAliasState()),
+                PythonReferenceAliases(PythonReferenceAliasState(), self._context.ast_adapters().source),
+                self._context.ast_adapters().node_factory,
             ),
         )
 
@@ -92,13 +93,20 @@ class PythonPrimaryTypeAssembly:
         """Responsibilities: _type state assembly_."""
         factory_aliases = self._context.rules().aliases.containers.factory_container_aliases
         exception_aliases = self._context.rules().aliases.containers.exception_container_aliases
-        exceptions = PythonExceptionRules(exception_aliases)
+        exceptions = PythonExceptionRules(
+            exception_aliases,
+            PythonReferenceAliases(PythonReferenceAliasState(), self._context.ast_adapters().source),
+            self._context.performance_counter(),
+        )
         return PythonPrimaryTypeState(
             PythonPrimaryTypeStateOptions(
                 factory_aliases,
                 self._dynamic_rules(),
                 exceptions.aliases(),
                 exceptions.rules(),
+                PythonReferenceAliases(PythonReferenceAliasState(), self._context.ast_adapters().source),
+                PythonReferenceAliases(PythonReferenceAliasState(), self._context.ast_adapters().source),
+                self._context.ast_adapters().traversal,
             ),
         )
 

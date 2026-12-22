@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
@@ -12,6 +13,10 @@ describe("coding-lint architecture review reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
@@ -22,11 +27,10 @@ describe("coding-lint architecture review reporting", () => {
 			message: "parse-error message",
 			hint: "parse-error hint",
 			rule_id: "parse-error",
-			priority: 3,
+			scope_category: "file",
 		});
 		const output = reporting.format([violation], {
 			batch_size: 10,
-			policy: "top-category",
 			skip_review: false,
 		});
 		const result = { output, report: fixture.task_text("report.md") };
@@ -42,12 +46,16 @@ describe("coding-lint architecture review reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: false });
+		const output = reporting.format([], { batch_size: 10, skip_review: false });
 		expect({
 			counts: output.includes("Total issues: 0.\nTotal files: 0."),
-			priority_summary: output.includes("1: 0, 2: 0, 3: 0."),
-		}).toEqual({ counts: true, priority_summary: false });
+			category_summary: output.includes("1: 0, 2: 0, 3: 0."),
+		}).toEqual({ counts: true, category_summary: false });
 	});
 
 	test("keeps open review findings in results when review is skipped", () => {
@@ -56,13 +64,17 @@ describe("coding-lint architecture review reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
 		fixture._file_io
 			.file(join(review_root, "review-boundaries-open.md"))
 			.write_text("# Open review\n\nConfirmed architectural defect.\n");
-		const output = reporting.format([], { batch_size: 10, policy: "all", skip_review: true });
+		const output = reporting.format([], { batch_size: 10, skip_review: true });
 		expect(output).toContain("Confirmed architectural defect.");
 	});
 });

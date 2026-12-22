@@ -1,17 +1,20 @@
-import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
+import { CALLABLE_BODY_KIND_UNSUPPORTED, TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import type { UnusedSymbolDefinitionCollectorContract } from "src/contracts/protocols/global_analysis_protocols";
-import { UNUSED_SYMBOL_KIND } from "src/core/types";
-import type { UnusedSymbolDefinition } from "src/core/types";
+import { UNUSED_SYMBOL_KIND } from "src/core/constants";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type {
-	AstClassField,
-	AstClassNode,
-	NamedSymbol,
-	NormalizedAstSource,
-	NormalizedAstSymbolReferences,
-} from "src/model/ast/normalized_ast_types";
-import { UnusedSymbolDefinitionCollection } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_definition_collection";
+	TypeMemberCollectionRequest,
+	TypeMemberDefinitionRequest,
+	TypeMemberName,
+} from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/types";
+import type { UnusedSymbolDefinitionCollection } from "src/rules/unused-symbol/unused_symbol_definition_collection";
 import type { LintSourceRecordData } from "src/source_types";
-import ts from "typescript";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstClassNode, NamedSymbol, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
+import type { AstClassField } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _unused symbol definition collection_, _definition deduplication_. **/
 export class UnusedSymbolDefinitionCollector implements UnusedSymbolDefinitionCollectorContract {
@@ -19,6 +22,9 @@ export class UnusedSymbolDefinitionCollector implements UnusedSymbolDefinitionCo
 	private readonly _declarations: NormalizedAstSource;
 	private readonly _references: NormalizedAstSymbolReferences;
 	private readonly _definitions_index: UnusedSymbolDefinitionCollection;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _declaration_adapters: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _Python class-field filtering_. **/
 	private python_field_excluded(external_class: boolean, field: AstClassField): boolean {
@@ -109,40 +115,42 @@ export class UnusedSymbolDefinitionCollector implements UnusedSymbolDefinitionCo
 		}
 	}
 
-	/** Responsibilities: _type field definition collection_. **/
+	/** Responsibilities: _TypeScript field definition collection_. **/
 	private append_type_fields(): void {
 		if (this._source.language !== TYPESCRIPT_CACHE_OWNER) {
 			return;
 		}
 		const source_file = this._source.typescript_ast.source_file_node();
 		for (const statement of source_file.statements) {
-			if (ts.isInterfaceDeclaration(statement)) {
-				this.append_type_members(source_file, statement.name.text, statement.members);
+			if (this._declaration_adapters.named.is_interface_declaration(statement)) {
+				this.append_type_members({ source_file, owner: statement.name.text, members: statement.members });
 				continue;
 			}
-			if (ts.isTypeAliasDeclaration(statement) && ts.isTypeLiteralNode(statement.type)) {
-				this.append_type_members(source_file, statement.name.text, statement.type.members);
+			if (this._declaration_adapters.named.is_type_alias(statement)) {
+				this.append_alias_fields(source_file, statement);
 			}
 		}
 	}
 
-	/** Responsibilities: _type member definition collection_. **/
-	private append_type_member(source_file: ts.SourceFile, owner: string, member: ts.TypeElement): void {
-		if (!ts.isPropertySignature(member)) {
+	/** Responsibilities: _type alias field collection_. **/
+	private append_alias_fields(source_file: ts.SourceFile, statement: ts.TypeAliasDeclaration): void {
+		if (!this._type_nodes.is_type_literal(statement.type)) {
 			return;
 		}
-		if (member.name === undefined) {
-			return;
-		}
-		const supported_name =
-			ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name);
-		if (!supported_name) {
-			return;
-		}
+		this.append_type_members({
+			source_file,
+			owner: statement.name.text,
+			members: statement.type.members,
+		});
+	}
+
+	/** Responsibilities: _type member definition insertion_. **/
+	private record_type_member(request: TypeMemberDefinitionRequest): void {
+		const { source_file, owner, member, name } = request;
 		this._definitions_index.append({
 			file: this._source.relative_path,
 			line: source_file.getLineAndCharacterOfPosition(member.getStart(source_file)).line + 1,
-			name: member.name.text,
+			name,
 			kind: UNUSED_SYMBOL_KIND.PublicField,
 			owner,
 			owner_kind: "type",
@@ -151,10 +159,41 @@ export class UnusedSymbolDefinitionCollector implements UnusedSymbolDefinitionCo
 	}
 
 	/** Responsibilities: _type member definition collection_. **/
-	private append_type_members(source_file: ts.SourceFile, owner: string, members: readonly ts.TypeElement[]): void {
-		for (const member of members) {
-			this.append_type_member(source_file, owner, member);
+	private append_type_members(request: TypeMemberCollectionRequest): void {
+		for (const member of request.members) {
+			this.append_type_member(request, member);
 		}
+	}
+
+	/** Responsibilities: _property member collection_. **/
+	private append_type_member(request: TypeMemberCollectionRequest, member: ts.TypeElement): void {
+		if (!this._declaration_adapters.members.is_property_signature(member)) {
+			return;
+		}
+		const name = this.type_member_name(member.name);
+		if (name.kind === CALLABLE_BODY_KIND_UNSUPPORTED) {
+			return;
+		}
+		this.record_type_member({
+			source_file: request.source_file,
+			owner: request.owner,
+			member,
+			name: name.value,
+		});
+	}
+
+	/** Responsibilities: _type member name classification_. **/
+	private type_member_name(member_name: ts.PropertyName): TypeMemberName {
+		if (this._expression_adapters.shape.is_identifier(member_name)) {
+			return { kind: "named", value: member_name.text };
+		}
+		if (this._expression_adapters.literals.is_string_literal(member_name)) {
+			return { kind: "named", value: member_name.text };
+		}
+		if (this._expression_adapters.literals.is_numeric_literal(member_name)) {
+			return { kind: "named", value: member_name.text };
+		}
+		return { kind: CALLABLE_BODY_KIND_UNSUPPORTED, value: "" };
 	}
 
 	/** Responsibilities: _named variable definition classification_. **/
@@ -185,11 +224,20 @@ export class UnusedSymbolDefinitionCollector implements UnusedSymbolDefinitionCo
 	}
 
 	/** Responsibilities: _source definition aggregation_. **/
-	public constructor(source: LintSourceRecordData) {
+	public constructor(
+		source: LintSourceRecordData,
+		definitions_index: UnusedSymbolDefinitionCollection,
+		type_nodes: TypeScriptAstTypeNodeAdapterProtocol,
+		declaration_adapters: TypeScriptAstDeclarationAdapterDependencies,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
+	) {
 		this._source = source;
 		this._declarations = source.normalized_ast.source;
 		this._references = source.normalized_ast.references;
-		this._definitions_index = new UnusedSymbolDefinitionCollection();
+		this._definitions_index = definitions_index;
+		this._type_nodes = type_nodes;
+		this._declaration_adapters = declaration_adapters;
+		this._expression_adapters = expression_adapters;
 	}
 
 	/** Responsibilities: _source definitions_. **/

@@ -1,12 +1,21 @@
 import { JestAssertionChain } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_assertion_chain";
 import { JestAssertionShapeMatcher } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_assertion_shape_matcher";
-import type { JestAssertionAnalysisContract } from "src/testing_protocols";
+import type { JestAssertionAnalysisContract, JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { JestAssertionAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _assertion groups_, _assertion limits_. **/
 export class JestAssertionGroupingRule implements JestAssertionAnalysisContract {
 	private readonly _expect_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _statements: TypeScriptAstStatementAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 	private readonly _assertion_chain: JestAssertionChain;
 	private readonly _shape_matcher: JestAssertionShapeMatcher;
 
@@ -19,7 +28,7 @@ export class JestAssertionGroupingRule implements JestAssertionAnalysisContract 
 
 	/** Responsibilities: _Jest expectation statement classification_. **/
 	private statement_expectation(statement: ts.Statement): boolean {
-		if (!ts.isExpressionStatement(statement)) {
+		if (!this._statements.control.is_expression_statement(statement)) {
 			return false;
 		}
 		return this.expect_expression(statement.expression);
@@ -31,10 +40,12 @@ export class JestAssertionGroupingRule implements JestAssertionAnalysisContract 
 		if (candidate === undefined) {
 			return false;
 		}
-		if (!ts.isArrowFunction(candidate) && !ts.isFunctionExpression(candidate)) {
-			return false;
+		if (!this._declarations.callables.is_arrow_function(candidate)) {
+			if (!this._declarations.callables.is_function_expression(candidate)) {
+				return false;
+			}
 		}
-		if (!ts.isBlock(candidate.body)) {
+		if (!this._statements.loops.is_block(candidate.body)) {
 			return false;
 		}
 		return this.expectation_count(candidate.body) >= limit;
@@ -43,19 +54,19 @@ export class JestAssertionGroupingRule implements JestAssertionAnalysisContract 
 	/** Responsibilities: _reporting expression directly invokes_. **/
 	private expect_expression(expected_expression: ts.Expression): boolean {
 		const current = this._assertion_chain.unwrapped_expression(expected_expression);
-		if (ts.isAwaitExpression(current)) {
+		if (this._expressions.wrappers.is_await_expression(current)) {
 			return this.expect_expression(current.expression);
 		}
-		if (ts.isCallExpression(current)) {
+		if (this._expressions.shape.is_call_expression(current)) {
 			const callee = this._assertion_chain.unwrapped_expression(current.expression);
-			if (ts.isIdentifier(callee)) {
+			if (this._expressions.shape.is_identifier(callee)) {
 				if (this._expect_aliases.receiver({ expression: callee, node: current })) {
 					return true;
 				}
 			}
 			return this.expect_expression(current.expression);
 		}
-		if (ts.isPropertyAccessExpression(current)) {
+		if (this._expressions.shape.is_property_access(current)) {
 			return this.expect_expression(current.expression);
 		}
 		return false;
@@ -73,10 +84,18 @@ export class JestAssertionGroupingRule implements JestAssertionAnalysisContract 
 	}
 
 	/** Responsibilities: _field initialization_. **/
-	public constructor(expect_aliases: TypeScriptExpressionAliasesContract) {
+	public constructor(
+		expect_aliases: TypeScriptExpressionAliasesContract,
+		matcher_access: JestMatcherAccessContract,
+		ast_adapters: JestAssertionAstAdapterDependencies,
+	) {
 		this._expect_aliases = expect_aliases;
-		this._assertion_chain = new JestAssertionChain(expect_aliases);
-		this._shape_matcher = new JestAssertionShapeMatcher(expect_aliases);
+		this._expressions = ast_adapters.expressions;
+		this._declarations = ast_adapters.declarations;
+		this._statements = ast_adapters.statements;
+		this._traversal = ast_adapters.traversal;
+		this._assertion_chain = new JestAssertionChain(expect_aliases, ast_adapters.expressions);
+		this._shape_matcher = new JestAssertionShapeMatcher(expect_aliases, matcher_access, ast_adapters);
 	}
 
 	/** Responsibilities: _assertion classification traversal_. **/
@@ -86,7 +105,7 @@ export class JestAssertionGroupingRule implements JestAssertionAnalysisContract 
 			if (this._assertion_chain.append_assertion(assertions, candidate)) {
 				return;
 			}
-			ts.forEachChild(candidate, visit);
+			this._traversal.for_each_child(candidate, visit);
 		};
 		visit(root);
 		return assertions;

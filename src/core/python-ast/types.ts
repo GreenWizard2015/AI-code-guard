@@ -1,10 +1,12 @@
-import type { SpawnOptions } from "node:child_process";
-import type { IOContract } from "src/io/protocols";
 import type {
-	NormalizedAstFile,
-	PythonAstCachePreparation,
-	PythonBatchAstOptions,
-} from "src/model/ast/normalized_ast_types";
+	ChildProcess,
+	SpawnOptions,
+	SpawnSyncOptionsWithBufferEncoding,
+	SpawnSyncReturns,
+} from "node:child_process";
+import type { PythonAstProcessLauncherContract } from "src/python_protocols";
+import type { IOContract } from "src/io/protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type {
 	PythonAstWorkerBatchContract,
 	PythonAstWorkerCapabilityContract,
@@ -12,6 +14,90 @@ import type {
 	PythonAstWorkerLeaseOwnerContract,
 } from "src/python_protocols";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
+
+/** Responsibilities: _Python AST bridge dependencies_. **/
+export type PythonAstBridgeDependencies = {
+	readonly process_launcher: PythonAstProcessLauncherContract;
+	readonly reporting_root: string;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+
+export type CallableSpawnProcess = (
+	command: string,
+	arguments_list: readonly string[],
+	options: SpawnOptions,
+) => ChildProcess;
+
+export type CallableSpawnSynchronousProcess = (
+	command: string,
+	arguments_list: readonly string[],
+	options: SpawnSyncOptionsWithBufferEncoding,
+) => SpawnSyncReturns<Buffer>;
+
+export type PythonAstSpawnRequest = {
+	command: string;
+	arguments_list: readonly string[];
+	options: SpawnOptions;
+};
+
+export type PythonAstSpawnSyncRequest = {
+	command: string;
+	arguments_list: readonly string[];
+	options: SpawnSyncOptionsWithBufferEncoding;
+};
+
+export type PythonAstCacheReadOptions = {
+	texts: readonly string[];
+	files: readonly string[];
+	repo_root: string;
+	results: Map<number, NormalizedAstFile>;
+	stage_timer: LintStageTimerContract;
+	stage_prefix: string;
+};
+export type PythonAstCacheWriteOptions = {
+	texts: readonly string[];
+	files: readonly string[];
+	indexes: readonly number[];
+	parsed: readonly NormalizedAstFile[];
+	repo_root: string;
+	stage_timer: LintStageTimerContract;
+	stage_prefix: string;
+};
+export type PythonBatchAstOptions = {
+	texts: readonly string[];
+	stage_timer: LintStageTimerContract;
+	stage_prefix: string;
+	files: readonly string[];
+	repo_root: string;
+};
+export type PythonAstBatchCacheOptions = {
+	readonly parsed_ast_cache: Map<string, NormalizedAstFile>;
+	readonly disk_cache_enabled: boolean;
+	readonly analysis_identity: ProjectAnalysisIdentityContract;
+	readonly file_io: IOContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+export type PythonAstCachePreparation = {
+	results: Map<number, NormalizedAstFile>;
+	missing_indexes: readonly number[];
+	missing_texts: readonly string[];
+};
+export type PythonAstCacheBatch = {
+	options: PythonBatchAstOptions;
+	cache: PythonAstCachePreparation;
+};
+export type PythonSourceAstBatch = {
+	files: readonly string[];
+	batch_id: string;
+};
 
 /** Responsibilities: _worker source collection_, _worker response shape_. **/
 export type PythonAstWorkerAsts = ReadonlyMap<string, NormalizedAstFile>;
@@ -33,6 +119,7 @@ export type PythonAstWorkerOptions = {
 	options: SpawnOptions;
 	persistent: boolean;
 	io_timeout_ms: number;
+	process_launcher: PythonAstProcessLauncherContract;
 };
 
 /** Responsibilities: _process worker lease ownership_. **/
@@ -45,9 +132,13 @@ export type PythonAstWorkerRegistryEntry = {
 export type PythonAstBridgeOptions = {
 	readonly worker: PythonAstWorkerCapabilityContract;
 	readonly analysis_identity: ProjectAnalysisIdentityContract;
+	readonly default_stage_timer: LintStageTimerContract;
 	readonly split_batch_enabled: boolean;
 	readonly file_io: IOContract;
 	readonly cache_enabled: boolean;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 };
 
 /** Responsibilities: _worker session state_. **/

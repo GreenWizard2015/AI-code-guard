@@ -8,6 +8,7 @@ from implementation.ast.callables.signature_analysis.callable_argument_context i
 from implementation.ast.constants import STRUCTURAL_TYPE_NAMES
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
     PythonCallableArgumentContextContract,
 )
 from implementation.references.protocols import PythonScopedTypeAliasesContract
@@ -20,38 +21,27 @@ class CallableArguments:
         self,
         node_index: PythonAstNodeIndexContract,
         type_aliases: PythonScopedTypeAliasesContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _callable argument analysis dependencies_."""
         self._node_index: PythonAstNodeIndexContract = node_index
         self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
 
-    def for_callable(self, node: ast.AST) -> PythonCallableArgumentContextContract:
+    def for_callable(self, callable_node: ast.AST) -> PythonCallableArgumentContextContract:
         """Responsibilities: _callable signature ownership_."""
-        match node:
-            case ast.FunctionDef() | ast.AsyncFunctionDef():
-                arguments: list[ast.arg] = [
-                    *node.args.posonlyargs,
-                    *node.args.args,
-                    *node.args.kwonlyargs,
-                ]
-                if node.args.vararg:
-                    arguments.append(node.args.vararg)
-                if node.args.kwarg:
-                    arguments.append(node.args.kwarg)
-            case _:
-                raise TypeError(
-                    f"Expected a function AST node, received {type(node).__name__}.",
-                )
-        return CallableArgumentContext(
-            node,
+        context = CallableArgumentContext(
+            callable_node,
             self._node_index,
             self._type_aliases,
-            arguments,
+            self._source_adapter,
         )
+        context.initialize_parameters()
+        return context
 
-    def structural_type(self, node: ast.AST) -> bool:
+    def structural_type(self, expression: ast.AST) -> bool:
         """Responsibilities: _classification AST expression structural_."""
-        match node:
+        match expression:
             case ast.BinOp(op=ast.BitOr()):
                 return True
             case ast.Name(id=name):

@@ -70,27 +70,27 @@ class Label:
     def readable(self) -> bool:
         words = self._value.split()
         return len(words) > 0
+    async def label_result(self) -> str:
+        normalized = self.text().upper()
+        count = self.word_count()
+        return f"{normalized}:{count}"
     def report(self) -> None:
-        print(self.text(), self.upper_text(), self.word_count(), self.readable())
+        try:
+            result = self.label_result().send(None)
+        except Exception as completion:
+            result = completion.args[0]
+        print(result, self.text(), self.upper_text(), self.word_count(), self.readable())
 # File: tests/label/test_label.py
 import unittest
 from src.label import Label
 class LabelTests(unittest.TestCase):
     async def test_awaits_label(self) -> None:
         label = Label(" Ada ")
-        async def load_label() -> str:
-            normalized = label.text().upper()
-            count = label.word_count()
-            return f"{normalized}:{count}"
-        actual = await load_label()
+        actual = await label.label_result()
         self.assertEqual(actual, "ADA:1")
     async def test_awaits_another_label(self) -> None:
         label = Label("Lin")
-        async def load_label() -> str:
-            normalized = label.text().upper()
-            count = label.word_count()
-            return f"{normalized}:{count}"
-        actual = await load_label()
+        actual = await label.label_result()
         self.assertEqual(actual, "LIN:1")
 # File: cli.py
 from src.label import Label

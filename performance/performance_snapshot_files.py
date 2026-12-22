@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import re
 from pathlib import Path
 
 from performance.constants import (
@@ -20,6 +18,7 @@ from performance.constants import (
 from performance.performance_snapshot import PerformanceSnapshot
 from performance.performance_snapshots import PerformanceSnapshots
 from performance.protocols import (
+    PerformanceAdaptersContract,
     PerformanceSnapshotContract,
     PerformanceSnapshotIOContract,
     PerformanceSnapshotsContract,
@@ -43,33 +42,48 @@ class PerformanceSnapshotFiles:
 
     def _append_file_value(self, values: dict[str, str], line: str) -> None:
         """Responsibilities: _snapshot file-count parsing_."""
-        match = re.match(rf"^- ({TYPESCRIPT_LABEL}|{PYTHON_LABEL}) files: (\d+)$", line)
-        if match:
-            if match.group(1) == PYTHON_LABEL:
-                values[PYTHON_FILES_KEY] = match.group(2)
+        match = self._adapters.snapshot_regex().match(
+            rf"^- ({TYPESCRIPT_LABEL}|{PYTHON_LABEL}) files: (\d+)$",
+            line,
+        )
+        if match.matched:
+            if match.groups[0] == PYTHON_LABEL:
+                values[PYTHON_FILES_KEY] = match.groups[1]
             else:
-                values[TYPESCRIPT_FILES_KEY] = match.group(2)
-        root_match = re.match(rf"^- {PROJECT_ROOT_LABEL}: `(.+)`$", line)
-        if root_match:
-            values[PROJECT_ROOT_KEY] = root_match.group(1)
+                values[TYPESCRIPT_FILES_KEY] = match.groups[1]
+        root_match = self._adapters.snapshot_regex().match(
+            rf"^- {PROJECT_ROOT_LABEL}: `(.+)`$",
+            line,
+        )
+        if root_match.matched:
+            values[PROJECT_ROOT_KEY] = root_match.groups[0]
 
     def _append_stage_value(self, values: dict[str, str], line: str) -> None:
         """Responsibilities: _snapshot stage parsing_."""
-        match = re.match(r"^\| (.+) \| ([0-9]+(?:\.[0-9]+)?) sec \|$", line)
-        if match:
-            values[f"{STAGE_KEY_PREFIX}{match.group(1)}"] = match.group(2)
+        match = self._adapters.snapshot_regex().match(
+            r"^\| (.+) \| ([0-9]+(?:\.[0-9]+)?) sec \|$",
+            line,
+        )
+        if match.matched:
+            values[f"{STAGE_KEY_PREFIX}{match.groups[0]}"] = match.groups[1]
 
-    def __init__(self, paths: list[Path], file_io: PerformanceSnapshotIOContract) -> None:
+    def __init__(
+        self,
+        paths: list[Path],
+        file_io: PerformanceSnapshotIOContract,
+        adapters: PerformanceAdaptersContract,
+    ) -> None:
         """Responsibilities: _performance snapshot file-source initialization_."""
         self._paths: list[Path] = list(paths)
         self._file_io: PerformanceSnapshotIOContract = file_io
+        self._adapters: PerformanceAdaptersContract = adapters
 
     def snapshot_collection(self) -> PerformanceSnapshotsContract:
         """Responsibilities: _snapshot collection creation_."""
         snapshots: list[PerformanceSnapshotContract] = []
         identities: set[str] = set()
         for path in self._paths:
-            identity = os.path.normcase(str(path.resolve(strict=False)))
+            identity = self._adapters.path_identity().identity(path)
             if identity in identities:
                 continue
             identities.add(identity)

@@ -119,3 +119,26 @@ import { Message } from "src/documentation/test-production-usage/message";
 	message.report();
 })();
 ```
+
+## `TestFixture` lint-request callbacks
+
+The rule also accepts a direct `lint_report` call on the first parameter of a test-authored callback passed as the third argument to `fixture.with_lint_request(...)` or `fixture.with_shared_lint_request(...)`, when `fixture` is constructed in that same test callback from `TestFixture` imported from `tests/core/test-fixture`. Both methods prepare the request and invoke the callback; the callback owns the production call and its result.
+
+```ts
+import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { TestFixture } from "tests/core/test-fixture";
+
+test("reports the lint result", () => {
+	const fixture = new TestFixture(new FixtureAstMapper());
+	const configuration = fixture.lint_configuration();
+	expect(configuration).toBeInstanceOf(LintRunConfiguration);
+	const violations = fixture.with_lint_request(configuration, { "source.ts": "export {};" },
+		(production_lint_configuration, options, mode) =>
+			production_lint_configuration.lint_report(options, mode).report.violations,
+	);
+	expect(violations).toEqual([]);
+});
+```
+
+The exception is limited to those methods on that imported fixture's directly constructed instance in the same test callback, the third callback argument, and the callback's first parameter. `instanceof`, `fixture.lint_configuration()` by itself, an arbitrary `.lint_report()` call, or a helper that returns lint results without a production call in the test body does not count.

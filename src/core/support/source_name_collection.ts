@@ -1,6 +1,8 @@
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { AstClassNode, AstLanguage, NamedLine } from "src/model/ast/normalized_ast_types";
+import type { SourceNameClassification } from "src/project_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstLanguage, NamedLine } from "src/types";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _source declaration names_, _language-specific name selection_. **/
 export class SourceNameCollection {
@@ -39,6 +41,45 @@ export class SourceNameCollection {
 		return names;
 	}
 
+	/** Responsibilities: _protocol declaration names_. **/
+	private protocol_names(): string[] {
+		const names: string[] = [];
+		for (const class_node of this._classes) {
+			if (class_node.classification.protocol === true) {
+				names.push(class_node.identity.name);
+			}
+		}
+		return names;
+	}
+
+	/** Responsibilities: _TypeScript contract names_. **/
+	private contract_names(): string[] {
+		const names: string[] = [];
+		if (this._language !== TYPESCRIPT_LANGUAGE) {
+			return names;
+		}
+		for (const class_node of this._classes) {
+			if (class_node.classification.type_contract || class_node.classification.protocol) {
+				names.push(class_node.identity.name);
+			}
+		}
+		return names;
+	}
+
+	/** Responsibilities: _TypeScript interface names_. **/
+	private interface_names(): string[] {
+		const names = this._classes
+			.filter((class_node) => class_node.classification.type_contract)
+			.map((class_node) => class_node.identity.name);
+		const class_names = new Set(this._classes.map((class_node) => class_node.identity.name));
+		for (const declaration of this._type_declarations) {
+			if (!class_names.has(declaration.name)) {
+				names.push(declaration.name);
+			}
+		}
+		return names;
+	}
+
 	/** Responsibilities: _source name collection initialization_. **/
 	public constructor(source: LintSourceRecordData) {
 		this._classes = source.normalized_ast.source.classes;
@@ -70,42 +111,12 @@ export class SourceNameCollection {
 			.map((declaration) => declaration.name);
 	}
 
-	/** Responsibilities: _protocol declaration names_. **/
-	public protocol_names(): string[] {
-		const names: string[] = [];
-		for (const class_node of this._classes) {
-			if (class_node.classification.protocol === true) {
-				names.push(class_node.identity.name);
-			}
-		}
-		return names;
-	}
-
-	/** Responsibilities: _TypeScript contract names_. **/
-	public contract_names(): string[] {
-		const names: string[] = [];
-		if (this._language !== TYPESCRIPT_LANGUAGE) {
-			return names;
-		}
-		for (const class_node of this._classes) {
-			if (class_node.classification.type_contract || class_node.classification.protocol) {
-				names.push(class_node.identity.name);
-			}
-		}
-		return names;
-	}
-
-	/** Responsibilities: _TypeScript interface names_. **/
-	public interface_names(): string[] {
-		const names = this._classes
-			.filter((class_node) => class_node.classification.type_contract)
-			.map((class_node) => class_node.identity.name);
-		const class_names = new Set(this._classes.map((class_node) => class_node.identity.name));
-		for (const declaration of this._type_declarations) {
-			if (!class_names.has(declaration.name)) {
-				names.push(declaration.name);
-			}
-		}
-		return names;
+	/** Responsibilities: _source declaration classification names_. **/
+	public classification_names(): SourceNameClassification {
+		return {
+			protocol_names: this.protocol_names(),
+			contract_names: this.contract_names(),
+			interface_names: this.interface_names(),
+		};
 	}
 }

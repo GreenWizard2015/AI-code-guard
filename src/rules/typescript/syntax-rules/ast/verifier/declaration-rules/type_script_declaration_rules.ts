@@ -1,18 +1,21 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { MODULE_INTERFACE_KIND } from "src/constants";
-import type { AstClassNode, NamedLine } from "src/model/ast/normalized_ast_types";
+import type { RuleContextState } from "src/linting/types";
+import type { RuleContextContract } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { StructuralFieldRules } from "src/rules/classes/structural_field_rules";
 import { DeclarationNames } from "src/rules/declaration_names";
-import type { RuleContextState } from "src/types";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NamedLine } from "src/types";
+import type { AstClassNode } from "src/types";
 import type { ClassLineMap, TypeScriptClassDeclarationAnalysis } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _declaration naming diagnostics_, _contract field diagnostics_. **/
 export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 	private readonly _classes_by_line: WeakMap<ts.SourceFile, ClassLineMap>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _class declaration index_. **/
 	private classes_by_line(source_file: ts.SourceFile, class_nodes: readonly AstClassNode[]): ClassLineMap {
@@ -58,16 +61,15 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _class declaration identity matching_. **/
 	private matches_declaration(node: ts.Node, declaration: AstClassNode): boolean {
-		if (ts.isClassLike(node)) {
-			if (node.name === undefined) {
-				return true;
-			}
-			return declaration.identity.name === node.name.text;
-		}
-		if (ts.isInterfaceDeclaration(node)) {
-			return declaration.identity.name === node.name.text;
-		}
-		return false;
+		return this._typescript.declaration_structure.class_like(node).visit(
+			(class_declaration) =>
+				class_declaration.name === undefined || declaration.identity.name === class_declaration.name.text,
+			() =>
+				this._typescript.declaration_structure.interface_declaration(node).visit(
+					(interface_declaration) => declaration.identity.name === interface_declaration.name.text,
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _class declaration resolution_. **/
@@ -84,12 +86,18 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 		const names = new DeclarationNames(state.source.file, [declaration]);
 		const violations: ViolationContract[] = [];
 		names.append(violations);
-		if (ts.isInterfaceDeclaration(request.node) && declaration.classification.type_contract) {
-			const reporter = new StructuralFieldRules(state.source.file, [], MODULE_INTERFACE_KIND);
-			for (const field of declaration.field_analysis.fields) {
-				reporter.append_field(violations, state.source.file, declaration, field, MODULE_INTERFACE_KIND);
-			}
-		}
+		this._typescript.declaration_structure.interface_declaration(request.node).visit(
+			() => {
+				if (!declaration.classification.type_contract) {
+					return;
+				}
+				const reporter = new StructuralFieldRules(state.source.file, [], MODULE_INTERFACE_KIND);
+				for (const field of declaration.field_analysis.fields) {
+					reporter.append_field(violations, state.source.file, declaration, field, MODULE_INTERFACE_KIND);
+				}
+			},
+			() => {},
+		);
 		return violations;
 	}
 
@@ -102,21 +110,24 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _type alias naming_. **/
 	private append_type_name(type_request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isTypeAliasDeclaration(type_request.node)) {
-			return;
-		}
-		const state = type_request.context.state();
-		const line = state.source.source_file.getLineAndCharacterOfPosition(type_request.node.getStart()).line;
-		const declaration: NamedLine = { name: type_request.node.name.text, line };
-		const names = new DeclarationNames(state.source.file, [], [declaration]);
-		const violations: ViolationContract[] = [];
-		names.append(violations);
-		this.append_violations(type_request.context, violations);
+		this._typescript.member_declaration.type_alias_declaration(type_request.node).visit(
+			(type_alias) => {
+				const state = type_request.context.state();
+				const line = state.source.source_file.getLineAndCharacterOfPosition(type_alias.getStart()).line;
+				const declaration: NamedLine = { name: type_alias.name.text, line };
+				const names = new DeclarationNames(state.source.file, [], [declaration]);
+				const violations: ViolationContract[] = [];
+				names.append(violations);
+				this.append_violations(type_request.context, violations);
+			},
+			() => {},
+		);
 	}
 
 	/** Responsibilities: _declaration verifier initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._classes_by_line = new WeakMap();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _declaration rule activation_. **/
@@ -126,12 +137,13 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _declaration node dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (ts.isClassDeclaration(request.node) || ts.isInterfaceDeclaration(request.node)) {
-			this.append_class_declaration(request);
-			return;
-		}
-		if (ts.isTypeAliasDeclaration(request.node)) {
-			this.append_type_name(request);
-		}
+		this._typescript.declaration_structure.class_declaration(request.node).visit(
+			() => this.append_class_declaration(request),
+			() =>
+				this._typescript.declaration_structure.interface_declaration(request.node).visit(
+					() => this.append_class_declaration(request),
+					() => this.append_type_name(request),
+				),
+		);
 	}
 }

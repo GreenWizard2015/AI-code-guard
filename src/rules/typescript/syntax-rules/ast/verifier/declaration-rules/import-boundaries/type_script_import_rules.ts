@@ -1,6 +1,8 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import { GET_BUILTIN_MODULE_NAME } from "src/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { IMPORT_RULE_IDS } from "src/rules/constants";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ImportLineIndex } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
@@ -8,6 +10,8 @@ import ts from "typescript";
 /** Responsibilities: _import node diagnostics_, _import issue dispatch_. **/
 export class TypeScriptImportRules implements ASTSourceRuleContract {
 	private readonly _reported_lines: ImportLineIndex;
+	private readonly _activation_markers: readonly string[];
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _import diagnostic line deduplication_. **/
 	private first_report(context: RuleContextContract, line: number): boolean {
@@ -50,14 +54,36 @@ export class TypeScriptImportRules implements ASTSourceRuleContract {
 		}
 	}
 
+	/** Responsibilities: _loader token encoding_. **/
+	private escaped_loader_token(source_code: string): boolean {
+		if (!source_code.includes("\\u")) {
+			return false;
+		}
+		const source_text_scanner = this._ast_adapters.source_inspection.source_text_scanner;
+		for (const token of source_text_scanner.expression_tokens(source_code)) {
+			const loader_token = token.kind === ts.SyntaxKind.Identifier || token.kind === ts.SyntaxKind.RequireKeyword;
+			if (loader_token && this._activation_markers.includes(token.value)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Responsibilities: _import issue state initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._ast_adapters = ast_adapters;
 		this._reported_lines = new WeakMap();
+		this._activation_markers = ["import", "require", "createRequire", GET_BUILTIN_MODULE_NAME];
 	}
 
 	/** Responsibilities: _import diagnostic activation_. **/
 	public active_for(source_code: string): boolean {
-		return source_code.includes("import") || source_code.includes("require");
+		for (const marker of this._activation_markers) {
+			if (source_code.includes(marker)) {
+				return true;
+			}
+		}
+		return this.escaped_loader_token(source_code);
 	}
 
 	/** Responsibilities: _import syntax node verification_. **/

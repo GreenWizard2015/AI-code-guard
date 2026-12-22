@@ -1,14 +1,15 @@
-import { isAbsolute, relative } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _module root selection_, _package root selection_. **/
 export class TestTargetDeclarationPath {
 	private readonly _project_root: string;
 	private readonly _declaration_path: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _project-relative declaration path_. **/
 	private project_relative_path(): string {
-		if (isAbsolute(this._declaration_path)) {
-			return relative(this._project_root, this._declaration_path);
+		if (this._path_adapter.absolute(this._declaration_path)) {
+			return this._path_adapter.relative(this._project_root, this._declaration_path);
 		}
 		return this._declaration_path;
 	}
@@ -38,9 +39,10 @@ export class TestTargetDeclarationPath {
 	}
 
 	/** Responsibilities: _declaration path initialization_. **/
-	public constructor(project_root: string, declaration_path: string) {
+	public constructor(project_root: string, declaration_path: string, path_adapter: NodePathAdapterProtocol) {
 		this._project_root = project_root;
 		this._declaration_path = declaration_path;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _source module root selection_. **/

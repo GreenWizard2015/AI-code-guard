@@ -1,10 +1,10 @@
-import { basename, dirname, extname, resolve } from "node:path";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_COMPLETION_FILE,
 	REVIEW_DIRECTORY,
 	REVIEW_FAILURE_FILE,
 } from "src/core/support/task/review-agent/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ResolvedReviewPathPolicy } from "src/core/support/task/review-agent/policy/paths/resolved_review_path_policy";
 import type { ReviewPathPolicyContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
@@ -15,6 +15,7 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 	private readonly _root: string;
 	private readonly _review_root: string;
 	private readonly _io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _resolved_review_paths: ResolvedReviewPathPolicy;
 
 	/** Responsibilities: _review directory boundary_. **/
@@ -32,7 +33,7 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 	private project_root_match(): boolean {
 		const project_root = this._io.file(this._root).real_path();
 		const real_review_root = this._io.file(this._review_root).real_path();
-		const expected_review_root = resolve(project_root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
+		const expected_review_root = this._path_adapter.resolve(project_root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
 		if (real_review_root !== expected_review_root) {
 			return false;
 		}
@@ -52,9 +53,9 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 
 	/** Responsibilities: _nearest existing review ancestor_. **/
 	private existing_review_ancestor(review_root: string): string {
-		let ancestor = dirname(review_root);
+		let ancestor = this._path_adapter.dirname(review_root);
 		while (!this._io.file(ancestor).path_exists()) {
-			const parent = dirname(ancestor);
+			const parent = this._path_adapter.dirname(ancestor);
 			if (parent === ancestor) {
 				return "";
 			}
@@ -83,8 +84,8 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 
 	/** Responsibilities: _review file naming_. **/
 	private valid_review_name(review_file_path: string): boolean {
-		const name = basename(review_file_path);
-		if (extname(review_file_path) !== ".md") {
+		const name = this._path_adapter.basename(review_file_path);
+		if (this._path_adapter.extname(review_file_path) !== ".md") {
 			return false;
 		}
 		if (name === REVIEW_COMPLETION_FILE) {
@@ -94,20 +95,21 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 	}
 
 	/** Responsibilities: _field initialization_. **/
-	public constructor(io: IOContract, cwd: string) {
+	public constructor(io: IOContract, cwd: string, path_adapter: NodePathAdapterProtocol) {
 		this._root = cwd;
-		this._review_root = resolve(this._root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
+		this._path_adapter = path_adapter;
+		this._review_root = this._path_adapter.resolve(this._root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
 		this._io = io;
-		this._resolved_review_paths = new ResolvedReviewPathPolicy(io, cwd);
+		this._resolved_review_paths = new ResolvedReviewPathPolicy(io, cwd, path_adapter);
 	}
 
 	/** Responsibilities: _public operation_. **/
 	public allows_file(review_file_path: string): boolean {
-		const absolute_path = resolve(this._root, review_file_path);
+		const absolute_path = this._path_adapter.resolve(this._root, review_file_path);
 		if (!this.owned_review_root()) {
 			return false;
 		}
-		if (resolve(dirname(absolute_path)) !== this._review_root) {
+		if (this._path_adapter.resolve(this._path_adapter.dirname(absolute_path)) !== this._review_root) {
 			return false;
 		}
 		if (!this.valid_review_name(absolute_path)) {
@@ -149,7 +151,7 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 		if (command_path === "") {
 			return true;
 		}
-		const absolute_path = resolve(command_cwd, command_path);
+		const absolute_path = this._path_adapter.resolve(command_cwd, command_path);
 		if (this._resolved_review_paths.blocks(absolute_path, false)) {
 			return false;
 		}
@@ -167,7 +169,7 @@ export class ReviewPathPolicy implements ReviewPathPolicyContract {
 
 	/** Responsibilities: _recursive command path boundary_. **/
 	public allows_recursive_path(command_path: string, command_cwd: string): boolean {
-		const absolute_path = resolve(command_cwd, command_path);
+		const absolute_path = this._path_adapter.resolve(command_cwd, command_path);
 		if (this._resolved_review_paths.blocks(absolute_path, true)) {
 			return false;
 		}

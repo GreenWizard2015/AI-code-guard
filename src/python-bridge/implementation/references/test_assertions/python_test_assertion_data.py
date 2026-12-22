@@ -4,11 +4,9 @@ import ast
 
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
-    PythonCallableStatementsContract,
+    PythonCallableSourceSpanAnalysisContract,
     PythonTestAssertionAliasesContract,
 )
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerKeysContract,
@@ -30,18 +28,19 @@ class PythonTestAssertionData:
         self,
         node_index: PythonAstNodeIndexContract,
         container_aliases: PythonContainerAliasesContract,
+        assignment_aliases: PythonReferenceAliasesContract,
     ) -> None:
         """Responsibilities: _initialization test assertion dependencies_."""
         self._node_index: PythonAstNodeIndexContract = node_index
         self._container_aliases: PythonContainerAliasesContract = container_aliases
         self._container_keys: PythonContainerKeysContract = container_aliases.container_keys()
         self._container_values: PythonContainerValuesContract = container_aliases.container_values()
-        self._assignment_aliases: PythonReferenceAliasesContract = PythonReferenceAliases(PythonReferenceAliasState())
+        self._assignment_aliases: PythonReferenceAliasesContract = assignment_aliases
 
     def collect(
         self,
         node: PythonCallableAstNode,
-        callable_statements: PythonCallableStatementsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
     ) -> JsonObject:
         """Responsibilities: _collection assertion test-ending metadata_."""
         assertion_aliases = self.assertion_aliases(node)
@@ -56,9 +55,9 @@ class PythonTestAssertionData:
             "unittest_exception_only": assertions.exception_only_assertion(),
             "test_exception_bypass": assertions.exception_bypass(),
             "unittest_ending_valid": assertions.valid_assertion_ending(
-                callable_statements,
+                source_span_analysis,
             ),
-            "unittest_assertion_count": assertions.assertion_count(callable_statements),
+            "unittest_assertion_count": assertions.assertion_count(source_span_analysis),
         }
 
     def assertion_aliases(self, node: ast.AST) -> PythonTestAssertionAliasesContract:

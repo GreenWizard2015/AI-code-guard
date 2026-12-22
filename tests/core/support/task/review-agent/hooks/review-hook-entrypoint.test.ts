@@ -1,6 +1,8 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
 import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { HookPayloadNormalizer } from "src/core/support/task/review-agent/hooks/hook_payload_normalizer";
 import type { RawHookPayload } from "src/core/support/task/review-agent/types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
@@ -19,7 +21,6 @@ describe("review hook payload normalization", () => {
 				cmd: "",
 				file_path: ".ai-code-guard/review/review-algorithms-finding.md",
 				path: "",
-				patch: "",
 			},
 			cwd: PROJECT_ROOT,
 			review_stage: "algorithms",
@@ -28,7 +29,7 @@ describe("review hook payload normalization", () => {
 		const normalizer = new HookPayloadNormalizer("review-algorithms-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-		const application = new AgentHookApplication(io, PROJECT_ROOT);
+const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 
@@ -44,7 +45,7 @@ describe("review hook payload normalization", () => {
 			hook_event_name: "PreToolUse",
 			stop_hook_active: false,
 			tool_name: "command_execution",
-			tool_input: { ...HOOK_TOOL_CONTEXT, command: "", cmd: "pwd", file_path: "", path: "", patch: "" },
+			tool_input: { ...HOOK_TOOL_CONTEXT, command: "", cmd: "pwd", file_path: "", path: "" },
 			cwd: PROJECT_ROOT,
 			review_stage: "tests",
 			review_prefix: "wrong-prefix-",
@@ -52,7 +53,7 @@ describe("review hook payload normalization", () => {
 		const normalizer = new HookPayloadNormalizer("review-tests-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-		const application = new AgentHookApplication(io, PROJECT_ROOT);
+const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 
@@ -75,7 +76,6 @@ describe("review hook payload normalization", () => {
 				cmd: "cat ../package.json",
 				file_path: "",
 				path: "",
-				patch: "",
 				workdir: "src",
 				shell: "/bin/bash",
 				login: false,
@@ -86,7 +86,7 @@ describe("review hook payload normalization", () => {
 		});
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-		const application = new AgentHookApplication(io, PROJECT_ROOT);
+const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const decision = application.decision(payload);
 
 		expect({
@@ -101,13 +101,13 @@ describe("review hook payload normalization", () => {
 		const normalizer = new HookPayloadNormalizer("", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-		const application = new AgentHookApplication(io, PROJECT_ROOT);
+const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize({
 			event: "PreToolUse",
 			hook_event_name: "PreToolUse",
 			stop_hook_active: false,
 			tool_name: "command_execution",
-			tool_input: { ...HOOK_TOOL_CONTEXT, command: "", cmd: "pwd", file_path: "", path: "", patch: "" },
+			tool_input: { ...HOOK_TOOL_CONTEXT, command: "", cmd: "pwd", file_path: "", path: "" },
 			cwd: "",
 			review_stage: "",
 			review_prefix: "",
@@ -116,7 +116,7 @@ describe("review hook payload normalization", () => {
 		expect(application.decision(payload)).toEqual({ allowed: true, reason: "" });
 	});
 
-	test("accepts the official apply_patch payload with only command", () => {
+	test("rejects apply_patch because review mutations use direct writes", () => {
 		const raw: RawHookPayload = {
 			event: "PreToolUse",
 			hook_event_name: "PreToolUse",
@@ -128,7 +128,6 @@ describe("review hook payload normalization", () => {
 				cmd: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			},
 			cwd: PROJECT_ROOT,
 			review_stage: "abstractions",
@@ -137,14 +136,11 @@ describe("review hook payload normalization", () => {
 		const normalizer = new HookPayloadNormalizer("review-abstractions-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-		const application = new AgentHookApplication(io, PROJECT_ROOT);
+const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 
-		expect({ command: payload.tool_input.command, allowed: decision.allowed }).toEqual({
-			command: payload.tool_input.command,
-			allowed: true,
-		});
+		expect(decision.allowed).toBe(false);
 	});
 
 	test("normalizes a payload with omitted optional fields", () => {

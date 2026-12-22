@@ -1,18 +1,33 @@
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import "src/core/project-context/lint_project_context_creator";
+import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
+import { EMPTY_MUTATED_FIELDS } from "src/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
-import { ClassStructureReporter } from "src/metrics/class_structure_reporter";
-import { EMPTY_MUTATED_FIELDS } from "src/metrics/constants";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstClassNode } from "src/types";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("class state ownership", () => {
 	test("does not inherit state from readonly collections without mutation", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), adapter_fixture_1);
 		const files = {
 			"src/static_cache.ts": [
 				"class StaticCache {",
@@ -55,7 +70,15 @@ describe("class state ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -65,17 +88,35 @@ describe("class state ownership", () => {
 			.map((item) => ({ file: item.file(), line: item.line() }))
 			.sort((left, right) => left.file.localeCompare(right.file) || left.line - right.line);
 
-		expect(stateless_classes).toEqual([
-			{ file: "src/readonly_cache.ts", line: 1 },
-			{ file: "src/readonly_cache.ts", line: 5 },
-			{ file: "src/static_cache.ts", line: 1 },
-			{ file: "src/unused_constructor.ts", line: 2 },
-			{ file: "src/unused_constructor.ts", line: 5 },
-		]);
+		expect({
+			count: stateless_classes.length,
+			locations: {
+				readonly_cache: stateless_classes[0],
+				readonly_cache_view: stateless_classes[1],
+				static_cache: stateless_classes[2],
+				unused_constructor: stateless_classes[3],
+				unused_constructor_child: stateless_classes[4],
+			},
+		}).toEqual({
+			count: 5,
+			locations: {
+				readonly_cache: { file: "src/readonly_cache.ts", line: 1 },
+				readonly_cache_view: { file: "src/readonly_cache.ts", line: 5 },
+				static_cache: { file: "src/static_cache.ts", line: 1 },
+				unused_constructor: { file: "src/unused_constructor.ts", line: 2 },
+				unused_constructor_child: { file: "src/unused_constructor.ts", line: 5 },
+			},
+		});
 	});
 
 	test("resolves inherited state by module symbol including imported aliases", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), adapter_fixture_1);
 		const files = {
 			"src/stateful/base.ts": ["export class SharedBase {", "  private value = 1;", "}"].join("\n"),
 			"src/stateless/base.ts": "export class SharedBase {}",
@@ -94,7 +135,15 @@ describe("class state ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -104,16 +153,30 @@ describe("class state ownership", () => {
 			.map((item) => ({ file: item.file(), line: item.line() }))
 			.sort((left, right) => left.file.localeCompare(right.file) || left.line - right.line);
 
-		expect(stateless_classes).toEqual([
-			{ file: "src/alias_catalog.ts", line: 1 },
-			{ file: "src/alias_catalog.ts", line: 2 },
-			{ file: "src/stateless/base.ts", line: 1 },
-			{ file: "src/stateless/child.ts", line: 2 },
-		]);
+		expect({
+			count: stateless_classes.length,
+			locations: {
+				stateful_catalog: stateless_classes[0],
+				stateless_catalog: stateless_classes[1],
+				stateless_base: stateless_classes[2],
+				stateless_child: stateless_classes[3],
+			},
+		}).toEqual({
+			count: 4,
+			locations: {
+				stateful_catalog: { file: "src/alias_catalog.ts", line: 1 },
+				stateless_catalog: { file: "src/alias_catalog.ts", line: 2 },
+				stateless_base: { file: "src/stateless/base.ts", line: 1 },
+				stateless_child: { file: "src/stateless/child.ts", line: 2 },
+			},
+		});
 	});
 
 	test("allows stateful classes and external inheritance", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(
+			new FixtureAstMapper(),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		const violations: ViolationContract[] = [];
 		const node: AstClassNode = test_fixture._ast_nodes.class_node({
 			name: "Handler",
@@ -169,7 +232,10 @@ describe("class state ownership", () => {
 	});
 
 	test("reports concrete inheritance alongside independent stateless diagnostics", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(
+			new FixtureAstMapper(),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		const violations: ViolationContract[] = [];
 		const node: AstClassNode = test_fixture._ast_nodes.class_node({
 			name: "LoggingAdapter",

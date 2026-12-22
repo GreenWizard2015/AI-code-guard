@@ -1,27 +1,36 @@
 import type { JestTestCaseCounterContract } from "src/testing_protocols";
+import type { JestAssertionAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _direct assertion recognition_, _callback ending validation_. **/
 export class JestTestEndingRule implements JestTestCaseCounterContract {
 	private readonly _expect_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _statements: TypeScriptAstStatementAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _classification expression directly invokes_. **/
 	private expect_expression(expression: ts.Expression, node: ts.Node): boolean {
 		const current = this._expect_aliases.unwrapped(expression);
-		if (ts.isAwaitExpression(current)) {
+		if (this._expressions.wrappers.is_await_expression(current)) {
 			return this.expect_expression(current.expression, node);
 		}
-		if (ts.isCallExpression(current)) {
+		if (this._expressions.shape.is_call_expression(current)) {
 			const callee = this._expect_aliases.unwrapped(current.expression);
-			if (ts.isIdentifier(callee)) {
+			if (this._expressions.shape.is_identifier(callee)) {
 				if (this._expect_aliases.receiver({ expression: callee, node: node })) {
 					return true;
 				}
 			}
 			return this.expect_expression(callee, node);
 		}
-		if (ts.isPropertyAccessExpression(current)) {
+		if (this._expressions.shape.is_property_access(current)) {
 			return this.expect_expression(current.expression, node);
 		}
 		return false;
@@ -31,19 +40,19 @@ export class JestTestEndingRule implements JestTestCaseCounterContract {
 	private expect_calls(callback: ts.FunctionLikeDeclaration): ts.CallExpression[] {
 		const calls: ts.CallExpression[] = [];
 		const body = callback.body;
-		if (body === undefined || !ts.isBlock(body)) {
+		if (body === undefined || !this._statements.loops.is_block(body)) {
 			return calls;
 		}
 		const visit = (node: ts.Node): void => {
-			if (ts.isCallExpression(node)) {
+			if (this._expressions.shape.is_call_expression(node)) {
 				const callee = this._expect_aliases.unwrapped(node.expression);
-				if (ts.isIdentifier(callee)) {
+				if (this._expressions.shape.is_identifier(callee)) {
 					if (this._expect_aliases.receiver({ expression: callee, node: node })) {
 						calls.push(node);
 					}
 				}
 			}
-			ts.forEachChild(node, visit);
+			this._traversal.for_each_child(node, visit);
 		};
 		visit(body);
 		return calls;
@@ -55,30 +64,28 @@ export class JestTestEndingRule implements JestTestCaseCounterContract {
 		while (current.parent !== undefined && current.parent !== body) {
 			current = current.parent;
 		}
-		return ts.isExpressionStatement(current) && this.expect_expression(current.expression, current);
+		if (!this._statements.control.is_expression_statement(current)) {
+			return false;
+		}
+		return this.expect_expression(current.expression, current);
 	}
 
-	/** Responsibilities: _consecutive assertion statements_. **/
+	/** Responsibilities: _callback final assertion_. **/
 	private assertion_tail(statements: ts.NodeArray<ts.Statement>): boolean {
-		let found_expect = false;
-		for (const statement of statements) {
-			if (!found_expect) {
-				if (ts.isExpressionStatement(statement) && this.expect_expression(statement.expression, statement)) {
-					found_expect = true;
-				}
-				continue;
-			}
-			if (!ts.isExpressionStatement(statement) || !this.expect_expression(statement.expression, statement)) {
-				return false;
-			}
+		const final_statement = statements.at(-1);
+		if (final_statement === undefined) {
+			return false;
 		}
-		return true;
+		if (!this._statements.control.is_expression_statement(final_statement)) {
+			return false;
+		}
+		return this.expect_expression(final_statement.expression, final_statement);
 	}
 
 	/** Responsibilities: _classification test body ends_. **/
 	private has_valid_ending(callback: ts.FunctionLikeDeclaration): boolean {
 		const body = callback.body;
-		if (body === undefined || !ts.isBlock(body)) {
+		if (body === undefined || !this._statements.loops.is_block(body)) {
 			return true;
 		}
 		if (this.expect_calls(callback).some((call) => !this.is_direct_expect(call, body))) {
@@ -90,24 +97,32 @@ export class JestTestEndingRule implements JestTestCaseCounterContract {
 	/** Responsibilities: _classification Jest invocation usage_. **/
 	private has_invalid_callback(node: ts.CallExpression): boolean {
 		const candidate = node.arguments[1];
-		if (candidate === undefined || (!ts.isArrowFunction(candidate) && !ts.isFunctionExpression(candidate))) {
+		if (candidate === undefined) {
 			return false;
 		}
-		return this.has_valid_ending(candidate) === false;
+		if (!this._declarations.callables.is_arrow_function(candidate)) {
+			if (!this._declarations.callables.is_function_expression(candidate)) {
+				return false;
+			}
+		}
+		return !this.has_valid_ending(candidate);
 	}
 
 	/** Responsibilities: _test case count_. **/
 	private test_case_count(test: ts.CallExpression): number {
 		const invocation = this._expect_aliases.unwrapped(test.expression);
-		if (!ts.isCallExpression(invocation)) {
+		if (!this._expressions.shape.is_call_expression(invocation)) {
 			return 1;
 		}
 		const factory = this._expect_aliases.unwrapped(invocation.expression);
-		if (!ts.isPropertyAccessExpression(factory) || factory.name.text !== "each") {
+		if (!this._expressions.shape.is_property_access(factory)) {
+			return 1;
+		}
+		if (factory.name.text !== "each") {
 			return 1;
 		}
 		const cases = invocation.arguments.at(0);
-		if (cases !== undefined && ts.isArrayLiteralExpression(cases)) {
+		if (cases !== undefined && this._expressions.shape.is_array_literal(cases)) {
 			return cases.elements.length;
 		}
 		return 1;
@@ -115,8 +130,15 @@ export class JestTestEndingRule implements JestTestCaseCounterContract {
 
 	/** Responsibilities: _collection lines Jest tests_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor(expect_aliases: TypeScriptExpressionAliasesContract) {
+	public constructor(
+		expect_aliases: TypeScriptExpressionAliasesContract,
+		adapters: JestAssertionAstAdapterDependencies,
+	) {
 		this._expect_aliases = expect_aliases;
+		this._declarations = adapters.declarations;
+		this._expressions = adapters.expressions;
+		this._statements = adapters.statements;
+		this._traversal = adapters.traversal;
 	}
 	/** Responsibilities: _public operation_. **/
 	public invalid_test_lines(source_file: ts.SourceFile, tests: ts.CallExpression[]): number[] {

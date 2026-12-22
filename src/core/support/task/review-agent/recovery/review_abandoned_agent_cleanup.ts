@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import type { ProcessSignalContract } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { REVIEW_AGENT_DIRECTORY } from "src/core/support/task/review-agent/constants";
 import type { ReviewAbandonedAgentCleanupContract } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
@@ -10,6 +10,7 @@ import type { FileEntry, IOContract } from "src/io/protocols";
 export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupContract {
 	private readonly _file_io: IOContract;
 	private readonly _process_signal: ProcessSignalContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _stale agent process termination_. **/
 	private terminate_stale_process(
@@ -42,8 +43,9 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
-		const stored = reader.stored_identity(this._file_io.file(join(directory, entry.name)).file_text());
+		const stored = reader.stored_identity(this._file_io.file(this._path_adapter.join(directory, entry.name)).file_text());
 		if (stored.serialized().length === 0) {
 			return false;
 		}
@@ -66,14 +68,15 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 	}
 
 	/** Responsibilities: _cleanup dependency initialization_. **/
-	public constructor(file_io: IOContract, process_signal: ProcessSignalContract) {
+	public constructor(file_io: IOContract, process_signal: ProcessSignalContract, path_adapter: NodePathAdapterProtocol) {
 		this._file_io = file_io;
 		this._process_signal = process_signal;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _abandoned agent entry discovery_. **/
 	public entries(lock_path: string): readonly FileEntry[] {
-		const directory = join(lock_path, REVIEW_AGENT_DIRECTORY);
+		const directory = this._path_adapter.join(lock_path, REVIEW_AGENT_DIRECTORY);
 		if (!this._file_io.file(directory).path_exists()) {
 			return [];
 		}
@@ -82,7 +85,7 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 
 	/** Responsibilities: _abandoned review-agent cleanup_. **/
 	public terminate(lock_path: string): boolean {
-		const directory = join(lock_path, REVIEW_AGENT_DIRECTORY);
+		const directory = this._path_adapter.join(lock_path, REVIEW_AGENT_DIRECTORY);
 		for (const entry of this.entries(lock_path)) {
 			if (!this.terminate_entry(directory, entry)) {
 				return false;

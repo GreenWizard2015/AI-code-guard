@@ -1,16 +1,24 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { describe, expect, test } from "@jest/globals";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
+import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
-import type { AstCallableReference } from "src/model/ast/normalized_ast_types";
+import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { CallableReferenceMatcherScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_matcher_scenario";
 import { CallableReferenceReplacementScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_replacement_scenario";
+import { CallableOwnerReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable-owner-reference-scenario";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("callable owner reference index", () => {
 	test("returns matching usage without scanning unrelated owner references", () => {
 		const calls = Array.from({ length: 1_000 }, (_, index) => `worker.unrelated_${index}();`);
 		const source_lines = ["class Worker { target() {} }", "declare const worker: Worker;", ...calls];
 		source_lines.push("worker.target();");
-		const ast_file = new TypeScriptAstFile("worker.ts", source_lines.join("\n"));
+		const source_text = source_lines.join("\n");
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const ast_options = ast_file_fixture.options("worker.ts", source_text);
+		const ast_file = new TypeScriptAstFile("worker.ts", source_text, ast_options);
 		const normalized = ast_file.normalized();
 		const scenario = new CallableReferenceMatcherScenario();
 		const usage_files = scenario.files_using_target(normalized);
@@ -19,36 +27,89 @@ describe("callable owner reference index", () => {
 		expect(scenario.unrelated_reference_visits()).toBe(0);
 	});
 
-	test("preserves owner bucket order and duplicate references", () => {
-		const source = ["declare const worker: Worker;", "worker.target();", "worker.target();", "worker.target();"].join(
-			"\n",
+	test("preserves owner bucket order", () => {
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
 		);
-		const ast_file = new TypeScriptAstFile("worker.ts", source);
-		const parsed = ast_file.normalized();
-		const normalized_references = parsed.references.call_references.map((reference, index) => ({
-			...reference,
-			target_file: index === 1 ? "target-b.ts" : "target-a.ts",
-		}));
-		const ast = { ...parsed, references: { ...parsed.references, call_references: normalized_references } };
-		const references = new CallableUsageReferences();
-		references.append_file({
-			file: "worker.ts",
-			absolute_file: "worker.ts",
-			imports: new Set(),
-			ast,
-			reference_aliases: [],
-		});
-		const owner_names = references.snapshot(new Set()).references_by_file.get("worker.ts");
-		let target_references: readonly AstCallableReference[] = [];
-		if (owner_names !== undefined) {
-			target_references = owner_names.owned_references("method", "target");
-		}
+		const scenario = new CallableOwnerReferenceScenario();
+		const state = scenario.target_references(references);
 
-		expect(target_references.map((reference) => reference.line)).toEqual([1, 3, 2]);
+		expect({
+			owner_found: state.owner_found(),
+			first_reference_line: state.first_reference_line(),
+			second_reference_line: state.second_reference_line(),
+			third_reference_line: state.third_reference_line(),
+		}).toEqual({
+			owner_found: true,
+			first_reference_line: 1,
+			second_reference_line: 3,
+			third_reference_line: 2,
+		});
+	});
+
+	test("preserves duplicate owner references", () => {
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
+		const scenario = new CallableOwnerReferenceScenario();
+		const state = scenario.target_references(references);
+
+		expect({ owner_found: state.owner_found(), reference_count: state.reference_count() }).toEqual({
+			owner_found: true,
+			reference_count: 3,
+		});
+	});
+
+	test("preserves the first target identity in owner reference records", () => {
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
+		const scenario = new CallableOwnerReferenceScenario();
+		scenario.target_references(references);
+		const snapshot = references.snapshot(new Set());
+		const target_owners = snapshot.method_owner_references.get("target");
+		let target_a_count = 0;
+		if (target_owners !== undefined) {
+			const owner_references = target_owners.get("Worker");
+			if (owner_references !== undefined) {
+				target_a_count = owner_references.filter((reference) => reference.reference.target_file === "target-a.ts").length;
+			}
+		}
+		expect(target_a_count).toBe(2);
+	});
+
+	test("preserves the second target identity in owner reference records", () => {
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
+		const scenario = new CallableOwnerReferenceScenario();
+		scenario.target_references(references);
+		const snapshot = references.snapshot(new Set());
+		const target_owners = snapshot.method_owner_references.get("target");
+		let target_b_count = 0;
+		if (target_owners !== undefined) {
+			const owner_references = target_owners.get("Worker");
+			if (owner_references !== undefined) {
+				target_b_count = owner_references.filter((reference) => reference.reference.target_file === "target-b.ts").length;
+			}
+		}
+		expect(target_b_count).toBe(1);
 	});
 
 	test("replaces owner buckets when a file AST changes", () => {
-		const references = new CallableUsageReferences();
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
 		const scenario = new CallableReferenceReplacementScenario(references);
 		scenario.append_source("old_call");
 		scenario.append_source("new_call");

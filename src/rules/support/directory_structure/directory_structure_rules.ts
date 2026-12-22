@@ -1,26 +1,30 @@
-import { relative } from "node:path";
 import { MAX_DIRECTORY_CLASSES, MAX_PER_DIRECTORY, MIN_DIRECTORY_CLASSES, MIN_PER_DIRECTORY } from "src/constants";
-import type { IOContract } from "src/io/protocols";
-import type { AstClassNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DirectoryViolationContext } from "src/model_types";
-import type { DirectoryFileSet } from "src/project_analysis_types";
+import type { DirectoryFacadeRulesContract, DirectorySourceStructureContract } from "src/analysis_protocols";
+import type {
+	DirectoryStructureRulesContract,
+	DirectoryStructureRulesOptions,
+} from "src/rules/support/directory_structure/types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { DIRECTORY_RULE_IDS } from "src/rules/constants";
-import { DirectoryFacadeRules } from "src/rules/support/directory_structure/directory_facade_rules";
-import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
-import { DirectorySourceStructure } from "src/rules/support/directory_structure/directory_source_structure";
 import type { ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
+import { DIRECTORY_RULE_IDS } from "src/rules/constants";
+import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
+import type { NormalizedAstFile } from "src/types";
+import type { AstClassNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _directory source classification_, _directory size diagnostics_. **/
-export class DirectoryStructureRules {
+export class DirectoryStructureRules implements DirectoryStructureRulesContract {
 	private readonly _minimum_files: number;
 	private readonly _maximum_files: number;
 	private readonly _file_catalog: DirectoryFileCatalog;
-	private readonly _facade_rules: DirectoryFacadeRules;
-	private readonly _source_structure: DirectorySourceStructure;
+	private readonly _facade_rules: DirectoryFacadeRulesContract;
+	private readonly _source_structure: DirectorySourceStructureContract;
 	private readonly _module_declarations_rule: ModuleDeclarationsRuleContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _direct source file count_. **/
 	/** Responsibilities: _selection directory-size rule file_. **/
@@ -116,7 +120,7 @@ export class DirectoryStructureRules {
 		const rule = new DiagnosticRule(rule_id);
 		return [
 			rule.parameterized_violation(
-				relative(class_root, class_directory),
+				this._path_adapter.relative(class_root, class_directory),
 				1,
 				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(class_count)]])),
 			),
@@ -148,17 +152,22 @@ export class DirectoryStructureRules {
 
 	/** Responsibilities: _collection structure violations directory_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor(
-		directory_files: DirectoryFileSet,
-		file_io: IOContract,
-		module_declarations_rule: ModuleDeclarationsRuleContract,
-	) {
+	public constructor(options: DirectoryStructureRulesOptions) {
+		const {
+			directory_files,
+			file_io,
+			module_declarations_rule,
+			facade_rules,
+			source_structure,
+			path_adapter,
+		} = options;
 		this._minimum_files = MIN_PER_DIRECTORY;
 		this._maximum_files = MAX_PER_DIRECTORY;
-		this._file_catalog = new DirectoryFileCatalog(directory_files, file_io);
-		this._facade_rules = new DirectoryFacadeRules();
-		this._source_structure = new DirectorySourceStructure();
+		this._file_catalog = new DirectoryFileCatalog(directory_files, file_io, path_adapter);
+		this._facade_rules = facade_rules;
+		this._source_structure = source_structure;
 		this._module_declarations_rule = module_declarations_rule;
+		this._path_adapter = path_adapter;
 	}
 	/** Responsibilities: _public operation_. **/
 	public directory_violation(directory: string, repo_root: string): ViolationContract[] {
@@ -170,7 +179,7 @@ export class DirectoryStructureRules {
 		const rule = new DiagnosticRule(rule_id);
 		return [
 			rule.parameterized_violation(
-				relative(repo_root, directory),
+				this._path_adapter.relative(repo_root, directory),
 				1,
 				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(file_count)]])),
 			),

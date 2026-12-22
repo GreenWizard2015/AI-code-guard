@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
 import { LexicalBindingScope } from "src/parser/lexical_binding_scope";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("lexical binding scope", () => {
@@ -12,7 +13,9 @@ describe("lexical binding scope", () => {
 			true,
 		);
 		const reference_statement = source.statements.find(ts.isExpressionStatement);
-		const scope = new LexicalBindingScope(source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const scope = new LexicalBindingScope(source, ast_adapters);
 		let shadowed = false;
 		if (reference_statement !== undefined) {
 			shadowed = scope.value_name_shadowed(reference_statement.expression, "imported_value");
@@ -29,7 +32,9 @@ describe("lexical binding scope", () => {
 			true,
 		);
 		const function_statement = source.statements.find(ts.isFunctionDeclaration);
-		const scope = new LexicalBindingScope(source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const scope = new LexicalBindingScope(source, ast_adapters);
 		let inner_shadowed = false;
 		if (function_statement !== undefined && function_statement.body !== undefined) {
 			const first_statement = function_statement.body.statements.find(ts.isBlock);
@@ -52,7 +57,9 @@ describe("lexical binding scope", () => {
 			true,
 		);
 		const function_statement = source.statements.find(ts.isFunctionDeclaration);
-		const scope = new LexicalBindingScope(source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const scope = new LexicalBindingScope(source, ast_adapters);
 		let outer_shadowed = true;
 		if (function_statement !== undefined && function_statement.body !== undefined) {
 			const outer_use = function_statement.body.statements.find(ts.isExpressionStatement);
@@ -71,7 +78,9 @@ describe("lexical binding scope", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const scope = new LexicalBindingScope(source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const scope = new LexicalBindingScope(source, ast_adapters);
 		const function_statement = source.statements.find(ts.isFunctionDeclaration);
 		assert.ok(function_statement && function_statement.body);
 		const function_body = function_statement.body;

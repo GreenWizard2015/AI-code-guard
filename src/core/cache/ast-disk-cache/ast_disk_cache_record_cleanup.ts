@@ -1,12 +1,13 @@
-import { resolve } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstCacheRecordState } from "src/core/cache/ast-disk-cache/records/ast_cache_record_state";
-import type { AstCacheSourceIdentity } from "src/core/cache/ast-disk-cache/types";
+import type { AstDiskCacheRecordCleanupOptions, AstCacheSourceIdentity } from "src/core/cache/ast-disk-cache/types";
 import type { IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
 import type { AstCacheEntryContract } from "src/source_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _cache record validation_, _cache entry retention_. **/
 export class AstDiskCacheRecordCleanup {
@@ -16,12 +17,21 @@ export class AstDiskCacheRecordCleanup {
 	private readonly _failure_classification: SystemFailureClassificationContract;
 	private readonly _cleaned_entries: Map<string, AstCacheEntryContract>;
 	private readonly _unavailable_reason: string = "cache file unavailable";
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _cache record validation_. **/
 	private validated_record(file: string): AstCacheEntryContract {
 		try {
 			const record: AstCacheRecord = JSON.parse(this._file_io.file(file).file_text());
-			const state = new AstCacheRecordState(this._cache_directory, file, this._project_identity, record);
+			const state = new AstCacheRecordState({
+				cache_directory: this._cache_directory,
+				cache_file: file,
+				project_identity: this._project_identity,
+				record,
+				path_adapter: this._path_adapter,
+				crypto_adapter: this._crypto_adapter,
+			});
 			return state.validated_entry(this._file_io);
 		} catch (error) {
 			if (!this._failure_classification.check(String(error), BoundaryFailureCategory.CacheRead)) {
@@ -32,18 +42,14 @@ export class AstDiskCacheRecordCleanup {
 	}
 
 	/** Responsibilities: _record cleanup state_. **/
-	public constructor(
-		cache_directory: string,
-		project_identity: string,
-		file_io: IOContract,
-		failure_classification: SystemFailureClassificationContract,
-		cleaned_entries: Map<string, AstCacheEntryContract>,
-	) {
-		this._cache_directory = cache_directory;
-		this._project_identity = project_identity;
-		this._file_io = file_io;
-		this._failure_classification = failure_classification;
-		this._cleaned_entries = cleaned_entries;
+	public constructor(options: AstDiskCacheRecordCleanupOptions) {
+		this._cache_directory = options.cache_directory;
+		this._project_identity = options.project_identity;
+		this._file_io = options.file_io;
+		this._failure_classification = options.failure_classification;
+		this._cleaned_entries = options.cleaned_entries;
+		this._path_adapter = options.path_adapter;
+		this._crypto_adapter = options.crypto_adapter;
 	}
 
 	/** Responsibilities: _cache record pruning_. **/
@@ -59,14 +65,21 @@ export class AstDiskCacheRecordCleanup {
 			}
 			return;
 		}
-		this._cleaned_entries.set(resolve(file), entry);
+		this._cleaned_entries.set(this._path_adapter.resolve(file), entry);
 	}
 
 	/** Responsibilities: _cache record lookup_. **/
 	public cache_entry(path: string, source_file: string, source_hash: string): AstCacheEntryContract {
 		try {
 			const record: AstCacheRecord = JSON.parse(this._file_io.file(path).file_text());
-			const state = new AstCacheRecordState(this._cache_directory, path, this._project_identity, record);
+			const state = new AstCacheRecordState({
+				cache_directory: this._cache_directory,
+				cache_file: path,
+				project_identity: this._project_identity,
+				record,
+				path_adapter: this._path_adapter,
+				crypto_adapter: this._crypto_adapter,
+			});
 			const identity: AstCacheSourceIdentity = { source_file, source_hash };
 			return state.entry(identity);
 		} catch (error) {

@@ -1,6 +1,6 @@
 import type { ContextSourceRecordCacheContract } from "src/cache_protocols";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstDiskCacheContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
@@ -9,24 +9,29 @@ import type { LintSourceRecordData } from "src/source_types";
 export class ContextSourceRecordCache implements ContextSourceRecordCacheContract {
 	private readonly _disk_cache: AstDiskCacheContract;
 	private readonly _enabled: boolean;
+	private readonly _texts: ReadonlyMap<string, string>;
 
 	/** Responsibilities: _cache construction_. **/
-	public constructor(disk_cache: AstDiskCacheContract, enabled: boolean) {
+	public constructor(
+		disk_cache: AstDiskCacheContract,
+		enabled: boolean,
+		texts: ReadonlyMap<string, string>,
+	) {
 		this._disk_cache = disk_cache;
 		this._enabled = enabled;
+		this._texts = texts;
 	}
 
 	/** Responsibilities: _stale cache removal_. **/
 	public clean(): void {
 		if (this._enabled) {
-			this._disk_cache.clean_unused_records();
+		this._disk_cache.clean_to_snapshot(this._texts);
 		}
 	}
 
 	/** Responsibilities: _TypeScript AST cache_. **/
 	public cached_asts(
 		files: readonly string[],
-		texts: ReadonlyMap<string, string>,
 		stage_timer: LintStageTimerContract,
 	): Map<string, NormalizedAstFile> {
 		const cached = new Map<string, NormalizedAstFile>();
@@ -35,7 +40,7 @@ export class ContextSourceRecordCache implements ContextSourceRecordCacheContrac
 		}
 		return stage_timer.measure("startup.project-context.typescript-ast-disk-cache-read", () => {
 			for (const file of files) {
-				const text = texts.get(file);
+				const text = this._texts.get(file);
 				let source_text = "";
 				if (text !== undefined) {
 					source_text = text;
@@ -56,7 +61,6 @@ export class ContextSourceRecordCache implements ContextSourceRecordCacheContrac
 	/** Responsibilities: _TypeScript AST persistence_. **/
 	public write(
 		files: readonly string[],
-		texts: ReadonlyMap<string, string>,
 		records: readonly LintSourceRecordData[],
 		cached: ReadonlyMap<string, NormalizedAstFile>,
 		stage_timer: LintStageTimerContract,
@@ -71,7 +75,7 @@ export class ContextSourceRecordCache implements ContextSourceRecordCacheContrac
 				}
 				const record = records[index];
 				if (record !== undefined) {
-					const text = texts.get(file);
+					const text = this._texts.get(file);
 					let source_text = "";
 					if (text !== undefined) {
 						source_text = text;

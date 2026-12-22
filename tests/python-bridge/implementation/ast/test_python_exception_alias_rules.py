@@ -1,8 +1,10 @@
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
 from constants import BUILTINS_DICTIONARY_SOURCE
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 
 
 class PythonExceptionAliasRulesTest(unittest.TestCase):
@@ -11,7 +13,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
     def test_collects_broad_exception_singleton_tuple_alias(self) -> None:
         """Responsibilities: _broad singleton exception tuple_."""
         source = "errors = (Exception,)\ntry:\n    raise ValueError()\nexcept errors:\n    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
             ["broad-except"],
@@ -32,14 +34,26 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except converted:\n"
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         broad_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
         self.assertEqual(len(broad_issues), 2)
+
+    def test_self_referential_subscript_alias_does_not_recurse(self) -> None:
+        """Responsibilities: _cyclic exception alias resolution_."""
+        source = (
+            "def with_text(text_size, baseline):\n"
+            "    text_size = (text_size[0], text_size[1] + baseline)\n"
+        )
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+
+        issues = collector.coding_issues()
+        issue_kinds = [issue["kind"] for issue in issues]
+        self.assertNotIn("broad-except", issue_kinds)
 
     def test_collects_direct_converted_broad_exception(self) -> None:
         """Responsibilities: _exception alias_."""
         source = "try:\n    run()\nexcept tuple([Exception]):\n    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertIn("broad-except", [issue["kind"] for issue in collector.coding_issues()])
 
     def test_collects_dynamic_type_in_with_context(self) -> None:
@@ -49,7 +63,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             'with type("Session", (nullcontext,), {})("value") as session:\n'
             "    str(session)\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertIn("dynamic-type", [issue["kind"] for issue in collector.coding_issues()])
 
     def test_collects_dynamic_type_in_every_with_context(self) -> None:
@@ -59,7 +73,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             'with nullcontext(), type("Session", (), {})("value"):\n'
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -69,7 +83,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
         """Responsibilities: _class base dynamic type_."""
         source = 'class Record(type("RecordBase", (), {})):\n'
         source += "    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertIn(
             "dynamic-type",
             [issue["kind"] for issue in collector.coding_issues()],
@@ -78,7 +92,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
     def test_collects_broad_except_star(self) -> None:
         """Responsibilities: _broad except-star_."""
         source = "try:\n    raise Exception()\nexcept* Exception:\n    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
             ["broad-except"],
@@ -100,7 +114,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except Exception as unused:\n"
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
 
         self.assertEqual([issue["line"] for issue in issues], [10])
@@ -114,7 +128,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except (*exceptions,):\n"
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "python-multi-except"],
             ["python-multi-except"],
@@ -131,7 +145,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except expected_errors():\n"
             "    recover()\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "python-multi-except"],
             ["python-multi-except"],
@@ -150,7 +164,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except (*errors,):\n"
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "python-multi-except"],
             ["python-multi-except", "python-multi-except"],
@@ -159,7 +173,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
     def test_collects_sliced_exception_tuple_alias(self) -> None:
         """Responsibilities: _sliced exception sequence coverage_."""
         source = "errors = (ValueError, TypeError)\ntry:\n    run()\nexcept errors[:]:\n    pass\n"
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertIn(
             "python-multi-except",
             [issue["kind"] for issue in collector.coding_issues()],
@@ -187,13 +201,13 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
             "except builtins_alias.Exception:\n"
             "    value = 4\n"
         )
-        collector = PythonAstTree(source, ast.parse(source))
+        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = {issue["kind"] for issue in collector.coding_issues()}
         self.assertIn("broad-except", kinds)
 
     def test_collects_builtins_dictionary_aliases(self) -> None:
         """Responsibilities: _builtins dictionary alias coverage_."""
-        collector = PythonAstTree(BUILTINS_DICTIONARY_SOURCE, ast.parse(BUILTINS_DICTIONARY_SOURCE))
+        collector = PythonAstTree(BUILTINS_DICTIONARY_SOURCE, ast.parse(BUILTINS_DICTIONARY_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in collector.coding_issues()]
         self.assertEqual(
             {

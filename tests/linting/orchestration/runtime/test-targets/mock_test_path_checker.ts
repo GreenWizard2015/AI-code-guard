@@ -1,4 +1,4 @@
-import type { TestTargetImport } from "src/model/ast/normalized_ast_types";
+import type { TestTargetImport } from "src/types";
 import type { TestPathCheckerContract } from "src/testing_protocols";
 
 /** Responsibilities: _test path fixtures_, _import target fixtures_. **/

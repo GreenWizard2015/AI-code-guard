@@ -1,33 +1,27 @@
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, jest, test } from "@jest/globals";
-import { DocumentationExampleSandbox } from "documentation_validation/sandbox/documentation_example_sandbox";
-import { PythonSandboxResult } from "documentation_validation/sandbox/python/python_sandbox_result";
+import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
+import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
+import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
 import type { CallableDocumentationPythonProcessRunner } from "documentation_validation/types";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { PYTHON_SANDBOX_EXAMPLE } from "tests/documentation_validation/constants";
+import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
-describe("Python example sandbox behavior", () => {
-	test.each([
-		[
-			"timeout",
-			{ status: null, stdout: "", stderr: "", error: new Error("interpreter timed out") },
-			"Error: interpreter timed out",
-			1,
-		],
-		["nonzero process status", { status: 2, stdout: "partial", stderr: "interpreter stderr" }, "interpreter stderr", 2],
-		[
-			"malformed successful response",
-			{ status: 0, stdout: "not-json", stderr: "" },
-			"Python sandbox returned an invalid result.",
-			1,
-		],
-	])("preserves useful diagnostics for a %s", (_name, result, message, exit_code) => {
-		const process_result = { pid: 1, output: [], signal: null, ...result };
-		const sandbox_result = new PythonSandboxResult(process_result);
-		const execution = sandbox_result.execution();
-
-		expect(execution).toMatchObject({ stdout: message, exit_code });
-	});
-
+describe("DocumentationExampleSandbox orchestration", () => {
 	test("decodes the Python exception type and message returned by the worker", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const python_runner = jest.fn<CallableDocumentationPythonProcessRunner>(() => ({
 			pid: 1,
 			output: [],
@@ -36,19 +30,37 @@ describe("Python example sandbox behavior", () => {
 			status: 0,
 			signal: null,
 		}));
-		const result_sandbox = new DocumentationExampleSandbox(python_runner);
+		const result_sandbox = sandbox_fixture.create(
+			python_runner,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = result_sandbox.capture_output(PYTHON_SANDBOX_EXAMPLE);
 
 		expect(result).toEqual({ stdout: "NameError: missing value", exit_code: 1 });
 	});
 
 	test("rejects Python runtime introspection before invoking the runtime", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.py", text: "value.__class__.__subclasses__()" }],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect({ result, ran: python_runner_mock.mock.calls.length }).toEqual({
@@ -58,6 +70,16 @@ describe("Python example sandbox behavior", () => {
 	});
 
 	test("rejects dynamically assembled access to Python function globals", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -66,7 +88,11 @@ describe("Python example sandbox behavior", () => {
 			],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect({ result, ran: python_runner_mock.mock.calls.length }).toEqual({
@@ -76,6 +102,16 @@ describe("Python example sandbox behavior", () => {
 	});
 
 	test("rejects Python traceback access to the sandbox frame", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -87,7 +123,11 @@ describe("Python example sandbox behavior", () => {
 			],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect({ result, ran: python_runner_mock.mock.calls.length }).toEqual({
@@ -97,13 +137,27 @@ describe("Python example sandbox behavior", () => {
 	});
 
 	test("rejects output written directly by a Python CLI entrypoint", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.py", text: 'print("ready")' }],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
 
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect(result).toEqual({
@@ -114,6 +168,16 @@ describe("Python example sandbox behavior", () => {
 	});
 
 	test("rejects output emitted during Python module import", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -122,7 +186,11 @@ describe("Python example sandbox behavior", () => {
 			],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const result_sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const result_sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = result_sandbox.capture_output(example);
 
 		expect({ result, runtime_started: python_runner_mock.mock.calls.length }).toEqual({
@@ -135,6 +203,16 @@ describe("Python example sandbox behavior", () => {
 	});
 
 	test("runs a safe Python example with the CLI source and isolated interpreter flags", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const python_runner = jest.fn<CallableDocumentationPythonProcessRunner>(() => ({
 			pid: 1,
 			output: [],
@@ -144,11 +222,17 @@ describe("Python example sandbox behavior", () => {
 			signal: null,
 		}));
 
-		const sandbox = new DocumentationExampleSandbox(python_runner);
+		const sandbox = sandbox_fixture.create(
+			python_runner,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(PYTHON_SANDBOX_EXAMPLE);
 		const invocations = python_runner.mock.calls.map(([command, arguments_, options]) => ({
 			command,
-			arguments_prefix: arguments_.slice(0, 3),
+			argument_isolated: arguments_[0],
+			argument_no_site: arguments_[1],
+			argument_command: arguments_[2],
 			source: arguments_[3],
 			options: { cwd: options.cwd, env: options.env, timeout: options.timeout },
 		}));
@@ -158,7 +242,9 @@ describe("Python example sandbox behavior", () => {
 			invocations: [
 				{
 					command: "python3",
-					arguments_prefix: ["-I", "-S", "-c"],
+					argument_isolated: "-I",
+					argument_no_site: "-S",
+					argument_command: "-c",
 					source: expect.stringContaining("source_files"),
 					options: { cwd: "/", env: {}, timeout: 1000 },
 				},

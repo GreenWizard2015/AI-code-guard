@@ -1,13 +1,16 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargets } from "src/linting/orchestration/runtime/test-targets/test_targets";
-import { TestTargetImports } from "src/linting/test_target_imports";
-import type { AstPythonImport } from "src/model/ast/normalized_ast_types";
+import { TestTargetImportExtractor } from "src/linting/test-target-imports/test_target_import_extractor";
+import { TestTargetImportUsageIndex } from "src/linting/test-target-imports/test_target_import_usage_index";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import type { AstPythonImport } from "src/types";
 import { MockTestPathChecker } from "tests/linting/orchestration/runtime/test-targets/mock_test_path_checker";
 
-describe("Python test target resolution", () => {
+describe("test target resolution", () => {
 	test("does not count imports used only under TYPE_CHECKING", () => {
 		const imports: AstPythonImport[] = [
 			{ line: 1, kind: "from", module: "src.core.token_value", names: [{ name: "TokenValue", alias: "" }] },
@@ -30,7 +33,19 @@ describe("Python test target resolution", () => {
 			"    def test_ast(self):",
 			"        return inspect('class Parcel: pass')",
 		].join("\n");
-		const import_analyzer = new TestTargetImports();
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const import_analyzer = new TestTargetImportExtractor(
+			test_target_ast_adapters,
+			new TestTargetImportUsageIndex(test_target_ast_adapters),
+		);
 		const result = import_analyzer.python(imports, source);
 
 		expect(result.map((item) => [item.specifier, item.usage_count])).toEqual([
@@ -39,9 +54,59 @@ describe("Python test target resolution", () => {
 		]);
 	});
 
+	test("counts TypeScript import uses and excludes type-only and test-support imports", () => {
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const import_analyzer = new TestTargetImportExtractor(
+			test_target_ast_adapters,
+			new TestTargetImportUsageIndex(test_target_ast_adapters),
+		);
+		const source = ast_adapters.compiler.source_files.source_file(
+			"target-imports.ts",
+			[
+				'import { Widget as ImportedWidget, unused_value } from "src/linting/widget";',
+				'import type { WidgetModel } from "src/linting/widget-model";',
+				'import { Fixture } from "tests/core/fixture";',
+				"const widget = new ImportedWidget();",
+				"widget.render();",
+				"Fixture.create();",
+			].join("\n"),
+			true,
+			"typescript",
+		);
+
+		expect(import_analyzer.production_typescript(source)).toEqual([
+			{ specifier: "src/linting/widget", names: ["Widget"], usage_count: 1 },
+			{ specifier: "src/linting/widget", names: ["unused_value"], usage_count: 0 },
+		]);
+	});
+
 	test("resolves application and project-root packages", () => {
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"));
-		const targets = new TestTargets("/project", organization, new MockTestPathChecker());
+		const path_adapter = new NodePathAdapter();
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"), path_adapter);
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const targets = new TestTargets(
+			"/project",
+			organization,
+			new MockTestPathChecker(),
+			test_target_ast_adapters,
+			path_adapter,
+		);
 		const application = targets.valid("tests/payments/test_reader.py", "from payments.reader import Reader\n", true, [
 			{ line: 1, kind: "from", module: "payments.reader", names: [{ name: "Reader", alias: "" }] },
 		]);
@@ -63,8 +128,24 @@ describe("Python test target resolution", () => {
 	});
 
 	test("resolves Python bridge imports from the test's source root", () => {
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker());
-		const targets = new TestTargets("/project", organization, new MockTestPathChecker());
+		const path_adapter = new NodePathAdapter();
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker(), path_adapter);
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const targets = new TestTargets(
+			"/project",
+			organization,
+			new MockTestPathChecker(),
+			test_target_ast_adapters,
+			path_adapter,
+		);
 		const imports: AstPythonImport[] = [
 			{
 				line: 1,
@@ -91,8 +172,24 @@ describe("Python test target resolution", () => {
 	});
 
 	test("does not anchor to imported test-support modules", () => {
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker());
-		const targets = new TestTargets("/project", organization, new MockTestPathChecker());
+		const path_adapter = new NodePathAdapter();
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker(), path_adapter);
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const targets = new TestTargets(
+			"/project",
+			organization,
+			new MockTestPathChecker(),
+			test_target_ast_adapters,
+			path_adapter,
+		);
 		const imports: AstPythonImport[] = [
 			{
 				line: 1,
@@ -120,8 +217,24 @@ describe("Python test target resolution", () => {
 	});
 
 	test("continues to a matching declaration when the most-used import has another test root", () => {
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker());
-		const targets = new TestTargets("/project", organization, new MockTestPathChecker());
+		const path_adapter = new NodePathAdapter();
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker(), path_adapter);
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const targets = new TestTargets(
+			"/project",
+			organization,
+			new MockTestPathChecker(),
+			test_target_ast_adapters,
+			path_adapter,
+		);
 		const imports: AstPythonImport[] = [
 			{
 				line: 1,
@@ -157,8 +270,24 @@ describe("Python test target resolution", () => {
 	});
 
 	test("uses normalized Python imports instead of matching source strings", () => {
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"));
-		const targets = new TestTargets("/project", organization, new MockTestPathChecker());
+		const path_adapter = new NodePathAdapter();
+		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"), path_adapter);
+		const ast_adapter_bundle = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_bundle.dependencies();
+		const test_target_ast_adapters = {
+			declarations: ast_adapters.declarations,
+			expressions: ast_adapters.expressions,
+			module_bindings: ast_adapters.module_analysis.module_bindings,
+			traversal: ast_adapters.compiler.traversal,
+			source_files: ast_adapters.compiler.source_files,
+		};
+		const targets = new TestTargets(
+			"/project",
+			organization,
+			new MockTestPathChecker(),
+			test_target_ast_adapters,
+			path_adapter,
+		);
 		const imports: AstPythonImport[] = [
 			{ line: 1, kind: "from", module: "os", names: [{ name: "Path", alias: "" }] },
 			{ line: 1, kind: "from", module: "payments.reader", names: [{ name: "Reader", alias: "" }] },

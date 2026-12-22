@@ -57,3 +57,8 @@ export const DIRECTORY_RULE_IDS = {
 	class_maximum: "directory-class-max-size",
 	test_production_mix: "test-production-directory-mix",
 } as const;
+export const TASK_REPORT_DIRECTORY_SCOPE = "directory";
+export const TASK_REPORT_FILE_PLACEMENT_SCOPE = "file-placement";
+export const UNCLASSIFIED_TASK_REPORT_SCOPE = "unclassified";
+
+export const PROJECT_ANALYSIS_RULE_IDS: ReadonlySet<string> = new Set(["missing-import", "unused-file"]);

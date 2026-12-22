@@ -24,6 +24,7 @@ export class PythonCacheWorker implements PythonAstWorkerContract, PythonAstWork
 	private _exit_deferred = false;
 	private _exit_requested = false;
 	private _calls = 0;
+	private readonly _parsed_sources: string[][];
 
 	/** Responsibilities: _worker lease resource reclamation_. **/
 	private release_lease_resources(): void {
@@ -42,6 +43,7 @@ export class PythonCacheWorker implements PythonAstWorkerContract, PythonAstWork
 		this._lease_resources = new Set<PythonAstWorkerLeaseResourceContract>();
 		this._exit_events = new EventEmitter();
 		this._close_events = new EventEmitter();
+		this._parsed_sources = [];
 	}
 
 	/** Responsibilities: _worker batch identity_. **/
@@ -79,6 +81,7 @@ export class PythonCacheWorker implements PythonAstWorkerContract, PythonAstWork
 	/** Responsibilities: _batch AST fixture delivery_. **/
 	public batch_result(batch_id: string, sources: Map<string, string>): PythonAstWorkerResponse {
 		this._calls += 1;
+		this._parsed_sources.push([...sources.values()]);
 		const asts = new Map<string, ReturnType<AstModel["empty_ast_file"]>>();
 		for (const name of sources.keys()) {
 			asts.set(name, this._result);
@@ -188,5 +191,10 @@ export class PythonCacheWorker implements PythonAstWorkerContract, PythonAstWork
 	/** Responsibilities: _worker request count observation_. **/
 	public call_count(): number {
 		return this._calls;
+	}
+
+	/** Responsibilities: _parsed worker source texts_. **/
+	public parsed_sources(): string[][] {
+		return this._parsed_sources;
 	}
 }

@@ -1,7 +1,5 @@
 import type { Context } from "node:vm";
-import { runInContext } from "node:vm";
 import {
-	DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
 	TYPESCRIPT_DESCRIBE_KEY,
 	TYPESCRIPT_EXPECT_KEY,
 	TYPESCRIPT_IT_KEY,
@@ -14,6 +12,7 @@ import {
 import type {
 	DocumentationExampleConsoleContract,
 	DocumentationJestRuntimeContract,
+	DocumentationAssertAdapterProtocol,
 	TypeScriptExampleModuleRuntimeContract,
 	TypeScriptExampleTestRuntimeContract,
 } from "documentation_validation/protocols";
@@ -41,14 +40,19 @@ export class TypeScriptExampleTestRuntime implements TypeScriptExampleTestRuntim
 	private readonly _suite_registration: CallableDocumentationSuiteRegistration;
 	private readonly _before_each_registration: CallableDocumentationBeforeEach;
 	private readonly _expectation_factory: CallableDocumentationExpectationFactory;
+	private readonly _assertions: DocumentationAssertAdapterProtocol;
 
 	/** Responsibilities: _test runtime initialization_. **/
-	public constructor(example_console: DocumentationExampleConsoleContract) {
+	public constructor(
+		example_console: DocumentationExampleConsoleContract,
+		assertions: DocumentationAssertAdapterProtocol,
+	) {
 		this._test_callbacks = [];
 		this._callback_names = new Map<CallableDocumentationTestCallback, string>();
 		this._suite_names = [];
 		this._before_each_callbacks = [];
 		this._example_console = example_console;
+		this._assertions = assertions;
 		this._jest_runtime = new DocumentationJestRuntime(example_console);
 		const register_test: CallableDocumentationTestRegistration = (name, callback) => {
 			const setup_callbacks = [...this._before_each_callbacks];
@@ -78,7 +82,7 @@ export class TypeScriptExampleTestRuntime implements TypeScriptExampleTestRuntim
 			}
 		};
 		this._before_each_registration = (callback) => this._before_each_callbacks.push(callback);
-		this._expectation_factory = <T>(actual: T) => new DocumentationExampleExpectation(actual);
+		this._expectation_factory = <T>(actual: T) => new DocumentationExampleExpectation(actual, this._assertions);
 	}
 
 	/** Responsibilities: _sandbox global installation_. **/
@@ -127,19 +131,5 @@ export class TypeScriptExampleTestRuntime implements TypeScriptExampleTestRuntim
 			return { done: true, error: "Documentation test files did not register valid test cases." };
 		}
 		return { done: true, error: "" };
-	}
-
-	/** Responsibilities: _test callback execution_. **/
-	public run_registered_tests(context: Context): DocumentationTestResult {
-		try {
-			runInContext(
-				`globalThis.__documentation_test_result__ = { done: false, error: '' }; Promise.resolve().then(async () => { for (const callback of ${TYPESCRIPT_TEST_CALLBACKS_KEY}) { try { await callback(); } catch (error) { throw new Error(String(${TYPESCRIPT_TEST_CALLBACK_NAMES_KEY}.get(callback)) + ": " + String(error)); } } }).then(() => { __documentation_test_result__.done = true; }, (error) => { __documentation_test_result__.done = true; __documentation_test_result__.error = String(error); });`,
-				context,
-				{ filename: "<documentation-tests>", timeout: DOCUMENTATION_EXAMPLE_TIMEOUT_MS },
-			);
-		} catch (error) {
-			return { done: true, error: String(error) };
-		}
-		return runInContext("__documentation_test_result__", context);
 	}
 }

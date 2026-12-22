@@ -1,6 +1,6 @@
 import type { CallableSymbolIndexContract } from "src/analysis_protocols";
-import type { CallableProjectIndex } from "src/metrics/types";
-import type { AstTypeMemberRecord } from "src/model/ast/normalized_ast_types";
+import type { CallableProjectIndex } from "src/analysis/metrics/types";
+import type { AstTypeMemberRecord } from "src/types";
 
 /** Responsibilities: _source-qualified symbol resolution_, _type member lookup_. **/
 export class CallableSymbolIndex implements CallableSymbolIndexContract {

@@ -1,8 +1,7 @@
-import { resolve } from "node:path";
 import { PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
 import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
-import type { ProjectTextSnapshotOptions } from "src/core/types";
-import { TypeScriptProjectResolution } from "src/module-resolution/project-resolution/type_script_project_resolution";
+import type { ProjectTextSnapshotOptions } from "src/core/project-context/types";
+import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 
 /** Responsibilities: _complete project text snapshot_, _runtime source path discovery_. **/
 export class ProjectTextSnapshot {
@@ -16,10 +15,15 @@ export class ProjectTextSnapshot {
 			return;
 		}
 		const { repo_root, source_io } = this._options;
-		const resolution = new TypeScriptProjectResolution(repo_root, source_io);
+		const resolution = new TypeScriptProjectResolution(
+			repo_root,
+			source_io,
+			this._options.path_adapter,
+			this._options.typescript,
+		);
 		const configuration_files = [
 			...resolution.configuration_files(),
-			resolve(repo_root, PYTHON_PROJECT_CONFIGURATION_FILE),
+			this._options.path_adapter.resolve(repo_root, PYTHON_PROJECT_CONFIGURATION_FILE),
 		];
 		for (const file of configuration_files) {
 			if (this._complete_texts.has(file) || !source_io.source_available(file)) {
@@ -66,7 +70,11 @@ export class ProjectTextSnapshot {
 	public constructor(options: ProjectTextSnapshotOptions) {
 		this._options = options;
 		this._complete_texts = new Map(options.provided_texts);
-		this._runtime_source_paths = new ProjectRuntimeSourcePaths(options.repo_root, options.source_io);
+		this._runtime_source_paths = new ProjectRuntimeSourcePaths(
+			options.repo_root,
+			options.source_io,
+			options.path_adapter,
+		);
 	}
 
 	/** Responsibilities: _runtime source path discovery_. **/

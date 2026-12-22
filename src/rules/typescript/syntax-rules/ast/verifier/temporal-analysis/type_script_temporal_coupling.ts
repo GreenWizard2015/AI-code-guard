@@ -9,14 +9,16 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { TemporalFieldReaderIndex } from "src/rules/typescript/syntax-rules/ast/verifier/temporal-analysis/temporal_field_reader_index";
 import { TemporalFieldStateCollector } from "src/rules/typescript/syntax-rules/ast/verifier/temporal-analysis/temporal_field_state_collector";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptTemporalCouplingContract } from "src/typescript_analysis_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _field writer analysis_, _temporal coupling diagnostics_. **/
 export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _rule: RuleContract;
 	private readonly _state_collector: TemporalFieldStateCollector;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _field reader index construction_. **/
 	private field_readers(callables: readonly TemporalCallableState[]): TemporalFieldReaderIndexContract {
@@ -55,7 +57,7 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 		if (callable === undefined) {
 			return;
 		}
-		if (callable.node.kind === ts.SyntaxKind.Constructor) {
+		if (this._typescript.declaration_structure.constructor_declaration(callable.node)) {
 			for (const field of callable.writes) {
 				initialized.add(field);
 			}
@@ -67,7 +69,7 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 	/** Responsibilities: _constructor field initialization_. **/
 	private append_constructor_fields(callables: readonly TemporalCallableState[], initialized: Set<string>): void {
 		for (const callable of callables) {
-			if (callable.node.kind !== ts.SyntaxKind.Constructor) {
+			if (!this._typescript.declaration_structure.constructor_declaration(callable.node)) {
 				continue;
 			}
 			for (const field of callable.writes) {
@@ -77,10 +79,11 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 	}
 
 	/** Responsibilities: _temporal coupling analyzer initialization_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(source_file: ts.SourceFile, typescript: TypeScriptModuleAdapterDependencies) {
 		this._source_file = source_file;
+		this._typescript = typescript;
 		this._rule = new DiagnosticRule("temporal-coupling");
-		this._state_collector = new TemporalFieldStateCollector(source_file);
+		this._state_collector = new TemporalFieldStateCollector(source_file, typescript);
 	}
 
 	/** Responsibilities: _class temporal coupling diagnostics_. **/

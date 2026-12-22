@@ -1,12 +1,16 @@
-import type { TypeScriptModuleSymbolReference } from "src/module-resolution/types";
-import type { RuleContextContract } from "src/types";
-import ts from "typescript";
+import type { RuleContextContract } from "src/linting/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _imported collaborator symbol identity_, _local import aliases_. **/
 export class TypeScriptCollaboratorImports {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _context: RuleContextContract;
 	private readonly _bindings: Map<string, TypeScriptModuleSymbolReference>;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _imported name resolution_. **/
 	private imported_name(element: ts.ImportSpecifier): string {
@@ -33,7 +37,7 @@ export class TypeScriptCollaboratorImports {
 			return;
 		}
 		const bindings = clause.namedBindings;
-		if (!ts.isNamedImports(bindings)) {
+		if (!this._module_bindings.is_named_imports(bindings)) {
 			return;
 		}
 		this.append_named_bindings(bindings, this.import_module(declaration));
@@ -42,7 +46,7 @@ export class TypeScriptCollaboratorImports {
 	/** Responsibilities: _imported module identity_. **/
 	private import_module(declaration: ts.ImportDeclaration): string {
 		const module_specifier = declaration.moduleSpecifier;
-		if (!ts.isStringLiteral(module_specifier)) {
+		if (!this._expression_literals.is_string_literal(module_specifier)) {
 			return "";
 		}
 		return this._context
@@ -58,17 +62,24 @@ export class TypeScriptCollaboratorImports {
 	}
 
 	/** Responsibilities: _collaborator import index initialization_. **/
-	public constructor(source_file: ts.SourceFile, context: RuleContextContract) {
+	public constructor(
+		source_file: ts.SourceFile,
+		context: RuleContextContract,
+		module_bindings: ModuleBindingAdapterProtocol,
+		expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol,
+	) {
 		this._source_file = source_file;
 		this._context = context;
 		this._bindings = new Map();
+		this._module_bindings = module_bindings;
+		this._expression_literals = expression_literals;
 	}
 
 	/** Responsibilities: _collaborator import identity preparation_. **/
 	public prepare(): void {
 		this._bindings.clear();
 		for (const statement of this._source_file.statements) {
-			if (ts.isImportDeclaration(statement)) {
+			if (this._module_bindings.is_import_declaration(statement)) {
 				this.append_named_imports(statement);
 			}
 		}

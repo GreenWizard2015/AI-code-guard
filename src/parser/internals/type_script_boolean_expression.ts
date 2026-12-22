@@ -7,6 +7,12 @@ import type {
 	TypeScriptBooleanDeclarationIndexContract,
 	TypeScriptVariableDeclarationIndexContract,
 } from "src/typescript_analysis_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _boolean declaration resolution_, _boolean expression classification_. **/
@@ -18,6 +24,10 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 	private readonly _active_boolean_declarations: WeakSet<ts.VariableDeclaration>;
 	private readonly _comparison_operator_kinds: readonly ts.SyntaxKind[];
 	private readonly _boolean_operator_kinds: readonly ts.SyntaxKind[];
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _declaration_members: TypeScriptAstMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _source-file boolean declaration index_. **/
 	private declaration_index(index_source: ts.SourceFile): TypeScriptBooleanDeclarationIndexContract {
@@ -25,7 +35,7 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const index = new TypeScriptBooleanDeclarationIndex();
+		const index = new TypeScriptBooleanDeclarationIndex(this._ast_adapters);
 		index.append(index_source);
 		this._declaration_indexes.set(index_source, index);
 		return index;
@@ -33,16 +43,16 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 
 	/** Responsibilities: _classification complex expression resolution_. **/
 	private boolean_complex_expression(node: ts.Expression, complex_source: ts.SourceFile): boolean {
-		if (ts.isBinaryExpression(node)) {
+		if (this._expression_shape.is_binary_expression(node)) {
 			return this.boolean_binary_expression(node, complex_source);
 		}
-		if (ts.isIdentifier(node)) {
+		if (this._expression_shape.is_identifier(node)) {
 			return this.boolean_binding(node.text, complex_source, node);
 		}
-		if (ts.isPropertyAccessExpression(node)) {
+		if (this._expression_shape.is_property_access(node)) {
 			return this.declaration_index(complex_source).boolean_properties().has(node.name.text);
 		}
-		if (ts.isCallExpression(node)) {
+		if (this._expression_shape.is_call_expression(node)) {
 			return this.boolean_call(node, complex_source);
 		}
 		return false;
@@ -66,11 +76,16 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 	private boolean_binding(binding_name: string, binding_source: ts.SourceFile, reference: ts.Node): boolean {
 		let bindings = this._variable_bindings.get(binding_source);
 		if (bindings === undefined) {
-			bindings = new TypeScriptVariableBinding(binding_source, this._variable_declaration_index);
+			bindings = new TypeScriptVariableBinding(
+				binding_source,
+				this._variable_declaration_index,
+				this._ast_adapters,
+				this._declaration_members,
+			);
 			this._variable_bindings.set(binding_source, bindings);
 		}
 		const declaration = bindings.declaration(binding_name, reference);
-		if (!ts.isVariableDeclaration(declaration)) {
+		if (!this._declaration_members.is_variable_declaration(declaration)) {
 			return false;
 		}
 		return this.boolean_declaration(declaration, binding_name, binding_source);
@@ -106,7 +121,7 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 		result_name: string,
 		result_source: ts.SourceFile,
 	): boolean {
-		if (!ts.isIdentifier(declaration.name)) {
+		if (!this._expression_shape.is_identifier(declaration.name)) {
 			return false;
 		}
 		if (declaration.name.text !== result_name) {
@@ -134,18 +149,20 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 
 	/** Responsibilities: _extraction invocation targets expression_. **/
 	private call_targets(expression: ts.LeftHandSideExpression): BooleanCallTarget[] {
-		if (ts.isIdentifier(expression)) {
+		if (this._expression_shape.is_identifier(expression)) {
 			return [{ name: expression.text }];
 		}
-		if (ts.isPropertyAccessExpression(expression)) {
+		if (this._expression_shape.is_property_access(expression)) {
 			return [{ name: expression.name.text }];
 		}
 		return [];
 	}
 
-	/** Responsibilities: _boolean invocation declarations_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor(variable_declaration_index: TypeScriptVariableDeclarationIndexContract) {
+	public constructor(
+		variable_declaration_index: TypeScriptVariableDeclarationIndexContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._variable_bindings = new Map<ts.SourceFile, TypeScriptVariableBinding>();
 		this._declaration_indexes = new WeakMap<ts.SourceFile, TypeScriptBooleanDeclarationIndex>();
 		this._variable_declaration_index = variable_declaration_index;
@@ -153,7 +170,12 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 		this._active_boolean_declarations = new WeakSet<ts.VariableDeclaration>();
 		this._comparison_operator_kinds = COMPARISON_OPERATOR_KINDS;
 		this._boolean_operator_kinds = BOOLEAN_OPERATOR_KINDS;
+		this._ast_adapters = ast_adapters;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._expression_wrappers = ast_adapters.expressions.wrappers;
+		this._declaration_members = ast_adapters.declarations.members;
 	}
+
 	/** Responsibilities: _public operation_. **/
 	public boolean_call(node: ts.CallExpression, call_source: ts.SourceFile): boolean {
 		const targets = this.call_targets(node.expression);
@@ -168,13 +190,13 @@ export class TypeScriptBooleanExpression implements BooleanExpressionContract {
 
 	/** Responsibilities: _boolean expression reporting_. **/
 	public boolean_expression(node: ts.Expression, expression_source: ts.SourceFile): boolean {
-		if (ts.isParenthesizedExpression(node)) {
+		if (this._expression_wrappers.is_parenthesized_expression(node)) {
 			return this.boolean_expression(node.expression, expression_source);
 		}
 		if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
 			return true;
 		}
-		if (ts.isPrefixUnaryExpression(node)) {
+		if (this._expression_wrappers.is_prefix_unary(node)) {
 			return node.operator === ts.SyntaxKind.ExclamationToken;
 		}
 		return this.boolean_complex_expression(node, expression_source);

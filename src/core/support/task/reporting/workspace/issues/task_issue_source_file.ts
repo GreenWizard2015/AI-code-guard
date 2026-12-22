@@ -1,8 +1,8 @@
-import { isAbsolute, resolve } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { SOURCE_UNAVAILABLE } from "src/core/support/task/constants";
-import type { TaskSourceText } from "src/core/support/task/types";
+import type { TaskSourceText } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import type { TaskIssueSourceFileContract } from "src/task_protocols";
 
@@ -12,6 +12,7 @@ export class TaskIssueSourceFile implements TaskIssueSourceFileContract {
 	private readonly _file: string;
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _issue source text_. **/
 	private source_text(): TaskSourceText {
@@ -35,19 +36,21 @@ export class TaskIssueSourceFile implements TaskIssueSourceFileContract {
 		file: string,
 		file_io: IOContract,
 		boundary_failures: SystemFailureClassificationContract,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._root = root;
 		this._file = file;
 		this._file_io = file_io;
 		this._boundary_failures = boundary_failures;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _absolute issue path_. **/
 	public absolute_path(): string {
-		if (isAbsolute(this._file)) {
+		if (this._path_adapter.absolute(this._file)) {
 			return this._file;
 		}
-		return resolve(this._root, this._file);
+		return this._path_adapter.resolve(this._root, this._file);
 	}
 
 	/** Responsibilities: _directory issue classification_. **/

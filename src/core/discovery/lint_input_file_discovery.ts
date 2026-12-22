@@ -1,7 +1,7 @@
-import { dirname, resolve } from "node:path";
 import type { LintFileDiscoveryContract } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import { LintFileDiscovery } from "src/core/discovery/lint_file_discovery";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
 import type {
@@ -25,13 +25,14 @@ export class LintInputFileDiscovery {
 	private readonly _ignored_discovery: LintFileDiscoveryContract;
 	private readonly _text_files: TextFileDiscoveryContract;
 	private readonly _source_io: ProjectSourceIOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _git_ignored_paths: GitIgnoredPaths;
 	private readonly _target_candidates: string[];
 
 	/** Responsibilities: _ignored path classification_. **/
 	private is_ignored_file(file: string): boolean {
 		for (const directory of this._ignored_directories) {
-			const relation = new ProjectPathRelation(directory, file);
+			const relation = new ProjectPathRelation(directory, file, this._path_adapter);
 			if (relation.inside_root()) {
 				return true;
 			}
@@ -42,9 +43,9 @@ export class LintInputFileDiscovery {
 	/** Responsibilities: _repository candidate discovery_. **/
 	/** Responsibilities: _external candidate discovery_. **/
 	private external_project_candidates(): string[] {
-		const candidate_directories = this._target_candidates.map((file) => dirname(file));
+		const candidate_directories = this._target_candidates.map((file) => this._path_adapter.dirname(file));
 		const external_directories = candidate_directories.filter((directory) => {
-			const relation = new ProjectPathRelation(this._repo_root, directory);
+			const relation = new ProjectPathRelation(this._repo_root, directory, this._path_adapter);
 			return !relation.inside_root();
 		});
 		return external_directories.flatMap((directory) =>
@@ -56,7 +57,7 @@ export class LintInputFileDiscovery {
 	private project_candidates(paths: readonly string[]): LintProjectCandidates {
 		const has_targets = this._target_candidates.length > 0;
 		const has_repository_target = this._target_candidates.some((file) => {
-			const relation = new ProjectPathRelation(this._repo_root, file);
+			const relation = new ProjectPathRelation(this._repo_root, file, this._path_adapter);
 			return relation.inside_root();
 		});
 		let repository: string[] = [];
@@ -86,7 +87,7 @@ export class LintInputFileDiscovery {
 	/** Responsibilities: _project file selection_. **/
 	private selected_project_files(selection: LintInputSelection): string[] {
 		const repository_files = selection.files.some((file) => {
-			const relation = new ProjectPathRelation(selection.repo_root, file);
+			const relation = new ProjectPathRelation(selection.repo_root, file, this._path_adapter);
 			return relation.inside_root();
 		});
 		if (selection.target_candidates.length === 0 || repository_files) {
@@ -144,23 +145,31 @@ export class LintInputFileDiscovery {
 		this._empty_ignored_directories = new Set<string>();
 		this._repo_root = options.repo_root;
 		this._ignored_directories = options.ignored_directories;
-		this._git_ignored_paths = new GitIgnoredPaths(this._repo_root, options.source_io);
+		this._path_adapter = options.path_adapter;
+		this._git_ignored_paths = new GitIgnoredPaths(
+			this._repo_root,
+			options.source_io,
+			options.path_adapter,
+			options.operating_system,
+		);
 		this._discovery = new LintFileDiscovery(
 			this._repo_root,
 			this._ignored_directories,
 			options.source_io,
 			this._git_ignored_paths,
+			this._path_adapter,
 		);
 		this._ignored_discovery = new LintFileDiscovery(
 			this._repo_root,
 			this._empty_ignored_directories,
 			options.source_io,
 			this._git_ignored_paths,
+			this._path_adapter,
 		);
 		this._text_files = options.text_files;
 		this._source_io = options.source_io;
 		this._target_candidates = options.explicit_files
-			.map((file) => resolve(this._repo_root, file))
+			.map((file) => this._path_adapter.resolve(this._repo_root, file))
 			.filter((file) => !this.is_ignored_file(file));
 	}
 

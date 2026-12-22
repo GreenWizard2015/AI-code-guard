@@ -59,16 +59,25 @@ class PythonCallRulesAssembly:
     def collaborators(self, options: CallRulesOptionsContract) -> CallRulesCollaboratorsContract:
         """Responsibilities: _call analysis dependency assembly_."""
         timings: dict[str, float] = {}
-        downcast = PythonImplementationDowncast(options.tree, options.node_index, options.binding_index)
+        downcast = PythonImplementationDowncast(
+            options.tree,
+            options.node_index,
+            options.binding_index,
+            self._context.ast_adapters().traversal,
+        )
         reflection_names = PythonCallReflectionIndex(self._aliases, options.reference_aliases)
         return CallRulesCollaborators(
             options,
-            PythonTemporaryResultAccess(options.reference_aliases, options.node_index),
+            PythonTemporaryResultAccess(
+                options.reference_aliases,
+                options.node_index,
+                self._context.ast_adapters().source,
+            ),
             downcast,
             reflection_names,
             PythonTestTimeDependency(options.reference_aliases),
-            PythonCallReflectionRules(options, downcast, timings),
-            PythonCallMethodAnalysis(options.node_index, timings),
+            PythonCallReflectionRules(options, downcast, timings, self._context.performance_counter()),
+            PythonCallMethodAnalysis(options.node_index, timings, self._context.performance_counter()),
             timings,
         )
 
@@ -76,4 +85,4 @@ class PythonCallRulesAssembly:
         """Responsibilities: _call rules construction_."""
         options = self.options()
         collaborators = self.collaborators(options)
-        return CallRules(collaborators)
+        return CallRules(collaborators, self._context.performance_counter())

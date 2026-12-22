@@ -1,103 +1,53 @@
+import type { CallableIndexOperationHandler, StaticArrayBinaryIndexOperation } from "src/parser/typescript-aliases/callables/static-array/types";
 import ts from "typescript";
 
-/** Responsibilities: _binary index evaluation_, _operator category evaluation_. **/
+/** Responsibilities: _static binary index evaluation_, _operator category routing_. **/
 export class TypeScriptStaticArrayIndexOperation {
-	private readonly _kind: ts.SyntaxKind;
-	private readonly _left: number;
-	private readonly _right: number;
 	private readonly _categories: ReadonlyMap<ts.SyntaxKind, number>;
+	private readonly _handlers: ReadonlyMap<ts.SyntaxKind, CallableIndexOperationHandler>;
 
-	/** Responsibilities: _index arithmetic evaluation_. **/
-	private arithmetic(): number {
-		if (this._kind === ts.SyntaxKind.PlusToken) {
-			return this._left + this._right;
-		}
-		if (this._kind === ts.SyntaxKind.MinusToken) {
-			return this._left - this._right;
-		}
-		if (this._kind === ts.SyntaxKind.AsteriskToken) {
-			return this._left * this._right;
-		}
-		if (this._kind === ts.SyntaxKind.SlashToken) {
-			return this._left / this._right;
-		}
-		return this._left % this._right;
+	/** Responsibilities: _index operation initialization_. **/
+	public constructor(categories: ReadonlyMap<ts.SyntaxKind, number>) {
+		this._categories = categories;
+		this._handlers = new Map<ts.SyntaxKind, CallableIndexOperationHandler>([
+			[ts.SyntaxKind.PlusToken, (operation) => operation.left + operation.right],
+			[ts.SyntaxKind.MinusToken, (operation) => operation.left - operation.right],
+			[ts.SyntaxKind.AsteriskToken, (operation) => operation.left * operation.right],
+			[ts.SyntaxKind.SlashToken, (operation) => operation.left / operation.right],
+			[ts.SyntaxKind.PercentToken, (operation) => operation.left % operation.right],
+			[ts.SyntaxKind.BarToken, (operation) => operation.left | operation.right],
+			[ts.SyntaxKind.AmpersandToken, (operation) => operation.left & operation.right],
+			[ts.SyntaxKind.CaretToken, (operation) => operation.left ^ operation.right],
+			[ts.SyntaxKind.LessThanLessThanToken, (operation) => operation.left << operation.right],
+			[ts.SyntaxKind.GreaterThanGreaterThanToken, (operation) => operation.left >> operation.right],
+			[ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken, (operation) => operation.left >>> operation.right],
+			[ts.SyntaxKind.AmpersandAmpersandToken, (operation) => operation.left && operation.right],
+			[ts.SyntaxKind.BarBarToken, (operation) => operation.left || operation.right],
+			[ts.SyntaxKind.QuestionQuestionToken, (operation) => operation.left ?? operation.right],
+		]);
 	}
 
-	/** Responsibilities: _index bitwise evaluation_. **/
-	private bitwise(): number {
-		if (this._kind === ts.SyntaxKind.BarToken) {
-			return this._left | this._right;
+	/** Responsibilities: _supported index operation check_. **/
+	public supports(operation: StaticArrayBinaryIndexOperation): boolean {
+		const category = this._categories.get(operation.kind);
+		if (category === undefined) {
+			return false;
 		}
-		if (this._kind === ts.SyntaxKind.AmpersandToken) {
-			return this._left & this._right;
-		}
-		return this._left ^ this._right;
-	}
-
-	/** Responsibilities: _index shift evaluation_. **/
-	private shift(): number {
-		if (this._kind === ts.SyntaxKind.LessThanLessThanToken) {
-			return this._left << this._right;
-		}
-		if (this._kind === ts.SyntaxKind.GreaterThanGreaterThanToken) {
-			return this._left >> this._right;
-		}
-		return this._left >>> this._right;
-	}
-
-	/** Responsibilities: _index logical evaluation_. **/
-	private logical(): number {
-		if (this._kind === ts.SyntaxKind.AmpersandAmpersandToken) {
-			if (this._left === 0) {
-				return this._left;
-			}
-			return this._right;
-		}
-		if (this._kind === ts.SyntaxKind.BarBarToken) {
-			if (this._left !== 0) {
-				return this._left;
-			}
-			return this._right;
-		}
-		if (this._kind === ts.SyntaxKind.QuestionQuestionToken) {
-			return this._left;
-		}
-		return this._right;
+		return this._handlers.has(operation.kind) && category >= 1 && category <= 4;
 	}
 
 	/** Responsibilities: _binary index result_. **/
-	private value(): number {
-		const category = this._categories.get(this._kind);
-		if (category === 1) {
-			return this.arithmetic();
+	public evaluate(operation: StaticArrayBinaryIndexOperation): number {
+		const category = this._categories.get(operation.kind);
+		if (category === undefined) {
+			return -1;
 		}
-		if (category === 2) {
-			return this.bitwise();
+		const handler = this._handlers.get(operation.kind);
+		if (handler === undefined) {
+			return -1;
 		}
-		if (category === 3) {
-			return this.shift();
-		}
-		return this.logical();
-	}
-
-	/** Responsibilities: _binary index setup_. **/
-	public constructor(kind: ts.SyntaxKind, left: number, right: number, categories: ReadonlyMap<ts.SyntaxKind, number>) {
-		this._kind = kind;
-		this._left = left;
-		this._right = right;
-		this._categories = categories;
-	}
-
-	/** Responsibilities: _index operation support check_. **/
-	public supported(): boolean {
-		const category = this._categories.get(this._kind);
-		return category !== undefined && category > 0;
-	}
-
-	/** Responsibilities: _valid index calculation_. **/
-	public index(): number {
-		const value = this.value();
+		if (category < 1 || category > 4) { return -1; }
+		const value = handler(operation);
 		if (!Number.isInteger(value) || value < 0) {
 			return -1;
 		}

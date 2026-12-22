@@ -15,11 +15,11 @@ export class ViolationCache {
 			(field) => typeof field === "string",
 		);
 		const line_valid = typeof value.line === "number" && Number.isInteger(value.line) && value.line >= 0;
-		const number_fields_valid = line_valid && typeof value.priority === "number" && Number.isFinite(value.priority);
+		const scope_category_valid = ["file", "folder", "project"].includes(value.scope_category);
 		if (!text_fields_valid) {
 			return false;
 		}
-		if (!number_fields_valid) {
+		if (!line_valid || !scope_category_valid) {
 			return false;
 		}
 		return true;

@@ -4,17 +4,21 @@ import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_sta
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptStaticArrayKeys } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_keys";
 import { DynamicObjectMemberAliases } from "src/parser/typescript-aliases/members/dynamic_object_member_aliases";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import { DynamicRuntimeMemberExpressions } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/dynamic_runtime_member_expressions";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	DynamicObjectMemberAliasesContract,
 	DynamicRuntimeMembersContract,
 	ObjectValueRulesContract,
 } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _dynamic object access detection_, _runtime member alias resolution_. **/
@@ -31,6 +35,7 @@ export class DynamicRuntimeMembers implements DynamicRuntimeMembersContract {
 	private readonly _reflect_member_aliases: TypeScriptMemberAliasesContract;
 	private readonly _proxy_member_aliases: TypeScriptMemberAliasesContract;
 	private readonly _object_member_aliases: TypeScriptMemberAliasesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _direct dynamic member identification_. **/
 	private direct_member(receiver_expression: ts.Expression, lookup_site: ts.Node): boolean {
@@ -68,12 +73,16 @@ export class DynamicRuntimeMembers implements DynamicRuntimeMembersContract {
 		if (this.direct_member(member_expression, analysis_node)) {
 			return true;
 		}
-		for (const owner_expression of this._member_expressions.member_owners(member_expression)) {
-			if (this.owner_member(owner_expression, analysis_node)) {
-				return true;
-			}
+		if (this._expression_shape.is_property_access(member_expression)) {
+			return this.owner_member(member_expression.expression, analysis_node);
 		}
-		return false;
+		if (!this._expression_shape.is_element_access(member_expression)) {
+			return false;
+		}
+		if (!this._member_expressions.static_element_owner(member_expression)) {
+			return false;
+		}
+		return this.owner_member(member_expression.expression, analysis_node);
 	}
 
 	/** Responsibilities: _dynamic member alias classification_. **/
@@ -89,7 +98,7 @@ export class DynamicRuntimeMembers implements DynamicRuntimeMembersContract {
 
 	/** Responsibilities: _dynamic invocation identification_. **/
 	private dynamic_invocation(call_target: ts.Expression, invocation: ts.Node): boolean {
-		if (ts.isIdentifier(call_target)) {
+		if (this._expression_shape.is_identifier(call_target)) {
 			if (this._dynamic_call_names.has(call_target.text)) {
 				return true;
 			}
@@ -101,83 +110,121 @@ export class DynamicRuntimeMembers implements DynamicRuntimeMembersContract {
 		return this.dynamic_member(call_target, invocation);
 	}
 
-	/** Responsibilities: _dynamic access identification_. **/
-	private dynamic_access(access_candidate: ts.Node): boolean {
-		if (!ts.isPropertyAccessExpression(access_candidate) && !ts.isElementAccessExpression(access_candidate)) {
-			return false;
-		}
-		return this.dynamic_member(access_candidate, access_candidate);
-	}
-
 	/** Responsibilities: _dynamic property identification_. **/
 	private dynamic_property(property_candidate: ts.Node): boolean {
-		if (!ts.isPropertyAccessExpression(property_candidate)) {
-			if (!ts.isElementAccessExpression(property_candidate)) {
+		if (this._expression_shape.is_property_access(property_candidate)) {
+			if (this.property_parent_blocked(property_candidate)) {
 				return false;
 			}
+			return this.dynamic_member(property_candidate, property_candidate);
+		}
+		if (!this._expression_shape.is_element_access(property_candidate)) {
+			return false;
 		}
 		if (this.property_parent_blocked(property_candidate)) {
 			return false;
 		}
-		return this.dynamic_access(property_candidate);
+		return this.dynamic_member(property_candidate, property_candidate);
 	}
 
 	/** Responsibilities: _nested property access exclusion_. **/
 	private property_parent_blocked(property_access: ts.Node): boolean {
-		if (ts.isCallExpression(property_access.parent)) {
+		if (property_access.parent.kind === ts.SyntaxKind.CallExpression) {
 			return true;
 		}
-		if (ts.isNewExpression(property_access.parent)) {
+		if (property_access.parent.kind === ts.SyntaxKind.NewExpression) {
 			return true;
 		}
-		if (ts.isPropertyAccessExpression(property_access.parent)) {
+		if (property_access.parent.kind === ts.SyntaxKind.PropertyAccessExpression) {
 			return true;
 		}
-		return ts.isElementAccessExpression(property_access.parent);
+		return property_access.parent.kind === ts.SyntaxKind.ElementAccessExpression;
 	}
 
 	/** Responsibilities: _dynamic runtime member composition_. **/
-	public constructor(declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
+	public constructor(
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_names: ExpressionNamesContract,
+		scope_index: TypeScriptStaticExpressionScopeIndexContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._expression_shape = ast_adapters.expressions.shape;
 		this._dynamic_member_owners = new Set(["Reflect", "Proxy"]);
 		this._dynamic_call_names = new Set(["Proxy"]);
-		this._static_expression_values = new TypeScriptStaticExpressionValues(new TypeScriptStaticExpressionOperations());
-		this._object_value_rules = new ObjectIntrinsicModel(this._static_expression_values, declaration_index);
-		this._reflect_aliases = new TypeScriptExpressionAliases("Reflect", declaration_index);
-		this._proxy_aliases = new TypeScriptExpressionAliases("Proxy", declaration_index);
-		this._member_expressions = new DynamicRuntimeMemberExpressions();
+		this._static_expression_values = new TypeScriptStaticExpressionValues(
+			new TypeScriptStaticExpressionOperations(expression_names, ast_adapters.expressions),
+			scope_index,
+			expression_names,
+			new TypeScriptExpressionAliases("", declaration_index, expression_names, ast_adapters.expressions),
+			declaration_index,
+		);
+		this._object_value_rules = new ObjectIntrinsicModel(
+			this._static_expression_values,
+			declaration_index,
+			expression_names,
+			ast_adapters,
+		);
+		this._reflect_aliases = new TypeScriptExpressionAliases("Reflect", declaration_index, expression_names, ast_adapters.expressions);
+		this._proxy_aliases = new TypeScriptExpressionAliases("Proxy", declaration_index, expression_names, ast_adapters.expressions);
+		this._member_expressions = new DynamicRuntimeMemberExpressions(
+			this._static_expression_values,
+			ast_adapters.expressions.shape,
+		);
 		this._reflect_member_aliases = new TypeScriptMemberAliases(
 			"Reflect",
 			(expression, node) => this._static_expression_values.value(expression, node),
 			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
 		);
 		this._proxy_member_aliases = new TypeScriptMemberAliases(
 			"Proxy",
 			(expression, node) => this._static_expression_values.value(expression, node),
 			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
 		);
 		this._object_member_aliases = new TypeScriptMemberAliases(
 			"Object",
 			(expression, node) => this._static_expression_values.value(expression, node),
 			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
 		);
-		const static_array_keys = new TypeScriptStaticArrayKeys(declaration_index);
-		this._dynamic_object_aliases = new DynamicObjectMemberAliases("Reflect", static_array_keys, declaration_index);
-		this._proxy_object_aliases = new DynamicObjectMemberAliases("Proxy", static_array_keys, declaration_index);
+		const static_array_keys = new TypeScriptStaticArrayKeys(declaration_index, expression_names, ast_adapters.expressions);
+		this._dynamic_object_aliases = new DynamicObjectMemberAliases(
+			"Reflect",
+			static_array_keys,
+			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
+		);
+		this._proxy_object_aliases = new DynamicObjectMemberAliases(
+			"Proxy",
+			static_array_keys,
+			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
+		);
 	}
 
 	/** Responsibilities: _dynamic runtime member usage_. **/
 	public matches(candidate_node: ts.Node): boolean {
-		if (ts.isCallExpression(candidate_node)) {
-			if (this._object_value_rules.object_has_own(candidate_node)) {
-				return true;
+		if (candidate_node.kind === ts.SyntaxKind.CallExpression) {
+			if (this._expression_shape.is_call_expression(candidate_node)) {
+				if (this._object_value_rules.object_has_own(candidate_node)) {
+					return true;
+				}
+				if (this._object_value_rules.object_method(candidate_node)) {
+					return true;
+				}
+				return this.call(candidate_node);
 			}
-			if (this._object_value_rules.object_method(candidate_node)) {
-				return true;
-			}
-			return this.call(candidate_node);
 		}
-		if (ts.isNewExpression(candidate_node)) {
-			return this.construct(candidate_node);
+		if (candidate_node.kind === ts.SyntaxKind.NewExpression) {
+			if (this._expression_shape.is_new_expression(candidate_node)) {
+				return this.construct(candidate_node);
+			}
 		}
 		return this.dynamic_property(candidate_node);
 	}

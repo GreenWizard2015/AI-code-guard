@@ -23,4 +23,22 @@ export class RuntimePatchingTestSource {
 		}
 		return candidate;
 	}
+
+	/** Responsibilities: _constructor assignment selection_. **/
+	public constructor_assignment_candidate(): ts.Node {
+		const source = ts.createSourceFile("patch.ts", this._code, ts.ScriptTarget.Latest, true);
+		let assignment: ts.BinaryExpression | undefined;
+		/** Responsibilities: _syntax tree assignment search_. **/
+		const visit = (node: ts.Node): void => {
+			if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+				assignment = node;
+			}
+			node.forEachChild(visit);
+		};
+		source.forEachChild(visit);
+		if (assignment !== undefined) {
+			return assignment;
+		}
+		return source;
+	}
 }

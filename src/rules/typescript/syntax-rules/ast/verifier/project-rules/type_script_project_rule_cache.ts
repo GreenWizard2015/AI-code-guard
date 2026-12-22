@@ -1,12 +1,15 @@
 import type { TypeScriptProjectAnalysisContract } from "src/ast_verifier_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { TypeScriptProjectRuleResultCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_result_cache";
+import type {
+	ProjectRuleResultCacheContract,
+	TypeScriptProjectRuleCacheContract,
+} from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import type { CallableProjectViolationCollector } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _source violation selection_, _source violation delivery_. **/
-export class TypeScriptProjectRuleCache {
-	private readonly _results: TypeScriptProjectRuleResultCache;
+export class TypeScriptProjectRuleCache implements TypeScriptProjectRuleCacheContract {
+	private readonly _results: ProjectRuleResultCacheContract;
 
 	/** Responsibilities: _project violation grouping_. **/
 	private group_project_violations(violations: readonly ViolationContract[]): Map<string, ViolationContract[]> {
@@ -20,8 +23,8 @@ export class TypeScriptProjectRuleCache {
 	}
 
 	/** Responsibilities: _project rule cache initialization_. **/
-	public constructor() {
-		this._results = new TypeScriptProjectRuleResultCache();
+	public constructor(results: ProjectRuleResultCacheContract) {
+		this._results = results;
 	}
 
 	/** Responsibilities: _source violation lookup_. **/

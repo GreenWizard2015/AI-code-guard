@@ -26,7 +26,7 @@ class PythonRetryWithoutOwnership:
                 case ast.Call():
                     found = True
                     return
-            for child in ast.iter_child_nodes(call_candidate):
+            for child in self._node_index.children(call_candidate):
                 visit(child)
 
         visit(subtree)
@@ -34,7 +34,7 @@ class PythonRetryWithoutOwnership:
 
     def _contains_continue(self, subtree: ast.AST) -> bool:
         """Responsibilities: _continuation presence_."""
-        pending = list(reversed(list(ast.iter_child_nodes(subtree))))
+        pending = list(reversed(self._node_index.children(subtree)))
         while pending:
             candidate = pending.pop()
             match candidate:
@@ -44,7 +44,7 @@ class PythonRetryWithoutOwnership:
                     continue
                 case ast.Continue():
                     return True
-            pending.extend(reversed(list(ast.iter_child_nodes(candidate))))
+            pending.extend(reversed(self._node_index.children(candidate)))
         return False
 
     def _retry_try_node(self, candidate: ast.AST) -> bool:
@@ -94,7 +94,7 @@ class PythonRetryWithoutOwnership:
             if self._retry_try_node(loop_descendant):
                 found = True
                 return
-            for child in ast.iter_child_nodes(loop_descendant):
+            for child in self._node_index.children(loop_descendant):
                 visit(child)
 
         for statement in retry_loop.body:

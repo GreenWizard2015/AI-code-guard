@@ -1,22 +1,13 @@
-import { basename, dirname, join } from "node:path";
-import type {
-	AstSourceSpan,
-	NormalizedAstFile,
-	NormalizedAstModuleDeclarations,
-	NormalizedAstSource,
-	NormalizedAstSymbolReferences,
-} from "src/model/ast/normalized_ast_types";
+import { NormalizedAstFile, NormalizedAstModuleDeclarations, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstSourceSpan } from "src/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import {
-	MODULE_FUNCTION_KIND,
-	MODULE_PROTOCOL_NAME,
-	MODULE_TYPES_SEPARATION_RULE_ID,
-	PYTHON_DATA_MODELS_FILE_NAME,
-	PYTHON_TYPES_FILE_NAME,
-} from "src/rules/constants";
+	MODULE_FUNCTION_KIND, MODULE_PROTOCOL_NAME, MODULE_TYPES_SEPARATION_RULE_ID, PYTHON_DATA_MODELS_FILE_NAME, PYTHON_TYPES_FILE_NAME, } from "src/rules/constants";
 import type { ModuleDeclarationPolicyData } from "src/rules/support/protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _module declaration placement_, _forbidden declaration content_, _target path creation_. **/
 export class ModuleDeclarationFileAnalysis {
@@ -26,6 +17,7 @@ export class ModuleDeclarationFileAnalysis {
 	private readonly _source: NormalizedAstSource;
 	private readonly _references: NormalizedAstSymbolReferences;
 	private readonly _module_declarations: NormalizedAstModuleDeclarations;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _declaration relocation violation_. **/
 	private append_placement(
@@ -34,11 +26,11 @@ export class ModuleDeclarationFileAnalysis {
 		module_name: string,
 		rule: RuleContract,
 	): void {
-		if (spans.length === 0 || declarations.has(basename(this._file))) {
+		if (spans.length === 0 || declarations.has(this._path_adapter.basename(this._file))) {
 			return;
 		}
 		const extension = this._file.endsWith(".py") ? "py" : "ts";
-		const target = join(dirname(this._file), `${module_name}.${extension}`);
+		const target = this._path_adapter.join(this._path_adapter.dirname(this._file), `${module_name}.${extension}`);
 		const first_span = spans.at(0);
 		if (first_span === undefined) {
 			return;
@@ -99,10 +91,10 @@ export class ModuleDeclarationFileAnalysis {
 	/** Responsibilities: _data class relocation path_. **/
 	private data_class_destination(): string {
 		let target_name = PYTHON_TYPES_FILE_NAME;
-		if (basename(this._file) === PYTHON_TYPES_FILE_NAME) {
+		if (this._path_adapter.basename(this._file) === PYTHON_TYPES_FILE_NAME) {
 			target_name = PYTHON_DATA_MODELS_FILE_NAME;
 		}
-		return join(dirname(this._file), target_name);
+		return this._path_adapter.join(this._path_adapter.dirname(this._file), target_name);
 	}
 
 	/** Responsibilities: _module file analysis initialization_. **/
@@ -111,6 +103,7 @@ export class ModuleDeclarationFileAnalysis {
 		violations: ViolationContract[],
 		file: string,
 		ast: NormalizedAstFile,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._policy = policy;
 		this._violations = violations;
@@ -118,6 +111,7 @@ export class ModuleDeclarationFileAnalysis {
 		this._source = ast.source;
 		this._references = ast.references;
 		this._module_declarations = ast.module_declarations;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _module declaration placement analysis_. **/

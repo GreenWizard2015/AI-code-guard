@@ -1,16 +1,19 @@
-import { relative } from "node:path";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _production importer classification_, _test import diagnostics_. **/
 export class ProductionTestImportAnalyzer {
 	private readonly _root: string;
+
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	private readonly _project_files: readonly string[];
 
@@ -28,11 +31,11 @@ export class ProductionTestImportAnalyzer {
 	private violations_for_file(file: string): ViolationContract[] {
 		return this.test_targets(file).map((target) =>
 			this._rule.parameterized_violation(
-				relative(this._root, file),
+				this._path_adapter.relative(this._root, file),
 				1,
 				new RuleParameters(
 					new Map<RuleParameterName, string>([
-						[RuleParameterName.Target, relative(this._root, target).split("\\").join("/")],
+						[RuleParameterName.Target, this._path_adapter.relative(this._root, target).replaceAll("\\", "/")],
 					]),
 				),
 			),
@@ -42,6 +45,7 @@ export class ProductionTestImportAnalyzer {
 	public constructor(options: ProjectSourceAnalysisOptionsContract) {
 		this._rule = new DiagnosticRule("production-test-import");
 		this._root = options.root();
+		this._path_adapter = options.path_adapter();
 		this._project_files = options.project_files();
 		this._context = options.context();
 		this._ignored_files = options.ignored_files();

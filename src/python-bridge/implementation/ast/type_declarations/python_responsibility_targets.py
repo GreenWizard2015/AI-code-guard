@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterable
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.rules.constants import PYTHON_FUNCTION_KIND, PYTHON_PROTOCOL_NAME
 from implementation.types import JsonObject, PythonASTLocatedNode
 
@@ -12,6 +12,7 @@ class PythonResponsibilityTargets:
     """Responsibilities: _responsibility target collection_, _field record classification_."""
 
     _targets: list[JsonObject]
+    _source_adapter: PythonAstSourceAdapterProtocol
 
     def _documentation(self, documented_node: ast.AST) -> str:
         """Responsibilities: _Python documentation access_."""
@@ -20,10 +21,10 @@ class PythonResponsibilityTargets:
                 pass
             case _:
                 return ""
-        value = ast.get_docstring(documented_node, clean=False)
-        if value is None:
+        result = self._source_adapter.docstring(documented_node, clean=False)
+        if not result.available:
             return ""
-        return value
+        return result.text
 
     def _is_protocol(self, node: ast.ClassDef) -> bool:
         """Responsibilities: _Python declarations classification_."""
@@ -145,10 +146,12 @@ class PythonResponsibilityTargets:
         self,
         tree: ast.Module,
         node_index: PythonAstNodeIndexContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization Python responsibility target_."""
         self._tree: ast.Module = tree
         self._node_index: PythonAstNodeIndexContract = node_index
+        self._source_adapter = source_adapter
         self._targets = []
 
     def collect(self) -> list[JsonObject]:

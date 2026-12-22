@@ -5,11 +5,12 @@ import type {
 	CallableDocumentationValidationOperation,
 	DocumentationExampleLintContract,
 } from "documentation_validation/types";
-import { LintRunConfiguration } from "src/core/lint_run_configuration";
 import { DocumentationValidationSession } from "src/core/support/documentation_validation_session";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TestFixture } from "tests/core/test-fixture";
 import { DocumentationExampleExecutorProbe } from "tests/documentation_validation/documentation_example_executor_probe";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
 
@@ -44,6 +45,7 @@ describe("documentation example structure", () => {
 					].join("\n"),
 				}),
 			),
+			new NodePathAdapter(),
 		);
 		let lint_calls = 0;
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "", exit_code: 0 });
@@ -55,32 +57,37 @@ describe("documentation example structure", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["directory-class-min-size", "directory-class-max-size"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["directory-class-min-size", "directory-class-max-size"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = validator.validate([]);
 
+		const results = validation.results.map(({ example, passed }) =>
+			[example.rule_id, example.kind, example.language, String(passed)].join("|"),
+		);
+		const result_set = new Set(results);
 		expect({
 			lint_calls,
-			results: validation.results.map(({ example, passed }) => [
-				example.rule_id,
-				example.kind,
-				example.language,
-				passed,
-			]),
 			documents: validation.document_statuses.map(({ passed }) => passed),
+			result_count: results.length,
+			bad_class_example: result_set.has("directory-class-min-size|Bad|text|true"),
+			good_class_example: result_set.has("directory-class-min-size|Good|text|true"),
+			bad_directory_example: result_set.has("directory-class-max-size|Bad|text|true"),
+			good_directory_example: result_set.has("directory-class-max-size|Good|text|true"),
 		}).toEqual({
 			lint_calls: 0,
-			results: [
-				["directory-class-min-size", "Bad", "text", true],
-				["directory-class-min-size", "Good", "text", true],
-				["directory-class-max-size", "Bad", "text", true],
-				["directory-class-max-size", "Good", "text", true],
-			],
 			documents: [true, true],
+			result_count: 4,
+			bad_class_example: true,
+			good_class_example: true,
+			bad_directory_example: true,
+			good_directory_example: true,
 		});
 	});
 
@@ -112,6 +119,7 @@ describe("documentation example structure", () => {
 					].join("\n"),
 				}),
 			),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
@@ -125,7 +133,7 @@ describe("documentation example structure", () => {
 							message: "target diagnostic",
 							hint: "fix bad example",
 							rule_id: "typescript-jest-test-ending",
-							priority: 1,
+							scope_category: "file",
 						}),
 					];
 				}
@@ -134,11 +142,14 @@ describe("documentation example structure", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["typescript-jest-test-ending"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["typescript-jest-test-ending"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = validator.validate(["typescript-jest-test-ending"]);
 		const good_results = validation.results
@@ -170,36 +181,40 @@ describe("documentation example structure", () => {
 				"```",
 			].join("\n"),
 		});
-		fixture.initialize_sources();
-		const configuration = new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd()));
-		const lint_runner = new DocumentationValidationSession(configuration, configuration);
+		fixture.initialize_sources(new NodePathAdapter());
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = test_fixture.lint_configuration();
+		const lint_runner = new DocumentationValidationSession(configuration, configuration, new NodePathAdapter());
 		const validator = new CliDocumentationValidation(
-			fixture._root,
-			["ai-code-guard-directory-ignored"],
-			lint_runner,
-			new DocumentationExampleExecutorProbe({ stdout: "", exit_code: 0 }),
-			fixture._source_io,
+			{
+				root: fixture._root,
+				rule_ids: ["ai-code-guard-directory-ignored"],
+				lint_runner,
+				executor: new DocumentationExampleExecutorProbe({ stdout: "", exit_code: 0 }),
+				source_io: fixture._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = await lint_runner.with_worker(async () => validator.validate([]));
 
+		const results = validation.results.map(({ example, structural_errors, passed }) => ({
+			kind: example.kind,
+			structural_errors,
+			passed,
+		}));
 		expect({
-			results: validation.results.map(({ example, structural_errors, passed }) => [
-				example.kind,
-				structural_errors,
-				passed,
-			]),
 			documents: validation.document_statuses.map(({ passed }) => passed),
 			line_counts: validation.document_line_counts,
 		}).toEqual({
-			results: [
-				[ExampleKind.BAD, [], true],
-				[ExampleKind.GOOD, [], true],
-			],
 			documents: [true],
 			line_counts: [
 				{ rule_id: "ai-code-guard-directory-ignored", language: DocumentationLanguage.TYPESCRIPT, line_count: 9 },
 				{ rule_id: "ai-code-guard-directory-ignored", language: DocumentationLanguage.PYTHON, line_count: 9 },
 			],
 		});
+		expect(results).toEqual([
+			{ kind: ExampleKind.BAD, structural_errors: [], passed: true },
+			{ kind: ExampleKind.GOOD, structural_errors: [], passed: true },
+		]);
 	});
 });

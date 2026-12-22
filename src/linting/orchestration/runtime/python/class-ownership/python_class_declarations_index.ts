@@ -1,7 +1,7 @@
 import type {
 	PythonClassDeclarations,
 	PythonClassDeclarationsIndexContract,
-} from "src/linting/orchestration/runtime/python/protocols";
+} from "src/python_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 
 /** Responsibilities: _production class declarations_, _production protocol declarations_. **/

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 from scripts.diagnostics_to_zero.diagnostic_report import (
@@ -16,6 +15,7 @@ from scripts.diagnostics_to_zero.protocols import (
     DiagnosticReportContract,
     DiagnosticSummaryCommandContract,
     DiagnosticSummaryContract,
+    DiagnosticRuntimeAdapterProtocol,
 )
 
 
@@ -26,17 +26,19 @@ class DiagnosticSummaryCommand:
         self,
         current_report: DiagnosticReportContract,
         previous_report: DiagnosticReportContract,
+        runtime_adapter: DiagnosticRuntimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _report collaborator initialization_."""
         self._current_report: DiagnosticReportContract = current_report
         self._previous_report: DiagnosticReportContract = previous_report
+        self._runtime_adapter: DiagnosticRuntimeAdapterProtocol = runtime_adapter
 
     def current_summary(self, report_path: Path, limit: int) -> DiagnosticSummaryContract:
         """Responsibilities: _current report summary_."""
         findings = self._current_report.findings()
         snapshot = self._current_report.snapshot_id()
-        sys.stdout.write(f"Current report: {report_path}\n")
-        sys.stdout.write(f"Snapshot ID: {snapshot}\n")
+        self._runtime_adapter.write_stdout(f"Current report: {report_path}\n")
+        self._runtime_adapter.write_stdout(f"Snapshot ID: {snapshot}\n")
         summary = DiagnosticSummary(findings)
         summary.print_summary(limit)
         return summary
@@ -49,7 +51,7 @@ class DiagnosticSummaryCommand:
                 previous_findings = self._previous_report.findings()
                 current_summary.print_comparison(previous_findings, options.compare)
         except ValueError as error:
-            sys.stderr.write(f"error: {error}\n")
+            self._runtime_adapter.write_stderr(f"error: {error}\n")
             return 2
         return 0
 
@@ -62,7 +64,14 @@ if __name__ == "__main__":
     options = parser.parse_args()
     if options.top < 1:
         parser.error("--top must be at least 1")
-    current_report = DiagnosticReport(options.report)
-    previous_report = DiagnosticReport(options.compare or options.report)
-    command: DiagnosticSummaryCommandContract = DiagnosticSummaryCommand(current_report, previous_report)
+    from scripts.diagnostics_to_zero.diagnostic_runtime_adapter import DiagnosticRuntimeAdapter
+
+    runtime_adapter = DiagnosticRuntimeAdapter()
+    current_report = DiagnosticReport(options.report, runtime_adapter)
+    previous_report = DiagnosticReport(options.compare or options.report, runtime_adapter)
+    command: DiagnosticSummaryCommandContract = DiagnosticSummaryCommand(
+        current_report,
+        previous_report,
+        runtime_adapter,
+    )
     raise SystemExit(command.run(options))

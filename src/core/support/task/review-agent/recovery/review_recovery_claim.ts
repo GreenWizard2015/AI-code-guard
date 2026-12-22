@@ -1,12 +1,13 @@
-import { createHash, randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { ProcessSignalContract, SystemFailureClassificationContract } from "src/analysis_protocols";
+import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewRecoveryClaimContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewRecoveryClaimOwner } from "src/core/support/task/review-agent/recovery/review_recovery_claim_owner";
 import type { ReviewRecoveryClaimOwnerContract } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
 import type { StaleClaimOwnerSnapshot } from "src/task_types";
+import type { ReviewRecoveryClaimOptions } from "src/core/support/task/review-agent/types";
 
 /** Responsibilities: _exclusive recovery ownership_, _claim lifecycle_. **/
 export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
@@ -15,6 +16,8 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 	private readonly _file_io: IOContract;
 	private readonly _failure_classification: SystemFailureClassificationContract;
 	private readonly _owner: ReviewRecoveryClaimOwnerContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _claim owner observation_. **/
 	private owner_snapshot(owner_path: string): StaleClaimOwnerSnapshot {
@@ -49,7 +52,7 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 		}
 		// Keep this fence outside both the recovery claim and the review lock directories.
 		const snapshot = `${observed.exists ? "present" : "missing"}\n${observed.text}`;
-		const fingerprint = createHash("sha256").update(snapshot).digest("hex");
+		const fingerprint = this._crypto_adapter.digest_text([snapshot]);
 		const archive_path = `${this._path}.stale.${fingerprint}`;
 		return this.move_stale_claim(archive_path);
 	}
@@ -75,7 +78,7 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 		if (!this._file_io.file(this._path).path_exists()) {
 			return true;
 		}
-		const observed = this.owner_snapshot(join(this._path, "owner"));
+		const observed = this.owner_snapshot(this._path_adapter.join(this._path, "owner"));
 		if (!observed.exists) {
 			return false;
 		}
@@ -86,23 +89,24 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 	}
 
 	/** Responsibilities: _recovery claim setup_. **/
-	public constructor(
-		path: string,
-		file_io: IOContract,
-		process_signal: ProcessSignalContract,
-		failure_classification: SystemFailureClassificationContract,
-	) {
-		this._path = path;
-		this._file_io = file_io;
-		this._failure_classification = failure_classification;
-		this._token = randomUUID();
-		this._owner = new ReviewRecoveryClaimOwner({ file_io, process_signal, failure_classification });
+	public constructor(options: ReviewRecoveryClaimOptions) {
+		this._path = options.path;
+		this._file_io = options.file_io;
+		this._failure_classification = options.failure_classification;
+		this._token = options.unique_token_adapter.unique_token();
+		this._path_adapter = options.path_adapter;
+		this._crypto_adapter = options.crypto_adapter;
+		this._owner = new ReviewRecoveryClaimOwner({
+			file_io: options.file_io,
+			process_signal: options.process_signal,
+			failure_classification: options.failure_classification,
+		}, options.path_adapter);
 	}
 
 	/** Responsibilities: _recovery owner liveness_. **/
 	public owner_is_live(path: string): boolean {
 		try {
-			const owner_text = this._file_io.file(join(path, "owner")).file_text();
+			const owner_text = this._file_io.file(this._path_adapter.join(path, "owner")).file_text();
 			return this._owner.owner_live(owner_text);
 		} catch (error) {
 			if (!this._failure_classification.check(String(error), BoundaryFailureCategory.System)) {
@@ -130,7 +134,7 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 		if (!this._file_io.file(this._path).path_exists()) {
 			return;
 		}
-		const owner_text = this._file_io.file(join(this._path, "owner")).file_text();
+		const owner_text = this._file_io.file(this._path_adapter.join(this._path, "owner")).file_text();
 		const owner_lines = owner_text.split(/\r?\n/u);
 		if (owner_lines[1] === this._token) {
 			this._file_io.remove_path(this._path);

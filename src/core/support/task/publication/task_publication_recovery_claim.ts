@@ -1,13 +1,13 @@
-import { createHash, randomUUID } from "node:crypto";
-import { basename, dirname, join } from "node:path";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProcessLivenessContract, SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
-import type { TaskPublicationOwnerContract } from "src/core/support/task/types";
+import type { StaleClaimOwnerSnapshot, TaskPublicationOwnerContract, TaskPublicationRecoveryClaimOptions } from "src/task_types";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
-import type { StaleClaimOwnerSnapshot } from "src/task_types";
 
 /** Responsibilities: _recovery claim acquisition_, _stale claim reclamation_. **/
 export class TaskPublicationRecoveryClaim {
@@ -17,6 +17,9 @@ export class TaskPublicationRecoveryClaim {
 	private readonly _file_io: IOContract;
 	private readonly _process_liveness: ProcessLivenessContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _stale claim detection_. **/
 	private identity_mismatch(pid: number, start_time: string, boot_id: string): boolean {
@@ -30,6 +33,7 @@ export class TaskPublicationRecoveryClaim {
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 		const stored_text = `${pid}\n${start_time}\n${boot_id}\n`;
 		const stored = identity_reader.stored_identity(stored_text);
@@ -88,8 +92,11 @@ export class TaskPublicationRecoveryClaim {
 		}
 		// Keep the fence outside the lock directory, which successful recovery removes.
 		const snapshot = `${observed.exists ? "present" : "missing"}\n${observed.text}`;
-		const fingerprint = createHash("sha256").update(snapshot).digest("hex");
-		return join(dirname(this._lock_path), `${basename(this._lock_path)}.recovery-stale.${fingerprint}`);
+		const fingerprint = this._crypto_adapter.digest_text([snapshot]);
+		return this._path_adapter.join(
+			this._path_adapter.dirname(this._lock_path),
+			`${this._path_adapter.basename(this._lock_path)}.recovery-stale.${fingerprint}`,
+		);
 	}
 
 	/** Responsibilities: _stale claim removal_. **/
@@ -97,7 +104,7 @@ export class TaskPublicationRecoveryClaim {
 		if (!this._file_io.file(this._claim_path).path_exists()) {
 			return;
 		}
-		const observed = this.owner_snapshot(join(this._claim_path, "owner"));
+		const observed = this.owner_snapshot(this._path_adapter.join(this._claim_path, "owner"));
 		const archive_path = this.stale_archive_path(observed);
 		if (archive_path.length === 0) {
 			return;
@@ -150,27 +157,35 @@ export class TaskPublicationRecoveryClaim {
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 		const process_identity = identity_reader.from_process({ value: process.pid }).serialized();
 		const [, start_time = "", boot_id = ""] = process_identity.split("\n");
-		const owner_path = join(staging_path, "owner");
+		const owner_path = this._path_adapter.join(staging_path, "owner");
 		const owner_text = `${process.pid}\n${this._owner_token}\n${start_time}\n${boot_id}\n`;
 		this._file_io.file(owner_path).write_text(owner_text);
 	}
 
 	/** Responsibilities: _recovery claim initialization_. **/
-	public constructor(
-		lock_path: string,
-		claim_path: string,
-		owner_token: string,
-		file_io: IOContract,
-		process_liveness: ProcessLivenessContract,
-	) {
+	public constructor(options: TaskPublicationRecoveryClaimOptions) {
+		const {
+			lock_path,
+			claim_path,
+			owner_token,
+			file_io,
+			process_liveness,
+			path_adapter,
+			crypto_adapter,
+			unique_token_adapter,
+		} = options;
 		this._lock_path = lock_path;
 		this._claim_path = claim_path;
 		this._owner_token = owner_token;
 		this._file_io = file_io;
 		this._process_liveness = process_liveness;
+		this._path_adapter = path_adapter;
+		this._crypto_adapter = crypto_adapter;
+		this._unique_token_adapter = unique_token_adapter;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 	}
 
@@ -185,7 +200,7 @@ export class TaskPublicationRecoveryClaim {
 	/** Responsibilities: _recovery claim initialization_. **/
 	public claim(): void {
 		this.remove_existing_claim();
-		const staging_path = `${this._claim_path}.${process.pid}.${randomUUID()}.initializing`;
+		const staging_path = `${this._claim_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.initializing`;
 		let created = false;
 		try {
 			this._file_io.create_directory_exclusive(staging_path);

@@ -1,7 +1,9 @@
-import type { AstLanguage, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage, NormalizedAstFile } from "src/types";
 import type { SourceTextOccurrence } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { DirectoryFileViolationOptions } from "src/model_types";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 
 export type CodeCategoryCounts = Map<string, number>;
 export type CodeCategoryTotals = Map<string, CodeCategoryCounts>;
@@ -40,3 +42,8 @@ export type ModuleDeclarationPolicyData = {
 	readonly protocols_rule: RuleContract;
 	readonly content_rule: RuleContract;
 };
+
+/** Responsibilities: _directory file rule contract_. **/
+export interface DirectoryFileRulesContract {
+	append_file_violations(options: DirectoryFileViolationOptions, stage_timer: LintStageTimerContract): void;
+}

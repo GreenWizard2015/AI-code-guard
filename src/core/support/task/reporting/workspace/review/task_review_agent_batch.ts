@@ -32,6 +32,8 @@ export class TaskReviewAgentBatch {
 		const { root, review_root, instruction, hook_file, hook_command } = execution;
 		const { debug_log, agent_catalog, hooks, file_io } = collaborators;
 		return new ReviewAgentDialogue({
+			path_adapter: this._options.path_adapter,
+			reporting_root: this._options.reporting_root,
 			selection,
 			execution: { root, review_root, instruction, hook_file, hook_command },
 			stage: {
@@ -59,6 +61,7 @@ export class TaskReviewAgentBatch {
 			collaborators.file_io,
 			stage.prefix,
 			review_start_ms,
+			this._options.path_adapter,
 		);
 		const dialogue = this.stage_dialogue(selection, stage, stage_documents, review_start_ms);
 		return new TaskReviewAgentStageExecution({

@@ -1,6 +1,4 @@
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
-import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import type {
 	StaticObjectPropertyExpansionContract,
 	TypeScriptStaticObjectAssignmentClassifierContract,
@@ -8,15 +6,20 @@ import type {
 } from "src/parser/types";
 import { StaticObjectPropertyExpansion } from "src/parser/typescript-aliases/callables/static-expression/static_object_property_expansion";
 import { TypeScriptStaticObjectBindingTraversal } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_binding_traversal";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { CallableStaticObjectBranchAppender } from "src/runtime_types";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstObjectLiteralFactoryAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptStaticObjectSourcesOptions } from "src/parser/typescript-aliases/callables/types";
 import type {
 	TypeScriptMemberAliasesContract,
-	TypeScriptObjectAliasDeclarationIndexContract,
 	TypeScriptStaticObjectArgumentsContract,
 } from "src/typescript_runtime_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object property source expansion_, _conditional binding source collection_. **/
@@ -28,6 +31,9 @@ export class TypeScriptStaticObjectSources
 	private readonly _object_member_aliases: TypeScriptMemberAliasesContract;
 	private readonly _static_values: StaticExpressionValuesContract;
 	private readonly _arguments_source: TypeScriptStaticObjectArgumentsContract;
+	private readonly _object_literals: TypeScriptAstObjectLiteralFactoryAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
 
 	/** Responsibilities: _static object member names_. **/
 	private member_name(expression: ts.Expression, node: ts.Node): string {
@@ -35,7 +41,7 @@ export class TypeScriptStaticObjectSources
 		if (direct !== "") {
 			return direct;
 		}
-		if (!ts.isElementAccessExpression(expression)) {
+		if (!this._expression_shape.is_element_access(expression)) {
 			return "";
 		}
 		if (expression.argumentExpression === undefined) {
@@ -60,7 +66,7 @@ export class TypeScriptStaticObjectSources
 
 	/** Responsibilities: _Object.assign argument source_. **/
 	private append_argument_source(argument: ts.Expression): StaticObjectPropertyExpansionContract {
-		if (!ts.isSpreadElement(argument)) {
+		if (!this._expression_shape.is_spread_element(argument)) {
 			return this.collect_properties(argument);
 		}
 		const properties: ts.ObjectLiteralElementLike[] = [];
@@ -97,39 +103,58 @@ export class TypeScriptStaticObjectSources
 		return this.collect_properties(initializer.left).merge(this.collect_properties(initializer.right));
 	}
 
+	/** Responsibilities: _Object.assign receiver_. **/
+	private object_assign_receiver(member: ts.Expression, receiver: ts.Expression, call: ts.CallExpression): boolean {
+		if (this.member_name(member, call) !== "assign") {
+			return false;
+		}
+		return this._object_aliases.receiver({ expression: receiver, node: call });
+	}
+
 	/** Responsibilities: _object source expression expansion_. **/
 	private collect_properties(source_expression: ts.Expression): StaticObjectPropertyExpansionContract {
 		const current = this._expression_aliases.unwrapped(source_expression);
-		if (ts.isObjectLiteralExpression(current)) {
+		if (this._expression_shape.is_object_literal(current)) {
 			return new StaticObjectPropertyExpansion(true, current.properties);
 		}
-		if (ts.isConditionalExpression(current)) {
+		if (this._expression_wrappers.is_conditional_expression(current)) {
 			return this.collect_properties(current.whenTrue).merge(this.collect_properties(current.whenFalse));
 		}
-		if (ts.isCallExpression(current)) {
+		if (this._expression_shape.is_call_expression(current)) {
 			return this.append_call_source(current);
 		}
-		if (ts.isBinaryExpression(current)) {
+		if (this._expression_shape.is_binary_expression(current)) {
 			return this.append_binary_source(current);
 		}
 		return new StaticObjectPropertyExpansion(false, []);
 	}
 
 	/** Responsibilities: _static object source dependencies_. **/
-	public constructor(
-		arguments_source: TypeScriptStaticObjectArgumentsContract,
-		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
-	) {
-		this._expression_aliases = new TypeScriptExpressionAliases("", declaration_index);
-		this._object_aliases = new TypeScriptExpressionAliases("Object", declaration_index);
-		this._object_member_aliases = new TypeScriptMemberAliases("Object", () => "", declaration_index);
-		this._static_values = new TypeScriptStaticExpressionValues(new TypeScriptStaticExpressionOperations());
-		this._arguments_source = arguments_source;
+	public constructor(options: TypeScriptStaticObjectSourcesOptions) {
+		this._expression_aliases = options.expression_aliases;
+		this._object_aliases = new TypeScriptExpressionAliases(
+			"Object",
+			options.declaration_index,
+			options.expression_names,
+			options.expression_adapters,
+		);
+		this._object_member_aliases = new TypeScriptMemberAliases(
+			"Object",
+			() => "",
+			options.declaration_index,
+			options.expression_names,
+			options.expression_adapters,
+		);
+		this._static_values = options.static_values;
+		this._arguments_source = options.arguments_source;
+		this._object_literals = options.object_literals;
+		this._expression_shape = options.expression_adapters.shape;
+		this._expression_wrappers = options.expression_adapters.wrappers;
 	}
 
 	/** Responsibilities: _Object.assign call classification_. **/
 	public object_assign_call(expression: ts.CallExpression): boolean {
-		if (ts.isIdentifier(expression.expression)) {
+		if (expression.expression.kind === ts.SyntaxKind.Identifier) {
 			return this._object_member_aliases.property({
 				expression: expression.expression,
 				node: expression,
@@ -137,13 +162,13 @@ export class TypeScriptStaticObjectSources
 			});
 		}
 		const member = expression.expression;
-		if (!ts.isPropertyAccessExpression(member) && !ts.isElementAccessExpression(member)) {
-			return false;
+		if (this._expression_shape.is_property_access(member)) {
+			return this.object_assign_receiver(member, member.expression, expression);
 		}
-		if (this.member_name(member, expression) !== "assign") {
-			return false;
+		if (this._expression_shape.is_element_access(member)) {
+			return this.object_assign_receiver(member, member.expression, expression);
 		}
-		return this._object_aliases.receiver({ expression: member.expression, node: expression });
+		return false;
 	}
 
 	/** Responsibilities: _object source branches_. **/
@@ -156,7 +181,13 @@ export class TypeScriptStaticObjectSources
 	/** Responsibilities: _object binding source traversal_. **/
 	public append_binding(binding_expression: ts.Expression, append_branch: CallableStaticObjectBranchAppender): boolean {
 		const current = this._expression_aliases.unwrapped(binding_expression);
-		const traversal = new TypeScriptStaticObjectBindingTraversal(this._arguments_source, this, append_branch);
+		const traversal = new TypeScriptStaticObjectBindingTraversal(
+			this._arguments_source,
+			this,
+			append_branch,
+			this._expression_shape,
+			this._expression_wrappers,
+		);
 		return traversal.append(current);
 	}
 
@@ -173,10 +204,7 @@ export class TypeScriptStaticObjectSources
 		if (!this.append_properties(properties, declared_expression)) {
 			return false;
 		}
-		if (properties.length === 0) {
-			return false;
-		}
-		objects.set(name, ts.factory.createObjectLiteralExpression(properties));
+		objects.set(name, this._object_literals.object_literal(properties));
 		return true;
 	}
 }

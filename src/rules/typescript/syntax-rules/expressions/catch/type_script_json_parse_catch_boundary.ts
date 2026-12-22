@@ -1,58 +1,80 @@
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _JSON parser failure handling_, _fallback response contract_. **/
 export class TypeScriptJsonParseCatchBoundary {
 	private readonly _clause: ts.CatchClause;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _JSON parser call classification_. **/
 	private is_parse_call(expression: ts.Expression): boolean {
-		if (!ts.isCallExpression(expression)) {
-			return false;
-		}
-		const target = expression.expression;
-		if (!ts.isPropertyAccessExpression(target)) {
-			return false;
-		}
-		if (!ts.isIdentifier(target.expression) || target.expression.text !== "JSON") {
-			return false;
-		}
-		return target.name.text === "parse";
+		return this._typescript.expression_construction.call_expression(expression).visit(
+			(call) =>
+				this._typescript.expression_shape.property_access_expression(call.expression).visit(
+					(target) =>
+						this._typescript.syntax.identifier(target.expression).visit(
+							(identifier) => identifier.text === "JSON" && target.name.text === "parse",
+							() => false,
+						),
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _JSON parser statement classification_. **/
 	private is_parse_statement(statement: ts.Statement): boolean {
-		if (!ts.isReturnStatement(statement) || statement.expression === undefined) {
-			return false;
-		}
-		return this.is_parse_call(statement.expression);
+		return this._typescript.statement.return_statement(statement).visit(
+			(return_statement) => {
+				const expression = return_statement.expression;
+				if (expression === undefined) {
+					return false;
+				}
+				return this.is_parse_call(expression);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _fallback response field classification_. **/
 	private has_response_fields(result: ts.ObjectLiteralExpression): boolean {
 		const field_names = new Set<string>();
 		for (const property of result.properties) {
-			if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)) {
-				field_names.add(property.name.text);
-			}
+			this._typescript.expression_shape.property_assignment(property).visit(
+				(assignment) =>
+					this._typescript.syntax.identifier(assignment.name).visit(
+						(identifier) => {
+							field_names.add(identifier.text);
+						},
+						() => {},
+					),
+				() => undefined,
+			);
 		}
 		return field_names.has("stdout") && field_names.has("exit_code");
 	}
 
 	/** Responsibilities: _catch clause state_. **/
-	public constructor(clause: ts.CatchClause) {
+	public constructor(clause: ts.CatchClause, typescript: TypeScriptModuleAdapterDependencies) {
 		this._clause = clause;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _JSON parser operation classification_. **/
 	public parse_operation(): boolean {
 		const parent = this._clause.parent;
-		if (!ts.isTryStatement(parent) || parent.tryBlock.statements.length !== 1) {
-			return false;
-		}
-		for (const statement of parent.tryBlock.statements) {
-			return this.is_parse_statement(statement);
-		}
-		return false;
+		return this._typescript.statement.try_statement(parent).visit(
+			(statement) => {
+				if (statement.tryBlock.statements.length !== 1) {
+					return false;
+				}
+				for (const try_statement of statement.tryBlock.statements) {
+					return this.is_parse_statement(try_statement);
+				}
+				return false;
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _failure response classification_. **/
@@ -62,14 +84,19 @@ export class TypeScriptJsonParseCatchBoundary {
 			return false;
 		}
 		for (const statement of statements) {
-			if (!ts.isReturnStatement(statement)) {
-				return false;
-			}
-			const expression = statement.expression;
-			if (expression === undefined || !ts.isObjectLiteralExpression(expression)) {
-				return false;
-			}
-			return this.has_response_fields(expression);
+			return this._typescript.statement.return_statement(statement).visit(
+				(return_statement) => {
+					const expression = return_statement.expression;
+					if (expression === undefined) {
+						return false;
+					}
+					return this._typescript.expression_shape.object_literal_expression(expression).visit(
+						(object_literal) => this.has_response_fields(object_literal),
+						() => false,
+					);
+				},
+				() => false,
+			);
 		}
 		return false;
 	}

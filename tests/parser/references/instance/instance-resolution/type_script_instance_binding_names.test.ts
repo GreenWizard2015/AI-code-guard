@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptInstanceBindingNames } from "src/parser/references/instance/instance-resolution/type_script_instance_binding_names";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("TypeScript instance binding names", () => {
@@ -10,7 +11,9 @@ describe("TypeScript instance binding names", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const resolver = new TypeScriptInstanceBindingNames();
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const resolver = new TypeScriptInstanceBindingNames(ast_adapters);
 		const declaration = source.statements.find(ts.isVariableStatement);
 		const assignment = source.statements.find(ts.isExpressionStatement);
 		let names: readonly string[] = [];
@@ -32,7 +35,9 @@ describe("TypeScript instance binding names", () => {
 			}
 			return statement.declarationList.declarations;
 		});
-		const resolver = new TypeScriptInstanceBindingNames();
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const resolver = new TypeScriptInstanceBindingNames(ast_adapters);
 		const first_results = declarations.map((declaration) => resolver.names(declaration));
 		const second_results = declarations.map((declaration) => resolver.names(declaration));
 		expect({

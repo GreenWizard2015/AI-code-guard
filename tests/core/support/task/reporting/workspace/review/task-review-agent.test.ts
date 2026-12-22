@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { REVIEW_STAGES } from "src/constants";
+import { NodePathAdapter } from "src/node_path_adapter";
 import "src/core/project-context/lint_project_context_creator";
 import { TaskReview } from "src/core/support/task/reporting/workspace/review/task_review";
 import { TaskReviewAgent } from "src/core/support/task/reporting/workspace/review/task_review_agent";
@@ -10,12 +12,13 @@ import { ReviewAgentFiles } from "src/core/support/task/review-agent/review_agen
 import { RecordingProcess } from "tests/bridge/ts/core/recording-review-process";
 import { StubReviewHooks } from "tests/bridge/ts/core/review-agent/stub-review-hooks";
 import { StubTaskReviewRunner } from "tests/bridge/ts/core/stub_task_review_runner";
-import { COMPLETED_REVIEW_RESULT } from "tests/core/constants";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { COMPLETED_REVIEW_RESULT, PROJECT_ROOT } from "tests/core/constants";
 import { TaskReviewAgentFixture } from "tests/core/support/task/reporting/workspace/review/task-review-agent-fixture";
 
 describe("task review agent", () => {
 	test("keeps confirmed findings open", async () => {
-		const fixture = new TaskReviewAgentFixture();
+		const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 		fixture.initialize();
 		const { root, _io } = fixture;
 		const runner = new StubTaskReviewRunner(
@@ -24,13 +27,18 @@ describe("task review agent", () => {
 			false,
 			_io,
 		);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const review = new TaskReviewAgent({
 			root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: fixture.path_adapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: _io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		await review.run_parallel("codex", {
 			force_review: false,
@@ -41,8 +49,9 @@ describe("task review agent", () => {
 			_io,
 			"review-boundaries-",
 			Number.NEGATIVE_INFINITY,
+			fixture.path_adapter(),
 		);
-		const task_review = new TaskReview(root, _io);
+		const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
 		expect({ completed: task_review.completed(), findings: files.review_notes().length }).toEqual({
 			completed: false,
 			findings: 1,
@@ -50,17 +59,22 @@ describe("task review agent", () => {
 	});
 
 	test("does not certify a source changed during review", async () => {
-		const fixture = new TaskReviewAgentFixture();
+		const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 		fixture.initialize();
 		const { root, _io } = fixture;
 		const runner = new StubTaskReviewRunner(COMPLETED_REVIEW_RESULT, "", true, _io);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const review = new TaskReviewAgent({
 			root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: fixture.path_adapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: _io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const execution = await review.run_parallel("codex", {
 			force_review: false,
@@ -76,25 +90,30 @@ describe("task review agent", () => {
 	});
 
 	test("does not certify a review rejected by the stop hook", async () => {
-		const fixture = new TaskReviewAgentFixture();
+		const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 		fixture.initialize();
 		const { root, _io } = fixture;
 		const runner = new StubTaskReviewRunner(COMPLETED_REVIEW_RESULT, "", false, _io);
 		const hooks = new StubReviewHooks();
 		hooks.reject_stop_events();
+		const crypto_adapter = new NodeCryptoAdapter();
 		const review = new TaskReviewAgent({
 			root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: fixture.path_adapter(),
 			agent_catalog: runner,
 			hooks,
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: _io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const execution = await review.run_parallel("codex", {
 			force_review: false,
 			review_stages: [],
 		});
-		const task_review = new TaskReview(root, _io);
+		const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
 		expect({ execution, completed: task_review.completed() }).toEqual({
 			execution: { provider: "none", message: "stop hook failed" },
 			completed: false,
@@ -102,7 +121,7 @@ describe("task review agent", () => {
 	});
 
 	test("does not certify a review when the production hook returns a denial", async () => {
-		const fixture = new TaskReviewAgentFixture();
+		const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 		fixture.initialize();
 		const { root, _io } = fixture;
 		const runner = new StubTaskReviewRunner(COMPLETED_REVIEW_RESULT, "", false, _io);
@@ -113,13 +132,18 @@ describe("task review agent", () => {
 			stderr: "",
 		});
 		const hooks = new ReviewAgentHooks(root, "/tools/tsx", "/tools/agent-hooks.ts", process);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const review = new TaskReviewAgent({
 			root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: fixture.path_adapter(),
 			agent_catalog: runner,
 			hooks,
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: _io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const execution = await review.run_parallel("codex", {
 			force_review: false,
@@ -137,20 +161,25 @@ describe("task review agent", () => {
 	});
 
 	test("records hook process failures as an unsuccessful review", async () => {
-		const fixture = new TaskReviewAgentFixture();
+		const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 		fixture.initialize();
 		const { root, _io } = fixture;
 		const runner = new StubTaskReviewRunner(COMPLETED_REVIEW_RESULT, "", false, _io);
 		const process = new RecordingProcess();
 		process.set_hook_result({ exit_code: 2, stdout: "", stderr: "hook sentinel" });
 		const hooks = new ReviewAgentHooks(root, "/tools/tsx", "/tools/agent-hooks.ts", process);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const review = new TaskReviewAgent({
 			root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: fixture.path_adapter(),
 			agent_catalog: runner,
 			hooks,
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: _io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const result = await review.run_parallel("codex", {
 			force_review: false,
@@ -169,25 +198,30 @@ describe("task review agent", () => {
 	test.each(REVIEW_STAGES.map((stage) => stage.id))(
 		"does not certify a review when the %s stage stop hook is rejected",
 		async (stage) => {
-			const fixture = new TaskReviewAgentFixture();
+			const fixture = new TaskReviewAgentFixture(new InMemoryFileIO(), new NodePathAdapter());
 			fixture.initialize();
 			const { root, _io } = fixture;
 			const runner = new StubTaskReviewRunner(COMPLETED_REVIEW_RESULT, "", false, _io);
 			const hooks = new StubReviewHooks();
 			hooks.reject_stage_stop(stage);
+			const crypto_adapter = new NodeCryptoAdapter();
 			const review = new TaskReviewAgent({
 				root,
+				reporting_root: PROJECT_ROOT,
+				path_adapter: fixture.path_adapter(),
 				agent_catalog: runner,
 				hooks,
 				hook_command: "/tools/tsx",
 				hook_file: "/tools/agent-hooks.ts",
 				file_io: _io,
+				crypto_adapter,
+				unique_token_adapter: crypto_adapter,
 			});
 			const execution = await review.run_parallel("codex", {
 				force_review: false,
 				review_stages: [],
 			});
-			const task_review = new TaskReview(root, _io);
+			const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
 			expect({ provider: execution.provider, completed: task_review.completed() }).toEqual({
 				provider: "none",
 				completed: false,

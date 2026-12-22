@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
-from implementation.ast.protocols import PythonAstNodeIndexContract, PythonSubtestAliasesContract
+from implementation.ast.protocols import PythonSubtestAliasesContract
 from implementation.references.decorator_protocols import (
     PythonPropertyDecoratorContract,
 )
@@ -15,8 +15,8 @@ from implementation.rules.constants import (
     PYTHON_TEST_SUBTEST_RULE,
     SPECIAL_NAMES,
 )
-from implementation.rules.control_flow.python_test_issue_stages import PythonTestIssueStages
 from implementation.rules.control_flow.python_type_check_issue_stage import PythonTypeCheckIssueStage
+from implementation.rules.control_flow.types import PythonCodingIssueStagesOptionsContract
 from implementation.types import JsonObject
 
 
@@ -75,19 +75,16 @@ class PythonCodingIssueStages:
 
     def __init__(
         self,
-        container_keys: PythonContainerKeysContract,
-        python_decorator_rules: PythonPropertyDecoratorContract,
-        subtest_aliases: PythonSubtestAliasesContract,
-        node_index: PythonAstNodeIndexContract,
+        options: PythonCodingIssueStagesOptionsContract,
     ) -> None:
         """Responsibilities: _simple issue stage initialization_."""
-        self._container_keys: PythonContainerKeysContract = container_keys
-        self._python_decorator_rules: PythonPropertyDecoratorContract = python_decorator_rules
-        self._subtest_aliases: PythonSubtestAliasesContract = subtest_aliases
-        self._test_stages: PythonTestIssueStages = PythonTestIssueStages()
+        self._container_keys: PythonContainerKeysContract = options.container_keys
+        self._python_decorator_rules: PythonPropertyDecoratorContract = options.python_decorator_rules
+        self._subtest_aliases: PythonSubtestAliasesContract = options.subtest_aliases
+        self._test_stages: PythonTestIssueStagesContract = options.test_stages
         self._type_check_stages: PythonTypeCheckIssueStage = PythonTypeCheckIssueStage(
-            node_index,
-            PythonAstNodeSelection(node_index),
+            options.node_index,
+            PythonAstNodeSelection(options.node_index),
         )
 
     def shape_issues(self, shape_expression: ast.AST) -> list[JsonObject]:

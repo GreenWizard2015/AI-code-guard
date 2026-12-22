@@ -1,4 +1,5 @@
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptObjectAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectPropertyValueSearchOptions } from "src/typescript_runtime_protocols";
 import ts from "typescript";
@@ -7,33 +8,34 @@ import ts from "typescript";
 export class TypeScriptObjectPropertyValueSearch {
 	private readonly _aliases: TypeScriptObjectAliasesContract;
 	private readonly _expression_names: ExpressionNamesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 	private readonly _property_name: string;
 	private readonly _seen: Set<ts.ObjectLiteralExpression>;
 	private readonly _property_values: ts.Expression[];
 
 	/** Responsibilities: _spread object source traversal_. **/
 	private append_spread_source(expression: ts.Expression): void {
-		const source = this._aliases.value(expression);
-		if (ts.isObjectLiteralExpression(source)) {
+		const source = this._aliases.value({ expression });
+		if (this._expression_shape.is_object_literal(source)) {
 			this.collect(source);
 		}
 	}
 
 	/** Responsibilities: _single object property collection_. **/
 	private append_property(property: ts.ObjectLiteralElementLike): void {
-		if (ts.isPropertyAssignment(property)) {
+		if (property.kind === ts.SyntaxKind.PropertyAssignment) {
 			if (this._expression_names.static_property_name(property.name) === this._property_name) {
 				this._property_values.push(property.initializer);
 			}
 			return;
 		}
-		if (ts.isShorthandPropertyAssignment(property)) {
+		if (property.kind === ts.SyntaxKind.ShorthandPropertyAssignment) {
 			if (this._expression_names.static_property_name(property.name) === this._property_name) {
 				this._property_values.push(property.name);
 			}
 			return;
 		}
-		if (!ts.isSpreadAssignment(property)) {
+		if (property.kind !== ts.SyntaxKind.SpreadAssignment) {
 			return;
 		}
 		this.append_spread_source(property.expression);
@@ -43,6 +45,7 @@ export class TypeScriptObjectPropertyValueSearch {
 	public constructor(options: TypeScriptObjectPropertyValueSearchOptions) {
 		this._aliases = options.aliases;
 		this._expression_names = options.expression_names;
+		this._expression_shape = options.expression_shape;
 		this._property_name = options.property_name;
 		this._seen = new Set<ts.ObjectLiteralExpression>();
 		this._property_values = [];

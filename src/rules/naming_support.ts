@@ -1,7 +1,8 @@
+import type { NamedLine, NamedSymbol } from "src/types";
 import type { NumericNameReportingContext } from "src/analysis_protocols";
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
-import type { AstClassNode, NamedLine, NamedSymbol } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import { NUMERIC_NAME_PATTERN, NUMERIC_NAME_RULE_ID } from "src/rules/constants";

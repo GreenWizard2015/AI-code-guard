@@ -1,6 +1,6 @@
-import { join } from "node:path";
-import { REPORTING_PROJECT_ROOT, REVIEW_FINDING_TARGET } from "src/constants";
+import { REVIEW_FINDING_TARGET } from "src/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type {
 	ReviewAgentCatalogContract,
@@ -52,7 +52,7 @@ export class ReviewAgentDialoguePlan {
 	}
 
 	/** Responsibilities: _review dialogue plan initialization_. **/
-	public constructor(options: ReviewAgentDialogueOptions) {
+	public constructor(options: ReviewAgentDialogueOptions, path_adapter: NodePathAdapterProtocol) {
 		this._root = options.execution.root;
 		this._review_root = options.execution.review_root;
 		this._instruction = options.execution.instruction;
@@ -65,7 +65,7 @@ export class ReviewAgentDialoguePlan {
 		this._review_documents = options.collaborators.review_documents;
 		this._agent_catalog = options.collaborators.agent_catalog;
 		this._progress_template = new MarkdownTemplate(
-			join(REPORTING_PROJECT_ROOT, "docs", "agent", ON_REVIEW_DOCUMENT),
+			path_adapter.join(options.reporting_root, "docs", "agent", ON_REVIEW_DOCUMENT),
 			options.collaborators.io,
 		);
 	}

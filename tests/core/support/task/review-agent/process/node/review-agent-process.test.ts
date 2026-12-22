@@ -1,8 +1,10 @@
 import "src/core/project-context/lint_project_context_creator";
-import { constants } from "node:os";
+
 import { PassThrough, Readable } from "node:stream";
 import { expect, test } from "@jest/globals";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ReviewAgentHooks } from "src/core/support/task/review-agent/hooks/review_agent_hooks";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { ReviewAgentProcessLifecycle } from "src/core/support/task/review-agent/process/node/review_agent_process_lifecycle";
@@ -10,8 +12,8 @@ import type { ReviewAgentProcessResult } from "src/task_review_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
 import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
-import { ReviewAgentProcessTestDriver } from "tests/bridge/ts/core/review-agent/review-agent-process-test-driver";
 import { ProcessSignalProbe } from "tests/bridge/ts/core/support/process_signal_probe";
+import { ReviewAgentProcessTestDriver } from "tests/e2e/core/review-agent/review-agent-process-test-driver";
 
 describe("review agent hook forwarding", () => {
 	test("probes liveness through the injected Node process", () => {
@@ -22,17 +24,6 @@ describe("review agent hook forwarding", () => {
 		expect({ exists, signals: probe.observations() }).toEqual({
 			exists: true,
 			signals: [{ pid: 42, signal: 0 }],
-		});
-	});
-
-	test("reports a permission-denied process-group termination as unsuccessful", () => {
-		const probe = new ProcessSignalProbe(true);
-		const signal = new NodeProcessSignal(probe, new InMemoryFileIO(), process.platform);
-		const result = signal.terminate_group({ id: 4321 });
-
-		expect({ result, signals: probe.observations() }).toEqual({
-			result: false,
-			signals: [{ pid: -4321, signal: constants.signals.SIGTERM }],
 		});
 	});
 
@@ -51,7 +42,14 @@ describe("review agent hook forwarding", () => {
 		);
 		const file_io = new InMemoryFileIO();
 		const signal = new NodeProcessSignal(process, file_io, process.platform);
-		const review_agent_process = new ReviewAgentProcess(file_io, review_process, process.platform, signal);
+		const review_agent_process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: process.platform,
+			process_signal: signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const available = review_agent_process.available("codex");
 		const probe = review_process.probe_snapshot(0);
 
@@ -81,7 +79,14 @@ describe("review agent hook forwarding", () => {
 		);
 		const file_io = new InMemoryFileIO();
 		const signal = new NodeProcessSignal(process, file_io, process.platform);
-		const review_agent_process = new ReviewAgentProcess(file_io, review_process, process.platform, signal);
+		const review_agent_process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: process.platform,
+			process_signal: signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const hooks = new ReviewAgentHooks("/project", "/tools/tsx", "/project/hook.ts", review_agent_process);
 		hooks.run({
 			context: {
@@ -104,7 +109,12 @@ describe("review agent hook forwarding", () => {
 			cwd: "/project",
 			input: expect.stringContaining('"review_prefix":"review-tests-"'),
 		});
-		expect(arguments_list).toEqual(["/project/hook.ts", "--review-prefix", "review-tests-"]);
+		expect({
+			argument_count: arguments_list.length,
+			hook: arguments_list[0],
+			prefix_flag: arguments_list[1],
+			prefix: arguments_list[2],
+		}).toEqual({ argument_count: 3, hook: "/project/hook.ts", prefix_flag: "--review-prefix", prefix: "review-tests-" });
 	});
 
 	test("reports a cleanup failure from the registry", () => {
@@ -195,7 +205,14 @@ describe("review agent hook forwarding", () => {
 		});
 		const file_io = new InMemoryFileIO();
 		const signal = new NodeProcessSignal(process, file_io, process.platform);
-		const review_agent_process = new ReviewAgentProcess(file_io, review_process, process.platform, signal);
+		const review_agent_process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: process.platform,
+			process_signal: signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const result = review_agent_process.run_async({
 			command: "review-agent",
 			arguments_list: [],

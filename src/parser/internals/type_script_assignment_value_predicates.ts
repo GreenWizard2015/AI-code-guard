@@ -1,17 +1,31 @@
 import type { ValueRulesContract } from "src/analysis_protocols";
 import { ValueRules } from "src/linting/value_rules";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
 import type { BooleanExpressionContract } from "src/runtime_protocols";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptAssignmentValuePredicatesContract,
 	TypeScriptVariableDeclarationIndexContract,
 } from "src/typescript_analysis_protocols";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _allowed assignment value classification_, _conditional assignment checks_. **/
 export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignmentValuePredicatesContract {
 	private readonly _boolean_expression: BooleanExpressionContract;
 	private readonly _value_rules: ValueRulesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
 
 	private readonly _primitive_literal_kinds: Set<ts.SyntaxKind>;
 
@@ -28,10 +42,12 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 		if (this.primitive_literal(default_value)) {
 			return true;
 		}
-		if (ts.isArrayLiteralExpression(default_value)) {
-			return default_value.elements.every((element) => ts.isExpression(element) && this.primitive_literal(element));
+		if (this._expression_shape.is_array_literal(default_value)) {
+			return default_value.elements.every(
+				(element) => this._expression_wrappers.is_expression(element) && this.primitive_literal(element),
+			);
 		}
-		if (ts.isObjectLiteralExpression(default_value)) {
+		if (this._expression_shape.is_object_literal(default_value)) {
 			return default_value.properties.length === 0;
 		}
 		return false;
@@ -39,11 +55,11 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 
 	/** Responsibilities: _namespace dependency default classification_. **/
 	private imported_namespace_default(namespace_expression: ts.Expression): boolean {
-		if (!ts.isIdentifier(namespace_expression)) {
+		if (!this._expression_shape.is_identifier(namespace_expression)) {
 			return false;
 		}
 		return namespace_expression.getSourceFile().statements.some((statement) => {
-			if (!ts.isImportDeclaration(statement)) {
+			if (!this._module_bindings.is_import_declaration(statement)) {
 				return false;
 			}
 			const import_clause = statement.importClause;
@@ -51,7 +67,7 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 				return false;
 			}
 			const bindings = import_clause.namedBindings;
-			if (bindings === undefined || !ts.isNamespaceImport(bindings)) {
+			if (bindings === undefined || !this._module_bindings.is_namespace_import(bindings)) {
 				return false;
 			}
 			return bindings.name.text === namespace_expression.text;
@@ -60,16 +76,20 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 
 	/** Responsibilities: _classification literal expressions usage_. **/
 	private is_literal_expression(literal_candidate: ts.Expression): boolean {
-		if (ts.isStringLiteral(literal_candidate)) {
+		if (this._expression_literals.is_string_literal(literal_candidate)) {
 			return true;
 		}
-		if (ts.isNumericLiteral(literal_candidate)) {
+		if (literal_candidate.kind === ts.SyntaxKind.NumericLiteral) {
 			return true;
 		}
-		if (ts.isBigIntLiteral(literal_candidate)) {
+		if (literal_candidate.kind === ts.SyntaxKind.BigIntLiteral) {
 			return true;
 		}
-		return ts.isNoSubstitutionTemplateLiteral(literal_candidate);
+		const static_template = this._expression_literals.static_template({ node: literal_candidate });
+		return static_template.map(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _classification both sides expression_. **/
@@ -118,6 +138,9 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 	public constructor(
 		boolean_expression: BooleanExpressionContract,
 		variable_declaration_index: TypeScriptVariableDeclarationIndexContract,
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_names: ExpressionNamesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._primitive_literal_kinds = new Set([
 			ts.SyntaxKind.NullKeyword,
@@ -125,7 +148,12 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 			ts.SyntaxKind.FalseKeyword,
 		]);
 		this._boolean_expression = boolean_expression;
-		this._value_rules = new ValueRules(variable_declaration_index, new TypeScriptObjectAliasDeclarationIndex());
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._expression_wrappers = ast_adapters.expressions.wrappers;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._named_declarations = ast_adapters.declarations.named;
+		this._value_rules = new ValueRules(variable_declaration_index, declaration_index, expression_names, ast_adapters);
 	}
 
 	/** Responsibilities: _reporting assignment operand satisfies_. **/
@@ -141,7 +169,7 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 
 	/** Responsibilities: _reporting expression permitted primitive_. **/
 	public primitive_expression(permitted_expression: ts.Expression): boolean {
-		if (ts.isParenthesizedExpression(permitted_expression)) {
+		if (this._expression_wrappers.is_parenthesized_expression(permitted_expression)) {
 			return this.allowed_default(permitted_expression.expression);
 		}
 		return this.allowed_default(permitted_expression);
@@ -149,15 +177,17 @@ export class TypeScriptAssignmentValuePredicates implements TypeScriptAssignment
 
 	/** Responsibilities: _enum member default classification_. **/
 	public enum_member_default(enum_access: ts.Expression): boolean {
-		if (!ts.isPropertyAccessExpression(enum_access)) {
+		if (!this._expression_shape.is_property_access(enum_access)) {
 			return false;
 		}
-		if (!ts.isIdentifier(enum_access.expression)) {
+		if (!this._expression_shape.is_identifier(enum_access.expression)) {
 			return false;
 		}
 		const enum_name = enum_access.expression.text;
 		const member_name = enum_access.name.text;
-		const enum_declarations = enum_access.getSourceFile().statements.filter(ts.isEnumDeclaration);
+		const enum_declarations = enum_access
+			.getSourceFile()
+			.statements.filter((statement) => this._named_declarations.is_enum_declaration(statement));
 		return enum_declarations.some((declaration) => {
 			if (declaration.name.text !== enum_name) {
 				return false;

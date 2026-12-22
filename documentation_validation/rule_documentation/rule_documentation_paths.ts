@@ -1,18 +1,20 @@
-import { join } from "node:path";
 import { RULE_DOCUMENT_SUFFIX } from "documentation_validation/constants";
 import type {
 	RuleDocumentPath,
 	RuleDocumentPresence,
 	RuleDocumentationPathInventory,
 } from "documentation_validation/types";
-import { RULE_DOCUMENT_DIRECTORY, RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import { RULE_DOCUMENT_DIRECTORY } from "src/constants";
+import { RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _canonical rule-document paths_, _documentation inventory_. **/
 export class RuleDocumentationPaths {
 	private readonly _root: string;
 	private readonly _rule_ids: readonly string[];
 	private readonly _source_io: ProjectSourceIOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _rule-document path map_. **/
 	private registered_paths(): Map<string, string> {
@@ -32,7 +34,7 @@ export class RuleDocumentationPaths {
 			if (!path.endsWith(RULE_DOCUMENT_SUFFIX)) {
 				return true;
 			}
-			return !registered_paths.has(join(RULE_DOCUMENT_DIRECTORY, path));
+			return !registered_paths.has(this._path_adapter.join(RULE_DOCUMENT_DIRECTORY, path));
 		});
 	}
 
@@ -41,7 +43,9 @@ export class RuleDocumentationPaths {
 		registered_paths: ReadonlyMap<string, string>,
 		entries: readonly string[],
 	): RuleDocumentPresence {
-		const present_paths = new Set(entries.map((path) => join(RULE_DOCUMENT_DIRECTORY, path)));
+		const present_paths = new Set(
+			entries.map((path) => this._path_adapter.join(RULE_DOCUMENT_DIRECTORY, path)),
+		);
 		const present_documents: RuleDocumentPath[] = [];
 		const missing_documents: string[] = [];
 		for (const [path, rule_id] of registered_paths) {
@@ -55,10 +59,16 @@ export class RuleDocumentationPaths {
 	}
 
 	/** Responsibilities: _rule path catalog setup_. **/
-	public constructor(root: string, rule_ids: readonly string[], source_io: ProjectSourceIOContract) {
+	public constructor(
+		root: string,
+		rule_ids: readonly string[],
+		source_io: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._rule_ids = rule_ids;
 		this._source_io = source_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _rule file path lookup_. **/
@@ -67,7 +77,7 @@ export class RuleDocumentationPaths {
 		if (paths !== undefined) {
 			return paths;
 		}
-		return [join(RULE_DOCUMENT_DIRECTORY, `${rule_id}${RULE_DOCUMENT_SUFFIX}`)];
+		return [this._path_adapter.join(RULE_DOCUMENT_DIRECTORY, `${rule_id}${RULE_DOCUMENT_SUFFIX}`)];
 	}
 
 	/** Responsibilities: _primary rule-document path_. **/
@@ -80,7 +90,7 @@ export class RuleDocumentationPaths {
 
 	/** Responsibilities: _registry-document consistency report_. **/
 	public scan(): RuleDocumentationPathInventory {
-		const directory = join(this._root, RULE_DOCUMENT_DIRECTORY);
+		const directory = this._path_adapter.join(this._root, RULE_DOCUMENT_DIRECTORY);
 		const registered_paths = this.registered_paths();
 		const entries = this._source_io
 			.source_paths(directory, new Set<string>())

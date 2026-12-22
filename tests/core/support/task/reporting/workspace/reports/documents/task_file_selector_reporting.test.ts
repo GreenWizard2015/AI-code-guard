@@ -1,12 +1,14 @@
 import { join } from "node:path";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("transformation reporting selection", () => {
-	test.each(["top-category", "all"] as const)("%s selects relocation before an import-only file", (policy) => {
+	test("selects only the first visible category", () => {
 		const placement = new DiagnosticRule("module-placement");
 		const imports = new DiagnosticRule("missing-import");
 		const fixture_factory = new TaskReportingMemoryFixture();
@@ -20,6 +22,10 @@ describe("transformation reporting selection", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const move = placement.parameterized_violation(
 			"z-move.ts",
@@ -46,7 +52,6 @@ describe("transformation reporting selection", () => {
 			],
 			{
 				batch_size: 1,
-				policy,
 				skip_review: false,
 			},
 		);
@@ -55,10 +60,10 @@ describe("transformation reporting selection", () => {
 			moved_file: document.includes(`## ${join(root, "z-move.ts")}`),
 			import_file: document.includes(`## ${join(root, "a-import.ts")}`),
 			destination: document.includes("orders/order.ts"),
-		}).toEqual({ moved_file: true, import_file: false, destination: true });
+		}).toEqual({ moved_file: false, import_file: true, destination: true });
 	});
 
-	test("all policy reports directory findings and hides nested-file findings", () => {
+	test("reports directory findings and hides nested-file findings", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create(
 			new Map([
@@ -70,6 +75,10 @@ describe("transformation reporting selection", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const directory_rule = new DiagnosticRule("directory-class-min-size");
 		const directory_file_rule = new DiagnosticRule("directory-min-size");
@@ -97,7 +106,6 @@ describe("transformation reporting selection", () => {
 
 		reporting.format([directory_finding, directory_file_finding, child_finding, unrelated_finding], {
 			batch_size: 10,
-			policy: "all",
 			skip_review: false,
 		});
 		const document = fixture._file_io.file(join(root, ".ai-code-guard/report.md")).file_text();
@@ -127,6 +135,10 @@ describe("transformation reporting selection", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const class_minimum = new DiagnosticRule("class-min-size");
 		const callable_minimum = new DiagnosticRule("callable-min-size");
@@ -166,20 +178,20 @@ describe("transformation reporting selection", () => {
 					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Callable, "method"]])),
 				),
 			],
-			{ batch_size: 10, policy: "all", skip_review: false },
+			{ batch_size: 10, skip_review: false },
 		);
 		const document = fixture._file_io.file(join(fixture._root, ".ai-code-guard/report.md")).file_text();
 
 		expect({
 			high_tie_a: document.includes("# class-min-size") && document.includes("# callable-min-size"),
 			high_tie_b: document.includes(`## ${join(fixture._root, "z-high.ts")}`),
-			lower_priority_file: document.includes(`## ${join(fixture._root, "m-lower.ts")}`),
-			same_file_lower_priority: document.includes("# naming"),
+			narrow_scope_file: document.includes(`## ${join(fixture._root, "m-lower.ts")}`),
+			same_file_narrow_scope: document.includes("# naming"),
 		}).toEqual({
 			high_tie_a: true,
 			high_tie_b: true,
-			lower_priority_file: true,
-			same_file_lower_priority: true,
+			narrow_scope_file: true,
+			same_file_narrow_scope: true,
 		});
 	});
 });

@@ -55,7 +55,7 @@ class PythonClassPropertyTypes:
         arguments: dict[str, str],
     ) -> None:
         """Responsibilities: _instance property assignment recording_."""
-        effects = PythonAssignmentEffects(assignment)
+        effects = PythonAssignmentEffects(assignment, self._node_index.ast_module_adapter())
         type_name = self._type_resolver.assignment_type(assignment, arguments)
         for target in effects.assignment_targets():
             match target:

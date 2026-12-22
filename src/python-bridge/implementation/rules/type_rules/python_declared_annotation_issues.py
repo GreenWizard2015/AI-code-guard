@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ast
 import builtins
-from collections import deque
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.protocols import PythonTupleTypeNamesContract
@@ -24,13 +23,16 @@ class PythonDeclaredAnnotationIssues:
         if not type_comment:
             return []
         try:
-            parsed_comment: ast.AST = ast.parse(type_comment, mode="func_type")
+            parsed_comment: ast.AST = self._node_index.ast_module_adapter().syntax_tree(
+                type_comment,
+                mode="func_type",
+            )
         except SyntaxError:
             return []
         match parsed_comment:
             case ast.FunctionType():
                 comment_annotations = [*parsed_comment.argtypes, parsed_comment.returns]
-                ast.increment_lineno(parsed_comment, line - 1)
+                self._node_index.ast_module_adapter().increment_lineno(parsed_comment, line - 1)
                 return comment_annotations
             case _:
                 return []
@@ -61,9 +63,11 @@ class PythonDeclaredAnnotationIssues:
 
     def _contains_string_literal(self, annotation: ast.expr) -> bool:
         """Responsibilities: _nested annotation string detection_."""
-        pending: deque[ast.AST] = deque([annotation])
-        while pending:
-            node = pending.popleft()
+        pending: list[ast.AST] = [annotation]
+        pending_index = 0
+        while pending_index < len(pending):
+            node = pending[pending_index]
+            pending_index += 1
             match node:
                 case ast.Constant():
                     match node.value:
@@ -96,7 +100,7 @@ class PythonDeclaredAnnotationIssues:
         match annotation.slice:
             case ast.Subscript() | ast.List() | ast.Dict():
                 return True
-        return any(self._nested_generic_child(node) for node in ast.iter_child_nodes(annotation.slice))
+        return any(self._nested_generic_child(node) for node in self._node_index.children(annotation.slice))
 
     def _nested_generic_child(self, node: ast.AST) -> bool:
         """Responsibilities: _nested generic child classification_."""

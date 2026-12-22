@@ -1,15 +1,30 @@
 import type { TypeScriptExpressionNormalizerContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _expression target identity_, _transparent expression normalization_. **/
 export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalizerContract {
 	private readonly _target_name: string;
 	private readonly _declaration_index: TypeScriptObjectAliasDeclarationIndexContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _assertion wrapper removal_. **/
 	private assertion_child(assertion_expression: ts.Expression): ts.Expression {
-		if (ts.isAssertionExpression(assertion_expression) || ts.isSatisfiesExpression(assertion_expression)) {
+		if (this._expression_wrappers.is_as_expression(assertion_expression)) {
+			return assertion_expression.expression;
+		}
+		if (this._expression_wrappers.is_type_assertion(assertion_expression)) {
+			return assertion_expression.expression;
+		}
+		if (this._expression_wrappers.is_satisfies_expression(assertion_expression)) {
 			return assertion_expression.expression;
 		}
 		return assertion_expression;
@@ -17,13 +32,13 @@ export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalize
 
 	/** Responsibilities: _runtime wrapper removal_. **/
 	private runtime_child(runtime_expression: ts.Expression): ts.Expression {
-		if (ts.isAwaitExpression(runtime_expression)) {
+		if (this._expression_wrappers.is_await_expression(runtime_expression)) {
 			return runtime_expression.expression;
 		}
-		if (ts.isParenthesizedExpression(runtime_expression)) {
+		if (this._expression_wrappers.is_parenthesized_expression(runtime_expression)) {
 			return runtime_expression.expression;
 		}
-		if (ts.isNonNullExpression(runtime_expression)) {
+		if (this._expression_wrappers.is_non_null(runtime_expression)) {
 			return runtime_expression.expression;
 		}
 		return runtime_expression;
@@ -40,13 +55,26 @@ export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalize
 
 	/** Responsibilities: _member path parent resolution_. **/
 	private member_parent(member_expression: ts.Expression): ts.Expression {
-		if (ts.isPropertyAccessExpression(member_expression)) {
+		if (this._expression_shape.is_property_access(member_expression)) {
 			return this._declaration_index.normalize_expression(member_expression.expression, this);
 		}
-		if (ts.isElementAccessExpression(member_expression)) {
+		if (this._expression_shape.is_element_access(member_expression)) {
 			return this._declaration_index.normalize_expression(member_expression.expression, this);
 		}
 		return member_expression;
+	}
+
+	/** Responsibilities: _static element member name_. **/
+	private element_member_name(expression: ts.ElementAccessExpression): string {
+		if (expression.argumentExpression === undefined) {
+			return "";
+		}
+		const key = this._declaration_index.normalize_expression(expression.argumentExpression, this);
+		if (this._expression_literals.is_string_literal(key)) {
+			return key.text;
+		}
+		const static_template = this._expression_literals.static_template({ node: key });
+		return static_template.map((node) => node.text, () => "");
 	}
 
 	/** Responsibilities: _dotted target path recognition_. **/
@@ -62,28 +90,34 @@ export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalize
 			}
 			current = this.member_parent(current);
 		}
-		return ts.isIdentifier(current) && current.text === segments[0];
+		if (!this._expression_shape.is_identifier(current)) {
+			return false;
+		}
+		return current.text === segments[0];
 	}
 
 	/** Responsibilities: _static expression member name_. **/
 	private member_name(member_expression: ts.Expression): string {
-		if (ts.isPropertyAccessExpression(member_expression)) {
+		if (this._expression_shape.is_property_access(member_expression)) {
 			return member_expression.name.text;
 		}
-		if (!ts.isElementAccessExpression(member_expression) || member_expression.argumentExpression === undefined) {
-			return "";
-		}
-		const key = this._declaration_index.normalize_expression(member_expression.argumentExpression, this);
-		if (ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key)) {
-			return key.text;
+		if (this._expression_shape.is_element_access(member_expression)) {
+			return this.element_member_name(member_expression);
 		}
 		return "";
 	}
 
 	/** Responsibilities: _expression target initialization_. **/
-	public constructor(target_name: string, declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
+	public constructor(
+		target_name: string,
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
+	) {
 		this._target_name = target_name;
 		this._declaration_index = declaration_index;
+		this._expression_shape = expression_adapters.shape;
+		this._expression_wrappers = expression_adapters.wrappers;
+		this._expression_literals = expression_adapters.literals;
 	}
 
 	/** Responsibilities: _transparent wrapper traversal_. **/
@@ -108,6 +142,9 @@ export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalize
 		if (this._target_name.includes(".")) {
 			return this.matches_member_path(candidate_expression);
 		}
-		return ts.isIdentifier(candidate_expression) && candidate_expression.text === this._target_name;
+		if (!this._expression_shape.is_identifier(candidate_expression)) {
+			return false;
+		}
+		return candidate_expression.text === this._target_name;
 	}
 }

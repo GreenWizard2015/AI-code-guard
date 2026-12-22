@@ -1,7 +1,12 @@
 import type { CompleteCachePreparation } from "src/core/cache/types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { CacheState, CachedLintExecutionResult, LintRunResult } from "src/project_analysis_types";
-import type { LintInputFiles } from "src/project_analysis_types";
+import type { NormalizedAstFile } from "src/types";
+import type {
+	CacheState,
+	CachedLintExecutionResult,
+	FileAnalysisCacheRecord,
+	LintInputFiles,
+	LintRunResult,
+} from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
@@ -33,10 +38,42 @@ export interface GlobalAnalysisCacheContract {
 	write(violations: readonly ViolationContract[]): void;
 }
 
+/** Responsibilities: _project resolution identity access_. **/
+export interface ProjectResolutionIdentityContract {
+	configuration_identity(): string;
+}
+
+/** Responsibilities: _file-analysis cache lookup and identity_. **/
+export type FileAnalysisCacheInput = {
+	readonly file: string;
+	readonly text: string;
+	readonly ignored: boolean;
+};
+
+/** Responsibilities: _file cache lookup totals_. **/
+export type FileCacheLookupTotals = {
+	readonly hits: number;
+	readonly misses: number;
+};
+
+/** Responsibilities: _stale file cache validation_. **/
+export type FileAnalysisCacheCandidate = {
+	readonly cache_file: string;
+	readonly record: FileAnalysisCacheRecord;
+	readonly current: ReadonlyMap<string, string>;
+};
+
+/** Responsibilities: _file cache entry identity_, _cached diagnostics access_. **/
+export interface FileAnalysisCacheEntryContract {
+	path(): string;
+	record(violations: readonly ViolationContract[]): FileAnalysisCacheRecord;
+	cached_violations(record: FileAnalysisCacheRecord, path: string): CacheState<ViolationContract[]>;
+}
+
 /** Responsibilities: _file-analysis cache retrieval_, _file-analysis cache persistence_, _file-analysis cache cleanup_. **/
 export interface FileAnalysisCacheContract {
-	cached_violations(file: string, text: string, ignored: boolean): CacheState<ViolationContract[]>;
-	write(file: string, text: string, ignored: boolean, violations: readonly ViolationContract[]): void;
+	cached_violations(input: FileAnalysisCacheInput): CacheState<ViolationContract[]>;
+	write(input: FileAnalysisCacheInput, violations: readonly ViolationContract[]): void;
 	clean_unused_records(records: readonly LintSourceRecordData[]): void;
 }
 
@@ -45,12 +82,10 @@ export interface ContextSourceRecordCacheContract {
 	clean(): void;
 	cached_asts(
 		files: readonly string[],
-		texts: ReadonlyMap<string, string>,
 		stage_timer: LintStageTimerContract,
 	): Map<string, NormalizedAstFile>;
 	write(
 		files: readonly string[],
-		texts: ReadonlyMap<string, string>,
 		records: readonly LintSourceRecordData[],
 		cached: ReadonlyMap<string, NormalizedAstFile>,
 		stage_timer: LintStageTimerContract,

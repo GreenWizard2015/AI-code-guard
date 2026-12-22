@@ -1,10 +1,11 @@
 # contract-naming
 
-Description: Interfaces must use `Contract` exactly once, as the final suffix.
-Classes, type aliases, and
-other declarations must not contain `Contract`, `Prot`, `Proto`, `Protocol`, or
-`Interface`. Interface names must not contain `Prot`, `Proto`, `Protocol`, or
-`Interface`.
+Description: Interfaces must use `Contract` exactly once as the final suffix,
+except adapter interfaces, which must use `AdapterProtocol` exactly once as
+the final suffix. Classes, type aliases, and other declarations must not
+contain `Contract`, `Prot`, `Proto`, `Protocol`, or `Interface`. Interface
+names must not contain `Prot`, `Proto`, or `Interface` before their required
+final suffix.
 
 ## Bad
 
@@ -63,6 +64,9 @@ export interface CacheContract {
 	content_text(): string;
 	readable(): boolean;
 	label(prefix: string): string;
+}
+export interface FileSystemAdapterProtocol {
+	read_text(path: string): string;
 }
 // File: src/cache_entry.ts
 import type { CacheContract } from "src/protocols";

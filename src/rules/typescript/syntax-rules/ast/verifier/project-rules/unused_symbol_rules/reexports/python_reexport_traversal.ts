@@ -1,5 +1,5 @@
 import type { PythonReexportTraversalContract } from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/types";
+import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import type { LintSourceRecordData } from "src/source_types";
 
 /** Responsibilities: _Python re-export cycle tracking_, _imported symbol identity_. **/

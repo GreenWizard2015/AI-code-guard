@@ -1,5 +1,4 @@
-import { relative, resolve } from "node:path";
-import { MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { INVALID_FINDING_PARTITION_MESSAGE } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
@@ -17,6 +16,7 @@ import type { TestTargetLink } from "src/task_types";
 /** Responsibilities: _package integrity_, _diagnostic ownership_. **/
 export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContract {
 	private readonly _root: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _scope intersection_. **/
 	private scopes_overlap(left: string, right: string): boolean {
@@ -89,7 +89,7 @@ export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContr
 			violation.file().replaceAll("\\", "/"),
 			violation.line(),
 			violation.rule_id(),
-			violation.priority(),
+			violation.scope_category(),
 			violation.message(),
 		]);
 	}
@@ -109,7 +109,9 @@ export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContr
 		for (const finding of agent_package.violations) {
 			const identity = this.finding_identity(finding);
 			findings.set(identity, (findings.get(identity) ?? 0) + 1);
-			const finding_path = relative(this._root, resolve(this._root, finding.file())).replaceAll("\\", "/");
+			const finding_path = this._path_adapter
+				.relative(this._root, this._path_adapter.resolve(this._root, finding.file()))
+				.replaceAll("\\", "/");
 			if (!agent_package.files.includes(finding_path)) {
 				throw new Error(`Finding path ${finding.file()} is absent from its package ownership list.`);
 			}
@@ -143,10 +145,7 @@ export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContr
 		const { agent_package, batch_size, package_count } = request;
 		const package_files = new Set(agent_package.files);
 		const count = package_files.size;
-		let minimum = MINIMUM_AGENT_BATCH_SIZE;
-		if (package_count === 1 && count < MINIMUM_AGENT_BATCH_SIZE) {
-			minimum = count === 0 ? 0 : 1;
-		}
+		const minimum = package_count === 0 ? 0 : 1;
 		if (count < minimum || count > batch_size) {
 			throw new Error(`Agent package ${agent_package.number} is outside the ${minimum}–${batch_size} file limit.`);
 		}
@@ -193,14 +192,12 @@ export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContr
 		if (request.selected_findings.length === 0 && request.plan.packages.length > 0) {
 			throw new Error("Agent package plan contains packages for an empty finding set.");
 		}
-		if (request.selected_findings.length > 0 && request.plan.packages.length === 0) {
-			throw new Error("Agent package plan does not cover the selected findings.");
-		}
 	}
 
 	/** Responsibilities: _plan root and validators_. **/
-	public constructor(root: string) {
+	public constructor(root: string, path_adapter: NodePathAdapterProtocol) {
 		this._root = root;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _complete plan validation_. **/

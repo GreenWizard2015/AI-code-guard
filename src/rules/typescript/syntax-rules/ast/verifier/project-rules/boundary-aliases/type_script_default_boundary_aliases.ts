@@ -1,5 +1,5 @@
-import type { AstReferenceAlias } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { AstReferenceAlias } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _default import alias mapping_, _binding support detection_. **/

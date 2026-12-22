@@ -1,7 +1,12 @@
 import { TYPE_SCRIPT_CALLABLE_BODY_KINDS } from "src/constants";
-import { TypeScriptStatementSloc } from "src/metrics/type_script_statement_sloc";
+import type { TypeScriptStatementSlocContract } from "src/model/protocols";
 import { TypeScriptCallableBody } from "src/parser/typescript-aliases/callables/type_script_callable_body";
 import type { CallableBodyMetricsContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable source measurement_, _control flow depth analysis_. **/
@@ -9,8 +14,10 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _line_cache: Map<number, number>;
 	private readonly _character_cache: Map<number, number>;
-	private readonly _statement_sloc: TypeScriptStatementSloc;
+	private readonly _statement_sloc: TypeScriptStatementSlocContract;
 	private readonly _callable_body: TypeScriptCallableBody;
+	private readonly _loop_statements: TypeScriptAstLoopStatementAdapterProtocol;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
 
 	/** Responsibilities: _source position zero-based conversion_. **/
 	private source_line(position: number): number {
@@ -25,7 +32,7 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 
 	/** Responsibilities: _calculation line span callable_. **/
 	private line_count(body: ts.Node): number {
-		if (!ts.isBlock(body)) {
+		if (!this._loop_statements.is_block(body)) {
 			return 2;
 		}
 		if (body.statements.length === 0) {
@@ -44,18 +51,48 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 
 	/** Responsibilities: _significant source line count_. **/
 	private sloc_count(body: ts.Node): number {
-		if (!ts.isBlock(body)) {
+		if (!this._loop_statements.is_block(body)) {
 			return 2;
 		}
 		return 1 + this._statement_sloc.statement_sloc(body);
 	}
 
+	/** Responsibilities: _nested callable boundary classification_. **/
+	private is_signature_declaration(node: ts.Node): boolean {
+		const signature_kinds = new Set([
+			ts.SyntaxKind.CallSignature,
+			ts.SyntaxKind.ConstructSignature,
+			ts.SyntaxKind.MethodSignature,
+			ts.SyntaxKind.IndexSignature,
+			ts.SyntaxKind.FunctionType,
+			ts.SyntaxKind.ConstructorType,
+			ts.SyntaxKind.JSDocFunctionType,
+			ts.SyntaxKind.FunctionDeclaration,
+			ts.SyntaxKind.MethodDeclaration,
+			ts.SyntaxKind.Constructor,
+			ts.SyntaxKind.GetAccessor,
+			ts.SyntaxKind.SetAccessor,
+			ts.SyntaxKind.FunctionExpression,
+			ts.SyntaxKind.ArrowFunction,
+		]);
+		return signature_kinds.has(node.kind);
+	}
+
 	/** Responsibilities: _initialization source file line-count_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(
+		source_file: ts.SourceFile,
+		statement_sloc: TypeScriptStatementSlocContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._line_cache = new Map<number, number>();
 		this._character_cache = new Map<number, number>();
-		this._statement_sloc = new TypeScriptStatementSloc();
-		this._callable_body = new TypeScriptCallableBody(TYPE_SCRIPT_CALLABLE_BODY_KINDS);
+		this._statement_sloc = statement_sloc;
+		this._callable_body = new TypeScriptCallableBody(
+			TYPE_SCRIPT_CALLABLE_BODY_KINDS,
+			ast_adapters.expressions.typescript,
+		);
+		this._loop_statements = ast_adapters.statements.loops;
+		this._control_statements = ast_adapters.statements.control;
 		this._source_file = source_file;
 	}
 
@@ -103,8 +140,10 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 			]);
 			let maximum = 0;
 			const visit = (current: ts.Node, depth: number): void => {
-				if (ts.isFunctionLike(current) && current !== flow_callable) {
-					return;
+				if (this.is_signature_declaration(current)) {
+					if (current !== flow_callable) {
+						return;
+					}
 				}
 				let next_depth = depth;
 				if (controls.has(current.kind)) {
@@ -121,7 +160,7 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 	/** Responsibilities: _classification callable body only_. **/
 	public exception_only(throw_callable: ts.SignatureDeclarationBase): boolean {
 		return this._callable_body.resolve(throw_callable, false, (body) => {
-			if (!ts.isBlock(body)) {
+			if (!this._loop_statements.is_block(body)) {
 				return false;
 			}
 			if (body.statements.length !== 1) {
@@ -131,7 +170,7 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 			if (statement === undefined) {
 				return false;
 			}
-			return ts.isThrowStatement(statement);
+			return this._control_statements.is_throw_statement(statement);
 		});
 	}
 }

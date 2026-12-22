@@ -1,13 +1,15 @@
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptConditionalParentIndexContract,
 	TypeScriptExpressionContainersContract,
 } from "src/typescript_analysis_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _conditional parent lookup_, _conditional statement classification_. **/
 export class TypeScriptConditionalParentIndex implements TypeScriptConditionalParentIndexContract {
 	private readonly _expression_containers: TypeScriptExpressionContainersContract;
 	private readonly _parent_results: WeakMap<ts.BinaryExpression, boolean>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _conditional parent traversal_. **/
 	private find_parent(search_node: ts.Node, path: ts.BinaryExpression[]): boolean {
@@ -15,42 +17,74 @@ export class TypeScriptConditionalParentIndex implements TypeScriptConditionalPa
 		if (container === undefined) {
 			return false;
 		}
-		if (ts.isBinaryExpression(search_node)) {
-			path.push(search_node);
-		}
+		this._typescript.expression_construction.binary_expression(search_node).visit((binary) => path.push(binary), () => undefined);
 		if (!this._expression_containers.contains(container, search_node)) {
 			return this.statement_condition_parent(container, search_node);
 		}
-		if (ts.isBinaryExpression(container)) {
-			const cached = this._parent_results.get(container);
-			if (cached !== undefined) {
-				return cached;
-			}
+		const cached_result = this._typescript.expression_construction.binary_expression(container).visit(
+			(binary) => this._parent_results.get(binary),
+			() => undefined,
+		);
+		if (cached_result !== undefined) {
+			return cached_result;
 		}
 		return this.find_parent(container, path);
 	}
 
-	/** Responsibilities: _expression statement condition_. **/
-	private expression_statement_parent(candidate_container: ts.Node, nested_expression: ts.Node): boolean {
-		if (ts.isExpressionStatement(candidate_container)) {
-			return candidate_container.expression === nested_expression;
-		}
-		if (ts.isIfStatement(candidate_container)) {
-			return candidate_container.expression === nested_expression;
-		}
-		if (ts.isWhileStatement(candidate_container)) {
-			return candidate_container.expression === nested_expression;
-		}
-		if (ts.isDoStatement(candidate_container)) {
-			return candidate_container.expression === nested_expression;
-		}
-		return false;
+	/** Responsibilities: _simple statement condition matching_. **/
+	private simple_condition_parent(candidate_statement: ts.Node, candidate_condition: ts.Node): boolean {
+		const matches = [
+			this._typescript.expression_shape.expression_statement(candidate_statement).visit(
+				(statement) => statement.expression === candidate_condition,
+				() => false,
+			),
+			this._typescript.statement.if_statement(candidate_statement).visit(
+				(statement) => statement.expression === candidate_condition,
+				() => false,
+			),
+			this._typescript.statement.while_statement(candidate_statement).visit(
+				(statement) => statement.expression === candidate_condition,
+				() => false,
+			),
+			this._typescript.statement.post_condition_loop(candidate_statement).visit(
+				(statement) => statement.expression === candidate_condition,
+				() => false,
+			),
+		];
+		return matches.some((matches_condition) => matches_condition);
+	}
+
+	/** Responsibilities: _compound statement condition matching_. **/
+	private compound_condition_parent(parent_statement: ts.Node, parent_condition: ts.Node): boolean {
+		const matches = [
+			this._typescript.statement.for_statement(parent_statement).visit(
+				(statement) => statement.condition === parent_condition,
+				() => false,
+			),
+			this._typescript.statement.return_statement(parent_statement).visit(
+				(statement) => statement.expression === parent_condition,
+				() => false,
+			),
+			this._typescript.statement.switch_statement(parent_statement).visit(
+				(statement) => statement.expression === parent_condition,
+				() => false,
+			),
+			this._typescript.expression_construction.conditional_expression(parent_statement).visit(
+				(expression) => expression.condition === parent_condition,
+				() => false,
+			),
+		];
+		return matches.some((matches_condition) => matches_condition);
 	}
 
 	/** Responsibilities: _conditional parent index initialization_. **/
-	public constructor(expression_containers: TypeScriptExpressionContainersContract) {
+	public constructor(
+		expression_containers: TypeScriptExpressionContainersContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._expression_containers = expression_containers;
 		this._parent_results = new WeakMap<ts.BinaryExpression, boolean>();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _conditional parent classification_. **/
@@ -69,21 +103,9 @@ export class TypeScriptConditionalParentIndex implements TypeScriptConditionalPa
 
 	/** Responsibilities: _statement condition parent classification_. **/
 	public statement_condition_parent(statement_node: ts.Node, condition_node: ts.Node): boolean {
-		if (this.expression_statement_parent(statement_node, condition_node)) {
+		if (this.simple_condition_parent(statement_node, condition_node)) {
 			return true;
 		}
-		if (ts.isForStatement(statement_node)) {
-			return statement_node.condition === condition_node;
-		}
-		if (ts.isReturnStatement(statement_node)) {
-			return statement_node.expression === condition_node;
-		}
-		if (ts.isSwitchStatement(statement_node)) {
-			return statement_node.expression === condition_node;
-		}
-		if (ts.isConditionalExpression(statement_node)) {
-			return statement_node.condition === condition_node;
-		}
-		return false;
+		return this.compound_condition_parent(statement_node, condition_node);
 	}
 }

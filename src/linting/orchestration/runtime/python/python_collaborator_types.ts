@@ -1,10 +1,4 @@
-import type {
-	AstCallableReference,
-	AstClassNode,
-	AstPythonImport,
-	AstStatementNode,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference, AstClassNode, AstPythonImport, AstStatementNode, NormalizedAstFile } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";

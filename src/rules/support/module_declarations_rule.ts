@@ -1,5 +1,5 @@
-import { basename } from "node:path";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MODULE_PROTOCOL_NAME, MODULE_TYPES_SEPARATION_RULE_ID, MODULE_TYPE_NAME } from "src/rules/constants";
@@ -11,6 +11,7 @@ import type { ModuleDeclarationsRuleContract } from "src/shared_services_protoco
 export class ModuleDeclarationsRule implements ModuleDeclarationsRuleContract {
 	private readonly _policy: ModuleDeclarationPolicyData;
 	private readonly _special_files: ReadonlySet<string>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _focused declaration module classification_. **/
 	private focused_module(name: string, declarations: ReadonlySet<string>, kind: string): boolean {
@@ -27,6 +28,7 @@ export class ModuleDeclarationsRule implements ModuleDeclarationsRuleContract {
 		constants_files: ReadonlySet<string>,
 		type_files: ReadonlySet<string>,
 		protocol_files: ReadonlySet<string>,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._policy = {
 			constants_files: constants_files,
@@ -38,12 +40,13 @@ export class ModuleDeclarationsRule implements ModuleDeclarationsRuleContract {
 			content_rule: new DiagnosticRule("constants-file-content"),
 		};
 		this._special_files = special_files;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _module declaration placement analysis_. **/
 	public append(violations: ViolationContract[], file: string, ast: NormalizedAstFile): void {
-		const analysis = new ModuleDeclarationFileAnalysis(this._policy, violations, file, ast);
-		const name = basename(file);
+		const analysis = new ModuleDeclarationFileAnalysis(this._policy, violations, file, ast, this._path_adapter);
+		const name = this._path_adapter.basename(file);
 		if (this._policy.constants_files.has(name)) {
 			analysis.append_forbidden_content();
 		} else {
@@ -58,7 +61,7 @@ export class ModuleDeclarationsRule implements ModuleDeclarationsRuleContract {
 
 	/** Responsibilities: _special declaration module classification_. **/
 	public declaration_module(file: string): boolean {
-		const name = basename(file);
+		const name = this._path_adapter.basename(file);
 		if (this._special_files.has(name)) {
 			return true;
 		}

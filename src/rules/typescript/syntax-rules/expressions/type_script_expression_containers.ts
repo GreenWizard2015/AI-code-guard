@@ -1,4 +1,7 @@
-import { TypeScriptExpressionOperatorContainment } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_operator_containment";
+import type { TypeScriptExpressionOperatorContainmentContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
+import type {
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptExpressionContainersContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -6,51 +9,45 @@ import ts from "typescript";
 export class TypeScriptExpressionContainers implements TypeScriptExpressionContainersContract {
 	private readonly _container_kinds: Set<ts.SyntaxKind>;
 	private readonly _nested_cache: WeakMap<ts.Node, boolean>;
-	private readonly _operator_containment: TypeScriptExpressionOperatorContainment;
+	private readonly _operator_containment: TypeScriptExpressionOperatorContainmentContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _collection member membership_. **/
 	private collection_literal(collection: ts.Node, collection_member: ts.Node): boolean {
-		if (ts.isObjectLiteralExpression(collection)) {
-			return collection.properties.some((property) => property === collection_member);
-		}
-		if (ts.isArrayLiteralExpression(collection)) {
-			return collection.elements.some((element) => element === collection_member);
-		}
-		if (ts.isSpreadElement(collection) || ts.isSpreadAssignment(collection)) {
-			return collection.expression === collection_member;
-		}
-		return false;
-	}
-
-	/** Responsibilities: _literal member containment_. **/
-	private literal(literal_node: ts.Node, literal_value: ts.Node): boolean {
-		if (ts.isPropertyAssignment(literal_node)) {
-			return literal_node.initializer === literal_value;
-		}
-		if (ts.isShorthandPropertyAssignment(literal_node)) {
-			return literal_node.name === literal_value;
-		}
-		return this.collection_literal(literal_node, literal_value);
+		return this._typescript.expression_shape.object_literal_expression(collection).visit((literal) => literal.properties.some((property) => property === collection_member), () =>
+				this._typescript.expression_construction.array_literal_expression(collection).visit((literal) => literal.elements.some((element) => element === collection_member), () =>
+						this._typescript.expression_construction.spread_element(collection).visit((spread) => spread.expression === collection_member, () =>
+								this._typescript.expression_shape.spread_assignment(collection).visit((spread) => spread.expression === collection_member, () => false))));
 	}
 
 	/** Responsibilities: _template expression containment_. **/
 	private template(template_node: ts.Node, embedded_expression: ts.Node): boolean {
-		if (ts.isTemplateSpan(template_node)) {
-			return template_node.expression === embedded_expression;
-		}
-		if (ts.isTemplateExpression(template_node)) {
-			return template_node.templateSpans.some((span) => span === embedded_expression);
-		}
-		if (ts.isTaggedTemplateExpression(template_node)) {
-			return template_node.tag === embedded_expression || template_node.template === embedded_expression;
-		}
-		return false;
+		return this._typescript.syntax.template_span(template_node).visit((span) => span.expression === embedded_expression, () =>
+				this._typescript.syntax.template_expression(template_node).visit((expression) => expression.templateSpans.some((span) => span === embedded_expression), () =>
+						this._typescript.syntax.tagged_template_expression(template_node).visit((expression) =>
+								expression.tag === embedded_expression || expression.template === embedded_expression, () => false)));
+	}
+
+	/** Responsibilities: _literal expression membership_. **/
+	private literal_contains(parent_container: ts.Node, nested_node: ts.Node): boolean {
+		return this._typescript.expression_shape.property_assignment(parent_container).visit(
+			(property) => property.initializer === nested_node,
+			() =>
+				this._typescript.expression_shape.shorthand_property_assignment(parent_container).visit(
+					(property) => property.name === nested_node,
+					() => this.collection_literal(parent_container, nested_node),
+				),
+		);
 	}
 
 	/** Responsibilities: _expression container initialization_. **/
-	public constructor() {
+	public constructor(
+		operator_containment: TypeScriptExpressionOperatorContainmentContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._nested_cache = new WeakMap<ts.Node, boolean>();
-		this._operator_containment = new TypeScriptExpressionOperatorContainment();
+		this._operator_containment = operator_containment;
+		this._typescript = typescript;
 		this._container_kinds = new Set([
 			ts.SyntaxKind.ParenthesizedExpression,
 			ts.SyntaxKind.BinaryExpression,
@@ -94,13 +91,14 @@ export class TypeScriptExpressionContainers implements TypeScriptExpressionConta
 		if (!this.nested(parent_container)) {
 			return false;
 		}
-		if (ts.isParenthesizedExpression(parent_container)) {
+		const parenthesized = this._typescript.expression_shape.parenthesized_expression(parent_container).visit(() => true, () => false);
+		if (parenthesized) {
 			return true;
 		}
 		if (this._operator_containment.handles(parent_container)) {
 			return this._operator_containment.contains(parent_container, nested_node);
 		}
-		if (this.literal(parent_container, nested_node)) {
+		if (this.literal_contains(parent_container, nested_node)) {
 			return true;
 		}
 		return this.template(parent_container, nested_node);

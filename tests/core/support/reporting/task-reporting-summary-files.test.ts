@@ -1,76 +1,100 @@
 import { describe, expect, test } from "@jest/globals";
-import { RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import { CliResultReporter } from "src/core/support/reporting/cli_result_reporter";
 import { PerformanceReport } from "src/core/support/reporting/performance_report";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
-import type { CliLintReportRequest } from "src/core/types";
+import type { CliLintReportRequest } from "src/core/cli_types";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { ViolationValue } from "src/model/violation_value";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("coding-lint task reporting summaries", () => {
-	const fixture_factory = new TaskReportingMemoryFixture();
-	/** Responsibilities: _summary violation construction_. **/
-	const violation = (file: string, line: number, rule_id: string, priority: number): ViolationValue =>
-		new ViolationValue({
-			file,
-			line,
-			message: `${rule_id} message`,
-			hint: `${rule_id} hint`,
-			rule_id,
-			priority,
-		});
-
-	test("reports priority zero diagnostics as problems", () => {
-		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
+	test("reports all diagnostics as problems", () => {
+		const fixture_builder = new TaskReportingMemoryFixture();
+		const fixture = fixture_builder.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		reporting.format([violation("a.ts", 1, "responsibilities-wording", 0)], {
-			batch_size: 10,
-			policy: "top-category",
-			skip_review: false,
-		});
+		reporting.format(
+			[
+				new ViolationValue({
+					file: "a.ts",
+					line: 1,
+					message: "responsibilities-wording message",
+					hint: "responsibilities-wording hint",
+					rule_id: "responsibilities-wording",
+					scope_category: "file",
+				}),
+			],
+			{
+				batch_size: 10,
+				skip_review: false,
+			},
+		);
 		expect(fixture.task_text("report.md")).toContain("| `responsibilities-wording[typescript]` | 1 | 1 |");
 	});
 
 	test("reports the ten most frequent rules and aggregates the rest", () => {
-		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
+		const fixture_builder = new TaskReportingMemoryFixture();
+		const fixture = fixture_builder.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const all_rule_ids = [...RULE_DOCUMENT_PATHS_BY_ID.keys()];
+		const all_rule_ids = [...RULE_DATA_BY_ID.keys()];
 		const rule_ids = all_rule_ids.slice(0, 12);
-		const violations = rule_ids.map((rule_id, index) => violation(`file-${index}.ts`, index + 1, rule_id, 2));
+		const violations = rule_ids.map(
+			(rule_id, index) =>
+				new ViolationValue({
+					file: `file-${index}.ts`,
+					line: index + 1,
+					message: `${rule_id} message`,
+					hint: `${rule_id} hint`,
+					rule_id,
+					scope_category: "file",
+				}),
+		);
 		reporting.format(violations, {
 			batch_size: 20,
-			policy: "all",
 			skip_review: true,
 		});
 		const report = fixture.task_text("report.md");
 		const summary = report.slice(0, report.indexOf("## File fix plan"));
-		const visible_rule_rows = summary.match(/^\| `/gmu);
+		const visible_rule_rows = summary.match(/^\| [^|]+ \| `/gmu);
 		let visible_rule_count = 0;
 		if (visible_rule_rows !== null) {
 			visible_rule_count = visible_rule_rows.length;
 		}
 		expect({
 			visible_rule_count,
-			aggregated_row: report.includes("| Others | 2 | 2 |"),
+			aggregated_row: report.includes("| Mixed | Others | 2 | 2 |"),
 		}).toEqual({ visible_rule_count: 10, aggregated_row: true });
 	});
 
 	test("stores the run summary in report.md", () => {
-		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
+		const fixture_builder = new TaskReportingMemoryFixture();
+		const fixture = fixture_builder.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		reporting.format([], {
 			batch_size: 10,
-			policy: "all",
 			skip_review: true,
 		});
 		const report = fixture.task_text("report.md");
@@ -82,26 +106,39 @@ describe("coding-lint task reporting summaries", () => {
 	});
 
 	test("captures CLI diagnostics and performance output", () => {
-		const fixture = fixture_factory.create(new Map([["a.ts", "const first = 1;\n"]]));
+		const fixture_builder = new TaskReportingMemoryFixture();
+		const fixture = fixture_builder.create(new Map([["a.ts", "const first = 1;\n"]]));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const reporter = new CliResultReporter(reporting, fixture._root, fixture._file_io);
+		const reporter = new CliResultReporter(
+			reporting,
+			fixture._root,
+			fixture._file_io,
+			new NodePathAdapter(),
+		);
 		const report = { files: [], violations: [] };
 		const options = {
-			root: fixture._root,
-			ignored_directories: [],
-			entry_files: [],
-			skip_review: false,
-			force_review: false,
-			review_agent: "none" as const,
-			review_stages: [],
-			batch_size: 10,
-			policy: "all" as const,
-			agent_mode: { package_count: 0, test_target_links: [], recommend_agents: false },
+			project: { root: fixture._root, ignored_directories: [], entry_files: [] },
+			review: { skip_review: false, force_review: false, review_agent: "none" as const, review_stages: [] },
+			task: {
+				batch_size: 10 as const,
+				agent_mode: { package_count: 0, test_target_links: [], recommend_agents: false },
+				cache_miss_usage: 101,
+			},
+			source_filter: { check_source_filters: false },
 		};
-		const request: CliLintReportRequest = { report, options, test_target_links: [] };
+		const request: CliLintReportRequest = {
+			report,
+			options,
+			test_target_links: [],
+			agent_package_mode: { package_count: 0, recommend_agents: false },
+		};
 		reporter.report_lint(request);
 		reporter.report_performance(report, options, new LintStageTimer());
 		const result = {
@@ -119,6 +156,49 @@ describe("coding-lint task reporting summaries", () => {
 		});
 	});
 
+	test("reports source-filter difference directions", () => {
+		const fixture_builder = new TaskReportingMemoryFixture();
+		const fixture = fixture_builder.create(new Map([["a.ts", "const first = 1;\n"]]));
+		const reporting = new TaskReporting(fixture._root, {
+			file_io: fixture._file_io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
+		const reporter = new CliResultReporter(
+			reporting,
+			fixture._root,
+			fixture._file_io,
+			new NodePathAdapter(),
+		);
+		const violation = new ViolationValue({
+			file: "src/example.ts",
+			line: 4,
+			message: "source filter mismatch",
+			hint: "",
+			rule_id: "source-filter-rule",
+			scope_category: "file",
+		});
+		const output = reporter.filter_difference_output({
+			kind: "completed",
+			differences: [
+				{ kind: "filtered-only", violation },
+				{ kind: "unfiltered-only", violation },
+			],
+			files_checked: 2,
+		});
+		expect(output).toEqual({
+			error: true,
+			summary: "Source filter check: 2 diagnostic differences across 2 files.",
+			details: [
+				"  src/example.ts:4 source-filter-rule (only with filters): source filter mismatch",
+				"  src/example.ts:4 source-filter-rule (only without filters): source filter mismatch",
+			],
+		});
+	});
+
 	test("writes nested performance stages without double-counting", () => {
 		const report = new PerformanceReport({
 			root: "/project",
@@ -128,12 +208,38 @@ describe("coding-lint task reporting summaries", () => {
 				{ name: "analysis.parse", duration_ms: 400 },
 				{ name: "analysis.parse.types", duration_ms: 100 },
 			],
+			cache_statistics: [],
 		});
-		const performance = report.markdown();
+		const performance = report.performance_document();
 		expect({
 			parse: performance.includes("| analysis.parse | 0.400 sec |"),
 			types: performance.includes("| analysis.parse.types | 0.100 sec |"),
 			total: performance.includes("| Total measured stages | 1.000 sec |"),
 		}).toEqual({ parse: true, types: true, total: true });
+	});
+
+	test("reports cache hits, misses, and files with analysis-cache misses", () => {
+		const timer = new LintStageTimer();
+		timer.cache_lookup({ cache_name: "File analysis", hit: true, file: "a.ts" });
+		timer.cache_lookup({ cache_name: "File analysis", hit: false, file: "b.ts" });
+		timer.cache_lookup({ cache_name: "Complete lint result", hit: false, file: "" });
+		const report = new PerformanceReport({
+			root: "/project",
+			files: ["a.ts", "b.ts"],
+			durations: [],
+			cache_statistics: timer.cache_statistics(),
+		});
+		const performance = report.performance_document();
+		expect({
+			file_cache_stats: performance.includes("| File analysis | 2 | 1 | 1 |"),
+			complete_cache_stats: performance.includes("| Complete lint result | 1 | 0 | 1 |"),
+			miss_file: performance.includes("- `b.ts`"),
+			no_hit_file_marked_as_miss: !performance.includes("- `a.ts`"),
+		}).toEqual({
+			file_cache_stats: true,
+			complete_cache_stats: true,
+			miss_file: true,
+			no_hit_file_marked_as_miss: true,
+		});
 	});
 });

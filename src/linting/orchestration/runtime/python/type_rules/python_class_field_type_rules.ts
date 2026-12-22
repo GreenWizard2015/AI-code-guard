@@ -1,12 +1,13 @@
 import { PYTHON_LANGUAGE } from "src/constants";
 import { PythonMutableCollectionType } from "src/linting/orchestration/runtime/python/type_rules/python_mutable_collection_type";
 import type { PythonRuleInput } from "src/linting/types";
-import { ProjectTypeBoundary } from "src/metrics/project_type_boundary";
-import type { ProjectTypeBoundaryNames } from "src/metrics/types";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import { ProjectTypeBoundary } from "src/analysis/metrics/project_type_boundary";
+import type { ProjectTypeBoundaryNames } from "src/analysis/metrics/types";
+import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _Python field typing_, _project type boundaries_. **/
 export class PythonClassFieldTypeRules {
@@ -46,6 +47,7 @@ export class PythonClassFieldTypeRules {
 		}
 	}
 
+	/** Responsibilities: _project type contracts_. **/
 	/** Responsibilities: _project type contracts_. **/
 	private allowed_contracts(classes: readonly AstClassNode[]): Set<string> {
 		const declared_contract_names = [...this._input.project.types, ...this._input.project.protocols];

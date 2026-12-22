@@ -1,9 +1,9 @@
 import type { StaticExpressionArrayContract } from "src/analysis_protocols";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import type { StaticExpressionArray } from "src/parser/typescript-aliases/callables/static-array/static_expression_array";
 import { TypeScriptStaticArraySources } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_sources";
 import { TypeScriptStaticArrayValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_values";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
@@ -24,6 +24,7 @@ export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContr
 	private readonly _values: TypeScriptStaticArrayValues;
 	private readonly _collected_sources: WeakSet<ts.SourceFile>;
 	private readonly _expressions_by_node: WeakMap<ts.Expression, readonly ts.Expression[]>;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _array declaration discovery_. **/
 	private collect_sources(source_file: ts.SourceFile): void {
@@ -45,25 +46,32 @@ export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContr
 
 	/** Responsibilities: _resolution static array key_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor(declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
+	public constructor(
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_names: ExpressionNamesContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
+	) {
 		this._collected_sources = new WeakSet<ts.SourceFile>();
 		this._expressions_by_node = new WeakMap<ts.Expression, readonly ts.Expression[]>();
 		this._declaration_index = declaration_index;
-		this._expression_aliases = new TypeScriptExpressionAliases("", this._declaration_index);
+		this._expression_names = expression_names;
+		this._expression_adapters = expression_adapters;
+		this._expression_aliases = new TypeScriptExpressionAliases("", this._declaration_index, this._expression_names, expression_adapters);
 		this._array_sources = new Map<string, StaticExpressionArray>();
 		this._numeric_sources = new Map<string, number>();
-		this._expression_names = new TypeScriptExpressionNames();
 		this._sources = new TypeScriptStaticArraySources(
 			this._array_sources,
 			this._numeric_sources,
 			this._expression_names,
 			this._declaration_index,
+			this._expression_adapters,
 		);
 		this._values = new TypeScriptStaticArrayValues(
 			this._array_sources,
 			this._numeric_sources,
 			this._expression_names,
 			this._declaration_index,
+			this._expression_adapters,
 		);
 	}
 	/** Responsibilities: _public operation_. **/
@@ -74,10 +82,11 @@ export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContr
 			return "";
 		}
 		const candidate = this._expression_aliases.unwrapped(candidates.at(0n));
-		if (ts.isStringLiteral(candidate) || ts.isNoSubstitutionTemplateLiteral(candidate)) {
+		if (this._expression_adapters.literals.is_string_literal(candidate)) {
 			return candidate.text;
 		}
-		return "";
+		const static_template = this._expression_adapters.literals.static_template({ node: candidate });
+		return static_template.map((node) => node.text, () => "");
 	}
 
 	/** Responsibilities: _resolution static array expressions_. **/

@@ -1,64 +1,17 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, jest, test } from "@jest/globals";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
-import type { TaskPublicationRollbackContract } from "src/core/support/task/types";
-import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
-import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
-import { OwnerChangeRecovery } from "tests/core/support/task/reporting/workspace/owner_change_recovery";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import type { TaskPublicationRollbackContract } from "src/task_types";
+import { TaskPublicationOwnerChangeFixture } from "tests/bridge/ts/core/support/task-publication-owner-change-fixture";
 import { RecoveryOwnerChangeIO } from "tests/core/support/task/reporting/workspace/recovery_owner_change_io";
+import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { OwnerChangeRecovery } from "tests/core/support/task/reporting/workspace/owner_change_recovery";
 
 describe("task publication owner recovery", () => {
-	/** Responsibilities: _owner race fixture setup_. **/
-	const create_owner_change_setup = (): {
-		fixture: TaskReportingMemoryWorkspace<RecoveryOwnerChangeIO>;
-		workspace: string;
-		lock: string;
-		transaction: string;
-		replacement_documents: Map<string, string>;
-	} => {
-		const file_io = new RecoveryOwnerChangeIO();
-		const fixture_factory = new TaskReportingMemoryFixture();
-		const fixture = fixture_factory.create_with_file_io_factory(
-			new Map([
-				["a.ts", "const first = 1;\n"],
-				["b.ts", "const first = 1;\n"],
-			]),
-			(root, files) => {
-				const absolute_files = new Map<string, string>();
-				for (const [file, text] of files) {
-					absolute_files.set(resolve(root, file), text);
-				}
-				file_io.seed_files(absolute_files);
-				return file_io;
-			},
-		);
-		const { _root, _documents, _file_io: io } = fixture;
-		const workspace = join(_root, ".ai-code-guard");
-		const rules_root = join(workspace, "rules");
-		for (const document of ["report"] as const) {
-			_documents.write_document(document, `prior ${document}\n`);
-		}
-		io.create_directory(rules_root);
-		io.file(join(rules_root, "prior-rule.md")).write_text("prior rule\n");
-		const transaction = io.temporary_directory(_root, ".ai-code-guard-task-");
-		io.move_path(rules_root, join(transaction, "rules"));
-		io.create_directory(rules_root);
-		io.file(join(rules_root, "partial.md")).write_text("partial\n");
-		for (const document of ["report"] as const) {
-			io.move_path(_documents.path_for_document(document), join(transaction, `${document}.md`));
-		}
-		io.file(join(transaction, "journal")).write_text("1\nreport");
-		const lock = join(workspace, ".task-publication-lock");
-		io.create_directory(lock);
-		io.file(join(lock, "owner")).write_text(`999999999\n${transaction}\nold-token\n`);
-		const replacement_documents = new Map([[_documents.path_for_document("report"), "replacement report\n"]]);
-		io.change_owner_on_journal_read(join(transaction, "journal"), join(lock, "owner"), replacement_documents);
-		return { fixture, workspace, lock, transaction, replacement_documents };
-	};
-
 	test("rejects a recovery owner change before removing the live lock", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create(
@@ -71,7 +24,14 @@ describe("task publication owner recovery", () => {
 		const recovery = new OwnerChangeRecovery(fixture, restore);
 		const workspace = join(fixture._root, ".ai-code-guard");
 		const lock = join(workspace, ".task-publication-lock");
-		const publication_lock = new TaskPublicationLock(workspace, recovery, fixture._file_io);
+		const publication_lock = new TaskPublicationLock({
+			workspace_root: workspace,
+			recovery: recovery,
+			file_io: fixture._file_io,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		expect(() => publication_lock.acquire()).toThrow("owner changed during recovery");
 		expect({
 			lock_exists: fixture._file_io.file(lock).path_exists(),
@@ -83,10 +43,29 @@ describe("task publication owner recovery", () => {
 	});
 
 	test("preserves replacement documents when ownership changes during journal reading", async () => {
-		const setup = create_owner_change_setup();
-		const { fixture, workspace, lock, transaction, replacement_documents } = setup;
-		const recovery = new TaskPublicationRecovery(fixture._documents, join(workspace, "rules"), fixture._file_io);
-		const publication_lock = new TaskPublicationLock(workspace, recovery, fixture._file_io);
+		const owner_change_fixture = new TaskPublicationOwnerChangeFixture(
+			new RecoveryOwnerChangeIO(),
+			new TaskReportingMemoryFixture(),
+		);
+		const fixture = owner_change_fixture.create();
+		const workspace = owner_change_fixture.workspace();
+		const lock = owner_change_fixture.lock();
+		const transaction = owner_change_fixture.transaction();
+		const replacement_documents = owner_change_fixture.replacement_documents();
+		const recovery = new TaskPublicationRecovery(
+			fixture._documents,
+			join(workspace, "rules"),
+			fixture._file_io,
+			fixture._path_adapter,
+		);
+		const publication_lock = new TaskPublicationLock({
+			workspace_root: workspace,
+			recovery: recovery,
+			file_io: fixture._file_io,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const replacement_document_entries = [...replacement_documents];
 		const expected_documents = replacement_document_entries.map(([, document]) => document);
 		const failure_message = await Promise.resolve()

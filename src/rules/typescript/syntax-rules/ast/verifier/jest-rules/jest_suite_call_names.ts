@@ -1,13 +1,14 @@
 import { JEST_DESCRIBE_NAME } from "src/constants";
-import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
-import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
-import type {
-	JestNamespaceNameIndex,
-	JestNamespaceNames,
-} from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
+import { JEST_GLOBALS_MODULE, JEST_MODIFIER_NAMES, JEST_TEST_NAMES } from "src/constants";
+import { JestNamespaceDescribe } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_namespace_describe";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest invocation names_, _namespace alias lookup_. **/
 export class JestSuiteCallNames {
@@ -18,91 +19,28 @@ export class JestSuiteCallNames {
 	private readonly _test_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _it_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _static_expression_values: StaticExpressionValuesContract;
-	private readonly _namespace_names: JestNamespaceNameIndex;
-	private readonly _jest_globals_module: string;
+	private readonly _namespace_describe_imports: JestNamespaceDescribe;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
 
 	/** Responsibilities: _invocation expression unwrapping_. **/
 	private unwrapped_expression(expression: ts.Expression): ts.Expression {
 		let current = expression;
 		while (true) {
-			if (ts.isParenthesizedExpression(current)) {
+			if (this._expression_wrappers.is_parenthesized_expression(current)) {
 				current = current.expression;
 				continue;
 			}
-			if (ts.isAsExpression(current) || ts.isTypeAssertionExpression(current)) {
+			if (this._expression_wrappers.is_as_expression(current)) {
+				current = current.expression;
+				continue;
+			}
+			if (this._expression_wrappers.is_type_assertion(current)) {
 				current = current.expression;
 				continue;
 			}
 			return current;
 		}
-	}
-
-	/** Responsibilities: _namespace import extraction_. **/
-	private namespace_import_name(statement: ts.Statement): string {
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-			return "";
-		}
-		if (statement.moduleSpecifier.text !== this._jest_globals_module) {
-			return "";
-		}
-		const clause = statement.importClause;
-		if (clause === undefined || clause.isTypeOnly || clause.namedBindings === undefined) {
-			return "";
-		}
-		if (!ts.isNamespaceImport(clause.namedBindings)) {
-			return "";
-		}
-		return clause.namedBindings.name.text;
-	}
-
-	/** Responsibilities: _namespace import collection_. **/
-	private namespace_names(source_file: ts.SourceFile): ReadonlySet<string> {
-		const cached = this._namespace_names.get(source_file);
-		if (cached !== undefined) {
-			return cached;
-		}
-		const names = new Set<string>();
-		for (const statement of source_file.statements) {
-			const name = this.namespace_import_name(statement);
-			if (name.length > 0) {
-				names.add(name);
-			}
-		}
-		this._namespace_names.set(source_file, names);
-		return names;
-	}
-
-	/** Responsibilities: _Jest namespace member lookup_. **/
-	private imported_describe_member(namespace: ts.Expression, member_name: string, source_file: ts.SourceFile): boolean {
-		if (member_name !== this._describe_name || !ts.isIdentifier(namespace)) {
-			return false;
-		}
-		return this.namespace_names(source_file).has(namespace.text);
-	}
-
-	/** Responsibilities: _Jest element member lookup_. **/
-	private element_describe_member(expression: ts.ElementAccessExpression): boolean {
-		const argument = expression.argumentExpression;
-		if (argument === undefined) {
-			return false;
-		}
-		const is_string_literal = ts.isStringLiteral(argument);
-		const is_static_template = ts.isNoSubstitutionTemplateLiteral(argument);
-		if (!is_string_literal && !is_static_template) {
-			return false;
-		}
-		return this.imported_describe_member(expression.expression, argument.text, expression.getSourceFile());
-	}
-
-	/** Responsibilities: _Jest namespace member lookup_. **/
-	private namespace_describe_member(expression: ts.Expression): boolean {
-		if (ts.isPropertyAccessExpression(expression)) {
-			return this.imported_describe_member(expression.expression, expression.name.text, expression.getSourceFile());
-		}
-		if (ts.isElementAccessExpression(expression)) {
-			return this.element_describe_member(expression);
-		}
-		return false;
 	}
 
 	/** Responsibilities: _Jest identifier name lookup_. **/
@@ -139,7 +77,7 @@ export class JestSuiteCallNames {
 
 	/** Responsibilities: _property invocation classification_. **/
 	private property_call_name(expression: ts.PropertyAccessExpression, property_context: ts.Node): string {
-		if (this.namespace_describe_member(expression)) {
+		if (this._namespace_describe_imports.matches(expression)) {
 			return this._describe_name;
 		}
 		return this.modifier_call_name(expression.expression, expression.name.text, property_context);
@@ -147,7 +85,7 @@ export class JestSuiteCallNames {
 
 	/** Responsibilities: _element invocation classification_. **/
 	private expression_call_name(expression: ts.ElementAccessExpression, element_invocation_context: ts.Node): string {
-		if (this.namespace_describe_member(expression)) {
+		if (this._namespace_describe_imports.matches(expression)) {
 			return this._describe_name;
 		}
 		return this.element_call_name(expression, element_invocation_context);
@@ -156,7 +94,7 @@ export class JestSuiteCallNames {
 	/** Responsibilities: _data driven test factory_. **/
 	private each_factory(candidate_call: ts.CallExpression): boolean {
 		const expression = this.unwrapped_expression(candidate_call.expression);
-		if (!ts.isPropertyAccessExpression(expression)) {
+		if (!this._expression_shape.is_property_access(expression)) {
 			return false;
 		}
 		return expression.name.text === "each";
@@ -167,31 +105,38 @@ export class JestSuiteCallNames {
 		describe_aliases: TypeScriptExpressionAliasesContract,
 		test_aliases: TypeScriptExpressionAliasesContract,
 		it_aliases: TypeScriptExpressionAliasesContract,
+		static_expression_values: StaticExpressionValuesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._describe_name = JEST_DESCRIBE_NAME;
-		this._test_names = new Set(["test", "it"]);
-		this._modifier_names = new Set(["only", "skip", "concurrent", "fails", "todo", "each"]);
+		this._test_names = new Set(JEST_TEST_NAMES);
+		this._modifier_names = new Set(JEST_MODIFIER_NAMES);
 		this._describe_aliases = describe_aliases;
 		this._test_aliases = test_aliases;
 		this._it_aliases = it_aliases;
-		this._static_expression_values = new TypeScriptStaticExpressionValues(new TypeScriptStaticExpressionOperations());
-		this._namespace_names = new WeakMap<ts.SourceFile, JestNamespaceNames>();
-		this._jest_globals_module = "@jest/globals";
+		this._static_expression_values = static_expression_values;
+		this._namespace_describe_imports = new JestNamespaceDescribe(
+			JEST_DESCRIBE_NAME,
+			JEST_GLOBALS_MODULE,
+			ast_adapters,
+		);
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._expression_wrappers = ast_adapters.expressions.wrappers;
 	}
 
 	/** Responsibilities: _Jest invocation classification_. **/
 	public call_name(candidate_expression: ts.Expression, invocation_context: ts.Node): string {
 		const current = this.unwrapped_expression(candidate_expression);
-		if (ts.isCallExpression(current)) {
+		if (this._expression_shape.is_call_expression(current)) {
 			return this.call_name(current.expression, invocation_context);
 		}
-		if (ts.isIdentifier(current)) {
+		if (this._expression_shape.is_identifier(current)) {
 			return this.identifier_call_name(current, invocation_context);
 		}
-		if (ts.isPropertyAccessExpression(current)) {
+		if (this._expression_shape.is_property_access(current)) {
 			return this.property_call_name(current, invocation_context);
 		}
-		if (ts.isElementAccessExpression(current)) {
+		if (this._expression_shape.is_element_access(current)) {
 			return this.expression_call_name(current, invocation_context);
 		}
 		return "";
@@ -205,7 +150,7 @@ export class JestSuiteCallNames {
 		if (call_name.length > 0 && this._test_names.has(call_name)) {
 			return true;
 		}
-		if (!ts.isCallExpression(test_candidate.expression)) {
+		if (!this._expression_shape.is_call_expression(test_candidate.expression)) {
 			return false;
 		}
 		return this.each_factory(test_candidate.expression);

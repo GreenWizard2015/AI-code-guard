@@ -1,39 +1,55 @@
+
+import { NodePathAdapter } from "src/node_path_adapter";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import "src/core/project-context/lint_project_context_creator";
+import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
+import { EMPTY_MUTATED_FIELDS } from "src/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { RULE_IDS } from "src/linting/constants";
-import { ClassStructureReporter } from "src/metrics/class_structure_reporter";
-import { EMPTY_MUTATED_FIELDS } from "src/metrics/constants";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MixCollection } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/mix_collection";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("class boundary ownership", () => {
 	test("does not exempt project files from class and function ownership checks", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const source = "class Service:\n    pass\n\ndef build():\n    return 1";
 		const files = ["src/handlers/request.py", "src/handlers/configuration.py", "src/context.py"];
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			Object.fromEntries(files.map((file) => [file, source])),
 			(production_lint_configuration, options, mode) => {
 				const lint_report = production_lint_configuration.lint_report(options, mode);
 				return lint_report.report.violations;
 			},
 		);
-		const mixed_module_counts = files.map(
-			(file) => violations.filter((item) => item.rule_id() === "mixed-module" && item.file().endsWith(file)).length,
+		const mixed_module_counts = Object.fromEntries(
+			files.map((file) => [
+				file,
+				violations.filter((item) => item.rule_id() === "mixed-module" && item.file().endsWith(file)).length,
+			]),
 		);
-		expect(mixed_module_counts).toEqual([1, 1, 1]);
+		expect(mixed_module_counts).toEqual({
+			"src/handlers/request.py": 1,
+			"src/handlers/configuration.py": 1,
+			"src/context.py": 1,
+		});
 	});
 
 	test("allows exception classes to share a file with parsing functions", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 
 		const lengths = ["errors.ts", "errors.py"].map((file) => {
 			const violations: ViolationContract[] = [];
@@ -62,8 +78,8 @@ describe("class boundary ownership", () => {
 	test("checks short local classes regardless of their names", () => {
 		const results = ["RequestHandler", "ProxyServer", "PayloadError"].map((name) => {
 			const violations: ViolationContract[] = [];
-			const test_fixture = new TestFixture();
-			const node: AstClassNode = test_fixture._ast_nodes.class_node({
+			const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+			const node = test_fixture._ast_nodes.class_node({
 				name,
 				start: 0,
 				end: 1,
@@ -101,13 +117,14 @@ describe("class boundary ownership", () => {
 			reporter.report_sizes();
 			return violations.some((item) => item.message().includes("class is too short"));
 		});
-		expect(results).toEqual([true, true, true]);
+		expect(results).toHaveLength(3);
+		expect(results.every(Boolean)).toBe(true);
 	});
 
 	test("skips methods when the class extends an external framework base", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations: ViolationContract[] = [];
-		const node: AstClassNode = test_fixture._ast_nodes.class_node({
+		const node = test_fixture._ast_nodes.class_node({
 			name: "WebMcpProxyHandler",
 			start: 0,
 			end: 40,
@@ -148,7 +165,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("skips method length metrics for classes extending external bases", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 
 		const violations: ViolationContract[] = [];
 		const source = [
@@ -157,7 +176,7 @@ describe("class boundary ownership", () => {
 			"}",
 		].join("\n");
 		const parsed_violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "external-handler.ts": source },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -170,7 +189,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("resolves aliased external bases by their defining module", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"local.ts": "export class Base {}",
 			"child.ts": [
@@ -181,7 +202,7 @@ describe("class boundary ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -195,7 +216,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("keeps project aliases local when the import uses a source-root specifier", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"src/base.ts": "export class Base { public value = 1; }",
 			"src/child.ts": [
@@ -206,7 +229,7 @@ describe("class boundary ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -222,7 +245,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("keeps renamed project bases local", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"src/base.ts": "export class Base { public value = 1; }",
 			"src/child.ts": [
@@ -233,7 +258,7 @@ describe("class boundary ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -249,7 +274,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("keeps namespace-imported project bases local", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"src/base.ts": "export class Base { public value = 1; }",
 			"src/child.ts": [
@@ -260,7 +287,7 @@ describe("class boundary ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -276,7 +303,9 @@ describe("class boundary ownership", () => {
 	});
 
 	test("does not treat an external barrel member as a local namespace base", () => {
-		const test_fixture = new TestFixture();
+		const adapter_assembly = new ProjectContextAdapterAssembly();
+		const project_context_adapters_1 = adapter_assembly.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"barrel.ts": 'export { ExternalBase } from "external-package";',
 			"child.ts": [
@@ -287,7 +316,7 @@ describe("class boundary ownership", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,

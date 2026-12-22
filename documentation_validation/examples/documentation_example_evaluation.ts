@@ -1,5 +1,4 @@
-import { resolve } from "node:path";
-import { ERROR_MARKER_PATTERN } from "documentation_validation/constants";
+import { DOCUMENTATION_STATIC_ANALYSIS_ONLY_RULE_IDS, ERROR_MARKER_PATTERN } from "documentation_validation/constants";
 import { DocumentationExampleOutcome } from "documentation_validation/examples/documentation_example_outcome";
 import { DocumentationExamplePathLayout } from "documentation_validation/examples/documentation_example_path_layout";
 import { DocumentationExamplePathValidation } from "documentation_validation/examples/documentation_example_path_validation";
@@ -13,18 +12,20 @@ import type {
 	ExampleResult,
 } from "documentation_validation/types";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _single example linting_, _single example result assembly_. **/
 export class DocumentationExampleEvaluation {
 	private readonly _example: DocumentationExample;
 	private readonly _lint_runner: DocumentationExampleLintContract;
 	private readonly _executor: DocumentationExampleExecutorContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _layout: DocumentationExamplePathLayoutContract;
 	private readonly _path_validation: DocumentationExamplePathValidation;
 
 	/** Responsibilities: _example lint execution_. **/
 	private lint(): readonly ViolationContract[] {
-		const project_root = resolve(
+		const project_root = this._path_adapter.resolve(
 			"/virtual/rule-documentation-example",
 			this._example.rule_id,
 			this._example.language,
@@ -40,6 +41,9 @@ export class DocumentationExampleEvaluation {
 
 	/** Responsibilities: _CLI example output validation_. **/
 	private execution_issues(): string[] {
+		if (DOCUMENTATION_STATIC_ANALYSIS_ONLY_RULE_IDS.has(this._example.rule_id)) {
+			return [];
+		}
 		const entry = this._example.source_files.find((file) => {
 			const name = file.path.split("/").at(-1);
 			return name === "cli.ts" || name === "cli.py";
@@ -62,12 +66,14 @@ export class DocumentationExampleEvaluation {
 		example: DocumentationExample,
 		lint_runner: DocumentationExampleLintContract,
 		executor: DocumentationExampleExecutorContract,
+		path_adapter: NodePathAdapterProtocol,
 	) {
 		this._example = example;
 		this._lint_runner = lint_runner;
 		this._executor = executor;
+		this._path_adapter = path_adapter;
 		this._layout = new DocumentationExamplePathLayout(example);
-		this._path_validation = new DocumentationExamplePathValidation(example);
+		this._path_validation = new DocumentationExamplePathValidation(example, path_adapter);
 	}
 
 	/** Responsibilities: _example source preparation_. **/

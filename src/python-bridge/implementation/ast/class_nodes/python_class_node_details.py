@@ -4,8 +4,9 @@ import ast
 
 from implementation.ast.constants import AST_INTERFACES_KEY, CLASS_BASE_CLASS_NAMES_KEY
 from implementation.ast.protocols import (
+    PythonAstSourceAdapterProtocol,
     PythonAstNodeIndexContract,
-    PythonCallableStatementsContract,
+    PythonCallableSourceSpanAnalysisContract,
 )
 from implementation.rules.constants import (
     PYTHON_DATACLASS_DECORATOR,
@@ -22,7 +23,8 @@ class PythonClassNodeDetails:
 
     _node: ast.ClassDef
     _node_index: PythonAstNodeIndexContract
-    _callable_statements: PythonCallableStatementsContract
+    _source_span_analysis: PythonCallableSourceSpanAnalysisContract
+    _source_adapter: PythonAstSourceAdapterProtocol
 
     def _class_body(self) -> list[ast.stmt]:
         """Responsibilities: _output class body nested_."""
@@ -47,7 +49,7 @@ class PythonClassNodeDetails:
                 case _:
                     raise TypeError("method source metrics must be integers")
         total = 1 + len(self._node.decorator_list)
-        for statement in self._callable_statements.body_without_docstring(
+        for statement in self._source_span_analysis.body_without_docstring(
             self._node.body,
         ):
             total += method_sloc.get(statement.lineno - 1, 1)
@@ -55,7 +57,7 @@ class PythonClassNodeDetails:
 
     def _class_lines(self) -> int:
         """Responsibilities: _calculation line span covered_."""
-        body = self._callable_statements.body_without_docstring(self._node.body)
+        body = self._source_span_analysis.body_without_docstring(self._node.body)
         if not body:
             return 0
         first_line = body[0].lineno
@@ -64,7 +66,7 @@ class PythonClassNodeDetails:
         last_line = body[-1].end_lineno
         if last_line is None:
             last_line = body[-1].lineno
-        return self._callable_statements.count_code_lines(
+        return self._source_span_analysis.count_code_lines(
             self._node,
             first_line,
             last_line,
@@ -164,12 +166,14 @@ class PythonClassNodeDetails:
         self,
         node: ast.ClassDef,
         node_index: PythonAstNodeIndexContract,
-        callable_statements: PythonCallableStatementsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization source class node_."""
         self._node: ast.ClassDef = node
         self._node_index: PythonAstNodeIndexContract = node_index
-        self._callable_statements: PythonCallableStatementsContract = callable_statements
+        self._source_span_analysis: PythonCallableSourceSpanAnalysisContract = source_span_analysis
+        self._source_adapter = source_adapter
 
     def dependencies(self) -> list[str]:
         """Responsibilities: _collection construction dependencies_."""
@@ -188,7 +192,7 @@ class PythonClassNodeDetails:
         if end_line is None:
             end_line = self._node.lineno
         base_class_names: JsonValueList = []
-        base_class_names.extend(ast.unparse(base) for base in self._node.bases)
+        base_class_names.extend(self._source_adapter.unparse(base) for base in self._node.bases)
         return {
             "name": self._node.name,
             "start": self._node.lineno - 1,

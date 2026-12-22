@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _virtual project paths_, _project source ownership_. **/
@@ -29,16 +30,20 @@ export class DocumentationProjectFixture<Files extends { [Path in keyof Files]: 
 	}
 
 	/** Responsibilities: _documentation source initialization_. **/
-	public initialize_sources(): void {
+	public initialize_sources(path_adapter: NodePathAdapterProtocol): void {
 		const source_files = this.source_texts(this._file_groups);
-		this._source_io = new InMemoryProjectSourceIO(source_files);
+		this._source_io = new InMemoryProjectSourceIO(source_files, path_adapter);
 	}
 
 	/** Responsibilities: _fixture variants_. **/
-	public create(name: string, files: ReadonlyMap<string, string>): DocumentationProjectFixture {
+	public create(
+		name: string,
+		files: ReadonlyMap<string, string>,
+		path_adapter: NodePathAdapterProtocol,
+	): DocumentationProjectFixture {
 		const file_sources = Object.fromEntries(files);
 		const fixture = new DocumentationProjectFixture(resolve(this._root, name), file_sources);
-		fixture.initialize_sources();
+		fixture.initialize_sources(path_adapter);
 		return fixture;
 	}
 }

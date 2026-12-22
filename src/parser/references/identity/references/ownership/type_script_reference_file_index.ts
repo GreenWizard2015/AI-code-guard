@@ -1,6 +1,12 @@
 import type { StringSetMap } from "src/analysis_types";
 import type { TypeScriptInstanceFilesContract, TypeScriptReferenceFileIndexContract } from "src/model/protocols";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _imported class file indexing_, _receiver file resolution_. **/
@@ -12,6 +18,9 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 	private readonly _instance_files: TypeScriptInstanceFilesContract;
 	private readonly _loaded_sources: Set<string>;
 	private readonly _local_class_names: Set<string>;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
 
 	/** Responsibilities: _imported class registration_. **/
 	private append_class_file(imported_name: string, imported_file: string, local_name: string): void {
@@ -35,14 +44,14 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 
 	/** Responsibilities: _named import extraction_. **/
 	private named_imports(import_declaration: ts.ImportDeclaration): readonly ts.ImportSpecifier[] {
-		if (!ts.isStringLiteral(import_declaration.moduleSpecifier)) {
+		if (!this._expression_literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return [];
 		}
 		const clause = import_declaration.importClause;
 		if (clause === undefined || clause.namedBindings === undefined) {
 			return [];
 		}
-		if (!ts.isNamedImports(clause.namedBindings)) {
+		if (clause.namedBindings.kind !== ts.SyntaxKind.NamedImports) {
 			return [];
 		}
 		return clause.namedBindings.elements;
@@ -50,7 +59,7 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 
 	/** Responsibilities: _named import source resolution_. **/
 	private imported_file(import_declaration: ts.ImportDeclaration): string {
-		if (!ts.isStringLiteral(import_declaration.moduleSpecifier)) {
+		if (!this._expression_literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return "";
 		}
 		return this._module_exports.module_symbol(this._source_file.fileName, import_declaration.moduleSpecifier.text);
@@ -81,12 +90,16 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 		module_exports: TypeScriptModuleExportsContract,
 		imported_binding_files: Map<string, string>,
 		instance_files: TypeScriptInstanceFilesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._source_file = source_file;
 		this._module_exports = module_exports;
 		this._imported_class_files = new Map<string, Set<string>>();
 		this._imported_binding_files = imported_binding_files;
 		this._instance_files = instance_files;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
 		this._loaded_sources = new Set<string>();
 		this._local_class_names = new Set<string>();
 	}
@@ -98,7 +111,7 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 		}
 		this._loaded_sources.add(source_file.fileName);
 		for (const statement of source_file.statements) {
-			if (ts.isImportDeclaration(statement)) {
+			if (this._module_bindings.is_import_declaration(statement)) {
 				this.append_named_imports(statement);
 			}
 		}
@@ -134,7 +147,7 @@ export class TypeScriptReferenceFileIndex implements TypeScriptReferenceFileInde
 	/** Responsibilities: _new receiver file resolution_. **/
 	public new_receiver_file(expression: ts.NewExpression): string {
 		this.index_source_file(this._source_file);
-		if (!ts.isIdentifier(expression.expression)) {
+		if (!this._expression_shape.is_identifier(expression.expression)) {
 			return "";
 		}
 		const imported_binding_file = this._imported_binding_files.get(expression.expression.text);

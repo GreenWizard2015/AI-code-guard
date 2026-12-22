@@ -5,6 +5,7 @@
 		"moduleResolution": "bundler",
 		"baseUrl": ".",
 		"paths": {
+			"constants/*": ["constants/*"],
 			"documentation_validation/*": ["documentation_validation/*"],
 			"src/*": ["src/*"]
 		},

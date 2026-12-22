@@ -1,14 +1,9 @@
+import { AstCallableReference, AstClassNode } from "src/types";
 import { MIN_USAGE_FILES } from "src/constants";
 import { CallableReferenceMatch } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_match";
 import type {
-	CallableMatcherContext,
-	CallableMatcherIndexes,
-	CallableReferencesByFile,
-	MethodOwnerReferenceView,
-	ParsedFile,
-	SharedCallableKind,
-} from "src/metrics/types";
-import type { AstCallableNode, AstCallableReference, AstClassNode } from "src/model/ast/normalized_ast_types";
+	CallableMatcherContext, CallableMatcherIndexes, CallableOwnerReference, CallableReferencesByFile, MethodOwnerReferenceView, ParsedFile, SharedCallableKind, } from "src/analysis/metrics/types";
+import type { AstCallableNode } from "src/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 import type { CallableReferenceMatcherContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { SourceReference } from "src/source_types";
@@ -84,21 +79,23 @@ export class CallableReferenceMatcher implements CallableReferenceMatcherContrac
 	/** Responsibilities: _inherited callable references_. **/
 	private append_owner_references(
 		references: SourceReference[],
-		owner_references: readonly SourceReference[],
+		owner_references: readonly CallableOwnerReference[],
 		class_node: AstClassNode,
 		candidate_owner: string,
 	): void {
 		const definition = this._context.callable.definition;
-		for (const reference of owner_references) {
+		for (const owner_reference of owner_references) {
+			const reference = owner_reference.reference;
 			const inherited = this._context.references.ownership({
 				class_node,
 				owner: candidate_owner,
 				method_name: definition.node.identity.name,
 				definition_file: definition.file,
-				source_file: reference.file,
+				source_file: owner_reference.source_file,
+				reference,
 			});
 			if (inherited) {
-				references.push(reference);
+				references.push({ file: owner_reference.source_file, line: reference.line });
 			}
 		}
 	}

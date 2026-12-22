@@ -1,11 +1,5 @@
-import type { AstCallableIdentity } from "src/model/ast/normalized_ast_types";
-import type {
-	AstClassNode,
-	AstPythonImport,
-	AstReferenceAlias,
-	LineOnly,
-	NamedLine,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableIdentity } from "src/types";
+import type { AstClassNode, AstPythonImport, AstReferenceAlias, LineOnly, NamedLine } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _function placement AST input_. **/

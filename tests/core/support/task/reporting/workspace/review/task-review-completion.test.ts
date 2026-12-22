@@ -1,7 +1,9 @@
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskReportingReviewState } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting_review_state";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReview } from "src/core/support/task/reporting/workspace/review/task_review";
 import {
 	REVIEW_COMPLETION_TEXT,
@@ -18,8 +20,12 @@ describe("coding-lint review completion reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: false });
+		const output = reporting.format([], { batch_size: 10, skip_review: false });
 		const result = { output, report: fixture.task_text("report.md") };
 		const instruction_path = result.output.includes("architecture-review-prompt.md");
 		const review_path = result.output.includes(".ai-code-guard/review/*.md");
@@ -54,16 +60,20 @@ describe("coding-lint review completion reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		const completed = review.completed();
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: false });
+		const output = reporting.format([], { batch_size: 10, skip_review: false });
 		const result = { completed, output };
 		expect({
 			verified: result.completed,
@@ -78,11 +88,11 @@ describe("coding-lint review completion reporting", () => {
 		const fixture = fixture_factory.create();
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text([REVIEW_COMPLETION_TEXT, `${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}`, ""].join("\n"));
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		fixture._file_io.file(join(review_root, REVIEW_FAILURE_FILE)).write_text("agent start failed\n");
 
 		expect(review.completed()).toBe(false);
@@ -93,11 +103,11 @@ describe("coding-lint review completion reporting", () => {
 		const fixture = fixture_factory.create();
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		fixture._file_io.file(join(review_root, REVIEW_FAILURE_FILE)).write_text("agent start failed\n");
 		fixture._file_io.file(join(review_root, REVIEW_FAILURE_FILE)).remove_file();
 
@@ -109,12 +119,12 @@ describe("coding-lint review completion reporting", () => {
 		const fixture = fixture_factory.create();
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
 		fixture._file_io.file(join(review_root, "finding.md")).write_text("Confirmed architectural defect\nStatus: Open\n");
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 
 		expect(review.completed()).toBe(false);
 	});
@@ -124,14 +134,14 @@ describe("coding-lint review completion reporting", () => {
 		const fixture = fixture_factory.create();
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
 		fixture._file_io
 			.file(join(review_root, "finding.md"))
 			.write_text("Confirmed architectural defect\nStatus: Resolved\n");
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 
 		expect(review.completed()).toBe(true);
 	});
@@ -139,10 +149,11 @@ describe("coding-lint review completion reporting", () => {
 	test("invalidates completion after the source state changes", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create(new Map([["a.ts", "const value = 1;\n"]]));
-		const review_state = new TaskReportingReviewState(fixture._root, fixture._file_io);
+		const crypto_adapter = new NodeCryptoAdapter();
+		const review_state = new TaskReportingReviewState({ root: fixture._root, reporting_root: fixture._reporting_root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter, unique_token_adapter: crypto_adapter });
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io);
+		const identity = new ReviewStateIdentity(fixture._root, fixture._file_io, fixture._path_adapter, new NodeCryptoAdapter());
 		fixture._file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
@@ -156,6 +167,10 @@ describe("coding-lint review completion reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
@@ -163,14 +178,19 @@ describe("coding-lint review completion reporting", () => {
 		fixture._file_io
 			.file(join(review_root, "problem.md"))
 			.write_text(`${Array.from({ length: 20 }, (_, index) => `line ${index}`).join("\n")}\n`);
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: false });
+		const output = reporting.format([], { batch_size: 10, skip_review: false });
 		const result = { output, short_file_exists: fixture._file_io.file(join(review_root, "short.md")).path_exists() };
 		expect({
-			output: ["too short", "Add concrete architectural details", "Total issues: 2."].every((value) =>
-				result.output.includes(value),
-			),
+			too_short_message: result.output.includes("too short"),
+			concrete_details_guidance: result.output.includes("Add concrete architectural details"),
+			total_issue_count: result.output.includes("Total issues: 2."),
 			short_file_exists: result.short_file_exists,
-		}).toEqual({ output: true, short_file_exists: true });
+		}).toEqual({
+			too_short_message: true,
+			concrete_details_guidance: true,
+			total_issue_count: true,
+			short_file_exists: true,
+		});
 	});
 
 	test("archives resolved review files while keeping them out of active findings", () => {
@@ -179,14 +199,18 @@ describe("coding-lint review completion reporting", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
 		const resolved_file = join(review_root, "resolved.md");
 		fixture._file_io.file(resolved_file).write_text("Status: Resolved\n");
-		const review = new TaskReview(fixture._root, fixture._file_io);
+		const review = new TaskReview({ root: fixture._root, file_io: fixture._file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		const active_files = review.files();
-		reporting.format([], { batch_size: 10, policy: "top-category", skip_review: false });
+		reporting.format([], { batch_size: 10, skip_review: false });
 		const archived_file = fixture.task_path(join("resolved-review", "resolved.md"));
 		const result = {
 			archived: fixture._file_io.file(archived_file).path_exists(),

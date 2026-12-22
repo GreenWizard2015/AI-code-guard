@@ -1,45 +1,52 @@
-import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
-import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptProxyExpressionsContract } from "src/typescript_analysis_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _property chain extraction_, _transparent expression unwrapping_. **/
 export class TypeScriptProxyExpressions implements TypeScriptProxyExpressionsContract {
 	private readonly _static_expression_values: StaticExpressionValuesContract;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _construction: TypeScriptModuleExpressionConstructionAdapterProtocol;
 
 	/** Responsibilities: _transparent expression classification_. **/
 	private is_transparent_expression(expression_candidate: ts.Node): boolean {
-		if (ts.isParenthesizedExpression(expression_candidate)) {
+		if (this._wrappers.is_parenthesized_expression(expression_candidate)) {
 			return true;
 		}
-		if (ts.isNonNullExpression(expression_candidate)) {
+		if (this._wrappers.is_non_null(expression_candidate)) {
 			return true;
 		}
-		if (ts.isAsExpression(expression_candidate)) {
+		if (this._wrappers.is_as_expression(expression_candidate)) {
 			return true;
 		}
-		if (ts.isTypeAssertionExpression(expression_candidate)) {
+		if (this._wrappers.is_type_assertion(expression_candidate)) {
 			return true;
 		}
-		return ts.isSatisfiesExpression(expression_candidate);
+		return this._wrappers.is_satisfies_expression(expression_candidate);
 	}
 
 	/** Responsibilities: _transparent expression unwrapping_. **/
 	private transparent_expression(transparent_expression_node: ts.Node): ts.Expression {
-		if (ts.isParenthesizedExpression(transparent_expression_node)) {
+		if (this._wrappers.is_parenthesized_expression(transparent_expression_node)) {
 			return transparent_expression_node.expression;
 		}
-		if (ts.isNonNullExpression(transparent_expression_node)) {
+		if (this._wrappers.is_non_null(transparent_expression_node)) {
 			return transparent_expression_node.expression;
 		}
-		if (ts.isAsExpression(transparent_expression_node)) {
+		if (this._wrappers.is_as_expression(transparent_expression_node)) {
 			return transparent_expression_node.expression;
 		}
-		if (ts.isTypeAssertionExpression(transparent_expression_node)) {
+		if (this._wrappers.is_type_assertion(transparent_expression_node)) {
 			return transparent_expression_node.expression;
 		}
-		if (ts.isSatisfiesExpression(transparent_expression_node)) {
+		if (this._wrappers.is_satisfies_expression(transparent_expression_node)) {
 			return transparent_expression_node.expression;
 		}
 		throw new Error("Node is not a transparent expression.");
@@ -69,21 +76,28 @@ export class TypeScriptProxyExpressions implements TypeScriptProxyExpressionsCon
 
 	/** Responsibilities: _property chain collection_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor() {
-		this._static_expression_values = new TypeScriptStaticExpressionValues(new TypeScriptStaticExpressionOperations());
+	public constructor(
+		static_expression_values: StaticExpressionValuesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._static_expression_values = static_expression_values;
+		this._expressions = ast_adapters.expressions.shape;
+		this._wrappers = ast_adapters.expressions.wrappers;
+		this._construction = ast_adapters.typescript.expression_construction;
 	}
 	/** Responsibilities: _public operation_. **/
 	public property_chain(property_candidate: ts.Node): string[] {
 		if (this.is_transparent_expression(property_candidate)) {
 			return this.property_chain(this.transparent_expression(property_candidate));
 		}
-		if (ts.isIdentifier(property_candidate)) {
+		if (this._expressions.is_identifier(property_candidate)) {
 			return [property_candidate.text];
 		}
-		if (ts.isElementAccessExpression(property_candidate)) {
-			return this.element_property_chain(property_candidate);
+		const element_chain = this._construction.element_access_expression(property_candidate).visit((element_access) => this.element_property_chain(element_access), () => []);
+		if (element_chain.length > 0) {
+			return element_chain;
 		}
-		if (ts.isPropertyAccessExpression(property_candidate)) {
+		if (this._expressions.is_property_access(property_candidate)) {
 			return this.named_property_chain(property_candidate);
 		}
 		return [];

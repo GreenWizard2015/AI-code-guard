@@ -58,7 +58,7 @@ export class PythonAstWorkerTransport {
 		if (remaining <= 0) {
 			throw this.worker_error(message);
 		}
-		Atomics.wait(this.wait_buffer, 0, 0, Math.min(8, remaining));
+		Atomics.wait(this.wait_buffer, 0, 0, Math.min(1, remaining));
 	}
 	/** @param {number} deadline @returns {void} */
 	append_response_bytes(deadline) {

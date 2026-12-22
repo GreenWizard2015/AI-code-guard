@@ -3,8 +3,5 @@ export type TypeScriptViolationSnapshot = {
 	line: number;
 	message: string;
 	rule_id: string;
-	priority: number;
+	scope_category: "file" | "folder" | "project";
 };
-
-export type RuleCaptureCoverage = { total: number; captured: number };
-export type ReadyRuleCaptureCoverage = { value: RuleCaptureCoverage; naming: RuleCaptureCoverage };

@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.callables.callable_analysis.callable_exception_bindings import CallableExceptionBindings
 from implementation.ast.protocols import PythonFunctionNodeContextContract
-from implementation.rules.constants import PYTHON_RETURN_TYPE_KEY, PYTHON_STATEMENTS_KEY
+from implementation.rules.constants import (
+    PYTHON_EXCEPTION_BINDINGS_KEY,
+    PYTHON_LOCAL_BINDINGS_KEY,
+    PYTHON_RETURN_TYPE_KEY,
+    PYTHON_STATEMENTS_KEY,
+)
 from implementation.types import JsonObject, JsonValueList
 
 PythonCallableNode = ast.FunctionDef | ast.AsyncFunctionDef
@@ -14,7 +20,7 @@ class PythonFunctionNodeRecord:
 
     def _body_lines(self) -> int:
         """Responsibilities: _calculation callable body line_."""
-        body = self._context.callable_statements.body_without_docstring(self._node.body)
+        body = self._context.source_spans.body_without_docstring(self._node.body)
         if not body:
             return 0
         first = body[0]
@@ -26,8 +32,7 @@ class PythonFunctionNodeRecord:
 
     def _characters(self) -> int:
         """Responsibilities: _calculation significant callable characters_."""
-        callable_statements = self._context.callable_statements
-        body = callable_statements.body_without_docstring(self._node.body)
+        body = self._context.source_spans.body_without_docstring(self._node.body)
         source = ""
         if body:
             source = self._context.source_segments.segment(body[0])
@@ -45,7 +50,7 @@ class PythonFunctionNodeRecord:
 
     def _body_metadata(self) -> JsonObject:
         """Responsibilities: _callable body metrics_, _exception behavior_."""
-        body = self._context.callable_statements.body_without_docstring(self._node.body)
+        body = self._context.source_spans.body_without_docstring(self._node.body)
         exception_only = False
         if len(body) == 1:
             match body[0]:
@@ -71,6 +76,18 @@ class PythonFunctionNodeRecord:
         data["nested"] = self._context.function_selector.owner().nested(node)
         return data
 
+    def _exception_binding_data(self) -> JsonObject:
+        """Responsibilities: _callable binding data_."""
+        exception_bindings = CallableExceptionBindings(self._node.body, self._context.traversal)
+        exception_names: JsonValueList = []
+        exception_names.extend(exception_bindings.names())
+        local_names: JsonValueList = []
+        local_names.extend(exception_bindings.local_names())
+        return {
+            PYTHON_EXCEPTION_BINDINGS_KEY: exception_names,
+            PYTHON_LOCAL_BINDINGS_KEY: local_names,
+        }
+
     def __init__(
         self,
         node: PythonCallableNode,
@@ -85,16 +102,20 @@ class PythonFunctionNodeRecord:
         node = self._node
         data = self._callable_metadata()
         if node.returns is not None:
-            data[PYTHON_RETURN_TYPE_KEY] = ast.unparse(node.returns)
+            data[PYTHON_RETURN_TYPE_KEY] = self._context.source_adapter.unparse(node.returns)
         return data
 
     def body_data(self) -> JsonObject:
         """Responsibilities: _callable body data_."""
         node = self._node
-        statements: JsonValueList = []
         callable_statements = self._context.callable_statements
-        for item in callable_statements.body_without_docstring(node.body):
-            statements.append(callable_statements.statement_node(item))
-        body_data: JsonObject = {PYTHON_STATEMENTS_KEY: statements}
-        body_data.update(self._context.test_assertion_data.collect(node, callable_statements))
+        source_spans = self._context.source_spans
+        statements: JsonValueList = [
+            callable_statements.statement_node(item) for item in source_spans.body_without_docstring(node.body)
+        ]
+        body_data: JsonObject = {
+            PYTHON_STATEMENTS_KEY: statements,
+        }
+        body_data.update(self._exception_binding_data())
+        body_data.update(self._context.test_assertion_data.collect(node, source_spans))
         return body_data

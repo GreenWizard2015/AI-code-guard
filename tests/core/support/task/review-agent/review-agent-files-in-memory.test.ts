@@ -1,6 +1,7 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
 import { ReviewAgentFiles } from "src/core/support/task/review-agent/review_agent_files";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 describe("review agent files with in-memory IOContract", () => {
@@ -15,7 +16,13 @@ describe("review agent files with in-memory IOContract", () => {
 				[`${root}/review-tests-open.md`, "Other stage\n"],
 			]),
 		);
-		const files = new ReviewAgentFiles(root, file_io, "review-boundaries-", Number.NEGATIVE_INFINITY);
+		const files = new ReviewAgentFiles(
+			root,
+			file_io,
+			"review-boundaries-",
+			Number.NEGATIVE_INFINITY,
+			new NodePathAdapter(),
+		);
 
 		expect(files.review_notes()).toEqual([`${root}/review-boundaries-long.md`, `${root}/review-boundaries-open.md`]);
 		expect(files.size_feedback()).toEqual([
@@ -34,13 +41,28 @@ describe("review agent files with in-memory IOContract", () => {
 				[`${root}/review-boundaries-resolved.md`, "Finding\nStatus: Resolved\n"],
 			]),
 		);
-		const files = new ReviewAgentFiles(root, file_io, "review-boundaries-", Number.NEGATIVE_INFINITY);
+		const files = new ReviewAgentFiles(
+			root,
+			file_io,
+			"review-boundaries-",
+			Number.NEGATIVE_INFINITY,
+			new NodePathAdapter(),
+		);
 
-		expect(files.review_notes()).toEqual([
-			`${root}/review-boundaries-conflict.md`,
-			`${root}/review-boundaries-repeated.md`,
-			`${root}/review-boundaries-unknown.md`,
-		]);
+		const review_note_positions = new Map(files.review_notes().map((path, index) => [path, index]));
+		expect({
+			conflict_position: review_note_positions.get(`${root}/review-boundaries-conflict.md`),
+			repeated_status_position: review_note_positions.get(`${root}/review-boundaries-repeated.md`),
+			unknown_status_position: review_note_positions.get(`${root}/review-boundaries-unknown.md`),
+			resolved_status_position: review_note_positions.get(`${root}/review-boundaries-resolved.md`),
+			note_count: review_note_positions.size,
+		}).toEqual({
+			conflict_position: 0,
+			repeated_status_position: 1,
+			unknown_status_position: 2,
+			resolved_status_position: undefined,
+			note_count: 3,
+		});
 	});
 
 	test("keeps older findings readable but excludes them from current-run counts", () => {
@@ -51,7 +73,13 @@ describe("review agent files with in-memory IOContract", () => {
 		file_io.seed_files(new Map([[old_file, "Old finding\nStatus: Open\n"]]));
 		const review_start_ms = file_io.file(old_file).metadata().mtime_ms;
 		file_io.file(current_file).write_text("Current finding\nStatus: Open\n");
-		const files = new ReviewAgentFiles(root, file_io, "review-boundaries-", review_start_ms);
+		const files = new ReviewAgentFiles(
+			root,
+			file_io,
+			"review-boundaries-",
+			review_start_ms,
+			new NodePathAdapter(),
+		);
 
 		expect({ readable_findings: files.review_notes(), current_findings: files.current_review_notes() }).toEqual({
 			readable_findings: [current_file, old_file],
@@ -72,7 +100,13 @@ describe("review agent files with in-memory IOContract", () => {
 				[finding, "Finding\nStatus: Open\n"],
 			]),
 		);
-		const files = new ReviewAgentFiles(root, file_io, "", Number.NEGATIVE_INFINITY);
+		const files = new ReviewAgentFiles(
+			root,
+			file_io,
+			"",
+			Number.NEGATIVE_INFINITY,
+			new NodePathAdapter(),
+		);
 
 		files.reset();
 		const reset_state = {

@@ -1,4 +1,5 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import { FileSystemTestPathChecker } from "src/linting/orchestration/runtime/test-targets/file_system_test_path_checker";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
@@ -9,14 +10,11 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
+import type { TestFileViolationCollectorOptions, TestTargetsAstAdapters } from "src/linting/test-support/types";
 import type {
-	TestFileViolationCollectorContract,
-	TestTargetImportResolverContract,
-	TestTargetProject,
-} from "src/testing_protocols";
+	TestFileViolationCollectorContract, TestTargetImportResolverContract, TestTargetProject, } from "src/testing_protocols";
 import { TestPathKind } from "src/types";
 
 /** Responsibilities: _test file placement_, _test targets_. **/
@@ -24,6 +22,8 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 	private readonly _path_syntax: TestPathSyntaxContract;
 	private readonly _import_resolver: TestTargetImportResolverContract;
 	private readonly _source_paths: readonly string[];
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _ast_adapters: TestTargetsAstAdapters;
 	private readonly _projects: Map<string, TestTargetProject>;
 	private readonly _organization_rule: RuleContract;
 	private readonly _target_rule: RuleContract;
@@ -36,9 +36,9 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 		if (cached !== undefined) {
 			return cached;
 		}
-		const checker = new FileSystemTestPathChecker(root, this._source_paths);
-		const organization = new TestFileOrganization(root, checker);
-		const targets = new TestTargets(root, organization, this._import_resolver);
+		const checker = new FileSystemTestPathChecker(root, this._path_adapter, this._source_paths);
+		const organization = new TestFileOrganization(root, checker, this._path_adapter);
+		const targets = new TestTargets(root, organization, this._import_resolver, this._ast_adapters, this._path_adapter);
 		const project = { organization, targets };
 		this._projects.set(root, project);
 		return project;
@@ -53,20 +53,18 @@ export class TestFileViolationCollector implements TestFileViolationCollectorCon
 	}
 
 	/** Responsibilities: _test file rule state_. **/
-	public constructor(
-		import_resolver: TestTargetImportResolverContract,
-		source_paths: readonly string[],
-		project_root: string,
-		source_io: ProjectSourceIOContract,
-	) {
+	public constructor(options: TestFileViolationCollectorOptions) {
+		const { import_resolver, source_paths, project_root, source_io, path_adapter, ast_adapters } = options;
 		this._path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		this._import_resolver = import_resolver;
 		this._source_paths = source_paths;
+		this._path_adapter = path_adapter;
+		this._ast_adapters = ast_adapters;
 		this._projects = new Map();
 		this._organization_rule = new DiagnosticRule(RULE_IDS.test_file_organization);
 		this._target_rule = new DiagnosticRule(RULE_IDS.test_targets);
 		this._location_rule = new DiagnosticRule(RULE_IDS.test_file_location);
-		this._pytest_discovery = new PytestTestDiscovery(project_root, source_io);
+		this._pytest_discovery = new PytestTestDiscovery(project_root, source_io, path_adapter);
 	}
 
 	/** Responsibilities: _test organization_, _test target_. **/

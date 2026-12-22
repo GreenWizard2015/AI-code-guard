@@ -1,14 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("object-literal return analysis", () => {
 	test("allows data-only object returns and reports callable behavioral returns", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration: LintRunConfiguration = fixture.lint_configuration();
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"project-names.ts": [
 					"export type ProjectNames = {",
@@ -26,7 +27,7 @@ describe("object-literal return analysis", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const object_return_violations = violations.filter(
 			(violation) => violation.rule_id() === "typescript-object-literal-return",
@@ -39,10 +40,10 @@ describe("object-literal return analysis", () => {
 	});
 
 	test("detects callable object returns through direct and wrapped contract types", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const count = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				fixture.lint_configuration(),
 				{
 					"direct.ts": [
 						"export class Contract { run(): void {} }",
@@ -61,17 +62,17 @@ describe("object-literal return analysis", () => {
 					].join("\n"),
 				},
 				(production_lint_configuration, options, mode) =>
-					production_lint_configuration.lint_report(options, mode).report.violations,
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 			)
 			.filter((item) => item.rule_id() === "typescript-fake-object").length;
 		expect(count).toBe(3);
 	});
 
 	test("resolves nested namespace contracts when checking callable object returns", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const count = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				fixture.lint_configuration(),
 				{
 					"namespace.ts": [
 						"export class Contract { run(): void {} }",
@@ -91,7 +92,7 @@ describe("object-literal return analysis", () => {
 					].join("\n"),
 				},
 				(production_lint_configuration, options, mode) =>
-					production_lint_configuration.lint_report(options, mode).report.violations,
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 			)
 			.filter((item) => item.rule_id() === "typescript-fake-object").length;
 		expect(count).toBe(2);

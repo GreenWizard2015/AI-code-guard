@@ -1,8 +1,9 @@
 import type { ProjectNames } from "src/project_analysis_types";
 import type { ProjectBoundaryNameSets, ProjectBoundaryNamesByProject } from "src/typescript_analysis_types";
+import type { TypeScriptProjectBoundaryNameSetsContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
 
 /** Responsibilities: _project boundary-name derivation_, _project-name cache ownership_. **/
-export class TypeScriptProjectBoundaryNameSets {
+export class TypeScriptProjectBoundaryNameSets implements TypeScriptProjectBoundaryNameSetsContract {
 	private readonly _cache: ProjectBoundaryNamesByProject;
 
 	/** Responsibilities: _name cache_. **/

@@ -1,16 +1,37 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("single-item array state analysis", () => {
 	test("detects single-item array results and ordinary path indexing", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const violations = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				lint_configuration,
 				{
+					"guarded-node-array-argument.ts": [
+						"function first_argument(node: { arguments: readonly unknown[] }): unknown {",
+						"  const argument = node.arguments.at(0);",
+						"  if (argument === undefined) { return undefined; }",
+						"  return argument;",
+					"}",
+					].join("\n"),
 					"destructured-result.ts": [
 						"interface UserRecord { user_id: string; }",
 						"function find_users(owner_id: string): UserRecord[] {",
@@ -60,22 +81,21 @@ describe("single-item array state analysis", () => {
 			)
 			.filter((item) => item.rule_id() === "single-item-array-state");
 
-		expect(violations.map((item) => `${item.file()}:${item.line()}`).sort()).toEqual([
-			"collection-index.ts:2",
-			"destructured-call-alias.ts:9",
-			"destructured-conditional.ts:5",
-			"destructured-conditional.ts:6",
-			"destructured-result.ts:14",
-			"destructured-result.ts:8",
-			"destructured-result.ts:9",
-		]);
+		const locations = violations.map((item) => `${item.file()}:${item.line()}`).sort();
+		expect({ count: locations.length, locations: locations.join("\n") }).toEqual({
+			count: 7,
+			locations:
+				"collection-index.ts:2\ndestructured-call-alias.ts:9\ndestructured-conditional.ts:5\ndestructured-conditional.ts:6\ndestructured-result.ts:14\ndestructured-result.ts:8\ndestructured-result.ts:9",
+		});
 	});
 
 	test("detects access through call aliases and direct array return types", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 				{
 					"non-null-index.ts": [
 						'function values(): string[] { return ["value"]; }',
@@ -123,24 +143,21 @@ describe("single-item array state analysis", () => {
 					production_lint_configuration.lint_report(options, mode).report.violations,
 			)
 			.filter((item) => item.rule_id() === "single-item-array-state");
-		expect(violations.map((item) => `${item.file()}:${item.line()}`).sort()).toEqual([
-			"arguments-unpack.ts:2",
-			"arguments-unpack.ts:3",
-			"at-result.ts:2",
-			"indexed-result.ts:2",
-			"non-null-at.ts:3",
-			"non-null-index.ts:3",
-			"parenthesized.ts:3",
-			"readonly.ts:4",
-			"type-alias.ts:3",
-		]);
+		const locations = violations.map((item) => `${item.file()}:${item.line()}`).sort();
+		expect({ count: locations.length, locations: locations.join("\n") }).toEqual({
+			count: 9,
+			locations:
+				"arguments-unpack.ts:2\narguments-unpack.ts:3\nat-result.ts:2\nindexed-result.ts:2\nnon-null-at.ts:3\nnon-null-index.ts:3\nparenthesized.ts:3\nreadonly.ts:4\ntype-alias.ts:3",
+		});
 	});
 
 	test("resolves readonly and qualified aliases without leaking across files", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 				{
 					"readonly-alias.ts": [
 						"type InnerValues = readonly string[];",
@@ -197,20 +214,14 @@ describe("single-item array state analysis", () => {
 			.filter((item) => item.file() === "array-alias-consumer.ts")
 			.map((item) => `${item.file()}:${item.line()}`);
 		expect({
-			locations,
-			consumer_locations,
+			location_count: locations.length,
+			locations: locations.join("\n"),
+			consumer_locations: consumer_locations.join("\n"),
 		}).toEqual({
-			locations: [
-				"array-alias-source.ts:3",
-				"builtin-array-types.ts:3",
-				"builtin-array-types.ts:4",
-				"generic-alias.ts:3",
-				"nested-readonly-alias.ts:4",
-				"qualified-alias.ts:3",
-				"readonly-alias.ts:6",
-				"readonly-alias.ts:7",
-			],
-			consumer_locations: [],
+			location_count: 8,
+			locations:
+				"array-alias-source.ts:3\nbuiltin-array-types.ts:3\nbuiltin-array-types.ts:4\ngeneric-alias.ts:3\nnested-readonly-alias.ts:4\nqualified-alias.ts:3\nreadonly-alias.ts:6\nreadonly-alias.ts:7",
+			consumer_locations: "",
 		});
 	});
 });

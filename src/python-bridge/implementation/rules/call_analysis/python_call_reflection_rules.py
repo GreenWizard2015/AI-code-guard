@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonCallableConditionContextContract,
@@ -31,6 +31,7 @@ class PythonCallReflectionRules:
     _binding_index: PythonNameBindingIndexContract
     _protocol_downcast: PythonDowncastAnalysisContract
     _timings: dict[str, float]
+    _performance_counter: PythonTimeAdapterProtocol
 
     def _callable_issue(self, callable_condition_call: ast.Call) -> list[JsonObject]:
         """Responsibilities: _callable feature diagnostic_."""
@@ -87,6 +88,7 @@ class PythonCallReflectionRules:
         options: CallRulesOptionsContract,
         protocol_downcast: PythonDowncastAnalysisContract,
         timings: dict[str, float],
+        performance_counter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _reflection rule dependencies_."""
         self._callable_condition_context = options.callable_condition_context
@@ -94,6 +96,7 @@ class PythonCallReflectionRules:
         self._binding_index = options.binding_index
         self._protocol_downcast = protocol_downcast
         self._timings = timings
+        self._performance_counter = performance_counter
 
     def type_identity_comparison(self, type_comparison_call: ast.Call) -> bool:
         """Responsibilities: _runtime type identity comparison_."""
@@ -105,9 +108,9 @@ class PythonCallReflectionRules:
 
     def protocol_downcast_issues(self, downcast_candidate: ast.Call) -> list[JsonObject]:
         """Responsibilities: _protocol downcast diagnostic timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         protocol_issue = self._protocol_downcast.issue(downcast_candidate)
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         previous_duration = self._timings.get(PROTOCOL_DOWNCAST_TIMING, 0.0)
         self._timings[PROTOCOL_DOWNCAST_TIMING] = previous_duration + elapsed_ms
         if protocol_issue:

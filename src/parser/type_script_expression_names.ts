@@ -1,8 +1,8 @@
-import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptExpressionNamesAdapterProtocol } from "src/runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _transparent expression unwrapping_, _static binding name extraction_. **/
-export class TypeScriptExpressionNames implements ExpressionNamesContract {
+export class TypeScriptExpressionNames implements TypeScriptExpressionNamesAdapterProtocol {
 	private readonly _unwrapped_expressions: WeakMap<ts.Expression, ts.Expression>;
 	private readonly _static_names: WeakMap<ts.Node, string>;
 

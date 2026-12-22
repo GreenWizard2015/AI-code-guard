@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.rules.coding_issues.states.alias_walk_state import AliasWalkState
 from implementation.rules.data_models import AliasWalkStateData
 from implementation.rules.protocols import AliasWalkStateContract
@@ -13,6 +14,7 @@ class PythonAliasGraph:
     _aliases: dict[str, str]
     _bindings: dict[str, ast.expr]
     _resolved: dict[str, ast.expr]
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _walk(self, state: AliasWalkStateContract) -> AliasWalkStateContract:
         """Responsibilities: _iterative alias chain traversal_."""
@@ -26,7 +28,7 @@ class PythonAliasGraph:
                 return state.cycle_result(cycle_start)
             source = snapshot.aliases.get(snapshot.current)
             if source is None:
-                return state.with_result(ast.Constant(value=None))
+                return state.with_result(self._node_factory.none_constant())
             state = state.visit(source)
 
     def _cache_result(self, requested_alias_name: str) -> ast.expr:
@@ -39,24 +41,36 @@ class PythonAliasGraph:
                 self._resolved,
                 [],
                 {},
-                ast.Constant(value=None),
+                self._node_factory.none_constant(),
                 result_present=False,
             ),
+            self._node_factory,
         )
         result_state = self._walk(initial_state)
         snapshot = result_state.snapshot()
-        expression = snapshot.result
-        for path_alias in reversed(snapshot.path):
-            if path_alias not in self._resolved:
-                self._resolved.update({path_alias: expression})
-            expression = self._resolved[path_alias]
-        return self._resolved.get(requested_alias_name, expression)
+        return self._alias_path_caching(snapshot.path, snapshot.result)
 
-    def __init__(self, aliases: dict[str, str], bindings: dict[str, ast.expr]) -> None:
+    def _alias_path_caching(self, path: list[str], expression: ast.expr) -> ast.expr:
+        """Responsibilities: _alias path cache_."""
+        for path_alias in reversed(path):
+            cached_expression = self._resolved.get(path_alias)
+            if cached_expression is None:
+                self._resolved.update({path_alias: expression})
+                cached_expression = expression
+            expression = cached_expression
+        return expression
+
+    def __init__(
+        self,
+        aliases: dict[str, str],
+        bindings: dict[str, ast.expr],
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
+    ) -> None:
         """Responsibilities: _alias graph storage_."""
         self._aliases = aliases
         self._bindings = bindings
         self._resolved = {}
+        self._node_factory = node_factory
 
     def resolve(self, alias_name: str) -> ast.expr:
         """Responsibilities: _single alias lookup_."""

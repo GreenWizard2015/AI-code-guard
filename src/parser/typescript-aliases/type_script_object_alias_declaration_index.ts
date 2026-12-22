@@ -1,4 +1,8 @@
 import { TypeScriptVariableDeclarationScope } from "src/parser/typescript-aliases/bindings/type_script_variable_declaration_scope";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	CallableTypeScriptObjectAliasDeclarationAppender,
 	TypeScriptExpressionNormalizerContract,
@@ -12,18 +16,21 @@ export class TypeScriptObjectAliasDeclarationIndex implements TypeScriptObjectAl
 	private readonly _declarations_by_scope: WeakMap<ts.Node, readonly ts.Node[]>;
 	private readonly _variable_scopes: WeakMap<ts.Node, TypeScriptVariableDeclarationScopeContract>;
 	private readonly _normalized_expressions: WeakMap<ts.Expression, ts.Expression>;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _scope declaration collection_. **/
 	private collect_declarations(root: ts.Node, declarations: ts.Node[]): void {
 		const visit = (node: ts.Node): void => {
-			if (node !== root && ts.isFunctionLike(node)) {
+			if (node !== root && this._callables.is_function_like(node)) {
 				return;
 			}
-			if (ts.isVariableDeclaration(node)) {
+			if (this._members.is_variable_declaration(node)) {
 				if (node.initializer !== undefined) {
 					declarations.push(node);
 				}
-			} else if (ts.isBinaryExpression(node)) {
+			} else if (this._expressions.is_binary_expression(node)) {
 				if (node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
 					declarations.push(node);
 				}
@@ -34,10 +41,18 @@ export class TypeScriptObjectAliasDeclarationIndex implements TypeScriptObjectAl
 	}
 
 	/** Responsibilities: _declaration index initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._members = ast_adapters.declarations.members;
+		this._callables = ast_adapters.declarations.callables;
+		this._expressions = ast_adapters.expressions.shape;
 		this._declarations_by_scope = new WeakMap();
 		this._variable_scopes = new WeakMap();
 		this._normalized_expressions = new WeakMap();
+	}
+
+	/** Responsibilities: _shared adapter access_. **/
+	public member_declarations_adapter(): TypeScriptAstMemberDeclarationAdapterProtocol {
+		return this._members;
 	}
 
 	/** Responsibilities: _shared transparent expression normalization_. **/
@@ -71,7 +86,7 @@ export class TypeScriptObjectAliasDeclarationIndex implements TypeScriptObjectAl
 		if (cached !== undefined) {
 			return cached;
 		}
-		const variable_scope = new TypeScriptVariableDeclarationScope(ast_scope);
+		const variable_scope = new TypeScriptVariableDeclarationScope(ast_scope, this._members);
 		this._variable_scopes.set(ast_scope, variable_scope);
 		return variable_scope;
 	}

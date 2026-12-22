@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.callables.callable_metrics import CallableMetrics
+from implementation.ast.callables.callable_analysis.callable_exception_bindings import CallableExceptionBindings
+from implementation.ast.callables.callable_analysis.callable_metrics import CallableMetrics
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.protocols import (
     PythonCallableArgumentsContract,
     PythonCallableMetricsContract,
+    PythonCallableSourceSpanAnalysisContract,
     PythonCallableStatementsContract,
-    PythonClassNodeOptionsContract,
     PythonTestAssertionAliasesContract,
 )
+from implementation.ast.class_nodes.protocols import PythonClassNodeOptionsContract
 from implementation.references.aliases.python_reference_aliases import (
     PythonReferenceAliases,
 )
@@ -21,7 +23,12 @@ from implementation.references.test_assertions.python_callable_test_assertions i
     PythonCallableTestAssertions,
 )
 from implementation.references.test_assertions.python_test_assertion_aliases import PythonTestAssertionAliases
-from implementation.rules.constants import PYTHON_RETURN_TYPE_KEY, PYTHON_STATEMENTS_KEY
+from implementation.rules.constants import (
+    PYTHON_EXCEPTION_BINDINGS_KEY,
+    PYTHON_LOCAL_BINDINGS_KEY,
+    PYTHON_RETURN_TYPE_KEY,
+    PYTHON_STATEMENTS_KEY,
+)
 from implementation.types import JsonObject, JsonValueList
 
 PythonMethodNode = ast.FunctionDef | ast.AsyncFunctionDef
@@ -29,6 +36,8 @@ PythonMethodNode = ast.FunctionDef | ast.AsyncFunctionDef
 
 class PythonClassMethodNode:
     """Responsibilities: _class method AST ownership_, _method metadata normalization_."""
+
+    _source_span_analysis: PythonCallableSourceSpanAnalysisContract
 
     def _assertion_aliases(self) -> PythonTestAssertionAliasesContract:
         """Responsibilities: _method assertion alias setup_."""
@@ -42,7 +51,7 @@ class PythonClassMethodNode:
                 container_aliases,
                 container_aliases.container_keys(),
                 container_values,
-                PythonReferenceAliases(PythonReferenceAliasState()),
+                PythonReferenceAliases(PythonReferenceAliasState(), self._options.source_adapter),
             ),
         )
 
@@ -64,13 +73,16 @@ class PythonClassMethodNode:
         self,
         node: PythonMethodNode,
         options: PythonClassNodeOptionsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
     ) -> None:
         """Responsibilities: _method metadata state_."""
         self._node: PythonMethodNode = node
         self._options: PythonClassNodeOptionsContract = options
+        self._source_span_analysis = source_span_analysis
         self._callable_arguments: PythonCallableArgumentsContract = CallableArguments(
             options.node_index,
             options.type_aliases,
+            options.source_adapter,
         )
         self._callable_metrics: PythonCallableMetricsContract = CallableMetrics(options.node_index)
         self._callable_statements: PythonCallableStatementsContract = CallableStatements(
@@ -79,7 +91,7 @@ class PythonClassMethodNode:
 
     def body_lines(self) -> int:
         """Responsibilities: _method body line count_."""
-        body = self._callable_statements.body_without_docstring(self._node.body)
+        body = self._source_span_analysis.body_without_docstring(self._node.body)
         if not body:
             return 0
         first = body[0]
@@ -91,7 +103,7 @@ class PythonClassMethodNode:
 
     def characters(self) -> int:
         """Responsibilities: _method significant character count_."""
-        body = self._callable_statements.body_without_docstring(self._node.body)
+        body = self._source_span_analysis.body_without_docstring(self._node.body)
         source = ""
         if body:
             source = self._options.source_segments.segment(body[0])
@@ -101,7 +113,7 @@ class PythonClassMethodNode:
         """Responsibilities: _method identity and metrics_."""
         node = self._node
         argument_context = self._callable_arguments.for_callable(node)
-        body = self._callable_statements.body_without_docstring(node.body)
+        body = self._source_span_analysis.body_without_docstring(node.body)
         data: JsonObject = {
             "name": node.name,
             "start": node.lineno - 1,
@@ -117,7 +129,7 @@ class PythonClassMethodNode:
     def statements(self) -> JsonValueList:
         """Responsibilities: _method statement normalization_."""
         statements: JsonValueList = []
-        for item in self._callable_statements.body_without_docstring(self._node.body):
+        for item in self._source_span_analysis.body_without_docstring(self._node.body):
             statements.append(self._callable_statements.statement_node(item))
         return statements
 
@@ -136,10 +148,10 @@ class PythonClassMethodNode:
             "unittest_exception_only": assertions.exception_only_assertion(),
             "test_exception_bypass": assertions.exception_bypass(),
             "unittest_ending_valid": assertions.valid_assertion_ending(
-                self._callable_statements,
+                self._source_span_analysis,
             ),
             "unittest_assertion_count": assertions.assertion_count(
-                self._callable_statements,
+                self._source_span_analysis,
             ),
         }
 
@@ -147,7 +159,14 @@ class PythonClassMethodNode:
         """Responsibilities: _method node normalization_."""
         data = self.metadata()
         if self._node.returns is not None:
-            data[PYTHON_RETURN_TYPE_KEY] = ast.unparse(self._node.returns)
+            data[PYTHON_RETURN_TYPE_KEY] = self._options.source_adapter.unparse(self._node.returns)
         data[PYTHON_STATEMENTS_KEY] = self.statements()
+        exception_bindings = CallableExceptionBindings(self._node.body, self._options.traversal)
+        exception_names: JsonValueList = []
+        exception_names.extend(exception_bindings.names())
+        local_names: JsonValueList = []
+        local_names.extend(exception_bindings.local_names())
+        data[PYTHON_EXCEPTION_BINDINGS_KEY] = exception_names
+        data[PYTHON_LOCAL_BINDINGS_KEY] = local_names
         data.update(self.assertions())
         return data

@@ -1,13 +1,14 @@
 import type { SpawnOptions } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import {
 	PYTHON_AST_PROMISE_REJECTED_STATUS,
 	PYTHON_AST_WORKER_IO_TIMEOUT_MS,
 	PYTHON_AST_WORKER_REGISTRIES,
 } from "src/core/python-ast/constants";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
+import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import { PythonAstWorkerSession } from "src/core/python-ast/python_ast_worker_session";
 import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	PythonAstWorkerContract,
 	PythonAstWorkerLeaseOwnerContract,
@@ -18,6 +19,8 @@ import type {
 /** Responsibilities: _worker lease registration_, _process worker shutdown_. **/
 export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract, PythonAstWorkerLeaseOwnerContract {
 	private readonly _process_instance: NodeJS.Process;
+	private readonly _process_launcher: PythonAstProcessLauncherContract;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _process registry lookup_. **/
 	private registry_for(): Map<string, PythonAstWorkerRegistryEntry> {
@@ -50,6 +53,7 @@ export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract,
 					options: worker_options,
 					persistent: true,
 					io_timeout_ms: PYTHON_AST_WORKER_IO_TIMEOUT_MS,
+					process_launcher: this._process_launcher,
 				}),
 				leases: new Set<string>(),
 			};
@@ -112,15 +116,21 @@ export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract,
 	}
 
 	/** Responsibilities: _worker registry initialization_. **/
-	public constructor(process_instance: NodeJS.Process) {
+	public constructor(
+		process_instance: NodeJS.Process,
+		process_launcher: PythonAstProcessLauncherContract,
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+	) {
 		this._process_instance = process_instance;
+		this._process_launcher = process_launcher;
+		this._unique_token_adapter = unique_token_adapter;
 	}
 
 	/** Responsibilities: _Python worker session acquisition_. **/
 	public worker_session(worker_arguments: string[], worker_options: SpawnOptions): PythonAstWorkerSessionContract {
 		const workers = this.registry_for();
 		const key = JSON.stringify([worker_arguments, worker_options]);
-		const lease_id = randomUUID();
+		const lease_id = this._unique_token_adapter.unique_token();
 		const worker_instance = this.acquire_worker(key, lease_id, worker_arguments, worker_options);
 		return new PythonAstWorkerSession({
 			workers,

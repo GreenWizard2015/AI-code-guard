@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.protocols import (
     PythonTupleTypeNamesContract,
     PythonTypeFactoryNamesContract,
@@ -19,13 +19,13 @@ from implementation.rules.protocols import (
 )
 from implementation.rules.type_rules.protocols import (
     PythonDeclaredAnnotationIssuesContract,
+    PythonTypeCastIssuesContract,
     PythonTypeFactoryIssuesContract,
     TypeRulesOptionsContract,
 )
 from implementation.rules.type_rules.python_declared_annotation_issues import (
     PythonDeclaredAnnotationIssues,
 )
-from implementation.rules.type_rules.python_type_cast_issues import PythonTypeCastIssues
 from implementation.rules.type_rules.python_type_factory_issues import (
     PythonTypeFactoryIssues,
 )
@@ -39,23 +39,24 @@ class TypeRules:
     _decorator_aliases: PythonDecoratorAliasStateContract
     _type_factory_names: PythonTypeFactoryNamesContract
     _type_factory_issues: PythonTypeFactoryIssuesContract
-    _type_cast_issues: PythonTypeCastIssues
+    _type_cast_issues: PythonTypeCastIssuesContract
     _declared_annotation_issues: PythonDeclaredAnnotationIssuesContract
+    _performance_counter: PythonTimeAdapterProtocol
     _timings: dict[str, float]
 
     def _record_rule_timings(self, rule_ids: list[str], started: float) -> None:
         """Responsibilities: _per-rule elapsed-time accumulation_."""
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         for rule_id in rule_ids:
             name = f"rule.{rule_id}"
             self._timings[name] = self._timings.get(name, 0.0) + elapsed_ms
 
     def _type_node_issues(self, syntax_node: PythonCallableAstNode) -> list[JsonObject]:
         """Responsibilities: _type node rule analysis_, _per-rule timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         annotation_issues = self._declared_annotation_issues.issues(syntax_node)
         self._record_rule_timings([PYTHON_TUPLE_TYPE_RULE], started)
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         kinds = self._decorator_rules.kinds(syntax_node)
         self._record_rule_timings(
             [PYTHON_STATIC_METHOD_RULE, PYTHON_CLASS_METHOD_RULE, PYTHON_PROPERTY_RULE],
@@ -73,11 +74,12 @@ class TypeRules:
         self._tuple_type_names: PythonTupleTypeNamesContract = options.tuple_type_names
         self._type_factory_names = options.type_factory_names
         self._type_factory_issues = PythonTypeFactoryIssues(self._type_factory_names, options.node_index)
-        self._type_cast_issues = PythonTypeCastIssues()
+        self._type_cast_issues = options.type_cast_issues
         self._declared_annotation_issues = PythonDeclaredAnnotationIssues(
             options.tuple_type_names,
             options.node_index,
         )
+        self._performance_counter = options.performance_counter
         self._timings = {}
 
     def prepare(self) -> None:
@@ -97,7 +99,7 @@ class TypeRules:
             case ast.FunctionDef() | ast.AsyncFunctionDef():
                 issues = self._type_node_issues(syntax_node)
             case ast.arg() | ast.AnnAssign():
-                started = perf_counter()
+                started = self._performance_counter.perf_counter()
                 issues = self._declared_annotation_issues.issues(syntax_node)
                 self._record_rule_timings([PYTHON_TUPLE_TYPE_RULE], started)
             case _:

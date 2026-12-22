@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 
+
 class PerformanceSnapshotIOContract(Protocol):
     """Responsibilities: _snapshot discovery_, _snapshot content access_."""
 
@@ -15,6 +16,60 @@ class PerformanceSnapshotIOContract(Protocol):
 
     def snapshot_text(self, path: Path) -> str:
         """Responsibilities: _snapshot source text access_."""
+        ...
+
+
+class PerformanceStatisticsAdapterProtocol(Protocol):
+    """Responsibilities: _performance statistic calculations_."""
+
+    def mean(self, values: list[float]) -> float:
+        """Responsibilities: _arithmetic mean calculation_."""
+        ...
+
+    def population_standard_deviation(self, values: list[float]) -> float:
+        """Responsibilities: _population standard deviation calculation_."""
+        ...
+
+
+class PerformanceSnapshotRegexAdapterProtocol(Protocol):
+    """Responsibilities: _snapshot line pattern matching_."""
+
+    def match(self, pattern: str, text: str) -> PerformanceRegexMatchResultContract:
+        """Responsibilities: _snapshot line regex matching_."""
+        ...
+
+
+class PerformanceRegexMatchResultContract(Protocol):
+    """Responsibilities: _regex match result_."""
+
+    @property
+    def matched(self) -> bool: ...
+
+    @property
+    def groups(self) -> list[str]: ...
+
+
+class PerformancePathIdentityAdapterProtocol(Protocol):
+    """Responsibilities: _snapshot path identity normalization_."""
+
+    def identity(self, path: Path) -> str:
+        """Responsibilities: _normalized resolved path identity_."""
+        ...
+
+
+class PerformanceAdaptersContract(Protocol):
+    """Responsibilities: _performance adapter dependency contract_."""
+
+    def statistics(self) -> PerformanceStatisticsAdapterProtocol:
+        """Responsibilities: _statistics adapter access_."""
+        ...
+
+    def snapshot_regex(self) -> PerformanceSnapshotRegexAdapterProtocol:
+        """Responsibilities: _regex adapter access_."""
+        ...
+
+    def path_identity(self) -> PerformancePathIdentityAdapterProtocol:
+        """Responsibilities: _path identity access_."""
         ...
 
 

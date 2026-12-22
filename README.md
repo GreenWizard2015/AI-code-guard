@@ -2,7 +2,7 @@
 
 AI Code Guard is a deliberately strict static linter for TypeScript and Python projects. It is designed to make code ownership, state transitions, module boundaries, and architectural intent explicit. The rules are stricter than standard style guides and are intended for projects where long-term structure and predictable maintenance matter more than minimizing the number of files or abstractions.
 
-The linter analyzes TypeScript with the TypeScript AST and analyzes Python with a dedicated Python `ast` bridge. Diagnostics are emitted with a rule ID, source location, severity, message, hint, and a link to the rule documentation.
+The linter analyzes TypeScript with the TypeScript AST and analyzes Python with a dedicated Python `ast` bridge. Diagnostics are emitted with a rule ID, source location, scope category, message, hint, and a link to the rule documentation.
 
 ## Design goals
 
@@ -21,26 +21,18 @@ AI Code Guard focuses on structural problems that are easy to introduce during f
 
 The project intentionally favors focused classes, explicit interfaces, small ownership boundaries, and direct data flow. Some rules are opinionated and may be too strict for a conventional application. Treat the rule set as an architectural policy, not as a general-purpose formatter.
 
-## Priority levels
+## Rule scope categories
 
-| Priority | General scope |
-| ---: | --- |
-| 8 | Directory structure and ownership findings. A directory finding suppresses every other finding beneath that directory. |
-| 7 | File location, placement, and naming findings. These precede and suppress findings about that file's contents. |
-| 6 | High-impact code findings, including parse errors, hard structural bans, dead code, execution, test-observation, and type-safety risks. |
-| 5 | Significant contracts and architecture problems without a direct runtime failure. |
-| 4 | Non-critical test-safety, runtime-boundary, and maintainability problems. |
-| 3 | Complexity, size, count, and other structural thresholds. |
-| 2 | Naming, simple control-flow, duplication, and lightweight style conventions. |
-| 1 | Informational counts and usage signals. |
-| 0 | Editorial wording and source-text review. |
+| Category | Required change scope |
+| --- | --- |
+| Project | Change project architecture, shared contracts, dependency wiring, or project configuration. |
+| Folder | Move, add, remove, or reorganize files and modules within the project. |
+| File | Change code, declarations, or tests within a source file. |
 
-Diagnostics follow a repair hierarchy: resolve directory ownership and structure
-first, then file location, placement, and naming, then code findings from broad
-contracts and architecture down to local behavior, size, and style. A directory
-finding hides all descendant findings; a file organization finding hides code
-findings for that file. This keeps a report focused on the wider cause before
-the issues that may be consequences of moving or restructuring code.
+Each ordinary run selects the first visible category in the order File,
+Folder, then Project.
+Directory and file-placement findings still suppress descendant or same-file
+findings when those findings would be consequences of the move.
 
 
 ## Requirements
@@ -152,6 +144,13 @@ Available options:
     Treat a project-relative file as an entry point. The option may be
     repeated.
 
+--check-source-filters
+    Compare TypeScript AST diagnostics with source filters enabled and with
+    every registered AST rule enabled. Prints each per-file difference and
+    exits with a failure status when the diagnostic sets differ. This runs two
+    uncached lint passes. Only `.ts`, `.tsx`, `.mts`, and `.cts` files are
+    compared; the check fails when no TypeScript files are selected.
+
 --force-review
     Start the architecture review even when previous review files are complete
     and even when lint diagnostics exist. Diagnostics remain reported; this flag
@@ -182,21 +181,18 @@ Available options:
     most `N × --batch-size` files. The CLI creates fewer than `N` packages when
     that is the largest partition with 10–`--batch-size` files per package.
     If the selected set is larger than aggregate file capacity, files with
-    higher-priority findings are retained first; findings in files not
+    broader-scope findings are retained first; findings in files not
     packaged remain visible in `report.md` and are reported as excluded from
     packages. Existing folder assignments and package numbers are retained where possible; clean
     folders release their previous assignment. A nonempty selection always
     creates at least one package.
 
---policy <top-category|all>
-    `top-category` selects files from the largest top-severity rule category
-    after directory and file-placement suppression. `all` includes every
-    remaining visible diagnostic across all rule categories. Directory findings
-    suppress all descendant findings; file location, placement, and naming
-    findings suppress content findings for that file. With `--agents`, the
-    policy selects the complete remaining visible finding set; `report.md`
-    contains the diagnostics, while packages may omit findings from files
-    beyond their total file capacity.
+Task selection
+    Each run selects the first nonempty visible category in File → Folder →
+    Project order and includes all visible findings in that category. Directory
+    findings suppress descendant findings; file placement findings suppress
+    other findings for that file. `--agents` divides only the selected
+    category into packages; findings beyond file capacity remain deferred.
 
 ```
 
@@ -430,27 +426,25 @@ This repository is a private project configuration and rule set. The rules evolv
 The following benchmark measures AI-code-guard against its own repository with
 architecture review disabled. Each series contains 10 measured runs.
 
-Results recorded through 2026-12-06:
+Results recorded through 2026-12-22:
 
 | Mode | Average | Files/sec |
 | --- | ---: | ---: |
 | **Date: 2026-10-19 Files: 1141 (892 TypeScript files and 249 Python files)** | | |
 | Without cache | 15.912 sec | 71.7 |
 | With cache | 1.353 sec | 843.3 |
-| Relative (cold/hot) | 11.76× | — |
 | **Date: 2026-10-21 Files: 1131 (911 TypeScript files and 220 Python files)** | | |
 | Without cache | 16.546 sec | 68.4 |
 | With cache | 1.325 sec | 853.6 |
-| Relative (cold/hot) | 12.49× | — |
 | **Date: 2026-11-09 Files: 1753 (1431 TypeScript files and 322 Python files)** | | |
 | Without cache | 31.205 sec | 56.2 |
 | With cache | 2.469 sec | 710.0 |
-| Relative (cold/hot) | 12.64× | — |
 | **Date: 2026-11-24 Files: 1827 (1490 TypeScript files and 337 Python files)** | | |
 | Without cache | 28.501 sec | 64.1 |
 | With cache | 0.941 sec | 1941.6 |
-| Relative (cold/hot) | 30.29× | — |
 | **Date: 2026-12-06 Files: 1917 (1537 TypeScript files and 380 Python files)** | | |
 | Without cache | 29.651 sec | 64.7 |
 | With cache | 0.956 sec | 2005.2 |
-| Relative (cold/hot) | 31.02× | — |
+| **Date: 2026-12-22 Files: 2466** | | |
+| Without cache | 48.870 sec | 50.4 |
+| With cache | 1.027 sec | 2402.3 |

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
+    PythonAstTraversalAdapterProtocol,
     PythonFunctionSelectorContract,
     PythonSourceSegmentsContract,
     PythonTestAssertionDataContract,
@@ -23,3 +25,5 @@ class PythonFunctionNodesOptions:
     function_selector: PythonFunctionSelectorContract
     test_assertion_data: PythonTestAssertionDataContract
     type_aliases: PythonScopedTypeAliasesContract
+    source_adapter: PythonAstSourceAdapterProtocol
+    traversal: PythonAstTraversalAdapterProtocol

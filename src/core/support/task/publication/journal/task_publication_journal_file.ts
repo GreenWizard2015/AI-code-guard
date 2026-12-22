@@ -3,7 +3,7 @@ import {
 	TASK_PUBLICATION_JOURNAL_RULE_FLAGS,
 } from "src/core/support/task/constants";
 import { TaskPublicationJournalContent } from "src/core/support/task/publication/journal/task_publication_journal_content";
-import type { TaskPublicationJournalState } from "src/core/support/task/types";
+import type { TaskPublicationJournalState } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 
 /** Responsibilities: _journal file availability_, _publication state parsing_. **/

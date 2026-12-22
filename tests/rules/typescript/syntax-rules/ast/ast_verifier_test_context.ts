@@ -1,19 +1,24 @@
 import type { ASTNodeVerificationContract, ASTVerifierContract } from "src/ast_verifier_protocols";
 import type { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
 import { TypeScriptNodeRuleContext } from "src/linting/orchestration/runtime/typescript/type_script_node_rule_context";
-import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { TypeScriptBoundaryRuleAppender } from "src/rules/typescript/syntax-rules/types/type_script_boundary_rule_appender";
-import type { LintSourceRecordData } from "src/source_types";
 import type {
 	RuleContextContract,
 	RuleContextState,
 	RuleNodeDiagnosticContextContract,
 	TypeScriptRuleScopeContract,
-} from "src/types";
+} from "src/linting/types";
+import { AstPropertyBindingIndex } from "src/model/ast/ast_property_binding_index";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
+import type { ViolationContract } from "src/reporting_protocols";
+import type { TypeScriptBoundaryRuleAppender } from "src/rules/typescript/syntax-rules/types/type_script_boundary_rule_appender";
+import type { LintSourceRecordData } from "src/source_types";
 import type { CallableTypeScriptRuleOperation, TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import { ASTVerifierTestSource } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_source";
-import type { ASTVerifierTestContextInput } from "tests/rules/typescript/syntax-rules/ast/types";
+import type {
+	ASTVerifierTestContextInput,
+	ASTVerifierTestSourceSnapshot,
+} from "tests/rules/typescript/syntax-rules/ast/types";
 import ts from "typescript";
 
 /** Responsibilities: _file source selection_, _AST rule execution_, _diagnostic collection_, _node visitation_. **/
@@ -22,16 +27,33 @@ export class ASTVerifierTestContext
 {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _source_record: LintSourceRecordData;
+	private readonly _source_snapshot: ASTVerifierTestSourceSnapshot;
 	private readonly _source: ASTVerifierTestSource;
 	private readonly _violations: ViolationContract[];
 	private readonly _visited_nodes: ts.Node[];
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+
+	/** Responsibilities: _property binding dependency creation_. **/
+	private property_binding_index(): AstPropertyBindingIndex {
+		return new AstPropertyBindingIndex(this._ast_adapters);
+	}
 
 	/** Responsibilities: _AST test context initialization_. **/
 	public constructor(input: ASTVerifierTestContextInput) {
 		this._violations = [];
 		this._visited_nodes = [];
-		this._source = new ASTVerifierTestSource(input.source_file, input.project_names, this);
+		this._ast_adapters = input.ast_adapters;
+		this._source = new ASTVerifierTestSource(
+			input.source_file,
+			input.project_names,
+			this,
+			this.property_binding_index(),
+			input.map_cache,
+			input.stage_timer,
+			this._ast_adapters.declarations.named,
+		);
 		const source_snapshot = this._source.snapshot();
+		this._source_snapshot = source_snapshot;
 		this._source_file = source_snapshot.source_file;
 		this._source_record = source_snapshot.source_record;
 	}
@@ -84,12 +106,12 @@ export class ASTVerifierTestContext
 
 	/** Responsibilities: _rule context state access_. **/
 	public state(): RuleContextState {
-		return this._source.state();
+		return this._source.state(this._source_snapshot);
 	}
 
 	/** Responsibilities: _lint source AST access_. **/
 	public source_ast(): SourceFileAst {
-		return this._source.source_ast();
+		return this._source.source_ast(this._source_snapshot);
 	}
 
 	/** Responsibilities: _node-scoped test diagnostics_. **/

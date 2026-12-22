@@ -1,17 +1,6 @@
+import { AstCallableNode, AstCallableSignature, AstClassField, AstClassNode, AstClassNodeFieldAnalysis, AstClassNodeIdentity, AstClassNodeStructure, AstLanguage, NamedLine, NormalizedAstSource } from "src/types";
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type {
-	AstCallableIdentity,
-	AstCallableNode,
-	AstCallableSignature,
-	AstClassField,
-	AstClassNode,
-	AstClassNodeFieldAnalysis,
-	AstClassNodeIdentity,
-	AstClassNodeStructure,
-	AstLanguage,
-	NamedLine,
-	NormalizedAstSource,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableIdentity } from "src/types";
 import type { CachedAstSourceContract } from "src/source_protocols";
 
 /** Responsibilities: _cached source declaration shape_, _source language identity_. **/

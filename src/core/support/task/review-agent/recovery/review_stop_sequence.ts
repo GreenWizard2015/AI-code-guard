@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	HOOK_STOP,
 	REVIEW_STOP_LOG_FILE_NAME,
 } from "src/core/support/task/review-agent/constants";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewStopSequenceContract } from "src/core/support/task/review-agent/protocols";
 import type { ReviewStopContext } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
@@ -16,6 +16,7 @@ export class ReviewStopSequence implements ReviewStopSequenceContract {
 	private readonly _log_file: string;
 	private readonly _attempt_marker: string;
 	private readonly _fallback_attempt_count: number;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _review stage progress_. **/
 	private attempt_count(): number {
@@ -47,7 +48,7 @@ export class ReviewStopSequence implements ReviewStopSequenceContract {
 
 	/** Responsibilities: _review attempt persistence_. **/
 	private record_attempt(count: number): void {
-		this._io.create_directory(dirname(this._log_file));
+		this._io.create_directory(this._path_adapter.dirname(this._log_file));
 		const log_file = this._io.file(this._log_file);
 		log_file.append_text(`${this._attempt_marker}${count}\n`);
 	}
@@ -71,11 +72,17 @@ export class ReviewStopSequence implements ReviewStopSequenceContract {
 	}
 
 	/** Responsibilities: _review attempt state_. **/
-	public constructor(io: IOContract, context: ReviewStopContext) {
+	public constructor(
+		io: IOContract,
+		context: ReviewStopContext,
+		path_adapter: NodePathAdapterProtocol,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+	) {
 		this._io = io;
 		this._context = context;
-		this._log_file = join(context.cwd, AI_CODE_GUARD_DIRECTORY, REVIEW_STOP_LOG_FILE_NAME);
-		const identity = createHash("sha256").update(context.review_prefix).digest("hex");
+		this._path_adapter = path_adapter;
+		this._log_file = path_adapter.join(context.cwd, AI_CODE_GUARD_DIRECTORY, REVIEW_STOP_LOG_FILE_NAME);
+		const identity = crypto_adapter.digest_text([context.review_prefix]);
 		this._attempt_marker = `[review-stop-attempt] ${identity}=`;
 		let fallback_attempt_count = 0;
 		if (context.stop_hook_active) {

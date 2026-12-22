@@ -11,7 +11,7 @@ export class AgentPackagePlannerSnapshotFixture {
 	/** Responsibilities: _reporting snapshot findings_. **/
 	private reporting_findings(): ViolationValue[] {
 		const production_files = ["src/reporting/a.ts", "src/reporting/b.ts", "src/reporting/c.ts"];
-		return production_files.flatMap((file) => this._finding_factory.repeated(file, 3, 5));
+		return production_files.flatMap((file) => this._finding_factory.repeated(file, 3, "file"));
 	}
 
 	/** Responsibilities: _planner snapshot findings_. **/
@@ -23,7 +23,7 @@ export class AgentPackagePlannerSnapshotFixture {
 			if (index < 7) {
 				finding_count = 2;
 			}
-			production_findings.push(...this._finding_factory.repeated(file, finding_count, 7));
+			production_findings.push(...this._finding_factory.repeated(file, finding_count, "folder"));
 		}
 		const test_files = ["tests/planner-0.test.ts", "tests/planner-1.test.ts", "tests/planner-2.test.ts"];
 		const test_findings: ViolationValue[] = [];
@@ -32,7 +32,7 @@ export class AgentPackagePlannerSnapshotFixture {
 			if (index < 2) {
 				finding_count = 9;
 			}
-			test_findings.push(...this._finding_factory.repeated(test_file, finding_count, 7));
+			test_findings.push(...this._finding_factory.repeated(test_file, finding_count, "folder"));
 		}
 		return [...production_findings, ...test_findings];
 	}
@@ -40,8 +40,8 @@ export class AgentPackagePlannerSnapshotFixture {
 	/** Responsibilities: _independent snapshot findings_. **/
 	private independent_findings(): ViolationValue[] {
 		return [
-			...this._finding_factory.repeated("src/cli_application.ts", 1, 3),
-			...this._finding_factory.repeated("tests/core/task-review-process-status.test.ts", 1, 2),
+			...this._finding_factory.repeated("src/cli_application.ts", 1, "file"),
+			...this._finding_factory.repeated("tests/e2e/core/task-review-process-status.test.ts", 1, "file"),
 		];
 	}
 

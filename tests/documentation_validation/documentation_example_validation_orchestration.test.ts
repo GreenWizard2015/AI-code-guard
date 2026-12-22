@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
 import type {
 	CallableDocumentationValidationOperation,
@@ -38,6 +39,7 @@ describe("documentation example validation orchestration", () => {
 		const project = fixture.create(
 			"documentation-line-limit-",
 			new Map([["docs/rules/typescript-long-example.md", example_lines.join("\n")]]),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
@@ -51,7 +53,7 @@ describe("documentation example validation orchestration", () => {
 							message: "long example",
 							hint: "shorten example",
 							rule_id: "typescript-long-example",
-							priority: 1,
+							scope_category: "file",
 						}),
 					];
 				}
@@ -60,18 +62,22 @@ describe("documentation example validation orchestration", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["typescript-long-example"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["typescript-long-example"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 
-		expect(validator.validate([]).results.map(({ example, passed }) => [example.kind, passed])).toEqual([
-			[ExampleKind.BAD, true],
-			[ExampleKind.BAD, true],
-			[ExampleKind.GOOD, true],
-		]);
+		const results = validator.validate([]).results;
+		expect({
+			bad_examples: results.filter(({ example }) => example.kind === ExampleKind.BAD).length,
+			good_examples: results.filter(({ example }) => example.kind === ExampleKind.GOOD).length,
+			all_examples_passed: results.every(({ passed }) => passed),
+		}).toEqual({ bad_examples: 2, good_examples: 1, all_examples_passed: true });
 	});
 
 	test("lints code written directly in a Markdown example", () => {
@@ -100,6 +106,7 @@ describe("documentation example validation orchestration", () => {
 		const project = fixture.create(
 			"documentation-inline-example-",
 			new Map([["docs/rules/typescript-inline-example.md", examples]]),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
@@ -117,7 +124,7 @@ describe("documentation example validation orchestration", () => {
 							message: "bad inline example",
 							hint: "fix target example",
 							rule_id: "typescript-inline-example",
-							priority: 1,
+							scope_category: "file",
 						}),
 					];
 				}
@@ -126,11 +133,14 @@ describe("documentation example validation orchestration", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["typescript-inline-example"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["typescript-inline-example"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const results = validator.validate([]).results.map(({ example, passed }) => [example.kind, passed]);
 
@@ -171,6 +181,7 @@ describe("documentation example validation orchestration", () => {
 		const project = fixture.create(
 			"documentation-error-marker-",
 			new Map([["docs/rules/typescript-example-error-marker.md", examples]]),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
@@ -188,7 +199,7 @@ describe("documentation example validation orchestration", () => {
 							message: "marked source line",
 							hint: "remove marker before linting",
 							rule_id: "typescript-example-error-marker",
-							priority: 1,
+							scope_category: "file",
 						}),
 					];
 				}
@@ -197,11 +208,14 @@ describe("documentation example validation orchestration", () => {
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["typescript-example-error-marker"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["typescript-example-error-marker"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const results = validator.validate([]).results.map(({ example, passed }) => [example.kind, passed]);
 

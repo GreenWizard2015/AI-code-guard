@@ -1,7 +1,9 @@
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 
 
 class PythonDynamicImportResolutionTest(unittest.TestCase):
@@ -17,14 +19,14 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "    loader = {'load': importlib.import_module}\n"
             "    return loader['load']('module')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
         self.assertEqual([issue["kind"] for issue in issues if issue["kind"] == "dynamic"], ["dynamic"])
 
     def test_resolves_import_from_container_attribute_alias(self) -> None:
         """Responsibilities: _container attribute alias resolution_."""
         source = "import importlib\nloaders = {'module': importlib.import_module}\nmodule = loaders.module('example')\n"
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
         self.assertEqual([issue["kind"] for issue in issues if issue["kind"] == "dynamic"], ["dynamic"])
 
@@ -38,7 +40,7 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "    loader = resolve(importlib, 'import_module')\n"
             "    return loader(module_name)\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
         self.assertEqual([issue["kind"] for issue in issues if issue["kind"] == "dynamic"], ["dynamic"])
 
@@ -49,7 +51,7 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "def load_module(module_name: str) -> object:\n"
             "    return importlib.import_module(module_name)\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
         self.assertEqual([issue["kind"] for issue in issues if issue["kind"] == "dynamic"], ["dynamic"])
 
@@ -60,7 +62,7 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "first = importlib.import_module('first')\n"
             "second = importlib.import_module('second')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
         self.assertEqual(
             [issue["kind"] for issue in issues if issue["kind"] == "dynamic"],
@@ -77,7 +79,7 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "first = loader('first')\n"
             "second = loader('second')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         dynamic_issues = [
             issue
             for issue in tree.analysis_state().imports().import_rules().import_issues(tree.tree())
@@ -95,7 +97,7 @@ class PythonDynamicImportResolutionTest(unittest.TestCase):
             "loader = print\n"
             "second = loader('second')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
 
         self.assertEqual(

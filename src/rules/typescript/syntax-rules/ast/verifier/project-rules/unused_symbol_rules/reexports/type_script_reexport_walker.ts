@@ -1,19 +1,27 @@
 import type {
 	TypeScriptReexportTarget,
 	TypeScriptReexportTraversal,
-	TypeScriptReexportWalkerContract,
 } from "src/contracts/protocols/global_analysis_protocols";
-import { UNUSED_SYMBOL_KIND, type UnusedSymbolDefinition } from "src/core/types";
+import { UNUSED_SYMBOL_KIND } from "src/core/constants";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type {
+	TypeScriptReexportWalkerAdapterProtocol,
+	TypeScriptReexportWalkerOptions,
+} from "src/rules/unused_symbol_rule_types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import ts from "typescript";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _export traversal_, _type definition lookup_. **/
-export class TypeScriptReexportWalker implements TypeScriptReexportWalkerContract {
+export class TypeScriptReexportWalker implements TypeScriptReexportWalkerAdapterProtocol {
 	private readonly _scanner: ProjectSourceScanContract;
 	private readonly _available_files: Set<string>;
 	private readonly _sources_by_path: ReadonlyMap<string, LintSourceRecordData>;
 	private readonly _definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _named export target collection_. **/
 	private named_targets(
@@ -41,7 +49,7 @@ export class TypeScriptReexportWalker implements TypeScriptReexportWalkerContrac
 		export_origin: TypeScriptReexportTarget,
 	): TypeScriptReexportTarget[] {
 		const specifier = statement.moduleSpecifier;
-		if (specifier === undefined || !ts.isStringLiteral(specifier)) {
+		if (specifier === undefined || !this._literals.is_string_literal(specifier)) {
 			return [];
 		}
 		const source_path = export_origin.source.absolute_path;
@@ -62,7 +70,7 @@ export class TypeScriptReexportWalker implements TypeScriptReexportWalkerContrac
 		if (clause === undefined) {
 			return [module_target];
 		}
-		if (ts.isNamedExports(clause)) {
+		if (this._module_bindings.is_named_exports(clause)) {
 			return this.named_targets(clause, module_target.source, module_target.name);
 		}
 		return [];
@@ -72,7 +80,7 @@ export class TypeScriptReexportWalker implements TypeScriptReexportWalkerContrac
 	private module_targets(export_origin: TypeScriptReexportTarget): TypeScriptReexportTarget[] {
 		const targets: TypeScriptReexportTarget[] = [];
 		for (const statement of export_origin.source.typescript_ast.source_file_node().statements) {
-			if (!ts.isExportDeclaration(statement)) {
+			if (!this._module_bindings.is_export_declaration(statement)) {
 				continue;
 			}
 			for (const module_target of this.resolved_module_targets(statement, export_origin)) {
@@ -123,16 +131,14 @@ export class TypeScriptReexportWalker implements TypeScriptReexportWalkerContrac
 	}
 
 	/** Responsibilities: _export graph initialization_. **/
-	public constructor(
-		scanner: ProjectSourceScanContract,
-		available_files: Set<string>,
-		sources_by_path: ReadonlyMap<string, LintSourceRecordData>,
-		definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>,
-	) {
+	public constructor(options: TypeScriptReexportWalkerOptions) {
+		const { scanner, available_files, sources_by_path, definitions_by_file, module_bindings, literals } = options;
 		this._scanner = scanner;
 		this._available_files = available_files;
 		this._sources_by_path = sources_by_path;
 		this._definitions_by_file = definitions_by_file;
+		this._module_bindings = module_bindings;
+		this._literals = literals;
 	}
 
 	/** Responsibilities: _re-export targets_. **/

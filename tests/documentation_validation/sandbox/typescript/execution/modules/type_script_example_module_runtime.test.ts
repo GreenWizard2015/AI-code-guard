@@ -3,6 +3,8 @@ import { describe, expect, test } from "@jest/globals";
 import { DOCUMENTATION_EXAMPLE_TIMEOUT_MS } from "documentation_validation/constants";
 import { TypeScriptExampleModuleCatalog } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_catalog";
 import { TypeScriptExampleModuleRuntime } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_runtime";
+import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 
 describe("TypeScript example module runtime", () => {
 	test("propagates a dependency initialization failure after later imports", () => {
@@ -14,12 +16,16 @@ describe("TypeScript example module runtime", () => {
 			[`${root}/healthy.ts`, "export {};"],
 		]);
 		const catalog = new TypeScriptExampleModuleCatalog(sources);
-		const runtime = new TypeScriptExampleModuleRuntime(
-			sources,
-			catalog,
-			createContext({ console }),
-			DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
-		);
+		const adapter_set = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_set.dependencies();
+		const runtime = new TypeScriptExampleModuleRuntime({
+			source_files: sources,
+			module_catalog: catalog,
+			context: createContext({ console }),
+			execution_timeout_ms: DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
+			vm_adapter: new TypeScriptExampleVmAdapter(),
+			ast_adapters,
+		});
 		runtime.entry_module(entry);
 
 		expect(runtime.execution_error(entry)).toContain("broken");
@@ -33,12 +39,16 @@ describe("TypeScript example module runtime", () => {
 			[`${root}/healthy.ts`, "export const ready = true;"],
 		]);
 		const catalog = new TypeScriptExampleModuleCatalog(sources);
-		const runtime = new TypeScriptExampleModuleRuntime(
-			sources,
-			catalog,
-			createContext({ console }),
-			DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
-		);
+		const adapter_set = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_set.dependencies();
+		const runtime = new TypeScriptExampleModuleRuntime({
+			source_files: sources,
+			module_catalog: catalog,
+			context: createContext({ console }),
+			execution_timeout_ms: DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
+			vm_adapter: new TypeScriptExampleVmAdapter(),
+			ast_adapters,
+		});
 		runtime.entry_module(entry);
 
 		expect(runtime.execution_error(entry)).toBe("");
@@ -52,12 +62,16 @@ describe("TypeScript example module runtime", () => {
 			[`${root}/dependency.ts`, "globalThis.ready = true; export {};"],
 		]);
 		const catalog = new TypeScriptExampleModuleCatalog(sources);
-		const runtime = new TypeScriptExampleModuleRuntime(
-			sources,
-			catalog,
-			createContext({ console }),
-			DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
-		);
+		const adapter_set = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_set.dependencies();
+		const runtime = new TypeScriptExampleModuleRuntime({
+			source_files: sources,
+			module_catalog: catalog,
+			context: createContext({ console }),
+			execution_timeout_ms: DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
+			vm_adapter: new TypeScriptExampleVmAdapter(),
+			ast_adapters,
+		});
 		runtime.entry_module(entry);
 
 		expect(runtime.execution_error(entry)).toBe("");
@@ -68,7 +82,16 @@ describe("TypeScript example module runtime", () => {
 		const entry = `${root}/stalled.ts`;
 		const sources = new Map([[entry, "while (true) {} export {};"]]);
 		const catalog = new TypeScriptExampleModuleCatalog(sources);
-		const runtime = new TypeScriptExampleModuleRuntime(sources, catalog, createContext({ console }), 50);
+		const adapter_set = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_set.dependencies();
+		const runtime = new TypeScriptExampleModuleRuntime({
+			source_files: sources,
+			module_catalog: catalog,
+			context: createContext({ console }),
+			execution_timeout_ms: 50,
+			vm_adapter: new TypeScriptExampleVmAdapter(),
+			ast_adapters,
+		});
 		runtime.entry_module(entry);
 
 		expect(runtime.execution_error(entry)).toContain("Script execution timed out");

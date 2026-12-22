@@ -3,13 +3,14 @@ import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ProductionTestImportAnalyzer } from "src/rules/architecture/production_test_import_analyzer";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ProjectViolationsByFile, ProjectViolationsByScope } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _production import boundary_, _scope violation caching_. **/
 export class TypeScriptProductionTestImportRule implements ASTSourceRuleContract {
 	private readonly _violations_by_scope: ProjectViolationsByScope;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _scope violation collection_. **/
 	private violations_by_file(scope: ProjectSourceAnalysisOptionsContract): ProjectViolationsByFile {
@@ -29,7 +30,8 @@ export class TypeScriptProductionTestImportRule implements ASTSourceRuleContract
 	}
 
 	/** Responsibilities: _scope cache initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._violations_by_scope = new WeakMap();
 	}
 
@@ -40,7 +42,11 @@ export class TypeScriptProductionTestImportRule implements ASTSourceRuleContract
 
 	/** Responsibilities: _test import reporting_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
+		const is_source_file = this._typescript.syntax.source_file(request.node).visit(
+			() => true,
+			() => false,
+		);
+		if (!is_source_file) {
 			return;
 		}
 		const {

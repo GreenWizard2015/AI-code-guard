@@ -1,20 +1,23 @@
 import type { NodeReadonlyStringSetCache } from "src/cache_types";
 import { TypeScriptObjectCallableScopeAnalysis } from "src/linting/test-support/type_script_object_callable_scope_analysis";
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptCallableTypeProperties } from "src/parser/typescript-aliases/callables/type_script_callable_type_properties";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import type {
 	TypeScriptCallableTypePropertiesContract,
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectCallableAliasesContract,
 } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { TypeScriptObjectCallableScopeAstAdapters } from "src/linting/test-support/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _object callable alias collection_, _scoped callable lookup_. **/
 export class TypeScriptObjectCallableAliases implements TypeScriptObjectCallableAliasesContract {
 	private readonly _property_names: TypeScriptCallableTypePropertiesContract;
 	private readonly _expression_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _scope_alias_cache: NodeReadonlyStringSetCache;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _ast_adapters: TypeScriptObjectCallableScopeAstAdapters;
 
 	/** Responsibilities: _scope analysis_. **/
 	private collect(scope: ts.Node): ReadonlySet<string> {
@@ -22,6 +25,7 @@ export class TypeScriptObjectCallableAliases implements TypeScriptObjectCallable
 			root: scope,
 			property_names: this._property_names,
 			expression_aliases: this._expression_aliases,
+			ast_adapters: this._ast_adapters,
 		});
 		let changed = analysis.append();
 		while (changed) {
@@ -34,8 +38,8 @@ export class TypeScriptObjectCallableAliases implements TypeScriptObjectCallable
 	private scopes(scope_node: ts.Node): ts.Node[] {
 		const scopes: ts.Node[] = [];
 		let current = scope_node;
-		while (!ts.isSourceFile(current)) {
-			if (ts.isFunctionLike(current)) {
+		while (!this._declarations.named.is_source_file(current)) {
+			if (this._declarations.callables.is_function_like(current)) {
 				scopes.push(current);
 			}
 			current = current.parent;
@@ -66,9 +70,16 @@ export class TypeScriptObjectCallableAliases implements TypeScriptObjectCallable
 	}
 
 	/** Responsibilities: _typed object composition_. **/
-	public constructor() {
-		this._property_names = new TypeScriptCallableTypeProperties();
-		this._expression_aliases = new TypeScriptExpressionAliases("", new TypeScriptObjectAliasDeclarationIndex());
+	public constructor(
+		property_names: TypeScriptCallableTypePropertiesContract,
+		expression_aliases: TypeScriptExpressionAliasesContract,
+		ast_adapters: TypeScriptObjectCallableScopeAstAdapters,
+	) {
+		this._property_names = property_names;
+		this._expression_aliases = expression_aliases;
+		this._declarations = ast_adapters.declarations;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._ast_adapters = ast_adapters;
 		this._scope_alias_cache = new WeakMap();
 	}
 
@@ -91,7 +102,7 @@ export class TypeScriptObjectCallableAliases implements TypeScriptObjectCallable
 	/** Responsibilities: _typed object alias classification_. **/
 	public contains(expression: ts.Expression, node: ts.Node): boolean {
 		const current = this._expression_aliases.unwrapped(expression);
-		if (!ts.isIdentifier(current)) {
+		if (!this._expression_shape.is_identifier(current)) {
 			return false;
 		}
 		return this.contains_name(current.text, this.scopes(node));

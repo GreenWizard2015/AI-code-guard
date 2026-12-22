@@ -1,4 +1,8 @@
 import type {
+	CallableUsageDeclarationsContract,
+	CallableUsageReferencesContract,
+} from "src/contracts/protocols/global_analysis_protocols";
+import type {
 	CallableUsageDefinition,
 	CallableUsageFile,
 	CallableUsageIndexState,
@@ -7,14 +11,12 @@ import type {
 	MatcherIndexes,
 	MethodOwnerIndexes,
 } from "src/contracts/types/callable_usage_types";
-import { CallableUsageDeclarations } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_usage_declarations";
-import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { MethodOwnerIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/method_owner_index";
 
 /** Responsibilities: _declaration catalog_, _reference catalog_. **/
 export class CallableUsageIndex {
-	private readonly _declarations: CallableUsageDeclarations;
-	private readonly _references: CallableUsageReferences;
+	private readonly _declarations: CallableUsageDeclarationsContract;
+	private readonly _references: CallableUsageReferencesContract;
 
 	/** Responsibilities: _matcher index collection_, _owner method records_. **/
 	private matcher_indexes(
@@ -34,15 +36,15 @@ export class CallableUsageIndex {
 	}
 
 	/** Responsibilities: _callable usage index initialization_. **/
-	public constructor() {
-		this._declarations = new CallableUsageDeclarations();
-		this._references = new CallableUsageReferences();
+	public constructor(declarations: CallableUsageDeclarationsContract, references: CallableUsageReferencesContract) {
+		this._declarations = declarations;
+		this._references = references;
 	}
 
 	/** Responsibilities: _callable index output_, _definition matcher data_. **/
 	public state(definitions: readonly CallableUsageDefinition[]): CallableUsageIndexState {
-		const project_types = this._declarations.type_index();
-		const class_nodes = this._declarations.class_index();
+		const project_types = this._declarations.project_types();
+		const class_nodes = this._declarations.class_nodes();
 		const class_indexes = this._declarations.matcher_classes();
 		this._references.append_implementations(definitions);
 		const reference_snapshot = this._references.snapshot(class_indexes.protocol_names);

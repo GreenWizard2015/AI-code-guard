@@ -1,10 +1,13 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { REVIEW_STAGES } from "src/constants";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReviewAgent } from "src/core/support/task/reporting/workspace/review/task_review_agent";
 import { StubReviewHooks } from "tests/bridge/ts/core/review-agent/stub-review-hooks";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import { ParallelReviewRunner } from "tests/core/support/task/reporting/workspace/review/parallel-review-runner";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("parallel task review agent", () => {
 	test("runs five concurrent provider requests with stage-specific prefixes", async () => {
@@ -12,15 +15,20 @@ describe("parallel task review agent", () => {
 		const fixture = fixture_factory.create(new Map([["source.ts", "export const source = true;\n"]]));
 		const { _root, _file_io: io } = fixture;
 		const runner = new ParallelReviewRunner(io);
+		const crypto_adapter = new NodeCryptoAdapter();
 		await runner.run_review(
 			() =>
 				new TaskReviewAgent({
 					root: _root,
+					reporting_root: PROJECT_ROOT,
+					path_adapter: new NodePathAdapter(),
 					agent_catalog: runner,
 					hooks: new StubReviewHooks(),
 					hook_command: "/tools/tsx",
 					hook_file: "/tools/agent-hooks.ts",
 					file_io: io,
+						crypto_adapter,
+						unique_token_adapter: crypto_adapter,
 				}),
 		);
 		const result = runner.snapshot(_root);
@@ -38,13 +46,17 @@ describe("parallel task review agent", () => {
 		io.create_directory(join(_root, ".ai-code-guard", "review"));
 		io.file(join(_root, ".ai-code-guard", "review", "open-finding.md")).write_text("# Open finding\n");
 		const runner = new ParallelReviewRunner(io);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const agent = new TaskReviewAgent({
 			root: _root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: io,
+			crypto_adapter, unique_token_adapter: crypto_adapter,
 		});
 		await agent.run_parallel("codex", { force_review: true, review_stages: [] });
 		expect(runner.initial_review_count()).toBe(5);
@@ -55,13 +67,17 @@ describe("parallel task review agent", () => {
 		const fixture = fixture_factory.create();
 		const { _root, _file_io: io } = fixture;
 		const runner = new ParallelReviewRunner(io);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const agent = new TaskReviewAgent({
 			root: _root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: io,
+			crypto_adapter, unique_token_adapter: crypto_adapter,
 		});
 		const result = await agent.run_parallel("codex", {
 			force_review: false,
@@ -74,15 +90,19 @@ describe("parallel task review agent", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
 		const fixture = fixture_factory.create();
 		const { _root, _file_io: io } = fixture;
-		const runner = new ParallelReviewRunner(io);
+		const runner = new ParallelReviewRunner(io), crypto_adapter = new NodeCryptoAdapter();
 		runner.reject_on_prefix("review-abstractions-");
 		const agent = new TaskReviewAgent({
 			root: _root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 
 		const result = await agent.run_parallel("codex", {
@@ -95,11 +115,15 @@ describe("parallel task review agent", () => {
 		const retry_runner = new ParallelReviewRunner(io);
 		const retry_agent = new TaskReviewAgent({
 			root: _root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
 			agent_catalog: retry_runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const retry = await retry_agent.run_parallel("codex", {
 			force_review: true,
@@ -107,16 +131,17 @@ describe("parallel task review agent", () => {
 		});
 
 		const retry_attempt = { provider: retry.provider, stages: retry_runner.initial_review_count() };
+		const expected_completed_stages = [
+			"review-abstractions-",
+			"review-algorithms-",
+			"review-boundaries-",
+			"review-data-lifecycle-",
+			"review-tests-",
+		];
 		expect({ failed_attempt, retry_attempt }).toEqual({
 			failed_attempt: {
 				provider: "none",
-				completed: [
-					"review-abstractions-",
-					"review-algorithms-",
-					"review-boundaries-",
-					"review-data-lifecycle-",
-					"review-tests-",
-				],
+				completed: expected_completed_stages,
 			},
 			retry_attempt: { provider: "codex", stages: REVIEW_STAGES.length },
 		});
@@ -127,13 +152,18 @@ describe("parallel task review agent", () => {
 		const fixture = fixture_factory.create();
 		const { _root, _file_io: io } = fixture;
 		const runner = new ParallelReviewRunner(io);
+		const crypto_adapter = new NodeCryptoAdapter();
 		const agent = new TaskReviewAgent({
 			root: _root,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
 			file_io: io,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
 		});
 		const first_run = agent.run_parallel("codex", {
 			force_review: false,

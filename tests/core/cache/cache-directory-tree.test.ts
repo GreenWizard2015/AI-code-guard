@@ -3,6 +3,7 @@ import { describe, expect, test } from "@jest/globals";
 import { CacheDirectoryTree } from "src/core/cache/cache_directory_tree";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { DirectoryListingFileIO } from "tests/core/cache/directory-listing-file-io";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("cache directory tree", () => {
 	test("discovers source directories and skips ignored directory names", () => {
@@ -14,7 +15,7 @@ describe("cache directory tree", () => {
 				[join(root, "node_modules", "vendor", "index.js"), ""],
 			]),
 		);
-		const tree = new CacheDirectoryTree(root, file_io);
+		const tree = new CacheDirectoryTree(root, file_io, new NodePathAdapter());
 		const directory_names = [...tree.directory_names()];
 		directory_names.sort();
 
@@ -26,7 +27,7 @@ describe("cache directory tree", () => {
 		const source_file = join(root, "src", "service.ts");
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(new Map([[source_file, "export class Service {}"]]));
-		const tree = new CacheDirectoryTree(root, file_io);
+		const tree = new CacheDirectoryTree(root, file_io, new NodePathAdapter());
 		const fingerprints = tree.fingerprints([source_file]);
 
 		expect(fingerprints.map((fingerprint) => [fingerprint.directory, fingerprint.entries])).toEqual([
@@ -40,7 +41,7 @@ describe("cache directory tree", () => {
 		const file_io = new DirectoryListingFileIO();
 		const source_file = join(root, "src", "service.ts");
 		file_io.seed_files(new Map([[source_file, "export class Service {}"]]));
-		const tree = new CacheDirectoryTree(root, file_io);
+		const tree = new CacheDirectoryTree(root, file_io, new NodePathAdapter());
 
 		const fingerprints = tree.fingerprints([source_file]);
 		const listed_directories = Array.from(file_io.listed_directories());
@@ -60,7 +61,7 @@ describe("cache directory tree", () => {
 		const source_file = join(root, "src", "service.ts");
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(new Map([[source_file, "export class Service {}"]]));
-		const tree = new CacheDirectoryTree(root, file_io);
+		const tree = new CacheDirectoryTree(root, file_io, new NodePathAdapter());
 		const fingerprints = tree.fingerprints([source_file]);
 
 		file_io.seed_files(new Map([[join(root, "src", "__pycache__", "module.pyc"), "bytecode"]]));

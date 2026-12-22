@@ -95,7 +95,7 @@ class PythonDynamicTypeRules:
     def issues(self, statement: ast.AST) -> list[JsonObject]:
         """Responsibilities: _reporting dynamic type usage_."""
         self._observe(statement)
-        statement_values = PythonDynamicTypeStatementValues(statement)
+        statement_values = PythonDynamicTypeStatementValues(statement, self._options.node_factory)
         match statement:
             case ast.stmt(lineno=line):
                 return [

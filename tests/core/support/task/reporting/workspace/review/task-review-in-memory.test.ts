@@ -1,5 +1,7 @@
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReview } from "src/core/support/task/reporting/workspace/review/task_review";
 import { ResolvedReviewArchive } from "src/core/support/task/resolved_review_archive";
 import { REVIEW_COMPLETION_TEXT, REVIEW_SOURCE_IDENTITY_PREFIX } from "src/core/support/task/review-agent/constants";
@@ -14,8 +16,8 @@ describe("task review in-memory IOContract", () => {
 		file_io.create_directory(review_root);
 		file_io.file(join(review_root, "open.md")).write_text("Confirmed defect\nStatus: Open\n");
 		file_io.file(join(review_root, "resolved.md")).write_text("Status: Resolved\n");
-		const review = new TaskReview(root, file_io);
-		const archive = new ResolvedReviewArchive(root, file_io);
+		const review = new TaskReview({ root, file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
+		const archive = new ResolvedReviewArchive(root, file_io, new NodePathAdapter());
 		archive.archive_resolved_reviews();
 
 		expect({
@@ -42,7 +44,7 @@ describe("task review in-memory IOContract", () => {
 		file_io.file(source_file).write_text("# Updated finding\nStatus: Resolved\n");
 		file_io.file(archived_file).write_text("# Stale finding\nStatus: Resolved\n");
 
-		const archive = new ResolvedReviewArchive(root, file_io);
+		const archive = new ResolvedReviewArchive(root, file_io, new NodePathAdapter());
 		archive.archive_resolved_reviews();
 
 		expect({
@@ -63,8 +65,8 @@ describe("task review in-memory IOContract", () => {
 		file_io
 			.file(finding)
 			.write_text("# Finding\nSeverity: High\nStatus: Open\n\n## Evidence\n```text\nStatus: Resolved\n```\n");
-		const review = new TaskReview(root, file_io);
-		const archive = new ResolvedReviewArchive(root, file_io);
+		const review = new TaskReview({ root, file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
+		const archive = new ResolvedReviewArchive(root, file_io, new NodePathAdapter());
 		archive.archive_resolved_reviews();
 
 		expect({
@@ -84,8 +86,8 @@ describe("task review in-memory IOContract", () => {
 		file_io.create_directory(review_root);
 		const finding = join(review_root, "finding.md");
 		file_io.file(finding).write_text(`# Finding\nSeverity: Major\n${status}Task: Keep the invariant.\n`);
-		const review = new TaskReview(root, file_io);
-		const archive = new ResolvedReviewArchive(root, file_io);
+		const review = new TaskReview({ root, file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
+		const archive = new ResolvedReviewArchive(root, file_io, new NodePathAdapter());
 
 		archive.archive_resolved_reviews();
 
@@ -102,8 +104,8 @@ describe("task review in-memory IOContract", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(review_root);
 		file_io.file(join(review_root, "finding.md")).write_text("# Finding\nStatus: Resolved\nStatus: Open\n");
-		const review_state_identity = new ReviewStateIdentity(root, file_io);
-		const task_review = new TaskReview(root, file_io);
+		const review_state_identity = new ReviewStateIdentity(root, file_io, new NodePathAdapter(), new NodeCryptoAdapter());
+		const task_review = new TaskReview({ root, file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		file_io
 			.file(join(review_root, "review-complete.md"))
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${review_state_identity.value()}\n`);
@@ -117,12 +119,12 @@ describe("task review in-memory IOContract", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(new Map([[join(root, "source.ts"), "const value = 1;\n"]]));
 		file_io.create_directory(review_root);
-		const identity = new ReviewStateIdentity(root, file_io);
+		const identity = new ReviewStateIdentity(root, file_io, new NodePathAdapter(), new NodeCryptoAdapter());
 		const completion = join(review_root, "review-complete.md");
 		file_io
 			.file(completion)
 			.write_text(`${REVIEW_COMPLETION_TEXT}\n${REVIEW_SOURCE_IDENTITY_PREFIX}${identity.value()}\n`);
-		const review = new TaskReview(root, file_io);
+		const review = new TaskReview({ root, file_io, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter() });
 		const complete_before_source_change = review.completed();
 		file_io.file(join(root, "source.ts")).write_text("const value = 2;\n");
 

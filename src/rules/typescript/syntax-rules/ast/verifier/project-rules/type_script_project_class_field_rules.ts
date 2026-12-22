@@ -3,24 +3,32 @@ import { TEST_PATH_SUFFIXES, TYPESCRIPT_LANGUAGE } from "src/constants";
 import { TypeScriptContextClassFieldAnalysis } from "src/model/typescript/type_script_context_class_field_analysis";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ClassReferenceMetric } from "src/rules/classes/class_reference_metric";
-import { TypeScriptProjectRuleResultCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_result_cache";
 import type {
 	ProjectClassFieldAnalysisRequest,
 	ProjectRuleResultCacheContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import type { RuleContextContract } from "src/types";
+import type { RuleContextContract } from "src/linting/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _project TypeScript class-field diagnostics_, _class-reference metrics_. **/
 export class TypeScriptProjectClassFieldRules implements ASTSourceRuleContract {
 	private readonly _violations_by_scope: ProjectRuleResultCacheContract;
+	private readonly _declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _project violation indexing_. **/
 	private index_project_violations(request: ProjectClassFieldAnalysisRequest): Map<string, ViolationContract[]> {
 		const { scope, stage_timer } = request;
-		const analysis = new TypeScriptContextClassFieldAnalysis(scope.project_files(), scope.root(), scope.context());
+		const analysis = new TypeScriptContextClassFieldAnalysis(
+			scope.project_files(),
+			scope.root(),
+			scope.context(),
+			scope.path_adapter(),
+			this._ast_adapters,
+		);
 		const violations = stage_timer.measure("rule.class-field-import.typescript", () => analysis.collect());
 		violations.push(...this.class_reference_violations(request));
 		return this.group_by_file(violations);
@@ -77,8 +85,14 @@ export class TypeScriptProjectClassFieldRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _project class-field rule initialization_. **/
-	public constructor() {
-		this._violations_by_scope = new TypeScriptProjectRuleResultCache();
+	public constructor(
+		violations_by_scope: ProjectRuleResultCacheContract,
+		declarations: TypeScriptAstNamedDeclarationAdapterProtocol,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._violations_by_scope = violations_by_scope;
+		this._declarations = declarations;
+		this._ast_adapters = ast_adapters;
 	}
 
 	/** Responsibilities: _non-empty TypeScript source activation_. **/
@@ -88,7 +102,7 @@ export class TypeScriptProjectClassFieldRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _project class-field diagnostic publication_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
+		if (!this._declarations.is_source_file(request.node)) {
 			return;
 		}
 		const file = request.context.state().source.file;

@@ -1,44 +1,51 @@
 import ts from "typescript";
 
-import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { CallableBodyMetrics } from "src/model/ast/callables/callable_body_metrics";
 import { CallableParameterData } from "src/model/ast/callables/callable_parameter_data";
 import type {
-	AstCallableIdentity,
+	CallableOptions,
+	CallableParameterDataContract,
+	TypeScriptCallableDataContract,
+} from "src/model/protocols";
+import type { CallableNodeMetrics, SourceLineRange } from "src/model/types";
+import type { CallableBodyMetricsContract } from "src/runtime_protocols";
+import type {
 	AstCallableMetrics,
 	AstCallableNode,
 	AstCallableSignature,
 	AstCallableTestBehavior,
 	AstVisibility,
-} from "src/model/ast/normalized_ast_types";
-import type { CallableParameterDataContract, TypeScriptCallableDataContract } from "src/model/protocols";
-import type { CallableNodeMetrics, SourceLineRange } from "src/model/types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import type { CallableBodyMetricsContract } from "src/runtime_protocols";
-import type { CallableMetricComponents, CallableNodeOptions, CallableOptions } from "src/types";
+} from "src/types";
+import type { AstCallableIdentity } from "src/types";
+import type { CallableMetricComponents } from "src/model/types";
+import type { CallableNodeOptions } from "src/types";
 import type { CallableTypeScriptNodeVisitor } from "src/typescript_analysis_types";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptCallableDataOptions } from "src/model/ast/callables/types";
 
 /** Responsibilities: _callable identity normalization_, _callable metric extraction_. **/
 export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _body_metrics: CallableBodyMetricsContract;
 	private readonly _parameter_data: CallableParameterDataContract;
-	private readonly _property_name_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _callable_adapter: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _expression_adapter: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _property-name classification_. **/
 	private property_name(node: ts.Identifier): boolean {
-		if (!this._property_name_kinds.has(node.parent.kind)) {
-			return false;
+		if (this._expression_adapter.is_property_access(node.parent)) {
+			return node.parent.name === node;
 		}
-		if (!ts.isPropertyAccessExpression(node.parent) && !ts.isPropertyAssignment(node.parent)) {
-			return false;
+		if (this._expression_adapter.is_property_assignment(node.parent)) {
+			return node.parent.name === node;
 		}
-		return node.parent.name === node;
+		return false;
 	}
 
 	/** Responsibilities: _argument-read counts_. **/
 	private increment_argument_reads(counts: Map<string, number>, node: ts.Node): void {
-		if (!ts.isIdentifier(node)) {
+		if (!this._expression_adapter.is_identifier(node)) {
 			return;
 		}
 		if (!counts.has(node.text)) {
@@ -55,33 +62,41 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 
 	/** Responsibilities: _callable body traversal_. **/
 	private visit_argument_body(body_callable: ts.SignatureDeclarationBase, visit: CallableTypeScriptNodeVisitor): void {
-		const last_child = body_callable.getChildren().at(-1);
-		if (last_child !== undefined && (ts.isBlock(last_child) || ts.isExpression(last_child))) {
-			visit(last_child);
-		}
+		const executable = this._callable_adapter.executable_function_like(body_callable);
+		executable.evaluate(
+			() => false,
+			(declaration, body) => {
+				if (declaration.body !== body) {
+					return false;
+				}
+				visit(body);
+				return true;
+			},
+		);
 	}
 
 	/** Responsibilities: _argument-read data_. **/
 	private argument_reads(read_callable: ts.SignatureDeclarationBase): { name: string; count: number }[] {
 		const counts = new Map<string, number>();
 		for (const parameter of read_callable.parameters) {
-			if (ts.isIdentifier(parameter.name)) {
+			if (this._expression_adapter.is_identifier(parameter.name)) {
 				counts.set(parameter.name.text, 0);
 			}
 		}
-		if (!ts.isFunctionLike(read_callable)) {
+		if (!this._callable_adapter.is_function_like(read_callable)) {
 			const entries = [...counts];
 			return entries.map(([name, count]) => ({ name, count }));
 		}
 		const visit = (child: ts.Node): void => {
 			this.increment_argument_reads(counts, child);
-			ts.forEachChild(child, visit);
+			child.forEachChild(visit);
 		};
 		this.visit_argument_body(read_callable, visit);
 		const entries = [...counts];
 		return entries.map(([name, count]) => ({ name, count }));
 	}
 
+	/** Responsibilities: _callable body signature classification_. **/
 	/** Responsibilities: _normalization callable visibility preservation_. **/
 	private callable_visibility(name: string, visibility: AstVisibility): AstVisibility {
 		if (visibility === "public" && name.startsWith("_")) {
@@ -138,6 +153,8 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 	private node_signature(metrics: CallableNodeMetrics): AstCallableSignature {
 		return {
 			statements: [],
+			exception_bindings: [],
+			local_bindings: [],
 			untyped_parameters: [],
 			return_type: metrics.return_type,
 			parameter_types: metrics.parameter_types,
@@ -173,15 +190,13 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 	}
 
 	/** Responsibilities: _initialization source metrics parameter-data_. **/
-	public constructor(
-		source_file: ts.SourceFile,
-		source_resolver: SourceFileResolverContract,
-		module_resolver: TypeScriptModuleExportsContract,
-	) {
+	public constructor(options: TypeScriptCallableDataOptions) {
+		const { source_file, source_resolver, module_resolver, statement_sloc, syntax, ast_adapters } = options;
 		this._source_file = source_file;
-		this._property_name_kinds = new Set([ts.SyntaxKind.PropertyAccessExpression, ts.SyntaxKind.PropertyAssignment]);
-		this._body_metrics = new CallableBodyMetrics(source_file);
-		this._parameter_data = new CallableParameterData(source_file, source_resolver, module_resolver);
+		this._callable_adapter = ast_adapters.declarations.callables;
+		this._expression_adapter = ast_adapters.expressions.shape;
+		this._body_metrics = new CallableBodyMetrics(source_file, statement_sloc, ast_adapters);
+		this._parameter_data = new CallableParameterData(source_file, source_resolver, module_resolver, syntax, ast_adapters);
 	}
 
 	/** Responsibilities: _calculation source line range_. **/

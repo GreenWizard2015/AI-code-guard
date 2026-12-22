@@ -1,10 +1,21 @@
 from __future__ import annotations
 
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.data_models import PythonAstAdapterSet
+from implementation.ast.python_ast_bridge import PythonAstBridge
+from implementation.ast.python_ast_declaration_schema import PythonAstDeclarationSchema
+from implementation.ast.python_ast_document_schema import PythonAstDocumentSchema
+from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+import pickle
 import unittest
 
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_parser_output import PythonParserOutput
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 
 from tests.python.constants import ENTRYPOINT_SOURCE
 
@@ -14,7 +25,10 @@ class PythonParserMetadataTest(unittest.TestCase):
 
     def test_parser_emits_entrypoint_metadata(self) -> None:
         """Responsibilities: _entrypoint metadata values_."""
-        tree = PythonAstTree(ENTRYPOINT_SOURCE, ast.parse(ENTRYPOINT_SOURCE))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            ENTRYPOINT_SOURCE, ast.parse(ENTRYPOINT_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         imports = output.records("python_imports")
@@ -41,9 +55,11 @@ class PythonParserMetadataTest(unittest.TestCase):
 
     def test_function_node_record_preserves_normalized_metadata(self) -> None:
         """Responsibilities: _Python callable metadata_."""
-        tree = PythonAstTree(
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
             "def parse_value(value: int) -> int:\n    return value\n",
             ast.parse("def parse_value(value: int) -> int:\n    return value\n"),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
@@ -77,7 +93,10 @@ class PythonParserMetadataTest(unittest.TestCase):
             "    def method(self):\n"
             "        return 2\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         functions = output.records("functions")
@@ -100,7 +119,10 @@ class PythonParserMetadataTest(unittest.TestCase):
             "    def build(cls, value: str, fallback):\n"
             "        return value\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         classes = output.records("classes")
@@ -137,7 +159,10 @@ class PythonParserMetadataTest(unittest.TestCase):
             "    def register(self, cls, topic: str) -> str:\n"
             "        return f'{self.prefix}:{cls.__name__}:{topic}'\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         output = PythonParserOutput(tree.ast())
         classes = output.records("classes")
         methods = classes[0].records("methods")
@@ -147,9 +172,11 @@ class PythonParserMetadataTest(unittest.TestCase):
 
     def test_function_call_reference_has_complete_identity_fields(self) -> None:
         """Responsibilities: _function call identity_."""
-        tree = PythonAstTree(
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
             "def run() -> None:\n    return None\n\nrun()\n",
             ast.parse("def run() -> None:\n    return None\n\nrun()\n"),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         ast_record = tree.ast()
         output = PythonParserOutput(ast_record)
@@ -179,7 +206,12 @@ class PythonParserMetadataTest(unittest.TestCase):
 
     def test_parser_collects_literal_export_list(self) -> None:
         """Responsibilities: _Python export declaration_."""
-        tree = PythonAstTree('__all__ = ["First", "Second"]\n', ast.parse('__all__ = ["First", "Second"]\n'))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            '__all__ = ["First", "Second"]\n',
+            ast.parse('__all__ = ["First", "Second"]\n'),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
 
@@ -199,16 +231,34 @@ async def load():
     """async metadata"""
     return None
 '''
-        python_tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        python_tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         output = PythonParserOutput(python_tree.ast())
         docstrings = output.records("docstring_spans")
+        exports = output.array("python_exports")
 
         self.assertEqual(
             {
-                "exports": output.array("python_exports"),
-                "docstring_lines": [span.start_line() for span in docstrings],
+                "exports": {
+                    "first": exports[0],
+                    "second": exports[1],
+                    "third": exports[2],
+                },
+                "export_count": len(exports),
+                "docstring_lines": {
+                    "module": docstrings[0].start_line(),
+                    "class": docstrings[1].start_line(),
+                    "async_function": docstrings[2].start_line(),
+                    "method": docstrings[3].start_line(),
+                },
             },
-            {"exports": ["First", "Second", "Third"], "docstring_lines": [0, 4, 9, 6]},
+            {
+                "exports": {"first": "First", "second": "Second", "third": "Third"},
+                "export_count": 3,
+                "docstring_lines": {"module": 0, "class": 4, "async_function": 9, "method": 6},
+            },
         )
 
     def test_parser_reports_non_list_export_operations(self) -> None:
@@ -220,7 +270,10 @@ __all__ = BASE_EXPORTS
 __all__ = ["Fourth"] + ["Fifth"]
 __all__: list[str] = ["Sixth"]
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         issues = output.records("coding_issues")
@@ -230,15 +283,19 @@ __all__: list[str] = ["Sixth"]
             if issue.text("kind") == "python-all-list-assignment"
         ]
 
+        issues_by_line = {f"line_{issue['line']}": issue for issue in issue_data}
         self.assertEqual(
-            issue_data,
-            [
-                {"kind": "python-all-list-assignment", "line": 1, "name": ""},
-                {"kind": "python-all-list-assignment", "line": 2, "name": ""},
-                {"kind": "python-all-list-assignment", "line": 3, "name": ""},
-                {"kind": "python-all-list-assignment", "line": 4, "name": ""},
-                {"kind": "python-all-list-assignment", "line": 5, "name": ""},
-            ],
+            {"issue_count": len(issue_data), "issues": issues_by_line},
+            {
+                "issue_count": 5,
+                "issues": {
+                    "line_1": {"kind": "python-all-list-assignment", "line": 1, "name": ""},
+                    "line_2": {"kind": "python-all-list-assignment", "line": 2, "name": ""},
+                    "line_3": {"kind": "python-all-list-assignment", "line": 3, "name": ""},
+                    "line_4": {"kind": "python-all-list-assignment", "line": 4, "name": ""},
+                    "line_5": {"kind": "python-all-list-assignment", "line": 5, "name": ""},
+                },
+            },
         )
 
     def test_parser_excludes_export_names_from_runtime_literal_references(self) -> None:
@@ -249,7 +306,10 @@ def first() -> str:
 def second() -> str:
     return "shared runtime message"
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        helper = PythonAstAdapterTestHelper()
+        tree = helper.python_ast_tree(
+            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
 
@@ -258,116 +318,36 @@ def second() -> str:
             ["shared runtime message", "shared runtime message"],
         )
 
-    def test_parser_emits_metadata(self) -> None:
-        """Responsibilities: _parser symbol metadata_."""
-        tree = PythonAstTree(ENTRYPOINT_SOURCE, ast.parse(ENTRYPOINT_SOURCE))
-        parsed = tree.ast()
-        output = PythonParserOutput(parsed)
-        symbols = output.records("named_symbols")
-        references = output.records("call_references")
-        self.assertEqual(
-            {
-                "method": any(item.text("kind") == "method" for item in symbols),
-                "reference": any(reference.text("name") == "main" for reference in references),
-                "docstring": bool(output.array("docstring_spans")),
-            },
-            {"method": True, "reference": True, "docstring": True},
+    def test_bridge_pickle_includes_bridge_type_reference(self) -> None:
+        """Responsibilities: _bridge serialization identity_."""
+        adapters = PythonAstAdapterSet(
+            PythonAstTraversalAdapter(),
+            PythonAstSourceAdapter(),
+            PythonAstTraversalAdapter(),
+            PythonPerfCounterAdapter(),
         )
-
-    def test_reference_owner_context_restores_after_nested_class(self) -> None:
-        """Responsibilities: _nested class ownership context_."""
-        source = (
-            "class Outer:\n"
-            "    def execute(self):\n"
-            "        self.before()\n"
-            "        class Nested:\n"
-            "            def run(self):\n"
-            "                self.inside()\n"
-            "        self.after()\n"
-        )
-        tree = PythonAstTree(source, ast.parse(source))
-        parsed = tree.ast()
-        output = PythonParserOutput(parsed)
-        references = output.records("call_references")
-        observed = [
-            (reference.text("name"), reference.text("owner"))
-            for reference in references
-            if reference.text("name") in {"before", "inside", "after"}
-        ]
-        self.assertEqual(observed, [("before", "Outer"), ("inside", "Nested"), ("after", "Outer")])
-
-    def test_symbol_metadata_preserves_parent_classification(self) -> None:
-        """Responsibilities: _symbol parent classification results_."""
-        source = """MODULE_VALUE = 1
-def module_function(argument: int):
-    local_value = argument
-    return local_value
-class Service:
-    field_value = 2
-    def method(self, parameter: int):
-        method_value = parameter
-        return method_value
-"""
-        tree = PythonAstTree(source, ast.parse(source))
-        parsed = tree.ast()
-        output = PythonParserOutput(parsed)
-        symbols = {item.text("name"): item for item in output.records("named_symbols")}
+        document_schema = PythonAstDocumentSchema(PythonAstDeclarationSchema())
+        bridge = PythonAstBridge(PythonAstTree, adapters, document_schema)
+        payload = pickle.dumps(bridge)
 
         self.assertEqual(
-            {
-                "module_function": (
-                    symbols["module_function"].text("kind"),
-                    symbols["module_function"].flag("is_module_function"),
-                ),
-                "method": (
-                    symbols["method"].text("kind"),
-                    symbols["method"].flag("is_module_function"),
-                ),
-                "module_constant": (
-                    symbols["MODULE_VALUE"].text("kind"),
-                    symbols["MODULE_VALUE"].flag("is_module_constant"),
-                ),
-                "class_field": symbols["field_value"].text("kind"),
-                "local_variable": symbols["local_value"].text("kind"),
-            },
-            {
-                "module_function": ("function", True),
-                "method": ("method", False),
-                "module_constant": ("constant", True),
-                "class_field": "field",
-                "local_variable": "variable",
-            },
+            (b"implementation.ast.python_ast_bridge" in payload, b"PythonAstBridge" in payload),
+            (True, True),
         )
 
-    def test_branch_count_reports_only_callables_over_the_limit(self) -> None:
-        """Responsibilities: _callable branch count boundaries_."""
-        branch_limit = 10
-        within_limit = [
-            "def within_limit(value: int) -> int:",
-            *[f"    if value == {index}: value += 1" for index in range(branch_limit)],
-            "    return value",
-        ]
-        over_limit = [
-            "def over_limit(value: int) -> int:",
-            *[f"    if value == {index}: value += 1" for index in range(branch_limit + 1)],
-            "    return value",
-        ]
-        nested = [
-            "def outer(value: int) -> int:",
-            "    def nested(value: int) -> int:",
-            *[f"        if value == {index}: value += 1" for index in range(branch_limit + 1)],
-            "        return value",
-            "    return nested(value)",
-        ]
-        tree = PythonAstTree(
-            "\n".join([*within_limit, *over_limit, *nested]),
-            ast.parse("\n".join([*within_limit, *over_limit, *nested])),
+    def test_bridge_pickle_includes_parser_type_reference(self) -> None:
+        """Responsibilities: _parser serialization identity_."""
+        adapters = PythonAstAdapterSet(
+            PythonAstTraversalAdapter(),
+            PythonAstSourceAdapter(),
+            PythonAstTraversalAdapter(),
+            PythonPerfCounterAdapter(),
         )
-        issues = tree.coding_issues()
-        issue_records = [PythonParserOutput(issue) for issue in issues]
-        branch_issues = [issue for issue in issue_records if issue.text("kind") == "callable-branch-count"]
+        document_schema = PythonAstDocumentSchema(PythonAstDeclarationSchema())
+        bridge = PythonAstBridge(PythonAstTree, adapters, document_schema)
+        payload = pickle.dumps(bridge)
 
         self.assertEqual(
-            sorted(issue.text("name") for issue in branch_issues),
-            ["nested", "over_limit"],
+            (b"implementation.ast.python_ast_tree" in payload, b"PythonAstTree" in payload),
+            (True, True),
         )

@@ -9,14 +9,24 @@ import {
 	LINT_EXECUTION_CACHE_DIRECTORY,
 	LINT_EXECUTION_CACHE_FILE,
 } from "src/core/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { LintInputFiles } from "src/project_analysis_types";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheFixture } from "tests/bridge/ts/core/complete-cache-fixture";
 
 describe("cache input topology stability", () => {
 	test("retries preparation when discovery changes once", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const ast_adapter = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter.dependencies();
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			ast_adapters.typescript,
+		);
 		const new_file = join(fixture.root, "discovery-drift.ts");
 		let discovery_calls = 0;
 		const changed_inputs: LintInputFiles = {
@@ -40,6 +50,10 @@ describe("cache input topology stability", () => {
 			file_io: fixture._file_io,
 			source_io: fixture._source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+			typescript: fixture._typescript,
 		});
 		const prepared = preparer.prepare_for_inputs(fixture._inputs);
 
@@ -50,7 +64,14 @@ describe("cache input topology stability", () => {
 	});
 
 	test("rejects continually changing input discovery without publishing a result", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const ast_adapter = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter.dependencies();
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			ast_adapters.typescript,
+		);
 		let discovery_calls = 0;
 		let files = [...fixture._inputs.files];
 		let project_files = [...fixture._inputs.project_files];
@@ -71,6 +92,10 @@ describe("cache input topology stability", () => {
 			file_io: fixture._file_io,
 			source_io: fixture._source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+			typescript: fixture._typescript,
 		});
 		const cache_file = join(
 			fixture.root,

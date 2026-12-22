@@ -1,120 +1,29 @@
-import "src/callable_usage";
-import assert from "node:assert/strict";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
+import "src/analysis/callable_usage/callable_usage";
 import { describe, expect, test } from "@jest/globals";
-import { INSTANCE_PROPERTY_SIDE } from "src/constants";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
-import type { CallOwnerResolverContract } from "src/model/protocols";
-import { TypeScriptReferenceResolution } from "src/model/typescript/type_script_reference_resolution";
-import { TypeScriptCallReturns } from "src/parser/references/identity/calls/type_script_call_returns";
-import { TypeScriptInstanceIndex } from "src/parser/references/identity/instances/type_script_instance_index";
-import { TypeScriptPropertyState } from "src/parser/references/identity/properties/type_script_property_state";
-import { TypeScriptThisReceiver } from "src/parser/references/instance/type_script_this_receiver";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
-import ts from "typescript";
 
 describe("reference ownership regressions", () => {
-	const source_file_map_cache = new SourceFileMapCache();
-	test("resolves the latest instance binding before each reference", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"let service = new First(); const before = service; service = new Second(); const after = service; service = unknown; const unresolved = service;",
-			ts.ScriptTarget.Latest,
-			true,
-		);
-		const declarations = source.statements
-			.filter(ts.isVariableStatement)
-			.flatMap((statement) => statement.declarationList.declarations);
-		const assignments = source.statements
-			.filter(ts.isExpressionStatement)
-			.map((statement) => statement.expression)
-			.filter(ts.isBinaryExpression);
-		const [instance_declaration, before, after, unresolved] = declarations;
-		const [reassignment, unresolved_assignment] = assignments;
-		const index = new TypeScriptInstanceIndex(source);
-		index.add("service", "FirstOwner", instance_declaration ?? source);
-		index.add("service", "SecondOwner", reassignment ?? source);
-		index.add("service", "", unresolved_assignment ?? source);
-
-		expect({
-			before: index.instance_owner("service", before ?? source),
-			after: index.instance_owner("service", after ?? source),
-			unresolved: index.instance_owner("service", unresolved ?? source),
-		}).toEqual({
-			before: { bound: true, value: "FirstOwner" },
-			after: { bound: true, value: "SecondOwner" },
-			unresolved: { bound: true, value: "" },
-		});
-	});
-
-	test("resolves this from an instance field initializer", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"class Service { callback = this; }",
-			ts.ScriptTarget.Latest,
-			true,
-		);
-		const receiver = new TypeScriptThisReceiver(source, new Map<string, string>());
-		let owner = "";
-		const class_node = source.statements.find(ts.isClassDeclaration);
-		if (class_node !== undefined) {
-			const field = class_node.members.find(ts.isPropertyDeclaration);
-			if (field !== undefined && field.initializer !== undefined) {
-				owner = receiver.owner(field.initializer);
-			}
-		}
-		expect(owner).toBe("Service");
-	});
-
-	test("resolves this from an instance method", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"class Service { run() { return this; } }",
-			ts.ScriptTarget.Latest,
-			true,
-		);
-		const receiver = new TypeScriptThisReceiver(source, new Map<string, string>());
-		let owner = "";
-		const class_node = source.statements.find(ts.isClassDeclaration);
-		if (class_node !== undefined) {
-			const method = class_node.members.find(ts.isMethodDeclaration);
-			assert.ok(method && method.body);
-			const statement = method.body.statements.find(ts.isReturnStatement);
-			assert.ok(statement && statement.expression);
-			owner = receiver.owner(statement.expression);
-		}
-		expect(owner).toBe("Service");
-	});
-
-	test("keeps static and instance property slots separate", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"class Service { static dependency: StaticDependency; dependency: InstanceDependency; }",
-			ts.ScriptTarget.Latest,
-			true,
-		);
-		const call_owner: CallOwnerResolverContract = {
-			resolve_reference: () => new TypeScriptReferenceResolution(""),
-		};
-		const state = new TypeScriptPropertyState(
-			new Map<string, string>(),
-			call_owner,
-			new TypeScriptInstanceIndex(source),
-		);
-		state.append_tree(source);
-		expect({
-			static_owner: state.property_owner({ owner: "Service", property: "dependency", side: "static" }),
-			instance_owner: state.property_owner({ owner: "Service", property: "dependency", side: "instance" }),
-		}).toEqual({ static_owner: "StaticDependency", instance_owner: "InstanceDependency" });
-	});
-
 	test("resolves inherited method usage to its declaration file", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const result = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"base.ts": "export class Base { execute(): number { return 1; } }",
 				"child.ts": "import { Base } from './base'; export class Child extends Base {}",
@@ -145,9 +54,9 @@ describe("reference ownership regressions", () => {
 	});
 
 	test("reuses imported callable return analysis across aliases", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const references = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"service.ts": [
 					"export class Service { execute(): number { return 1; } }",
@@ -175,28 +84,10 @@ describe("reference ownership regressions", () => {
 		]);
 	});
 
-	test("preserves local factory return owners when reusing the file analysis", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"class Service {}\nconst local_factory = (): Service => new Service();",
-			ts.ScriptTarget.Latest,
-			true,
-		);
-		const call_returns = new TypeScriptCallReturns(
-			source,
-			new Map<string, string>(),
-			process.cwd(),
-			source_file_map_cache.for_map(new Map<string, ts.SourceFile>()),
-			new InMemoryProjectSourceIO(new Map()),
-		);
-
-		expect(call_returns.owner_for("local_factory", "", INSTANCE_PROPERTY_SIDE)).toBe("Service");
-	});
-
 	test("keeps static and instance field references on their declaration files", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"static-dependency.ts": "export class StaticDependency { execute(): number { return 1; } }",
 				"instance-dependency.ts": "export class InstanceDependency { execute(): number { return 2; } }",

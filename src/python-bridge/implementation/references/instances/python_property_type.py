@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.references.instances.python_assignment_effects import (
     PythonAssignmentEffects,
 )
@@ -14,6 +15,8 @@ from implementation.rules.protocols import PythonAssignmentEffectsContract
 
 class PythonPropertyType:
     """Responsibilities: _annotation type resolution_, _assignment target inference_."""
+
+    _ast_adapter: PythonAstTraversalAdapterProtocol
 
     def _runtime_assignment_type(
         self,
@@ -42,11 +45,13 @@ class PythonPropertyType:
         aliases: dict[str, str],
         class_names: set[str],
         annotation_resolver: PythonAnnotationResolverContract,
+        ast_adapter: PythonAstTraversalAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization aliases known classes_."""
         self._aliases: dict[str, str] = aliases
         self._class_names: set[str] = class_names
         self._annotation_resolver: PythonAnnotationResolverContract = annotation_resolver
+        self._ast_adapter = ast_adapter
 
     def annotation_type(self, annotation: ast.expr) -> str:
         """Responsibilities: _resolution normalization type name_."""
@@ -77,7 +82,7 @@ class PythonPropertyType:
 
     def assignment_type(self, node: ast.AST, arguments: dict[str, str]) -> str:
         """Responsibilities: _assignment type resolution_."""
-        effects = PythonAssignmentEffects(node)
+        effects = PythonAssignmentEffects(node, self._ast_adapter)
         if effects.annotation_present():
             return self.annotation_type(effects.declared_annotation())
         return self._runtime_assignment_type(effects, arguments)

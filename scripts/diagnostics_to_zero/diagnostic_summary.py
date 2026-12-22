@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import sys
 from collections import Counter
 from pathlib import Path
-
 from scripts.diagnostics_to_zero.protocols import (
     DiagnosticFindingContract,
 )
@@ -16,13 +14,13 @@ class DiagnosticSummary:
 
     def _print_top(self, label: str, counts: Counter[str], limit: int) -> None:
         """Responsibilities: _ranked group presentation_."""
-        sys.stdout.write(f"Top {label}:\n")
+        print(f"Top {label}:\n", end="")
         ranked_counts = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
         top_counts = ranked_counts[:limit]
         for name, count in top_counts:
-            sys.stdout.write(f"  {count:>5}  {name}\n")
+            print(f"  {count:>5}  {name}\n", end="")
         if not counts:
-            sys.stdout.write("  (none)\n")
+            print("  (none)\n", end="")
 
     def _missing_count(self, older: Counter[str], newer: Counter[str]) -> int:
         """Responsibilities: _snapshot delta counts_."""
@@ -46,8 +44,8 @@ class DiagnosticSummary:
 
     def print_summary(self, limit: int) -> None:
         """Responsibilities: _report summary display_."""
-        sys.stdout.write(f"Total findings: {len(self._findings)}\n")
-        sys.stdout.write(f"Affected files: {len(self.file_counts())}\n")
+        print(f"Total findings: {len(self._findings)}\n", end="")
+        print(f"Affected files: {len(self.file_counts())}\n", end="")
         self._print_top("rules", self.rule_counts(), limit)
         self._print_top("files", self.file_counts(), limit)
 
@@ -58,8 +56,8 @@ class DiagnosticSummary:
         resolved_total = self._missing_count(previous_counts, current_counts)
         new_total = self._missing_count(current_counts, previous_counts)
         persistent_total = sum(min(count, current_counts.get(key, 0)) for key, count in previous_counts.items())
-        sys.stdout.write(f"Compared with: {path}\n")
-        sys.stdout.write(f"Resolved findings: {resolved_total}\n")
-        sys.stdout.write(f"Persistent findings: {persistent_total}\n")
-        sys.stdout.write(f"New findings: {new_total}\n")
-        sys.stdout.write(f"Net change: {new_total - resolved_total:+d}\n")
+        print(f"Compared with: {path}\n", end="")
+        print(f"Resolved findings: {resolved_total}\n", end="")
+        print(f"Persistent findings: {persistent_total}\n", end="")
+        print(f"New findings: {new_total}\n", end="")
+        print(f"Net change: {new_total - resolved_total:+d}\n", end="")

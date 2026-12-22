@@ -1,5 +1,6 @@
-import type { ProjectSourceScopeOptions } from "src/core/types";
+import type { ProjectSourceScopeOptions } from "src/core/project-context/types";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	DirectoryFileSet,
 	ProjectRuleSnapshots,
@@ -28,6 +29,11 @@ export class LintRunProjectSourceScope implements ProjectSourceAnalysisOptionsCo
 	/** Responsibilities: _project root path_. **/
 	public root(): string {
 		return this._options.root;
+	}
+
+	/** Responsibilities: _project path operations_. **/
+	public path_adapter(): NodePathAdapterProtocol {
+		return this._options.path_adapter;
 	}
 
 	/** Responsibilities: _project source paths_. **/

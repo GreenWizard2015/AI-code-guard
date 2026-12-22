@@ -41,7 +41,6 @@ export class AgentPackageAssignmentSearch {
 				unit: candidate.unit,
 				batch_size: this._context.batch_size,
 				target_file_count: this._context.target_file_count,
-				target_priorities: this._context.target_priorities,
 			});
 			return total + evaluation.balance_score;
 		}, 0);
@@ -111,7 +110,6 @@ export class AgentPackageAssignmentSearch {
 				unit,
 				batch_size: this._context.batch_size,
 				target_file_count: this._context.target_file_count,
-				target_priorities: this._context.target_priorities,
 			});
 			if (evaluation.within_capacity) {
 				candidates.push(this.scored_candidate(candidate, bin));

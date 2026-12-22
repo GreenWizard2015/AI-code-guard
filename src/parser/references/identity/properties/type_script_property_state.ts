@@ -7,17 +7,23 @@ import type {
 	TypeScriptPropertyStateContract,
 } from "src/model/protocols";
 import type { DestructuredAlias } from "src/model/types";
+import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
 import { TypeScriptDestructuredAliasCollector } from "src/parser/references/identity/calls/type_script_destructured_alias_collector";
 import { TypeScriptPropertyNodeCollector } from "src/parser/references/identity/properties/type_script_property_node_collector";
 import { TypeScriptReferenceBinding } from "src/parser/type_script_reference_binding";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptPropertyAddress } from "src/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _property owner state_, _destructured alias tracking_. **/
 export class TypeScriptPropertyState implements TypeScriptPropertyStateContract {
 	private readonly _destructured_alias_collector: TypeScriptDestructuredAliasCollectorContract;
 	private readonly _node_collector: TypeScriptPropertyNodeCollector;
 	private readonly _properties: Map<string, string>;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _owned property recording_. **/
 	private append_owned_node(node: ts.Node, context: TypeScriptPropertyContext): void {
@@ -31,7 +37,7 @@ export class TypeScriptPropertyState implements TypeScriptPropertyStateContract 
 	private append_owned_tree(node: ts.Node, inherited_context: TypeScriptPropertyContext): void {
 		const context = this._node_collector.owner_context(node, inherited_context);
 		this.append_owned_node(node, context);
-		ts.forEachChild(node, (child) => this.append_owned_tree(child, context));
+		this._traversal.for_each_child(node, (child) => this.append_owned_tree(child, context));
 	}
 
 	/** Responsibilities: _property state initialization_. **/
@@ -39,14 +45,31 @@ export class TypeScriptPropertyState implements TypeScriptPropertyStateContract 
 		aliases: Map<string, string>,
 		call_owner: CallOwnerResolverContract,
 		instances: TypeScriptInstanceStoreContract,
+		declaration_predicates: DeclarationPredicatesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._properties = new Map<string, string>();
-		this._node_collector = new TypeScriptPropertyNodeCollector({
-			properties: this._properties,
-			reference_binding: new TypeScriptReferenceBinding(aliases, instances),
+		this._traversal = ast_adapters.compiler.traversal;
+		this._node_collector = new TypeScriptPropertyNodeCollector(
+			{
+				properties: this._properties,
+				reference_binding: new TypeScriptReferenceBinding(
+					aliases,
+					instances,
+					ast_adapters.module_analysis.type_nodes,
+					ast_adapters.expressions.shape,
+				),
+				call_owner,
+				ast_adapters,
+			},
+			declaration_predicates,
+		);
+		this._destructured_alias_collector = new TypeScriptDestructuredAliasCollector(
+			this,
 			call_owner,
-		});
-		this._destructured_alias_collector = new TypeScriptDestructuredAliasCollector(this, call_owner, instances);
+			instances,
+			ast_adapters.expressions.shape,
+		);
 	}
 
 	/** Responsibilities: _TypeScript property tree collection_. **/

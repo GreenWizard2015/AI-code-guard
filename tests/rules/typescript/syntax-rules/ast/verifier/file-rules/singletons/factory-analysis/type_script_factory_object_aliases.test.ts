@@ -1,9 +1,13 @@
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptFactoryObjectAliases } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_object_aliases";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("factory object aliases", () => {
 	test("resolves a destructured binding source from a module object alias", () => {
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
 		const source_file = ts.createSourceFile(
 			"factory.ts",
 			"const source = { local: provider };",
@@ -24,12 +28,14 @@ describe("factory object aliases", () => {
 			undefined,
 			ts.factory.createIdentifier("source"),
 		);
-		const aliases = new TypeScriptFactoryObjectAliases(source_file);
+		const aliases = new TypeScriptFactoryObjectAliases(source_file, new TypeScriptExpressionNames(), ast_adapters);
 
 		expect(aliases.source(declaration, "target")).toBe("provider");
 	});
 
 	test("collects callable expressions for destructured bindings and property access", () => {
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
 		const source_file = ts.createSourceFile(
 			"factory.ts",
 			"const source = { local: () => value };",
@@ -50,7 +56,7 @@ describe("factory object aliases", () => {
 			undefined,
 			ts.factory.createIdentifier("source"),
 		);
-		const aliases = new TypeScriptFactoryObjectAliases(source_file);
+		const aliases = new TypeScriptFactoryObjectAliases(source_file, new TypeScriptExpressionNames(), ast_adapters);
 		const expressions = new Map<string, ts.FunctionLikeDeclarationBase>();
 		aliases.append_expression(declaration, "target", expressions);
 		const expression = ts.factory.createPropertyAccessExpression(ts.factory.createIdentifier("source"), "local");

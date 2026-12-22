@@ -1,23 +1,25 @@
 import type {
+	CallableUsageReferencesContract,
+	MethodFileIndexContract,
+	OwnerReferenceIndexContract,
+} from "src/contracts/protocols/global_analysis_protocols";
+import type {
 	CallableReferencesByFileContract,
 	CallableUsageDefinition,
 	CallableUsageFile,
 	CallableUsageReferenceOccurrence,
 	CallableUsageReferenceSnapshot,
 } from "src/contracts/types/callable_usage_types";
-import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { CallableFileReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_file_references";
-import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/method_file_index";
-import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/owner_reference_index";
 import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _source usage records_, _implementation entries_. **/
-export class CallableUsageReferences {
+export class CallableUsageReferences implements CallableUsageReferencesContract {
 	private readonly _files_by_name: Map<string, CallableUsageFile>;
 	private readonly _reference_index: SourceReferenceIndexContract<string>;
 	private readonly _references_by_file: CallableReferencesByFileContract;
-	private readonly _method_owners: OwnerReferenceIndex;
-	private readonly _protocol_files: MethodFileIndex;
+	private readonly _method_owners: OwnerReferenceIndexContract;
+	private readonly _protocol_files: MethodFileIndexContract;
 
 	/** Responsibilities: _source usage indexing_. **/
 	private append_source_usage(source_occurrence: CallableUsageReferenceOccurrence, seen_keys: Set<string>): void {
@@ -30,12 +32,16 @@ export class CallableUsageReferences {
 	}
 
 	/** Responsibilities: _reference index initialization_. **/
-	public constructor() {
+	public constructor(
+		reference_index: SourceReferenceIndexContract<string>,
+		method_owners: OwnerReferenceIndexContract,
+		protocol_files: MethodFileIndexContract,
+	) {
 		this._files_by_name = new Map<string, CallableUsageFile>();
-		this._reference_index = new SourceReferenceIndex<string>();
+		this._reference_index = reference_index;
 		this._references_by_file = new Map();
-		this._method_owners = new OwnerReferenceIndex();
-		this._protocol_files = new MethodFileIndex();
+		this._method_owners = method_owners;
+		this._protocol_files = protocol_files;
 	}
 
 	/** Responsibilities: _file reference groups_. **/

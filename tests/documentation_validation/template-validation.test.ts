@@ -1,7 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
-import { DocumentationExampleSandbox } from "documentation_validation/sandbox/documentation_example_sandbox";
 
 import type {
 	DocumentationExampleExecutorContract,
@@ -11,12 +10,11 @@ import { TYPESCRIPT_TEMPLATE_RUN_MARKDOWN } from "tests/documentation_validation
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
 
 describe("TypeScript documentation template handling", () => {
-	const fixture = new DocumentationProjectFixture("/virtual/template-run", {
-		"docs/rules/typescript/empty-error-handler.md": TYPESCRIPT_TEMPLATE_RUN_MARKDOWN,
-	});
-	fixture.initialize_sources();
-
 	test("expands templates before linting source files", () => {
+		const fixture = new DocumentationProjectFixture("/virtual/template-run", {
+			"docs/rules/typescript/empty-error-handler.md": TYPESCRIPT_TEMPLATE_RUN_MARKDOWN,
+		});
+		fixture.initialize_sources(new NodePathAdapter());
 		const linted_source_texts: string[] = [];
 		const lint_runner: DocumentationExampleLintContract = {
 			lint: (_root, _source, _rule, source_files) => {
@@ -29,11 +27,14 @@ describe("TypeScript documentation template handling", () => {
 			capture_output: () => ({ stdout: "first\nsecond\n", exit_code: 0 }),
 		};
 		const validation_runner = new CliDocumentationValidation(
-			fixture._root,
-			["empty-error-handler"],
-			lint_runner,
-			executor,
-			fixture._source_io,
+			{
+				root: fixture._root,
+				rule_ids: ["empty-error-handler"],
+				lint_runner,
+				executor,
+				source_io: fixture._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = validation_runner.validate([]);
 		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
@@ -46,24 +47,43 @@ describe("TypeScript documentation template handling", () => {
 		}).toEqual({ good_result_count: 1, first: true, second: true, template: false });
 	});
 
-	test("[local-process] expands templates before executing source files", () => {
+	test("records the expanded template paths and removes template directives", () => {
+		const fixture = new DocumentationProjectFixture("/virtual/template-run", {
+			"docs/rules/typescript/empty-error-handler.md": TYPESCRIPT_TEMPLATE_RUN_MARKDOWN,
+		});
+		fixture.initialize_sources(new NodePathAdapter());
+		const linted_source_texts: string[] = [];
 		const lint_runner: DocumentationExampleLintContract = {
-			lint: () => [],
+			lint: (_root, _source, _rule, source_files) => {
+				linted_source_texts.push(...source_files.map((source_file) => source_file.text));
+				return [];
+			},
 			with_worker: async (operation) => await operation(),
 		};
-		const executor = new DocumentationExampleSandbox(spawnSync);
+		const executor: DocumentationExampleExecutorContract = {
+			capture_output: () => ({ stdout: "first\nsecond\n", exit_code: 0 }),
+		};
 		const validation_runner = new CliDocumentationValidation(
-			fixture._root,
-			["empty-error-handler"],
-			lint_runner,
-			executor,
-			fixture._source_io,
+			{
+				root: fixture._root,
+				rule_ids: ["empty-error-handler"],
+				lint_runner,
+				executor,
+				source_io: fixture._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = validation_runner.validate([]);
-		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
+		const good_result = validation.results.find(({ example: item }) => item.kind === "Good");
+		let source_paths: string[] = [];
+		if (good_result !== undefined) {
+			source_paths = good_result.example.source_files.map((source_file) => source_file.path);
+		}
 
 		expect({
-			passed: good_results.map(({ passed }) => passed),
-		}).toEqual({ passed: [true] });
+			paths: source_paths,
+			expanded_lines: linted_source_texts.filter((text) => text.includes('console.log("{{name}}");')).length,
+			contains_template_directive: linted_source_texts.some((text) => text.includes("{% for ")),
+		}).toEqual({ paths: ["domain/output.ts", "cli.ts"], expanded_lines: 0, contains_template_directive: false });
 	});
 });

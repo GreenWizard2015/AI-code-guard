@@ -1,5 +1,5 @@
 import type { ViolationContract } from "src/reporting_protocols";
-import type { LintTaskPolicy, TestTargetLink } from "src/task_types";
+import type { TestTargetLink } from "src/task_types";
 
 /** Responsibilities: _bin evaluation output_. **/
 export type AgentPackageBinEvaluation = {
@@ -13,7 +13,6 @@ export type AgentPackageBinEvaluationRequest = {
 	readonly unit: AgentFindingUnit;
 	readonly batch_size: number;
 	readonly target_file_count: number;
-	readonly target_priorities: ReadonlyMap<number, number>;
 };
 
 /** Responsibilities: _package bin behavior_. **/
@@ -38,16 +37,9 @@ export interface AgentPackageFeasibleAssignmentContract {
 	assign(units: readonly AgentFindingUnit[], limits: AgentPackagePlanLimits): AgentPackageAssignmentResult;
 }
 
-/** Responsibilities: _priority package selection behavior_. **/
-export interface AgentPackagePrioritySelectionContract {
+/** Responsibilities: _scope package selection behavior_. **/
+export interface AgentPackageScopeSelectionContract {
 	select(request: AgentPackagePlanningRequest): AgentPackagePartitionSelection;
-}
-
-/** Responsibilities: _file component behavior_. **/
-export interface AgentPackageComponentsContract {
-	component(file: string): string;
-	link(left: string, right: string): void;
-	groups(): Map<string, string[]>;
 }
 
 /** Responsibilities: _planned package paths and findings_. **/
@@ -156,19 +148,17 @@ export type AgentPackageSummaryRequest = {
 	readonly suppressed_findings: number;
 };
 
-/** Responsibilities: _finding group and priority counts_. **/
+/** Responsibilities: _finding group and scope counts_. **/
 export type AgentFindingUnit = {
 	readonly files: readonly string[];
 	readonly violations: readonly ViolationContract[];
 	readonly counted_violations: readonly ViolationContract[];
-	readonly counts_by_priority: ReadonlyMap<number, number>;
 	readonly directories: readonly string[];
 };
 
-/** Responsibilities: _linked finding construction inputs_. **/
+/** Responsibilities: _per-file finding construction inputs_. **/
 export type AgentPackageUnitBuildRequest = {
 	readonly violations: readonly ViolationContract[];
-	readonly links: readonly TestTargetLink[];
 };
 
 /** Responsibilities: _package assignment candidate_. **/
@@ -191,7 +181,6 @@ export type AgentPackageAssignmentContext = {
 	readonly batch_size: number;
 	readonly min_package_files: number;
 	readonly target_file_count: number;
-	readonly target_priorities: ReadonlyMap<number, number>;
 	readonly preserve_ownership: boolean;
 	readonly failed: Set<string>;
 };
@@ -250,19 +239,17 @@ export type AgentPackagePlanLimits = {
 	readonly requested_count: number;
 	readonly batch_size: number;
 };
-
-/** Responsibilities: _priority-ranked package input_. **/
+/** Responsibilities: _scope-ranked package input_. **/
 export type AgentPackagePlanningRequest = {
 	readonly violations: readonly ViolationContract[];
 	readonly links: readonly TestTargetLink[];
 	readonly limits: AgentPackagePlanLimits;
 };
 
-/** Responsibilities: _priority-ranked finding retention_. **/
+/** Responsibilities: _scope-ranked finding retention_. **/
 export type AgentPackageRetentionRequest = {
 	readonly production: readonly ViolationContract[];
 	readonly tests: readonly ViolationContract[];
-	readonly links: readonly TestTargetLink[];
 	readonly limits: AgentPackagePlanLimits;
 };
 
@@ -319,7 +306,6 @@ export type AgentPackageBoundsValidation = {
 
 /** Responsibilities: _task file query_. **/
 export type TaskFileSelectionRequest = {
-	readonly mode: LintTaskPolicy;
 	readonly violations: readonly ViolationContract[];
 	readonly batch_size: number;
 };

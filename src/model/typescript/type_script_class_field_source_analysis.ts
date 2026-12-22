@@ -1,14 +1,24 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { FieldAssignment, TypeScriptClassFieldContext } from "src/model/types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _class-field import rules_, _imported callable resolution_. **/
 export class TypeScriptClassFieldSourceAnalysis {
 	private readonly _context: TypeScriptClassFieldContext;
 	private readonly _imported_function_aliases: TypeScriptImportedFunctionAliasesContract;
+	private readonly _member_adapter: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _callable_adapter: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _expression_adapter: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _field import diagnostics_. **/
 	private field_violation(member: ts.ClassElement, assignment: FieldAssignment): ViolationContract {
@@ -42,10 +52,16 @@ export class TypeScriptClassFieldSourceAnalysis {
 
 	/** Responsibilities: _imported function field detection_. **/
 	private append_member_violation(member: ts.ClassElement, violations: ViolationContract[]): void {
-		if (!ts.isPropertyDeclaration(member) || member.initializer === undefined) {
+		if (!this._member_adapter.is_property_declaration(member)) {
 			return;
 		}
-		if (!ts.isIdentifier(member.name) || !ts.isIdentifier(member.initializer)) {
+		if (member.initializer === undefined) {
+			return;
+		}
+		if (!this._expression_adapter.is_identifier(member.name)) {
+			return;
+		}
+		if (!this._expression_adapter.is_identifier(member.initializer)) {
 			return;
 		}
 		const assignment: FieldAssignment = { field: member.name.text, name: member.initializer.text };
@@ -64,7 +80,9 @@ export class TypeScriptClassFieldSourceAnalysis {
 	/** Responsibilities: _nested class field collection_. **/
 	private collect_node(node: ts.Node): ViolationContract[] {
 		const violations: ViolationContract[] = [];
-		if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
+		if (this._callable_adapter.is_class_declaration(node)) {
+			this.append_members(node.members, violations);
+		} else if (this._callable_adapter.is_class_expression(node)) {
 			this.append_members(node.members, violations);
 		}
 		node.forEachChild((child) => violations.push(...this.collect_node(child)));
@@ -75,9 +93,13 @@ export class TypeScriptClassFieldSourceAnalysis {
 	public constructor(
 		context: TypeScriptClassFieldContext,
 		imported_function_aliases: TypeScriptImportedFunctionAliasesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._context = context;
 		this._imported_function_aliases = imported_function_aliases;
+		this._member_adapter = ast_adapters.declarations.members;
+		this._callable_adapter = ast_adapters.declarations.callables;
+		this._expression_adapter = ast_adapters.expressions.shape;
 	}
 
 	/** Responsibilities: _imported callable binding presence_. **/

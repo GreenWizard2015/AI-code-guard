@@ -1,6 +1,7 @@
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { LiteralConstantReferenceIndex } from "src/rules/literal_constant_reference_index";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
@@ -46,7 +47,13 @@ export class LiteralConstantRules {
 	/** Responsibilities: _project literal constant diagnostics_. **/
 	public violations_for_language(context: LintProjectContextContract, language: AstLanguage): ViolationContract[] {
 		const sources = this.production_sources(context, language);
-		const index = new LiteralConstantReferenceIndex(sources, this._rule, this._repeated_rule, this._stage_timer);
+		const index = new LiteralConstantReferenceIndex(
+			sources,
+			this._rule,
+			this._repeated_rule,
+			this._stage_timer,
+			new SourceReferenceIndex<string>(),
+		);
 		index.register_constants();
 		index.register_references();
 		return index.collect_violations();

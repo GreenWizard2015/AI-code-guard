@@ -1,9 +1,11 @@
-import type { AstParseIssue, AstTypeKind } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptTypeNode } from "src/model/typescript/type_script_type_node";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { SyntaxContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import type { AstParseIssue, AstTypeKind } from "src/types";
+import { RuleParameterName } from "src/types";
 import type { ParseLanguage } from "src/types";
 import type ts from "typescript";
 
@@ -12,6 +14,7 @@ export class Syntax implements SyntaxContract {
 	private readonly line_separator = "\n";
 	private readonly _type_kind_cache: WeakMap<ts.TypeNode, AstTypeKind>;
 	private readonly _syntax_issue_cache: WeakMap<ts.SourceFile, readonly ts.DiagnosticWithLocation[]>;
+	private readonly _type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _issue addition parsing_. **/
 	private append_parse_issue(
@@ -36,9 +39,10 @@ export class Syntax implements SyntaxContract {
 	}
 
 	/** Responsibilities: _syntax cache initialization_. **/
-	public constructor() {
+	public constructor(type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol) {
 		this._type_kind_cache = new WeakMap();
 		this._syntax_issue_cache = new WeakMap();
+		this._type_node_adapter = type_node_adapter;
 	}
 
 	/** Responsibilities: _source-file syntax issue access_. **/
@@ -66,7 +70,7 @@ export class Syntax implements SyntaxContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const type_node = new TypeScriptTypeNode(node);
+		const type_node = new TypeScriptTypeNode(node, this._type_node_adapter);
 		const details = type_node.details();
 		if (details.reference_name.length === 0) {
 			this._type_kind_cache.set(node, "basic");

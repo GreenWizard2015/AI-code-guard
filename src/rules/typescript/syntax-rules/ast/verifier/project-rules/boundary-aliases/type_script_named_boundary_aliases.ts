@@ -1,10 +1,12 @@
-import type { AstReferenceAlias } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
-import ts from "typescript";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { AstReferenceAlias } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _named import alias mapping_, _binding support detection_. **/
 export class TypeScriptNamedBoundaryAliases {
 	private readonly _resolver: TypeScriptModuleResolverContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
 
 	/** Responsibilities: _named boundary alias element_. **/
 	private append_element(aliases: AstReferenceAlias[], element: ts.ImportSpecifier, module_path: string): void {
@@ -19,8 +21,9 @@ export class TypeScriptNamedBoundaryAliases {
 	}
 
 	/** Responsibilities: _named alias collector initialization_. **/
-	public constructor(resolver: TypeScriptModuleResolverContract) {
+	public constructor(resolver: TypeScriptModuleResolverContract, module_bindings: ModuleBindingAdapterProtocol) {
 		this._resolver = resolver;
+		this._module_bindings = module_bindings;
 	}
 
 	/** Responsibilities: _named import applicability_. **/
@@ -28,7 +31,7 @@ export class TypeScriptNamedBoundaryAliases {
 		if (bindings.namedBindings === undefined) {
 			return false;
 		}
-		return ts.isNamedImports(bindings.namedBindings);
+		return this._module_bindings.is_named_imports(bindings.namedBindings);
 	}
 
 	/** Responsibilities: _named alias addition_. **/
@@ -40,7 +43,7 @@ export class TypeScriptNamedBoundaryAliases {
 		if (named_bindings === undefined) {
 			return;
 		}
-		if (!ts.isNamedImports(named_bindings)) {
+		if (!this._module_bindings.is_named_imports(named_bindings)) {
 			return;
 		}
 		for (const element of named_bindings.elements) {

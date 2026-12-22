@@ -1,21 +1,34 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { ModulePathResolverContract, TypeScriptModuleExportLookupContract } from "src/module-resolution/types";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TypeScriptModuleExports as TypeScriptSourceExports } from "src/parser/analysis/module-resolution/type_script_module_exports";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
-import ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleExportLookupContract } from "src/type_script_module_protocols";
+import type { ModulePathResolverContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _imported instance owner resolution_, _import alias collection_. **/
 export class TypeScriptImportedInstanceAliases {
 	private readonly _module_exports: ModulePathResolverContract;
 	private readonly _source_exports: TypeScriptModuleExportLookupContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _resolution import source absolute_. **/
 	private imported_file_path(importer_source: ts.SourceFile, import_declaration: ts.Statement): string {
-		if (!ts.isImportDeclaration(import_declaration)) {
+		if (!this._module_bindings.is_import_declaration(import_declaration)) {
 			return "";
 		}
-		if (!ts.isStringLiteral(import_declaration.moduleSpecifier)) {
+		if (!this._expression_literals.is_string_literal(import_declaration.moduleSpecifier)) {
 			return "";
 		}
 		const file = this._module_exports.module_symbol(importer_source.fileName, import_declaration.moduleSpecifier.text);
@@ -27,7 +40,7 @@ export class TypeScriptImportedInstanceAliases {
 
 	/** Responsibilities: _extraction named import bindings_. **/
 	private imported_named_bindings(import_statement: ts.Statement): ts.NamedImports[] {
-		if (!ts.isImportDeclaration(import_statement)) {
+		if (!this._module_bindings.is_import_declaration(import_statement)) {
 			return [];
 		}
 		const import_clause = import_statement.importClause;
@@ -35,7 +48,7 @@ export class TypeScriptImportedInstanceAliases {
 			return [];
 		}
 		const bindings = import_clause.namedBindings;
-		if (!bindings || !ts.isNamedImports(bindings)) {
+		if (bindings === undefined || !this._module_bindings.is_named_imports(bindings)) {
 			return [];
 		}
 		return [bindings];
@@ -66,7 +79,7 @@ export class TypeScriptImportedInstanceAliases {
 	/** Responsibilities: _resolution owner exported instance_. **/
 	private exported_instance_owner(file: string, exported_name: string): string {
 		for (const declaration of this._source_exports.resolved_exported_declaration(file, exported_name)) {
-			if (ts.isVariableDeclaration(declaration)) {
+			if (this._member_declarations.is_variable_declaration(declaration)) {
 				return this.new_instance_owner(declaration);
 			}
 		}
@@ -78,13 +91,14 @@ export class TypeScriptImportedInstanceAliases {
 		if (declaration.initializer === undefined) {
 			return "";
 		}
-		if (!ts.isNewExpression(declaration.initializer)) {
+		if (!this._expression_shape.is_new_expression(declaration.initializer)) {
 			return "";
 		}
-		if (!ts.isIdentifier(declaration.initializer.expression)) {
+		const initializer = declaration.initializer;
+		if (!this._expression_shape.is_identifier(initializer.expression)) {
 			return "";
 		}
-		return declaration.initializer.expression.text;
+		return initializer.expression.text;
 	}
 
 	/** Responsibilities: _imported instance resolver initialization_. **/
@@ -92,10 +106,30 @@ export class TypeScriptImportedInstanceAliases {
 		project_root: string,
 		source_files: SourceFileResolverContract,
 		source_io: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
-		const exports_context = new TypeScriptModuleExportsContext(project_root, source_files, false, source_io);
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._member_declarations = ast_adapters.declarations.members;
+		const exports_context = new TypeScriptModuleExportsContext({
+			project_root,
+			source_files,
+			filesystem_fallback: false,
+			source_io,
+			path_adapter,
+			typescript: ast_adapters.typescript,
+		});
 		this._module_exports = exports_context.module_exports();
-		this._source_exports = new TypeScriptSourceExports(project_root, source_files, false, source_io);
+		this._source_exports = new TypeScriptSourceExports({
+			project_root,
+			source_files,
+			filesystem_fallback: false,
+			source_io,
+			path_adapter,
+			ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _resolution imported instance addition_. **/

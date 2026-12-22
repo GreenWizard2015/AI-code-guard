@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.rules.constants import (
     PYTHON_OPTIONAL_NAME,
     PYTHON_UNION_NAME,
@@ -13,6 +14,8 @@ from implementation.types import JsonObject, PythonClassFieldMap
 
 class PythonUnnecessaryUndefinedCheck:
     """Responsibilities: _optional annotation analysis_, _redundant check collection_."""
+
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _annotation_none(self, annotation: ast.expr) -> bool:
         """Responsibilities: _classification annotation explicitly allows_."""
@@ -81,8 +84,8 @@ class PythonUnnecessaryUndefinedCheck:
         """Responsibilities: _resolution annotation field referenced_."""
         path = self._attribute_path(attribute)
         if not path:
-            return ast.Constant(value=None)
-        annotation = bindings.get(path[0], ast.Constant(value=None))
+            return self._node_factory.none_constant()
+        annotation = bindings.get(path[0], self._node_factory.none_constant())
         for field_name in path[1:]:
             annotation = self._nested_field_annotation(annotation, field_name, fields)
         return annotation
@@ -98,10 +101,10 @@ class PythonUnnecessaryUndefinedCheck:
             case ast.Name():
                 pass
             case _:
-                return ast.Constant(value=None)
+                return self._node_factory.none_constant()
         field = fields.get(annotation.id, {}).get(field_name)
         if field is None:
-            return ast.Constant(value=None)
+            return self._node_factory.none_constant()
         return field
 
     def _none_comparator(self, comparator: ast.expr) -> bool:
@@ -139,10 +142,12 @@ class PythonUnnecessaryUndefinedCheck:
         self,
         tree: ast.Module,
         state: PythonUndefinedCheckStateContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization module tree caching_."""
         self._tree: ast.Module = tree
         self._state: PythonUndefinedCheckStateContract = state
+        self._node_factory = node_factory
 
     def detected(self, candidate: ast.Compare) -> bool:
         """Responsibilities: _reporting comparison unnecessary undefined_."""

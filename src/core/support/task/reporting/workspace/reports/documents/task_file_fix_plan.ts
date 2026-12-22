@@ -1,6 +1,13 @@
-import { TASK_REPORT_DIRECTORY_SCOPE } from "src/constants";
+import { TASK_REPORT_DIRECTORY_SCOPE } from "src/rules/constants";
 import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
-import type { TaskFilePlanPath, TaskFilePlanPriorityLabels, TaskFilePlanRowsContext } from "src/core/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	TaskFilePlanPath,
+	TaskFilePlanScopeCategory,
+	TaskFilePlanScopeLabels,
+	TaskFilePlanRowsContext,
+} from "src/core/support/task/reporting/types";
+import { TASK_FILE_PLAN_SCOPE_UNAVAILABLE } from "src/core/support/task/reporting/types";
 import type {
 	TaskFileFixPlanRow,
 	TaskFileSelection,
@@ -9,12 +16,13 @@ import type {
 } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 
-/** Responsibilities: _per-file priority plan_, _deferred diagnostic guidance_. **/
+/** Responsibilities: _per-file scope plan_, _deferred diagnostic guidance_. **/
 export class TaskFileFixPlan {
 	private readonly _root: string;
 	private readonly _violations: readonly ViolationContract[];
 	private readonly _selection: TaskFileSelection;
 	private readonly _visible_violations: readonly ViolationContract[];
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _rule name aggregation_. **/
 	private rule_labels(
@@ -44,7 +52,7 @@ export class TaskFileFixPlan {
 		violations: readonly ViolationContract[],
 		selected_violations: ReadonlySet<ViolationContract>,
 	): string {
-		const groups = new TaskViolationGroups(this._root, violations);
+		const groups = new TaskViolationGroups(this._root, violations, this._path_adapter);
 		const counts = groups.unselected_rule_counts(selected_violations);
 		const ordered_entries = [...counts.entries()];
 		ordered_entries.sort(([left], [right]) => left.localeCompare(right));
@@ -88,12 +96,12 @@ export class TaskFileFixPlan {
 		return "Suppressed";
 	}
 
-	/** Responsibilities: _priority rule labeling_. **/
-	private priority_labels(path_plan: TaskFilePlanPath): TaskFilePlanPriorityLabels {
-		if (!path_plan.has_visible_priority) {
-			return { max_priority: "—", in_batch_rules: "—", deferred_rules: "—" };
+	/** Responsibilities: _scope category labeling_. **/
+	private scope_labels(path_plan: TaskFilePlanPath): TaskFilePlanScopeLabels {
+		const category = path_plan.broadest_scope_category.value;
+		if (category === TASK_FILE_PLAN_SCOPE_UNAVAILABLE) {
+			return { scope_category: "—", in_batch_rules: "—", deferred_rules: "—" };
 		}
-		const priority = path_plan.maximum_priority;
 		let deferred_rules: string;
 		if (path_plan.selected_paths.has(path_plan.path)) {
 			deferred_rules = this.deferred_rule_names(path_plan.visible, path_plan.selected_violations);
@@ -101,7 +109,7 @@ export class TaskFileFixPlan {
 			deferred_rules = "—";
 		}
 		return {
-			max_priority: String(priority),
+			scope_category: category,
 			in_batch_rules: this.rule_labels(path_plan.visible, path_plan.selected_violations),
 			deferred_rules,
 		};
@@ -109,12 +117,12 @@ export class TaskFileFixPlan {
 
 	/** Responsibilities: _path row formatting_. **/
 	private row(path_plan: TaskFilePlanPath): TaskFileFixPlanRow {
-		const priority_labels = this.priority_labels(path_plan);
+		const scope_labels = this.scope_labels(path_plan);
 		return {
 			path: path_plan.path,
-			max_priority: priority_labels.max_priority,
-			in_batch_rules: priority_labels.in_batch_rules,
-			deferred_rules: priority_labels.deferred_rules,
+			scope_category: scope_labels.scope_category,
+			in_batch_rules: scope_labels.in_batch_rules,
+			deferred_rules: scope_labels.deferred_rules,
 			suppressed_diagnostics: this.suppression_text(path_plan.suppressed),
 			batch_status: this.batch_status(path_plan.path, path_plan.visible.length, path_plan.selected_paths),
 		};
@@ -124,33 +132,47 @@ export class TaskFileFixPlan {
 	private rows_for_paths(context: TaskFilePlanRowsContext): TaskFileFixPlanRow[] {
 		const rows: TaskFileFixPlanRow[] = [];
 		for (const path of context.ordered_paths) {
-			const visible = context.visible_by_path.get(path);
-			const suppressed = context.suppressed_by_path.get(path);
-			const path_plan: TaskFilePlanPath = {
-				path,
-				visible: visible ?? [],
-				suppressed: suppressed ?? [],
-				maximum_priority: context.priorities.get(path) ?? 0,
-				has_visible_priority: context.priorities.has(path),
-				selected_paths: context.selected_paths,
-				selected_violations: context.selected_violations,
-			};
-			rows.push(this.row(path_plan));
+			rows.push(this.row(this.path_plan(context, path)));
 		}
 		return rows;
 	}
 
+	/** Responsibilities: _per-path row inputs_. **/
+	private path_plan(context: TaskFilePlanRowsContext, path: string): TaskFilePlanPath {
+		const scope_category = context.scope_categories.get(path);
+		let broadest_scope_category: TaskFilePlanScopeCategory;
+		if (scope_category === undefined) {
+			broadest_scope_category = { value: TASK_FILE_PLAN_SCOPE_UNAVAILABLE };
+		} else {
+			broadest_scope_category = { value: scope_category };
+		}
+		return {
+			path,
+			visible: context.visible_by_path.get(path) ?? [],
+			suppressed: context.suppressed_by_path.get(path) ?? [],
+			broadest_scope_category,
+			selected_paths: context.selected_paths,
+			selected_violations: context.selected_violations,
+		};
+	}
+
 	/** Responsibilities: _file fix plan initialization_. **/
-	public constructor(root: string, violations: readonly ViolationContract[], selection: TaskFileSelection) {
+	public constructor(
+		root: string,
+		violations: readonly ViolationContract[],
+		selection: TaskFileSelection,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._violations = violations;
 		this._selection = selection;
 		this._visible_violations = selection.visibility.visible;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _diagnostic path count_. **/
 	public path_count(): number {
-		const groups = new TaskViolationGroups(this._root, this._violations);
+		const groups = new TaskViolationGroups(this._root, this._violations, this._path_adapter);
 		const path_groups = groups.violations_by_path();
 		return path_groups.size;
 	}
@@ -158,16 +180,16 @@ export class TaskFileFixPlan {
 	/** Responsibilities: _deterministic per-path repair rows_. **/
 	public rows(): TaskFileFixPlanRow[] {
 		const visibility: TaskViolationVisibility = this._selection.visibility;
-		const visible_groups = new TaskViolationGroups(this._root, visibility.visible);
-		const all_groups = new TaskViolationGroups(this._root, this._violations);
+		const visible_groups = new TaskViolationGroups(this._root, visibility.visible, this._path_adapter);
+		const all_groups = new TaskViolationGroups(this._root, this._violations, this._path_adapter);
 		const ordered_paths = [...all_groups.violations_by_path().keys()];
 		ordered_paths.sort((left, right) => left.localeCompare(right));
-		const suppression_groups = new TaskViolationGroups(this._root, []);
+		const suppression_groups = new TaskViolationGroups(this._root, [], this._path_adapter);
 		const context: TaskFilePlanRowsContext = {
 			ordered_paths,
 			visible_by_path: visible_groups.violations_by_path(),
 			suppressed_by_path: suppression_groups.suppressions_by_path(visibility.suppressed),
-			priorities: visible_groups.path_priorities(),
+			scope_categories: visible_groups.path_scope_categories(),
 			selected_paths: new Set(this._selection.files),
 			selected_violations: new Set(this._selection.violations),
 		};

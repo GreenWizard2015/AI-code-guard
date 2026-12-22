@@ -1,17 +1,17 @@
 import type { RecoveredRuleContextInput } from "src/contracts/protocols/lint_runtime_protocols";
-import { RecoveredSourceRuleAnalyzer } from "src/linting/orchestration/runtime/typescript/recovered_source_rule_analyzer";
+import type { RecoveredSourceRuleAnalyzerContract, TypeScriptCodingRulesOptions } from "src/linting/types";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import type { TypeScriptAstOptionsFactoryContract } from "src/model/types";
 import { ViolationValue } from "src/model/violation_value";
-import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
-import type { ProjectNames } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { SyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { SyntaxContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _recovered source preparation_, _AST rule verification_, _diagnostic line mapping_. **/
 export class TypeScriptCodingRules {
 	private readonly _syntax: SyntaxContract;
-	private readonly _recovered_source_analyzer: RecoveredSourceRuleAnalyzer;
+	private readonly _ast_options_factory: TypeScriptAstOptionsFactoryContract;
+	private readonly _recovered_source_analyzer: RecoveredSourceRuleAnalyzerContract;
 	private readonly recovered_prefix = "function recovered() { ";
 	private readonly recovered_suffix = " }";
 	private readonly recovered_catch_keyword = "catch";
@@ -25,7 +25,7 @@ export class TypeScriptCodingRules {
 			message: violation.message(),
 			hint: violation.hint(),
 			rule_id: violation.rule_id(),
-			priority: violation.priority(),
+			scope_category: violation.scope_category(),
 		});
 	}
 
@@ -43,9 +43,10 @@ export class TypeScriptCodingRules {
 	}
 
 	/** Responsibilities: _recovered rule analysis configuration_. **/
-	public constructor(syntax: SyntaxContract, project_names: ProjectNames) {
-		this._syntax = syntax;
-		this._recovered_source_analyzer = new RecoveredSourceRuleAnalyzer(project_names);
+	public constructor(options: TypeScriptCodingRulesOptions) {
+		this._syntax = options.syntax;
+		this._ast_options_factory = options.ast_options_factory;
+		this._recovered_source_analyzer = options.recovered_source_analyzer;
 	}
 
 	/** Responsibilities: _source line rule wrapping_. **/
@@ -72,12 +73,13 @@ export class TypeScriptCodingRules {
 			if (recovered.length === 0) {
 				continue;
 			}
-			const ast_file = new TypeScriptAstFile(file, recovered);
+			const ast_options = this._ast_options_factory.timed_options(file, recovered, stage_timer);
+			const ast_file = new TypeScriptAstFile(file, recovered, ast_options);
 			const input: RecoveredRuleContextInput = {
 				violations: [],
 				file,
 				ast_file,
-				traversal: new TypeScriptAstTraversal(ast_file.source_file_node()),
+				traversal: ast_options.source.traversal,
 				stage_timer,
 			};
 			stage_timer.measure("typescript.ast-rule.recovered-source", () => {

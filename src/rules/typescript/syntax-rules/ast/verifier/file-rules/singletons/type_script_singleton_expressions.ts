@@ -1,16 +1,19 @@
 import { BUILTIN_CONSTRUCTORS } from "src/constants";
-import { ImportedNames } from "src/imported_names";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { ImportedNames } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/imported_names";
 import { TypeScriptClassAliases } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_class_aliases";
 import { TypeScriptFactoryAliases } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_factory_aliases";
 import { TypeScriptFactoryInstances } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_factory_instances";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { ImportedNamesContract } from "src/shared_services_protocols";
 import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
 	TypeScriptClassAliasesContract,
 	TypeScriptSingletonExpressionsContract,
 } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _constructor values_, _factory results_. **/
 export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpressionsContract {
@@ -18,6 +21,7 @@ export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpres
 	private readonly _imported_names: ImportedNamesContract;
 	private readonly _class_aliases: TypeScriptClassAliasesContract;
 	private readonly _factory_instances: TypeScriptFactoryInstances;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _nested instance identification_. **/
 	private contains_instance(expression: ts.Expression): boolean {
@@ -26,37 +30,32 @@ export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpres
 			if (found) {
 				return;
 			}
-			if (ts.isFunctionLike(node)) {
-				return;
-			}
-			if (ts.isNewExpression(node)) {
-				if (this.local_new(node)) {
-					found = true;
-					return;
-				}
-			}
-			if (ts.isCallExpression(node)) {
-				if (this._factory_instances.local_factory(node)) {
-					found = true;
-					return;
-				}
-			}
-			ts.forEachChild(node, visit);
+			this._typescript.callable_declaration.function_like(node).visit(() => {}, () => {
+					this._typescript.expression_construction.new_expression(node).visit((new_expression) => {
+							if (this.local_new(new_expression)) {
+								found = true;
+								return;
+							}
+							this._typescript.traversal.for_each_child(node, visit);
+						}, () =>
+							this._typescript.expression_construction.call_expression(node).visit((call_expression) => {
+									if (this._factory_instances.local_factory(call_expression)) {
+										found = true;
+										return;
+									}
+									this._typescript.traversal.for_each_child(node, visit);
+								}, () => this._typescript.traversal.for_each_child(node, visit)));
+				});
 		};
-		ts.forEachChild(expression, visit);
+		this._typescript.traversal.for_each_child(expression, visit);
 		return found;
 	}
 
 	/** Responsibilities: _local constructor identification_. **/
 	private local_new(initializer: ts.NewExpression): boolean {
 		const expression = this._expression_names.unwrap_transparent_expression(initializer.expression);
-		if (ts.isClassExpression(expression)) {
-			return true;
-		}
-		if (ts.isIdentifier(expression)) {
-			return this.project_constructor(expression.text);
-		}
-		return this._class_aliases.access(expression);
+		return this._typescript.declaration_structure.class_expression(expression).visit(() => true, () =>
+				this._typescript.syntax.identifier(expression).visit((identifier) => this.project_constructor(identifier.text), () => this._class_aliases.access(expression)));
 	}
 
 	/** Responsibilities: _project constructor identification_. **/
@@ -71,32 +70,46 @@ export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpres
 	}
 
 	/** Responsibilities: _singleton expression matcher initialization_. **/
-	public constructor(source_file: ts.SourceFile, local_class_names: ReadonlySet<string>) {
-		this._expression_names = new TypeScriptExpressionNames();
-		this._imported_names = new ImportedNames(source_file);
-		this._class_aliases = new TypeScriptClassAliases(source_file, local_class_names);
-		const factory_aliases = new TypeScriptFactoryAliases(source_file);
+	public constructor(
+		source_file: ts.SourceFile,
+		local_class_names: ReadonlySet<string>,
+		expression_names: ExpressionNamesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._typescript = ast_adapters.typescript;
+		this._expression_names = expression_names;
+		this._imported_names = new ImportedNames(source_file, ast_adapters.module_analysis.module_bindings);
+		this._class_aliases = new TypeScriptClassAliases(
+			source_file,
+			local_class_names,
+			expression_names,
+			ast_adapters.module_analysis.module_bindings,
+			ast_adapters.typescript,
+		);
+		const factory_aliases = new TypeScriptFactoryAliases(source_file, expression_names, ast_adapters);
 		this._factory_instances = new TypeScriptFactoryInstances(
 			source_file,
 			this._expression_names,
 			this._class_aliases,
 			factory_aliases,
+			ast_adapters.typescript,
 		);
 	}
 
 	/** Responsibilities: _singleton initializer identification_. **/
 	public initializer(expression: ts.Expression): boolean {
-		if (ts.isNewExpression(expression)) {
-			if (this.local_new(expression)) {
-				return true;
-			}
-		}
-		if (ts.isCallExpression(expression)) {
-			if (this._factory_instances.local_factory(expression)) {
-				return true;
-			}
-		}
-		return this.contains_instance(expression);
+		return this._typescript.expression_construction.new_expression(expression).visit((new_expression) => {
+				if (this.local_new(new_expression)) {
+					return true;
+				}
+				return this.contains_instance(expression);
+			}, () =>
+				this._typescript.expression_construction.call_expression(expression).visit((call_expression) => {
+						if (this._factory_instances.local_factory(call_expression)) {
+							return true;
+						}
+						return this.contains_instance(expression);
+					}, () => this.contains_instance(expression)));
 	}
 
 	/** Responsibilities: _variable singleton matching_. **/

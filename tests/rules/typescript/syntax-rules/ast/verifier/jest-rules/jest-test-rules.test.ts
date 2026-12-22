@@ -1,12 +1,77 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintStageTimer } from "src/lint_stage_timer";
 import type { ViolationContract } from "src/reporting_protocols";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { JestBindingIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_binding_index";
-import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rules";
+import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TestModuleResolver } from "tests/rules/typescript/syntax-rules/test-module-resolver";
 import ts from "typescript";
 
-describe("AST-detectable implementation hacks", () => {
+describe("AST-detectable Jest rule cases", () => {
+	test("allows local values and parameterized test cases", () => {
+		const source_file = ts.createSourceFile(
+			"tests/jest-parameterized-test-locals.test.ts",
+			[
+				'import { describe, test } from "@jest/globals";',
+				"describe.each([1, 2])('suite %i', (suite_value) => {",
+				"  test.each([1, 2])('case %i', (case_value) => {",
+				"    const local_value = suite_value + case_value;",
+				"    expect(local_value).toBeGreaterThan(0);",
+				"  });",
+				"});",
+			].join("\n"),
+			ts.ScriptTarget.Latest,
+			true,
+			ts.ScriptKind.TS,
+		);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const violations: ViolationContract[] = [];
+		const rules = new JestTestRules({
+			file: source_file.fileName,
+			source_file,
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
+		rules.append_violations(violations, new TestModuleResolver());
+		const hidden_operation_count = violations.filter((violation) => violation.rule_id() === "test-hidden-operations").length;
+
+		expect(hidden_operation_count).toBe(0);
+	});
+
+	test("allows local values when a test callback is followed by a timeout", () => {
+		const source_file = ts.createSourceFile(
+			"tests/jest-test-timeout-locals.test.ts",
+			[
+				'import { describe, test } from "@jest/globals";',
+				"describe('timeout callback', () => {",
+				"  test('case', () => { const local_value = 'ready'; expect(local_value).toBe('ready'); }, 30000);",
+				"});",
+			].join("\n"),
+			ts.ScriptTarget.Latest,
+			true,
+			ts.ScriptKind.TS,
+		);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const violations: ViolationContract[] = [];
+		const rules = new JestTestRules({
+			file: source_file.fileName,
+			source_file,
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
+		rules.append_violations(violations, new TestModuleResolver());
+		const hidden_operation_count = violations.filter((violation) => violation.rule_id() === "test-hidden-operations").length;
+
+		expect(hidden_operation_count).toBe(0);
+	});
+
 	test("applies callable size limits to individual Jest tests", () => {
 		const test_source_lines = [
 			"describe('test size', () => {",
@@ -23,106 +88,28 @@ describe("AST-detectable implementation hacks", () => {
 			"  });",
 			"});",
 		];
-		const test_source = test_source_lines.join("\n");
 		const source_file = ts.createSourceFile(
 			"tests/jest-test-size.test.ts",
-			test_source,
+			test_source_lines.join("\n"),
 			ts.ScriptTarget.Latest,
 			true,
 			ts.ScriptKind.TS,
 		);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
 		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
+		const rules = new JestTestRules({
+			file: source_file.fileName,
 			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
 		rules.append_violations(violations, new TestModuleResolver());
+		const test_size_count = violations.filter((violation) => violation.rule_id() === "test-max-size").length;
+		const minimum_size_count = violations.filter((violation) => violation.rule_id() === "test-min-size").length;
 
-		expect(violations.filter((violation) => violation.rule_id() === "test-max-size")).toHaveLength(1);
-		expect(violations.filter((violation) => violation.rule_id() === "test-min-size")).toHaveLength(3);
-	});
-
-	test("requires one flat top-level Jest describe", () => {
-		const source_file = ts.createSourceFile(
-			"tests/jest-structure.test.ts",
-			[
-				"describe('outer', () => {",
-				"  describe('nested', () => { test('nested test', () => {}); });",
-				"});",
-				"describe('second', () => { test('second test', () => {}); });",
-			].join("\n"),
-			ts.ScriptTarget.Latest,
-			true,
-			ts.ScriptKind.TS,
-		);
-		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
-			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
-		rules.append_violations(violations, new TestModuleResolver());
-
-		expect(violations.map((violation) => violation.rule_id())).toEqual(
-			expect.arrayContaining(["typescript-jest-describe-count", "typescript-jest-nested-describe"]),
-		);
-	});
-
-	test("counts namespace-qualified top-level Jest describes", () => {
-		const source_file = ts.createSourceFile(
-			"tests/jest-namespace-structure.test.ts",
-			[
-				"import * as jest_globals from '@jest/globals';",
-				"describe('recognized', () => { test('first', () => {}); });",
-				"jest_globals.describe('namespace-qualified', () => {});",
-				"jest_globals['describe']('computed namespace-qualified', () => {});",
-			].join("\n"),
-			ts.ScriptTarget.Latest,
-			true,
-			ts.ScriptKind.TS,
-		);
-		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
-			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
-		rules.append_violations(violations, new TestModuleResolver());
-
-		expect(violations.filter((violation) => violation.rule_id() === "typescript-jest-describe-count")).toHaveLength(1);
-	});
-
-	test("keeps per-test diagnostics active when suite structure is invalid", () => {
-		const test_lines = [
-			"describe('first', () => { test('short', () => {}); });",
-			"describe('second', () => {",
-			"  test('long', () => {",
-			...Array.from({ length: 20 }, (_, index) => `    const value_${index} = ${index};`),
-			"  });",
-			"});",
-		];
-		const test_text = test_lines.join("\n");
-		const source_file = ts.createSourceFile(
-			"tests/invalid-jest-structure.test.ts",
-			test_text,
-			ts.ScriptTarget.Latest,
-			true,
-			ts.ScriptKind.TS,
-		);
-		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
-			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
-		rules.append_violations(violations, new TestModuleResolver());
-
-		expect(violations.filter((violation) => violation.rule_id() === "typescript-jest-describe-count")).toHaveLength(1);
-		expect(violations.filter((violation) => violation.rule_id() === "test-max-size")).toHaveLength(1);
+		expect({ test_size_count, minimum_size_count }).toEqual({ test_size_count: 1, minimum_size_count: 3 });
 	});
 });

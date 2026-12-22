@@ -1,12 +1,15 @@
 import { JEST_ANY, JEST_INSTANCE, JEST_SHAPES } from "src/constants";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest type assertions matching_, _instance matchers identification_. **/
 export class JestTypeAssertionMatcher {
 	private readonly _shape_matchers: ReadonlySet<string>;
 	private readonly _matcher_access: JestMatcherAccessContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _owned Jest any matcher_. **/
 	private owned_any_matcher(
@@ -14,10 +17,13 @@ export class JestTypeAssertionMatcher {
 		assertion: ts.CallExpression,
 		alias_index: TypeScriptExpressionAliasesContract,
 	): boolean {
-		if (!ts.isCallExpression(expected) || !ts.isPropertyAccessExpression(expected.expression)) {
+		if (!this._expression_shape.is_call_expression(expected)) {
 			return false;
 		}
-		if (!ts.isIdentifier(expected.expression.expression)) {
+		if (!this._expression_shape.is_property_access(expected.expression)) {
+			return false;
+		}
+		if (!this._expression_shape.is_identifier(expected.expression.expression)) {
 			return false;
 		}
 		if (!alias_index.receiver({ expression: expected.expression.expression, node: assertion })) {
@@ -35,9 +41,10 @@ export class JestTypeAssertionMatcher {
 	}
 
 	/** Responsibilities: _matcher access ownership_. **/
-	public constructor(matcher_access: JestMatcherAccessContract) {
+	public constructor(matcher_access: JestMatcherAccessContract, ast: TypeScriptAstExpressionAdapterDependencies) {
 		this._shape_matchers = JEST_SHAPES;
 		this._matcher_access = matcher_access;
+		this._expression_shape = ast.shape;
 	}
 
 	/** Responsibilities: _public operation_. **/

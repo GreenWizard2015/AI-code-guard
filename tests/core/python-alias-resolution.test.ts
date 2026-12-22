@@ -1,14 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("Python alias resolution in project lint", () => {
 	test("resolves type, exception, and decorator aliases from source results", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration: LintRunConfiguration = fixture.lint_configuration();
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"typing-map.py": [
 					"from typing import NamedTuple, Optional, Tuple, Union",
@@ -80,8 +81,8 @@ describe("Python alias resolution in project lint", () => {
 					"        return value",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				(production_lint_configuration, options, mode) =>
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		/** Responsibilities: _violation counts_. **/
 		const count_for = (rule_id: string, file: string): number =>
@@ -114,9 +115,9 @@ describe("Python alias resolution in project lint", () => {
 	});
 
 	test("reports aliased dynamic calls, mutation, and setters in production files", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"direct-init.py": [
 					"class Child(Base):",
@@ -189,8 +190,8 @@ describe("Python alias resolution in project lint", () => {
 					"        self._name = value",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				(production_lint_configuration, options, mode) =>
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		/** Responsibilities: _message violation counts_. **/
 		const count_for = (message: string, file: string): number =>

@@ -1,5 +1,5 @@
 import type { UnusedSymbolAliasIndexContract } from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedSymbolAliasCache, UnusedSymbolAliasMap } from "src/core/types";
+import type { UnusedSymbolAliasCache, UnusedSymbolAliasMap } from "src/core/unused_symbol_types";
 import type { LintSourceRecordData } from "src/source_types";
 
 /** Responsibilities: _source alias indexing_, _reference name expansion_. **/

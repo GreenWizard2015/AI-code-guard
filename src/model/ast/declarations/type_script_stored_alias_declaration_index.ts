@@ -1,37 +1,58 @@
 import type { StoredAliasDeclarationIndexContract, StoredAliasNames } from "src/parser/analysis/protocols";
 import type { SourceAliasLookupCache } from "src/parser/types";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstDeclarationAdapterDependencies,
+	TypeScriptAstExpressionAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { StoredAliasMemberExpression, TypeScriptStoredAliasDeclarationAdapters } from "src/model/types";
+import type ts from "typescript";
 
 /** Responsibilities: _source member alias matching_, _alias cache ownership_. **/
 export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclarationIndexContract {
 	private readonly _present_aliases: SourceAliasLookupCache;
 	private readonly _absent_aliases: SourceAliasLookupCache;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
-	/** Responsibilities: _static member name resolution_. **/
-	private static_member_name(expression: ts.Expression): string {
-		if (ts.isPropertyAccessExpression(expression)) {
-			return expression.name.text;
-		}
-		if (!ts.isElementAccessExpression(expression)) {
+	/** Responsibilities: _element member resolution_. **/
+	private element_member_name(member: StoredAliasMemberExpression): string {
+		if (!this._expressions.shape.is_element_access(member.expression)) {
 			return "";
 		}
-		const argument = expression.argumentExpression;
-		if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) {
+		const argument = member.expression.argumentExpression;
+		if (argument === undefined) {
+			return "";
+		}
+		if (this._expressions.literals.is_string_literal(argument)) {
 			return argument.text;
 		}
-		return "";
+		const template = this._expressions.literals.static_template({ node: argument });
+		return template.map((node) => node.text, () => "");
+	}
+
+	/** Responsibilities: _static member name resolution_. **/
+	private static_member_name(member: StoredAliasMemberExpression): string {
+		if (this._expressions.shape.is_property_access(member.expression)) {
+			return member.expression.name.text;
+		}
+		return this.element_member_name(member);
 	}
 
 	/** Responsibilities: _variable alias declaration match_. **/
 	private variable_alias(variable_candidate: ts.Node, names: StoredAliasNames): boolean {
-		if (!ts.isVariableDeclaration(variable_candidate) || !ts.isIdentifier(variable_candidate.name)) {
+		if (!this._declarations.members.is_variable_declaration(variable_candidate)) {
+			return false;
+		}
+		if (!this._expressions.shape.is_identifier(variable_candidate.name)) {
 			return false;
 		}
 		if (variable_candidate.name.text !== names.expression_name || variable_candidate.initializer === undefined) {
 			return false;
 		}
-		return this.static_member_name(variable_candidate.initializer) === names.property_name;
+		return this.static_member_name({ expression: variable_candidate.initializer }) === names.property_name;
 	}
 
 	/** Responsibilities: _source tree alias lookup_. **/
@@ -40,7 +61,7 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 			return true;
 		}
 		let found = false;
-		candidate_node.forEachChild((child) => {
+		this._traversal.for_each_child(candidate_node, (child) => {
 			if (!found && this.alias_declaration(child, names)) {
 				found = true;
 			}
@@ -68,9 +89,14 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 	}
 
 	/** Responsibilities: _source alias cache initialization_. **/
-	public constructor() {
+	public constructor(
+		ast_adapters: TypeScriptStoredAliasDeclarationAdapters,
+	) {
 		this._present_aliases = new WeakMap();
 		this._absent_aliases = new WeakMap();
+		this._expressions = ast_adapters.expressions;
+		this._declarations = ast_adapters.declarations;
+		this._traversal = ast_adapters.traversal;
 	}
 
 	/** Responsibilities: _member alias property matching_. **/
@@ -83,7 +109,7 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 		if (member_aliases.property({ expression, node: member_node, name })) {
 			return true;
 		}
-		if (!ts.isIdentifier(expression)) {
+		if (!this._expressions.shape.is_identifier(expression)) {
 			return false;
 		}
 		return this.source_has_alias(member_node.getSourceFile(), expression.text, name);

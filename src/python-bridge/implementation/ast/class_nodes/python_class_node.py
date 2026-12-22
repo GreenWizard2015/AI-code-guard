@@ -3,7 +3,14 @@ from __future__ import annotations
 import ast
 from functools import cached_property
 
-from implementation.ast.callables.callable_statements import CallableStatements
+from implementation.ast.callables.callable_analysis.callable_source_span_analysis import CallableSourceSpanAnalysis
+from implementation.ast.class_nodes.data_models import (
+    PythonClassNodeFieldDependencies,
+    PythonUntypedClassFieldsOptions,
+)
+from implementation.ast.class_nodes.python_class_field_record import PythonClassFieldRecord
+from implementation.ast.class_nodes.python_instance_field_names import PythonInstanceFieldNames
+from implementation.ast.class_nodes.python_instance_field_records import PythonInstanceFieldRecords
 from implementation.ast.class_nodes.python_class_method_node import (
     PythonClassMethodNode,
 )
@@ -13,6 +20,8 @@ from implementation.ast.class_nodes.python_class_node_details import (
 from implementation.ast.class_nodes.python_class_node_fields import (
     PythonClassNodeFields,
 )
+from implementation.ast.class_nodes.python_slot_fields import PythonSlotFields
+from implementation.ast.class_nodes.python_untyped_class_fields import PythonUntypedClassFields
 from implementation.ast.constants import (
     AST_CALLBACK_FIELDS_KEY,
     AST_DEPENDENCIES_KEY,
@@ -22,9 +31,12 @@ from implementation.ast.constants import (
     AST_UNTYPED_FIELDS_KEY,
 )
 from implementation.ast.protocols import (
-    PythonCallableStatementsContract,
+    PythonCallableSourceSpanAnalysisContract,
     PythonClassNodeDetailsContract,
     PythonClassNodeFieldsContract,
+)
+from implementation.ast.class_nodes.protocols import (
+    PythonClassNodeFieldDependenciesContract,
     PythonClassNodeOptionsContract,
 )
 from implementation.types import JsonObject, JsonValueList
@@ -57,20 +69,51 @@ class PythonClassNode:
         dependencies.extend(self._details.dependencies())
         return dependencies
 
+    def _field_dependencies(
+        self,
+        options: PythonClassNodeOptionsContract,
+    ) -> PythonClassNodeFieldDependenciesContract:
+        """Responsibilities: _class field-analysis collaborator composition_."""
+        instance_field_names = PythonInstanceFieldNames(options.node, options.node_index)
+        slot_fields = PythonSlotFields(options.node, options.module_body, options.node_factory)
+        field_records = PythonClassFieldRecord(options.container_aliases, options.source_adapter)
+        instance_field_records = PythonInstanceFieldRecords(
+            options.node_index,
+            instance_field_names,
+            field_records,
+        )
+        untyped_field_records = PythonUntypedClassFields(
+            PythonUntypedClassFieldsOptions(
+                node=options.node,
+                node_index=options.node_index,
+                instance_field_names=instance_field_names,
+                slot_fields=slot_fields,
+                node_factory=options.node_factory,
+            ),
+        )
+        return PythonClassNodeFieldDependencies(
+            slot_fields,
+            field_records,
+            instance_field_records,
+            untyped_field_records,
+        )
+
     def __init__(self, options: PythonClassNodeOptionsContract) -> None:
         """Responsibilities: _class AST normalization state_."""
         self._node: ast.ClassDef = options.node
         self._options: PythonClassNodeOptionsContract = options
-        self._callable_statements: PythonCallableStatementsContract = CallableStatements(
+        self._source_span_analysis: PythonCallableSourceSpanAnalysisContract = CallableSourceSpanAnalysis(
             options.node_index,
         )
         self._field_details: PythonClassNodeFieldsContract = PythonClassNodeFields(
             options,
+            self._field_dependencies(options),
         )
         self._details: PythonClassNodeDetailsContract = PythonClassNodeDetails(
             options.node,
             options.node_index,
-            self._callable_statements,
+            self._source_span_analysis,
+            options.source_adapter,
         )
 
     @cached_property
@@ -80,7 +123,7 @@ class PythonClassNode:
         for item in self._node.body:
             match item:
                 case ast.FunctionDef() | ast.AsyncFunctionDef():
-                    method_node = PythonClassMethodNode(item, self._options)
+                    method_node = PythonClassMethodNode(item, self._options, self._source_span_analysis)
                     methods.append(method_node.result())
         return methods
 

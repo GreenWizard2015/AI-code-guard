@@ -1,9 +1,15 @@
+import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
+import type {
+	ClassStateEvidence,
+	ClassStructureProjectNames,
+	ClassStructureReporterOptions,
+} from "src/analysis/metrics/types";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import { EMPTY_MUTATED_FIELDS } from "src/constants";
+import { MODULE_INTERFACE_KIND } from "src/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
-import { ClassStructureReporter } from "src/metrics/class_structure_reporter";
-import { EMPTY_MUTATED_FIELDS } from "src/metrics/constants";
-import type { ClassStateEvidence, ClassStructureProjectNames, ClassStructureReporterOptions } from "src/metrics/types";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
+import type { RuleContextContract, RuleContextState } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MethodOrder } from "src/rules/method_order";
 import { TypeScriptClassFieldClassifier } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_class_field_classifier";
@@ -11,7 +17,11 @@ import { TypeScriptClassFieldUsage } from "src/rules/typescript/syntax-rules/ast
 import { TypeScriptClassMutationAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_class_mutation_analysis";
 import { TypeScriptConstructorState } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/constructor-analysis/type_script_constructor_state";
 import { TypeScriptClassMetricsSourceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_class_metrics_source_index";
-import type { RuleContextContract, RuleContextState } from "src/types";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstClassNode } from "src/types";
 import type {
 	TypeScriptClassMetricsSource,
 	TypeScriptClassMetricsSourceIndexContract,
@@ -22,17 +32,19 @@ import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _class metric diagnostics_, _class method ordering_. **/
 export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 	private readonly _collection_mutators: ReadonlySet<string>;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 	private readonly _source_index: TypeScriptClassMetricsSourceIndexContract;
 	private readonly _declarations_by_context: WeakMap<RuleContextContract, ts.Node[]>;
 
 	/** Responsibilities: _readonly collection mutation lookup_. **/
 	private mutated_readonly_fields(declaration: ts.ClassLikeDeclaration): ReadonlySet<string> {
-		const analysis = new TypeScriptClassMutationAnalysis(declaration, this._collection_mutators);
+		const analysis = new TypeScriptClassMutationAnalysis(declaration, this._collection_mutators, this._ast_adapters);
 		const immutable_fields = analysis.immutable_fields();
 		if (immutable_fields.size === 0) {
 			return immutable_fields;
@@ -42,20 +54,27 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 
 	/** Responsibilities: _constructor state retention_. **/
 	private constructor_injected_state(declaration: ts.Node): boolean {
-		if (!ts.isClassLike(declaration)) {
-			return false;
-		}
-		const classifier = new TypeScriptClassFieldClassifier(declaration);
-		if (classifier.delegates_collection()) {
-			return true;
-		}
-		const field_usage = new TypeScriptClassFieldUsage(declaration);
-		const field_reads = field_usage.collect();
-		const constructor_state = new TypeScriptConstructorState(declaration, classifier, field_reads);
-		if (constructor_state.retains_dependency()) {
-			return true;
-		}
-		return constructor_state.retains_value_invariant();
+		return this._typescript.declaration_structure.class_like(declaration).visit(
+			(class_declaration) => {
+				const classifier = new TypeScriptClassFieldClassifier(class_declaration, this._ast_adapters);
+				if (classifier.delegates_collection()) {
+					return true;
+				}
+				const field_usage = new TypeScriptClassFieldUsage(class_declaration, this._ast_adapters);
+				const field_reads = field_usage.collect();
+				const constructor_state = new TypeScriptConstructorState(
+					class_declaration,
+					classifier,
+					field_reads,
+					this._ast_adapters,
+				);
+				if (constructor_state.retains_dependency()) {
+					return true;
+				}
+				return constructor_state.retains_value_invariant();
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _class state evidence_. **/
@@ -95,9 +114,10 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 			source: { file, source_file },
 		} = context_state;
 		let mutated_readonly_fields = EMPTY_MUTATED_FIELDS;
-		if (ts.isClassLike(declaration)) {
-			mutated_readonly_fields = this.mutated_readonly_fields(declaration);
-		}
+		mutated_readonly_fields = this._typescript.declaration_structure.class_like(declaration).visit(
+			(class_declaration) => this.mutated_readonly_fields(class_declaration),
+			() => EMPTY_MUTATED_FIELDS,
+		);
 		const { stage_timer } = context_state.analysis;
 		return {
 			stage_timer,
@@ -115,12 +135,12 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 	private report_source_classes(
 		context: RuleContextContract,
 		declarations: readonly ts.Node[],
-		source_file: ts.SourceFile,
 		source_metrics: TypeScriptClassMetricsSource,
 	): void {
-		for (const declaration of declarations) {
-			const node = source_metrics.classes_by_position.get(declaration.getStart(source_file));
-			if (node !== undefined) {
+		for (let index = 0; index < declarations.length; index += 1) {
+			const declaration = declarations[index];
+			const node = source_metrics.class_nodes[index];
+			if (declaration !== undefined && node !== undefined) {
 				this.report_class_metrics(context, { declaration, node, source_metrics });
 			}
 		}
@@ -159,7 +179,12 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _class rule initialization_. **/
-	public constructor() {
+	public constructor(
+		source_map_cache: SourceFileMapResolverCacheContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._ast_adapters = ast_adapters;
+		this._typescript = ast_adapters.typescript;
 		this._collection_mutators = new Set([
 			"add",
 			"clear",
@@ -176,13 +201,17 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 			"splice",
 			"unshift",
 		]);
-		this._source_index = new TypeScriptClassMetricsSourceIndex(this._collection_mutators);
+		this._source_index = new TypeScriptClassMetricsSourceIndex(
+			this._collection_mutators,
+			source_map_cache,
+			ast_adapters,
+		);
 		this._declarations_by_context = new WeakMap();
 	}
 
 	/** Responsibilities: _class metric rule activation_. **/
 	public active_for(source_code: string): boolean {
-		return source_code.includes("class");
+		return source_code.includes("class") || source_code.includes(MODULE_INTERFACE_KIND);
 	}
 
 	/** Responsibilities: _class declaration collection_. **/
@@ -214,6 +243,6 @@ export class TypeScriptClassMetrics implements ASTSourceRuleContract {
 			.analysis.stage_timer.measure("typescript.class-metrics.source-index", () =>
 				this._source_index.source_metrics(context, source_input),
 			);
-		this.report_source_classes(context, declarations, source_input.source_file, source_metrics);
+		this.report_source_classes(context, declarations, source_metrics);
 	}
 }

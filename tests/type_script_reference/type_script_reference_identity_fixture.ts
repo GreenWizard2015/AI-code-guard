@@ -1,5 +1,10 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import ts from "typescript";
 
 /** Responsibilities: _AST reference fixture construction_, _property access selection_. **/
@@ -19,9 +24,10 @@ export class TypeScriptReferenceIdentityFixture {
 		texts: { [Path in keyof Files]: string },
 	): Map<string, ts.SourceFile> {
 		const source_files = new Map<string, ts.SourceFile>();
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
 		for (const [name, text] of Object.entries(texts)) {
 			const file = `${root}/${name}`;
-			const ast_file = new TypeScriptAstFile(file, String(text));
+			const ast_file = ast_file_fixture.create(file, String(text));
 			source_files.set(file, ast_file.source_file_node());
 		}
 		return source_files;
@@ -32,11 +38,13 @@ export class TypeScriptReferenceIdentityFixture {
 		root: string,
 		texts: { [Path in keyof Files]: string },
 	): InMemoryProjectSourceIO {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
 		const source_files = new Map<string, string>();
 		for (const [name, text] of Object.entries(texts)) {
 			source_files.set(`${root}/${name}`, String(text));
 		}
-		return new InMemoryProjectSourceIO(source_files);
+		return new InMemoryProjectSourceIO(source_files, project_context_adapters.node_path_adapter);
 	}
 
 	/** Responsibilities: _property access retrieval_. **/

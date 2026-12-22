@@ -1,7 +1,7 @@
-import { join } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
 import type { PytestSettings } from "src/linting/types";
-import type { NormalizedAstSource } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstSource } from "src/types";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 
@@ -10,6 +10,7 @@ export class PytestTestDiscovery {
 	private readonly _project_root: string;
 	private readonly _source_io: ProjectSourceIOContract;
 	private readonly _settings_cache: Map<string, PytestSettings>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _pytest value parsing_. **/
 	private pytest_values(configuration: string, key: string): string[] {
@@ -45,7 +46,10 @@ export class PytestTestDiscovery {
 
 	/** Responsibilities: _pytest project configuration loading_. **/
 	private pytest_configuration(project_root: string, source_io: ProjectSourceIOContract): string {
-		const candidates = [join(project_root, "pytest.ini"), join(project_root, PYTHON_PROJECT_CONFIGURATION_FILE)];
+		const candidates = [
+			this._path_adapter.join(project_root, "pytest.ini"),
+			this._path_adapter.join(project_root, PYTHON_PROJECT_CONFIGURATION_FILE),
+		];
 		for (const path of candidates) {
 			if (!source_io.source_available(path)) {
 				continue;
@@ -144,10 +148,15 @@ export class PytestTestDiscovery {
 	}
 
 	/** Responsibilities: _pytest discovery dependencies_. **/
-	public constructor(project_root: string, source_io: ProjectSourceIOContract) {
+	public constructor(
+		project_root: string,
+		source_io: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._project_root = project_root;
 		this._source_io = source_io;
 		this._settings_cache = new Map<string, PytestSettings>();
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _pytest testpath membership_. **/

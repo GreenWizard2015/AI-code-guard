@@ -1,6 +1,7 @@
 import type ts from "typescript";
 
 import { TypeScriptAstTraversalIndex } from "src/parser/analysis/type_script_ast_traversal_index";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type {
 	CallableTypeScriptAstTraversalVisitor,
@@ -36,8 +37,8 @@ export class TypeScriptAstTraversal implements TypeScriptAstTraversalContract {
 	}
 
 	/** Responsibilities: _AST traversal dependencies_. **/
-	public constructor(source_file: ts.SourceFile) {
-		this._index = new TypeScriptAstTraversalIndex(source_file);
+	public constructor(source_file: ts.SourceFile, typescript: TypeScriptModuleAdapterDependencies) {
+		this._index = new TypeScriptAstTraversalIndex(source_file, typescript);
 	}
 
 	/** Responsibilities: _AST index preparation_, _analysis readiness_. **/
@@ -107,12 +108,10 @@ export class TypeScriptAstTraversal implements TypeScriptAstTraversalContract {
 		registered_node_kinds: ArrayLike<number>,
 	): void {
 		this.prepare_for_analysis();
-		this._index.visit_cached_nodes(dispatch_root, (traversal_node) => {
-			if (registered_node_kinds[traversal_node.node.kind] === 1) {
-				node_visitor(traversal_node);
-			}
-			return true;
-		});
+		const cached = this._index.visit_registered_nodes(dispatch_root, registered_node_kinds, node_visitor);
+		if (!cached) {
+			return;
+		}
 	}
 
 	/** Responsibilities: _function owner associations_. **/

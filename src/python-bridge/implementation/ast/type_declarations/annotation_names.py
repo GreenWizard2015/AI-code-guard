@@ -26,10 +26,14 @@ class AnnotationNames:
     def _string_children(self, source: str) -> list[ast.expr]:
         """Responsibilities: _string annotation expression parsing_."""
         try:
-            parsed = ast.parse(source, mode="eval")
+            parsed = self._node_index.ast_module_adapter().syntax_tree(source, mode="eval")
         except SyntaxError:
             return []
-        return [parsed.body]
+        match parsed:
+            case ast.Expression(body=body):
+                return [body]
+            case _:
+                return []
 
     def _generic_children(self, current: ast.Subscript) -> list[ast.expr]:
         """Responsibilities: _transparent generic annotation children_."""

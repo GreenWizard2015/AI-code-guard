@@ -1,5 +1,5 @@
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { FileAnalysisOptions } from "src/linting/types";
+import type { FileAnalysisOptions } from "src/linting/file_linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _directory diagnostics_, _remaining file diagnostics_. **/

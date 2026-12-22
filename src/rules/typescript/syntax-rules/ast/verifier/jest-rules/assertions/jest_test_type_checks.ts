@@ -1,11 +1,14 @@
 import { JEST_ANY, JEST_INSTANCE } from "src/constants";
-import { CONSTRUCTOR_NAME } from "src/metrics/constants";
+import { CONSTRUCTOR_NAME } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { JestSuiteCollectorContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { JestTypeCheckAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest matcher recognition_, _runtime type expression analysis_, _diagnostic construction_. **/
 export class JestTestTypeChecks {
@@ -14,10 +17,13 @@ export class JestTestTypeChecks {
 	private readonly _suite_collector: JestSuiteCollectorContract;
 	private readonly _expect_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _rule: DiagnosticRuleContract;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _Jest expectation receiver_. **/
 	private is_expectation(expression: ts.Expression, call_site: ts.Node): boolean {
-		if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression)) {
+		const shape = this._expressions.shape;
+		if (!shape.is_call_expression(expression) || !shape.is_identifier(expression.expression)) {
 			return false;
 		}
 		return this._expect_aliases.receiver({ expression: expression.expression, node: call_site });
@@ -26,7 +32,8 @@ export class JestTestTypeChecks {
 	/** Responsibilities: _Jest type matcher_. **/
 	private jest_type_matcher(call: ts.CallExpression, matcher: string): boolean {
 		const member = call.expression;
-		if (!ts.isPropertyAccessExpression(member) && !ts.isElementAccessExpression(member)) {
+		const shape = this._expressions.shape;
+		if (!shape.is_property_access(member) && !shape.is_element_access(member)) {
 			return false;
 		}
 		if (this._expect_aliases.member_name({ expression: member }) !== matcher) {
@@ -35,7 +42,7 @@ export class JestTestTypeChecks {
 		if (matcher === JEST_INSTANCE) {
 			return this.is_expectation(member.expression, call);
 		}
-		if (!ts.isIdentifier(member.expression)) {
+		if (!shape.is_identifier(member.expression)) {
 			return false;
 		}
 		return this._expect_aliases.receiver({ expression: member.expression, node: call });
@@ -43,14 +50,15 @@ export class JestTestTypeChecks {
 
 	/** Responsibilities: _array type probe_. **/
 	private is_array_check(call: ts.CallExpression): boolean {
-		if (!ts.isPropertyAccessExpression(call.expression)) {
+		const shape = this._expressions.shape;
+		if (!shape.is_property_access(call.expression)) {
 			return false;
 		}
 		const property = call.expression;
 		if (property.name.text !== "isArray") {
 			return false;
 		}
-		if (!ts.isIdentifier(property.expression)) {
+		if (!shape.is_identifier(property.expression)) {
 			return false;
 		}
 		return property.expression.text === "Array";
@@ -58,13 +66,13 @@ export class JestTestTypeChecks {
 
 	/** Responsibilities: _runtime type expression_. **/
 	private is_type_expression(expression_node: ts.Node): boolean {
-		if (ts.isTypeOfExpression(expression_node)) {
+		if (this._expressions.wrappers.is_type_of(expression_node)) {
 			return true;
 		}
-		if (ts.isBinaryExpression(expression_node)) {
-			return expression_node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword;
+		if (this._expressions.shape.is_binary_expression(expression_node)) {
+			return expression_node.operatorToken.getText(this._source_file) === "instanceof";
 		}
-		if (ts.isPropertyAccessExpression(expression_node)) {
+		if (this._expressions.shape.is_property_access(expression_node)) {
 			return expression_node.name.text === CONSTRUCTOR_NAME;
 		}
 		return false;
@@ -76,7 +84,7 @@ export class JestTestTypeChecks {
 			const line = this._source_file.getLineAndCharacterOfPosition(traversal_node.getStart(this._source_file)).line + 1;
 			lines.add(line);
 		}
-		ts.forEachChild(traversal_node, (child) => this.visit(child, lines));
+		this._traversal.for_each_child(traversal_node, (child) => this.visit(child, lines));
 	}
 
 	/** Responsibilities: _diagnostic construction_. **/
@@ -94,12 +102,15 @@ export class JestTestTypeChecks {
 		source_file: ts.SourceFile,
 		suite_collector: JestSuiteCollectorContract,
 		expect_aliases: TypeScriptExpressionAliasesContract,
+		adapters: JestTypeCheckAstAdapterDependencies,
 	) {
 		this._file = file;
 		this._source_file = source_file;
 		this._suite_collector = suite_collector;
 		this._expect_aliases = expect_aliases;
 		this._rule = new DiagnosticRule("test-type-check");
+		this._expressions = adapters.expressions;
+		this._traversal = adapters.traversal;
 	}
 
 	/** Responsibilities: _runtime type check classification_. **/
@@ -107,7 +118,7 @@ export class JestTestTypeChecks {
 		if (this.is_type_expression(candidate)) {
 			return true;
 		}
-		if (!ts.isCallExpression(candidate)) {
+		if (!this._expressions.shape.is_call_expression(candidate)) {
 			return false;
 		}
 		if (this.is_array_check(candidate)) {

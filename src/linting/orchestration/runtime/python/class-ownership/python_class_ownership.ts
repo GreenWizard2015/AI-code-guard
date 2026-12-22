@@ -1,10 +1,10 @@
 import type { PythonExportedSymbolResolverContract } from "src/contracts/protocols/composition_protocols";
-import { PythonClassDeclarationsIndex } from "src/linting/orchestration/runtime/python/class-ownership/python_class_declarations_index";
 import type {
 	PythonClassDeclarations,
+	PythonClassDeclarationsIndexContract,
 	PythonClassOwnershipOptions,
 	PythonClassOwnershipStateContract,
-} from "src/linting/orchestration/runtime/python/protocols";
+} from "src/python_protocols";
 import type { PythonImportSessionContract } from "src/source_protocols";
 
 /** Responsibilities: _Python class ownership_, _project import sessions_. **/
@@ -16,8 +16,7 @@ export class PythonClassOwnership implements PythonClassOwnershipStateContract {
 	private readonly _sources_available: boolean;
 
 	/** Responsibilities: _Python ownership index initialization_. **/
-	public constructor(options: PythonClassOwnershipOptions) {
-		const declarations_index = new PythonClassDeclarationsIndex();
+	public constructor(options: PythonClassOwnershipOptions, declarations_index: PythonClassDeclarationsIndexContract) {
 		declarations_index.populate(options.sources);
 		this._declarations_by_file = declarations_index.values();
 		this._empty_declarations = { class_names: new Set<string>(), protocol_names: new Set<string>() };

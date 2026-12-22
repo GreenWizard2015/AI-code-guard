@@ -1,15 +1,49 @@
-import { dirname, join, relative } from "node:path";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
+import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _package path resolution_, _import boundary calculation_. **/
 export class PlacementPath {
 	private readonly _root: string;
 	private readonly _files: ReadonlySet<string>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+
+	/** Responsibilities: _next Python package ancestor_. **/
+	private parent_package_directory(directory: string): string {
+		if (directory === this._root) {
+			return "";
+		}
+		const parent_directory = this._path_adapter.dirname(directory);
+		if (parent_directory === directory) {
+			return "";
+		}
+		return parent_directory;
+	}
+
+	/** Responsibilities: _Python package ancestor search_. **/
+	private package_root_from(directory: string): string {
+		let current_directory = directory;
+		while (true) {
+			const relation = new ProjectPathRelation(this._root, current_directory, this._path_adapter);
+			if (!relation.inside_root()) {
+				return "";
+			}
+			if (this._files.has(this._path_adapter.join(current_directory, PYTHON_PACKAGE_MARKER))) {
+				return current_directory;
+			}
+			const parent_directory = this.parent_package_directory(current_directory);
+			if (parent_directory.length === 0) {
+				return "";
+			}
+			current_directory = parent_directory;
+		}
+	}
 
 	/** Responsibilities: _placement path dependencies_. **/
-	public constructor(root: string, files: ReadonlySet<string>) {
+	public constructor(root: string, files: ReadonlySet<string>, path_adapter: NodePathAdapterProtocol) {
 		this._root = root;
 		this._files = files;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _Python package boundary_. **/
@@ -17,26 +51,16 @@ export class PlacementPath {
 		if (!file.endsWith(".py")) {
 			return "";
 		}
-		let directory = dirname(file);
-		while (directory.startsWith(this._root)) {
-			if (this._files.has(join(directory, PYTHON_PACKAGE_MARKER))) {
-				return directory;
-			}
-			if (directory === this._root) {
-				break;
-			}
-			directory = dirname(directory);
-		}
-		return "";
+		return this.package_root_from(this._path_adapter.dirname(file));
 	}
 
 	/** Responsibilities: _boundary-relative path parts_. **/
 	public boundary_path_parts(boundary: string, file: string): string[] {
 		if (boundary.length > 0 && file.startsWith(`${boundary}/`)) {
-			return relative(boundary, dirname(file)).split("/").filter(Boolean);
+			return this._path_adapter.relative(boundary, this._path_adapter.dirname(file)).split(/[\\/]/u).filter(Boolean);
 		}
-		const directory = dirname(file);
-		const relative_directory = relative(this._root, directory).replaceAll("\\", "/");
+		const directory = this._path_adapter.dirname(file);
+		const relative_directory = this._path_adapter.relative(this._root, directory).replaceAll("\\", "/");
 		if (relative_directory.length === 0) {
 			return [];
 		}

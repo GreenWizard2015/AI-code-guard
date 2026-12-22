@@ -1,4 +1,5 @@
 import type { TypeScriptReferenceShape, TypeScriptTypeDetails } from "src/model/types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type { TypeScriptTypeNodeContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -6,13 +7,14 @@ import ts from "typescript";
 export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 	private readonly _node: ts.TypeNode;
 	private readonly _primitive_kinds: Set<ts.SyntaxKind>;
+	private readonly _type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _classification literal type expression_. **/
 	private literal_is_primitive(literal: ts.Expression): boolean {
-		if (ts.isStringLiteral(literal) || ts.isNumericLiteral(literal)) {
+		if (literal.kind === ts.SyntaxKind.StringLiteral || literal.kind === ts.SyntaxKind.NumericLiteral) {
 			return true;
 		}
-		if (ts.isBigIntLiteral(literal)) {
+		if (literal.kind === ts.SyntaxKind.BigIntLiteral) {
 			return true;
 		}
 		if (literal.kind === ts.SyntaxKind.TrueKeyword) {
@@ -26,7 +28,7 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 
 	/** Responsibilities: _exposure union members empty_. **/
 	private union_types(): readonly ts.TypeNode[] {
-		if (ts.isUnionTypeNode(this._node)) {
+		if (this._type_node_adapter.is_union_type(this._node)) {
 			return this._node.types;
 		}
 		return [];
@@ -34,7 +36,7 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 
 	/** Responsibilities: _exposure parenthesized type member_. **/
 	private parenthesized_type(): readonly ts.TypeNode[] {
-		if (ts.isParenthesizedTypeNode(this._node)) {
+		if (this._type_node_adapter.is_parenthesized_type(this._node)) {
 			return [this._node.type];
 		}
 		return [];
@@ -44,8 +46,8 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 	private reference_shape(): TypeScriptReferenceShape {
 		let name = "";
 		let arguments_list: readonly ts.TypeNode[] = [];
-		if (ts.isTypeReferenceNode(this._node)) {
-			if (!ts.isIdentifier(this._node.typeName)) {
+		if (this._type_node_adapter.is_type_reference(this._node)) {
+			if (this._type_node_adapter.is_qualified_name(this._node.typeName)) {
 				return { name, arguments: arguments_list };
 			}
 			name = this._node.typeName.text;
@@ -58,17 +60,17 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 
 	/** Responsibilities: _classification type node primitive_. **/
 	private primitive_node(node: ts.TypeNode): boolean {
-		if (ts.isLiteralTypeNode(node) && this.literal_is_primitive(node.literal)) {
+		if (this._type_node_adapter.is_literal_type(node) && this.literal_is_primitive(node.literal)) {
 			return true;
 		}
-		if (ts.isUnionTypeNode(node)) {
+		if (this._type_node_adapter.is_union_type(node)) {
 			return node.types.every((item) => this.primitive_node(item));
 		}
 		return this._primitive_kinds.has(node.kind);
 	}
 
 	/** Responsibilities: _initialization wrapped TypeScript type_. **/
-	public constructor(node: ts.TypeNode) {
+	public constructor(node: ts.TypeNode, type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol) {
 		this._primitive_kinds = new Set([
 			ts.SyntaxKind.StringKeyword,
 			ts.SyntaxKind.NumberKeyword,
@@ -78,6 +80,7 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 			ts.SyntaxKind.UndefinedKeyword,
 		]);
 		this._node = node;
+		this._type_node_adapter = type_node_adapter;
 	}
 
 	/** Responsibilities: _reporting wrapped type primitive_. **/
@@ -93,7 +96,7 @@ export class TypeScriptTypeNode implements TypeScriptTypeNodeContract {
 			union: union_types.length > 0,
 			union_types,
 			parenthesized_type: this.parenthesized_type(),
-			is_function: ts.isFunctionTypeNode(this._node),
+			is_function: this._node.kind === ts.SyntaxKind.FunctionType,
 			reference_name: reference.name,
 			reference_arguments: reference.arguments,
 		};

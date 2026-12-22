@@ -1,11 +1,12 @@
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { FiniteVariantSwitchFallbackAnalysis } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_switch_fallback_analysis";
 import { FiniteVariantSwitchSourceAnalysis } from "src/rules/typescript/syntax-rules/types/finite_variants/finite_variant_switch_source_analysis";
 import type {
 	FiniteVariantMembers,
 	FiniteVariantSwitchSourceAnalysisContract,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _switch variant comparison_, _lossy conversion analysis_. **/
@@ -13,6 +14,7 @@ export class FiniteVariantSwitchAnalysis {
 	private readonly _members_by_type: ReadonlyMap<string, FiniteVariantMembers>;
 	private readonly _discriminants_by_type: ReadonlyMap<string, string>;
 	private readonly _source_analysis: FiniteVariantSwitchSourceAnalysisContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _target variants for switch_. **/
 	private target_variants(owner: ts.Node): FiniteVariantMembers {
@@ -28,10 +30,16 @@ export class FiniteVariantSwitchAnalysis {
 	public constructor(
 		members_by_type: ReadonlyMap<string, FiniteVariantMembers>,
 		discriminants_by_type: ReadonlyMap<string, string>,
+		typescript: TypeScriptModuleAdapterDependencies,
 	) {
 		this._members_by_type = members_by_type;
 		this._discriminants_by_type = discriminants_by_type;
-		this._source_analysis = new FiniteVariantSwitchSourceAnalysis(members_by_type, discriminants_by_type);
+		this._typescript = typescript;
+		this._source_analysis = new FiniteVariantSwitchSourceAnalysis(
+			members_by_type,
+			discriminants_by_type,
+			this._typescript,
+		);
 	}
 
 	/** Responsibilities: _lossy variant conversion classification_. **/
@@ -45,11 +53,14 @@ export class FiniteVariantSwitchAnalysis {
 			return false;
 		}
 		const analysis = new FiniteVariantSwitchFallbackAnalysis(
-			node,
-			this._source_analysis,
-			source_members,
-			target_members,
-			this._discriminants_by_type,
+			{
+				node,
+				source_analysis: this._source_analysis,
+				source_members,
+				target_members,
+				discriminants_by_type: this._discriminants_by_type,
+				typescript: this._typescript,
+			},
 		);
 		return analysis.incomplete();
 	}

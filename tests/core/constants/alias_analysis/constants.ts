@@ -7,6 +7,21 @@ export const DYNAMIC_IMPORT_FILES = {
 		"const legacy = require('./legacy');",
 	].join("\n"),
 	"dynamic-type.ts": "type RelayRecord = import('../relay').RelayRecord;\n",
+	"create-require.ts": [
+		'import { createRequire } from "node:module";',
+		"const load_module = createRequire(import.meta.url);",
+		'load_module("./feature");',
+	].join("\n"),
+	"create-require-alias.ts": [
+		'import { createRequire as make_loader } from "node:module";',
+		"const load_module = make_loader(import.meta.url);",
+		'load_module("./feature");',
+	].join("\n"),
+	"process-builtin-loader.ts": 'process.getBuiltinModule("node:fs");',
+	"process-builtin-loader-alias.ts": [
+		"const load_builtin = process.getBuiltinModule;",
+		'load_builtin("node:fs");',
+	].join("\n"),
 	"static.py": "from module import helper\nvalue = helper()\n",
 	"nested.py": ["def load_feature():", "    from module import helper", "    return helper()"].join("\n"),
 	"dynamic.py": [

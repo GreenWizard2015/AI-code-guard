@@ -1,3 +1,4 @@
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TestTargetDeclarationPath } from "src/linting/orchestration/runtime/test-targets/paths/test_target_declaration_path";
 import type { TestFileOrganizationPathContract, TestTargetFileMatchContract } from "src/testing_protocols";
 
@@ -27,21 +28,30 @@ export class TestTargetFileMatch implements TestTargetFileMatchContract {
 		return false;
 	}
 
+	/** Responsibilities: _module segment comparison_. **/
+	private module_match_at(module_path: readonly string[], start: number): boolean {
+		for (let index = 0; index < this._module_root.length; index += 1) {
+			if (module_path[start + index] !== this._module_root[index]) {
+				return false;
+			}
+		}
+		return this._module_root.length > 0;
+	}
+
+	/** Responsibilities: _module path search_. **/
+	private contains_module(module_path: readonly string[]): boolean {
+		for (let start = 0; start + this._module_root.length <= module_path.length; start += 1) {
+			if (this.module_match_at(module_path, start)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Responsibilities: _source module target matching_. **/
 	private matches_module_root(): boolean {
 		for (const module_path of this._module_paths) {
-			if (module_path.length < this._module_root.length) {
-				continue;
-			}
-			const suffix_start = module_path.length - this._module_root.length;
-			let matches = true;
-			for (let index = 0; index < this._module_root.length; index += 1) {
-				if (module_path[suffix_start + index] !== this._module_root[index]) {
-					matches = false;
-					break;
-				}
-			}
-			if (matches && this._module_root.length > 0) {
+			if (this.contains_module(module_path)) {
 				return true;
 			}
 		}
@@ -49,8 +59,13 @@ export class TestTargetFileMatch implements TestTargetFileMatchContract {
 	}
 
 	/** Responsibilities: _test target request initialization_. **/
-	public constructor(project_root: string, declaration_path: string, test_file: TestFileOrganizationPathContract) {
-		const declaration = new TestTargetDeclarationPath(project_root, declaration_path);
+	public constructor(
+		project_root: string,
+		declaration_path: string,
+		test_file: TestFileOrganizationPathContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
+		const declaration = new TestTargetDeclarationPath(project_root, declaration_path, path_adapter);
 		this._package_root = declaration.nested_package_root();
 		this._module_root = declaration.source_module_root();
 		this._module_paths = test_file.module_paths();

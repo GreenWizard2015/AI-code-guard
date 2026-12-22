@@ -1,6 +1,6 @@
-import { join, resolve } from "node:path";
 import { TaskReviewFile } from "src/core/support/task/reporting/workspace/review/task_review_file";
 import { ResolvedReviewArchive } from "src/core/support/task/resolved_review_archive";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_COMPLETION_FILE,
@@ -14,6 +14,7 @@ import type { ReviewStateIdentityContract } from "src/core/support/task/review-a
 import { ReviewStateIdentity } from "src/core/support/task/review-agent/recovery/review_state_identity";
 import type { IOContract } from "src/io/protocols";
 import type { TaskReviewContract, TaskReviewFileContract } from "src/task_protocols";
+import type { TaskReviewOptions } from "src/task_types";
 
 /** Responsibilities: _discovery architecture review files_, _completion verification_. **/
 export class TaskReview implements TaskReviewContract {
@@ -26,6 +27,7 @@ export class TaskReview implements TaskReviewContract {
 	private readonly _review_identity: ReviewStateIdentityContract;
 	private readonly _archive: ResolvedReviewArchive;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _completion marker validation_. **/
 	private completion_valid(): boolean {
@@ -43,17 +45,19 @@ export class TaskReview implements TaskReviewContract {
 	}
 
 	/** Responsibilities: _initialization review directory task_. **/
-	public constructor(root: string, file_io: IOContract) {
-		const project_root = resolve(root);
+	public constructor(options: TaskReviewOptions) {
+		const { root, file_io, path_adapter, crypto_adapter } = options;
+		const project_root = path_adapter.resolve(root);
 		this._completion_file_name = REVIEW_COMPLETION_FILE;
 		this._failure_file_name = REVIEW_FAILURE_FILE;
 		this._completion_text = REVIEW_COMPLETION_TEXT;
-		this._review_root = join(project_root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
-		this._failure_file = join(this._review_root, this._failure_file_name);
-		this._completion_file = join(this._review_root, this._completion_file_name);
+		this._review_root = path_adapter.join(project_root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
+		this._failure_file = path_adapter.join(this._review_root, this._failure_file_name);
+		this._completion_file = path_adapter.join(this._review_root, this._completion_file_name);
 		this._file_io = file_io;
-		this._archive = new ResolvedReviewArchive(project_root, file_io);
-		this._review_identity = new ReviewStateIdentity(project_root, file_io);
+		this._path_adapter = path_adapter;
+		this._archive = new ResolvedReviewArchive(project_root, file_io, path_adapter);
+		this._review_identity = new ReviewStateIdentity(project_root, file_io, path_adapter, crypto_adapter);
 	}
 
 	/** Responsibilities: _review markdown files_. **/
@@ -72,7 +76,7 @@ export class TaskReview implements TaskReviewContract {
 			return file.name !== this._completion_file_name && file.name !== this._failure_file_name;
 		});
 		const ordered_files = markdown_files.sort((left, right) => left.name.localeCompare(right.name));
-		const review_paths = ordered_files.map((file) => join(this._review_root, file.name));
+		const review_paths = ordered_files.map((file) => this._path_adapter.join(this._review_root, file.name));
 		return review_paths.filter((file) => this.file(file).active());
 	}
 

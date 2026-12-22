@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from implementation.ast.callables.coding_issue_protocols import (
+from protocols import (
     PythonCodingIssueContainerAliasesContract,
     PythonCodingIssueValueAliasesContract,
 )

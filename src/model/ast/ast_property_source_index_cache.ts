@@ -1,33 +1,53 @@
-import { AstPropertyBindingIndex } from "src/model/ast/ast_property_binding_index";
-import type { AstPropertySourceIndexContract } from "src/source_protocols";
+import type { AstPropertyBindingIndexContract, AstPropertySourceIndexContract } from "src/source_protocols";
 import type { SourceFileDeclarationCache, SourceFileDeclarationMap } from "src/source_types";
+import type { SourceFileDeclarationRegistration } from "src/model/types";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _shared source declarations_, _shared lexical bindings_. **/
 export class AstPropertySourceIndexCache implements AstPropertySourceIndexContract {
 	private readonly _declarations: SourceFileDeclarationCache;
 	private readonly _registered: WeakSet<ts.SourceFile>;
-	private readonly _property_bindings: AstPropertyBindingIndex;
+	private readonly _property_bindings: AstPropertyBindingIndexContract;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+
+	/** Responsibilities: _indexed declaration registration_. **/
+	private register_indexed_declaration(
+		node: ts.Node,
+		registration: SourceFileDeclarationRegistration,
+	): void {
+		const { source, declarations } = registration;
+		if (this._named_declarations.is_type_alias(node)) {
+			declarations.set(`${source.fileName}\u0000${node.name.text}`, node);
+			return;
+		}
+		if (this._named_declarations.is_interface_declaration(node)) {
+			declarations.set(`${source.fileName}\u0000${node.name.text}`, node);
+		}
+	}
 
 	/** Responsibilities: _source declaration registration_. **/
 	private register_declarations(source: ts.SourceFile): SourceFileDeclarationMap {
 		const declarations = new Map<string, ts.Declaration>();
+		const registration: SourceFileDeclarationRegistration = { source, declarations };
 		const visit = (node: ts.Node): void => {
-			if (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) {
-				declarations.set(`${source.fileName}\u0000${node.name.text}`, node);
-			}
+			this.register_indexed_declaration(node, registration);
 			this._property_bindings.register(source, node);
-			ts.forEachChild(node, visit);
+			node.forEachChild(visit);
 		};
 		visit(source);
 		return declarations;
 	}
 
 	/** Responsibilities: _shared source index initialization_. **/
-	public constructor() {
+	public constructor(
+		property_bindings: AstPropertyBindingIndexContract,
+		named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol,
+	) {
 		this._declarations = new WeakMap<ts.SourceFile, SourceFileDeclarationMap>();
 		this._registered = new WeakSet<ts.SourceFile>();
-		this._property_bindings = new AstPropertyBindingIndex();
+		this._property_bindings = property_bindings;
+		this._named_declarations = named_declarations;
 	}
 
 	/** Responsibilities: _indexed binding type resolution_. **/

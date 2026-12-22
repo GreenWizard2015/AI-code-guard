@@ -3,9 +3,9 @@ import { MODULE_PROTOCOL_KIND } from "src/constants";
 import { PYTHON_RULE_IDS, RULE_IDS } from "src/linting/constants";
 import { PythonHacks } from "src/linting/orchestration/runtime/python/coding_rules/collectors/python_hacks";
 import { PythonTestRuleCollector } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_rule_collector";
+import type { PythonArchitectureRuleCollectorOptions } from "src/linting/orchestration/runtime/python/coding_rules/collectors/types";
 import type { PythonRuleInput } from "src/linting/types";
-import { MetricViolations } from "src/metrics/metric_violations";
-import { Syntax } from "src/parser/analysis/syntax";
+import { MetricViolations } from "src/analysis/metrics/metric_violations";
 import type {
 	PythonArchitectureContract,
 	PythonHacksContract,
@@ -14,7 +14,6 @@ import type {
 import type { MetricViolationsContract } from "src/reporting_protocols";
 import { NamingSupport } from "src/rules/naming_support";
 import { PythonArchitecture } from "src/rules/python/python_architecture";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { SyntaxContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _Python architecture_, _Python syntax_. **/
@@ -29,7 +28,8 @@ export class PythonArchitectureRuleCollector {
 
 	/** Responsibilities: _pointless assignment diagnostics_. **/
 	/** Responsibilities: _Python architecture state_. **/
-	public constructor(input: PythonRuleInput, stage_timer: LintStageTimerContract) {
+	public constructor(options: PythonArchitectureRuleCollectorOptions) {
+		const { input, stage_timer, project_sources, project_source_texts, import_session, syntax } = options;
 		this._input = input;
 		this._architecture = new PythonArchitecture(
 			PYTHON_RULE_IDS.empty_contract,
@@ -39,7 +39,7 @@ export class PythonArchitectureRuleCollector {
 			stage_timer,
 		);
 		this._hacks = new PythonHacks(RULE_IDS.pointless_assignment, stage_timer);
-		this._syntax = new Syntax();
+		this._syntax = syntax;
 		this._naming = new NamingSupport(
 			input.file_name.value(),
 			input.operations.named_symbols.filter((symbol) => symbol.name !== "__all__"),
@@ -47,7 +47,13 @@ export class PythonArchitectureRuleCollector {
 			[],
 			stage_timer,
 		);
-		this._tests = new PythonTestRuleCollector(input, stage_timer);
+		this._tests = new PythonTestRuleCollector(
+			input,
+			stage_timer,
+			project_sources,
+			project_source_texts,
+			import_session,
+		);
 		this._metrics = new MetricViolations(input.violations, input.file_name.value());
 	}
 

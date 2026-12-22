@@ -1,5 +1,4 @@
-import { join, resolve } from "node:path";
-import { AI_CODE_GUARD_DIRECTORY, POLICY_TOP_CATEGORY } from "src/constants";
+import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { INVALID_AGENT_BATCH_SIZE_MESSAGE, MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
 import { ReportStatus } from "src/core/support/reporting/report_status";
 import { TaskIssueDocument } from "src/core/support/task/reporting/workspace/issues/task_issue_document";
@@ -7,9 +6,13 @@ import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/
 import { TaskReportDocument } from "src/core/support/task/reporting/workspace/reports/documents/task_report_document";
 import { TaskReportingReviewState } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting_review_state";
 import { AgentTaskPackagePublication } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication";
-import { AGENT_PACKAGE_TASKS_DIRECTORY_NAME } from "src/core/support/task/reporting/workspace/task_selection/constants";
+import {
+	AGENT_PACKAGE_NO_PACKAGES_MESSAGE,
+	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
+} from "src/core/support/task/reporting/workspace/task_selection/constants";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { TaskWorkspace } from "src/core/task_workspace";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
 import type { TaskFileSelection } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -33,12 +36,12 @@ import type {
 	TaskReportingOptions,
 	TaskWorkspaceDocument,
 } from "src/task_types";
-import { ALL_POLICY } from "src/task_types";
 
 /** Responsibilities: _task violations selection_, _output task reporting documents_. **/
 export class TaskReporting implements TaskReportingContract {
 	private readonly _root: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _review_state: TaskReportingReviewStateContract;
 	private readonly _workspace_documents: TaskWorkspaceDocumentsContract;
 	private readonly _batch_replacement: TaskBatchReplacementContract;
@@ -95,7 +98,7 @@ export class TaskReporting implements TaskReportingContract {
 	/** Responsibilities: _agent package count message_. **/
 	private package_message(package_count: number, recommend_agents: boolean): string {
 		if (package_count === 0) {
-			return "No agent packages were created.";
+			return AGENT_PACKAGE_NO_PACKAGES_MESSAGE;
 		}
 		let package_word = "packages";
 		if (package_count === 1) {
@@ -112,18 +115,10 @@ export class TaskReporting implements TaskReportingContract {
 	private agent_package_report(context: AgentPackageReportContext): string {
 		const { request, review_preparation } = context;
 		this.validate_agent_options(request.options);
-		let selection_request: TaskFileSelectionRequest = {
+		const selection_request: TaskFileSelectionRequest = {
 			violations: request.violations,
-			mode: POLICY_TOP_CATEGORY,
 			batch_size: request.violations.length,
 		};
-		if (request.options.policy === ALL_POLICY) {
-			selection_request = {
-				violations: request.violations,
-				mode: "all",
-				batch_size: request.violations.length,
-			};
-		}
 		const selection = this._file_selector.select(selection_request);
 		return this.publish_package_report({ request, selection, review_preparation });
 	}
@@ -139,6 +134,7 @@ export class TaskReporting implements TaskReportingContract {
 			this._workspace_documents,
 			request.violations,
 			selection,
+			this._path_adapter,
 		);
 		const batch_context: TaskReportingBatchContext = {
 			selected_violations: selection.violations,
@@ -169,27 +165,44 @@ export class TaskReporting implements TaskReportingContract {
 
 	/** Responsibilities: _task reporting collaborators initialization_. **/
 	public constructor(root: string, dependencies: TaskReportingDependencies) {
-		this._root = resolve(root);
+		this._path_adapter = dependencies.path_adapter;
+		this._root = this._path_adapter.resolve(root);
 		this._file_io = dependencies.file_io;
-		this._review_state = new TaskReportingReviewState(this._root, this._file_io);
-		const workspace_root = join(this._root, AI_CODE_GUARD_DIRECTORY);
-		this._workspace_documents = new TaskWorkspace(this._root, this._file_io);
-		this._batch_replacement = new TaskBatchReplacement(
-			this._workspace_documents,
+		this._review_state = new TaskReportingReviewState({
+			root: this._root,
+			reporting_root: dependencies.reporting_root,
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+			crypto_adapter: dependencies.crypto_adapter,
+			unique_token_adapter: dependencies.unique_token_adapter,
+		});
+		const workspace_root = this._path_adapter.join(this._root, AI_CODE_GUARD_DIRECTORY);
+		this._workspace_documents = new TaskWorkspace(this._root, this._file_io, this._path_adapter);
+		this._batch_replacement = new TaskBatchReplacement({
+			documents: this._workspace_documents,
 			workspace_root,
-			join(workspace_root, "rules"),
-			this._file_io,
-		);
-		this._file_selector = new TaskFileSelector(this._root);
-		this._agent_packages = new AgentTaskPackagePublication(this._root, this._file_io);
-		this._documentation = dependencies.documentation;
-		this._issue_document = new TaskIssueDocument(
+			rules_root: this._path_adapter.join(workspace_root, "rules"),
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+			crypto_adapter: dependencies.crypto_adapter,
+			unique_token_adapter: dependencies.unique_token_adapter,
+		});
+		this._file_selector = new TaskFileSelector(this._root, this._path_adapter);
+		this._agent_packages = new AgentTaskPackagePublication(
 			this._root,
-			this._workspace_documents,
-			this._batch_replacement,
-			this._documentation,
 			this._file_io,
+			this._path_adapter,
+			dependencies.crypto_adapter,
 		);
+		this._documentation = dependencies.documentation;
+		this._issue_document = new TaskIssueDocument({
+			root: this._root,
+			documents: this._workspace_documents,
+			batch: this._batch_replacement,
+			documentation: this._documentation,
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+		});
 	}
 
 	/** Responsibilities: _review lifecycle state_. **/
@@ -201,16 +214,15 @@ export class TaskReporting implements TaskReportingContract {
 	public format(violations: readonly ViolationContract[], options: TaskReportingOptions): string {
 		const review_preparation = this._review_state.prepare_report(options.skip_review);
 		this._documentation.validate_rule_documents();
-		let selection_request: TaskFileSelectionRequest = {
-			violations,
-			mode: POLICY_TOP_CATEGORY,
-			batch_size: options.batch_size,
-		};
-		if (options.policy === ALL_POLICY) {
-			selection_request = { violations, mode: ALL_POLICY, batch_size: options.batch_size };
-		}
+		const selection_request: TaskFileSelectionRequest = { violations, batch_size: options.batch_size };
 		const batch = this._file_selector.select(selection_request);
-		const report_document = new TaskReportDocument(this._root, this._workspace_documents, violations, batch);
+		const report_document = new TaskReportDocument(
+			this._root,
+			this._workspace_documents,
+			violations,
+			batch,
+			this._path_adapter,
+		);
 		const batch_context: TaskReportingBatchContext = {
 			selected_violations: batch.violations,
 			all_violations: violations,

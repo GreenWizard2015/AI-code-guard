@@ -1,4 +1,5 @@
 import "src/core/project-context/lint_project_context_creator";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "@jest/globals";
@@ -8,35 +9,39 @@ import { TaskPublicationFailureIO } from "tests/bridge/ts/core/support/report_pu
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("task publication staging", () => {
-	const fixture_factory = new TaskReportingMemoryFixture();
-	const reporting_files = new Map([
-		["a.ts", "const first = 1;\n"],
-		["b.ts", "const first = 1;\n"],
-	]);
-	/** Responsibilities: _report violation fixture creation_. **/
-	const violation = (file: string, line: number, rule_id: string, priority: number): ViolationValue =>
-		new ViolationValue({
-			file,
-			line,
-			message: `${rule_id} message`,
-			hint: `${rule_id} hint`,
-			rule_id,
-			priority,
-		});
-
 	test("keeps the previous task when rule staging fails", () => {
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const reporting_files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
 		const fixture = fixture_factory.create(reporting_files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		fixture._documents.write_document("report", "previous report");
 		expect(() =>
-			reporting.format([violation("a.ts", 1, "missing-rule", 3)], {
-				batch_size: 10,
-				policy: "all",
-				skip_review: false,
-			}),
+			reporting.format(
+				[
+					new ViolationValue({
+						file: "a.ts",
+						line: 1,
+						message: "missing-rule message",
+						hint: "missing-rule hint",
+						rule_id: "missing-rule",
+						scope_category: "file",
+					}),
+				],
+				{
+					batch_size: 10,
+					skip_review: false,
+				},
+			),
 		).toThrow("missing-rule");
 
 		expect({
@@ -47,16 +52,36 @@ describe("task publication staging", () => {
 	});
 
 	test("restores the previous report when report publication fails after replacement starts", () => {
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const reporting_files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
 		const fixture = fixture_factory.create(reporting_files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		reporting.format([violation("a.ts", 1, "parse-error", 3)], {
-			batch_size: 10,
-			policy: "all",
-			skip_review: false,
-		});
+		reporting.format(
+			[
+				new ViolationValue({
+					file: "a.ts",
+					line: 1,
+					message: "parse-error message",
+					hint: "parse-error hint",
+					rule_id: "parse-error",
+					scope_category: "file",
+				}),
+			],
+			{
+				batch_size: 10,
+				skip_review: false,
+			},
+		);
 		const rules = fixture.task_path("rules");
 		fixture._file_io.create_directory(rules);
 		fixture._file_io.file(join(rules, "parse-error.md")).write_text("previous rule\n");
@@ -74,39 +99,67 @@ describe("task publication staging", () => {
 	});
 
 	test("restores every previous task document when report publication fails", () => {
-		let file_io: TaskPublicationFailureIO | undefined;
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const reporting_files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
 		const fixture = fixture_factory.create_with_file_io_factory(reporting_files, (root, files) => {
 			const absolute_files = new Map<string, string>();
 			for (const [file, text] of files) {
 				absolute_files.set(resolve(root, file), text);
 			}
-			file_io = new TaskPublicationFailureIO(root);
+			const file_io = new TaskPublicationFailureIO(root);
 			file_io.seed_files(absolute_files);
 			return file_io;
 		});
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		reporting.format([violation("a.ts", 1, "parse-error", 3)], {
-			batch_size: 10,
-			policy: "all",
-			skip_review: false,
-		});
+		reporting.format(
+			[
+				new ViolationValue({
+					file: "a.ts",
+					line: 1,
+					message: "parse-error message",
+					hint: "parse-error hint",
+					rule_id: "parse-error",
+					scope_category: "file",
+				}),
+			],
+			{
+				batch_size: 10,
+				skip_review: false,
+			},
+		);
 		const previous = {
 			report: fixture.task_text("report.md"),
 		};
-		if (file_io !== undefined) {
-			file_io.fail_next_report_write();
-		}
+		fixture._file_io.fail_next_report_write();
 		let current = previous;
 		expect(() => {
 			try {
-				reporting.format([violation("b.ts", 1, "unused-file", 3)], {
-					batch_size: 10,
-					policy: "all",
-					skip_review: false,
-				});
+				reporting.format(
+					[
+						new ViolationValue({
+							file: "b.ts",
+							line: 1,
+							message: "unused-file message",
+							hint: "unused-file hint",
+							rule_id: "unused-file",
+							scope_category: "file",
+						}),
+					],
+					{
+						batch_size: 10,
+						skip_review: false,
+					},
+				);
 			} finally {
 				current = {
 					report: fixture.task_text("report.md"),
@@ -116,55 +169,122 @@ describe("task publication staging", () => {
 		expect(current).toEqual(previous);
 	});
 
-	test("recovers a failed rollback on the next publication in the same process", async () => {
-		let file_io: TaskPublicationFailureIO | undefined;
-		const fixture = fixture_factory.create_with_file_io_factory(reporting_files, (root, files) => {
-			const absolute_files = new Map<string, string>();
-			for (const [file, text] of files) {
-				absolute_files.set(resolve(root, file), text);
-			}
-			file_io = new TaskPublicationFailureIO(root);
-			file_io.seed_files(absolute_files);
-			return file_io;
-		});
+	test("reports a failed rollback when publication and rules restoration fail", () => {
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create_with_file_io_factory(
+			new Map([
+				["a.ts", "const first = 1;\n"],
+				["b.ts", "const first = 1;\n"],
+			]),
+			(root, source_files) => {
+				const file_io = new TaskPublicationFailureIO(root);
+				const source_entries = [...source_files];
+				const absolute_files = new Map(source_entries.map(([file, text]) => [resolve(root, file), text] as const));
+				file_io.seed_files(absolute_files);
+				return file_io;
+			},
+		);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		reporting.format([violation("a.ts", 1, "parse-error", 3)], {
-			batch_size: 10,
-			policy: "all",
-			skip_review: false,
+		const options = { batch_size: 10, skip_review: false } as const;
+		const next_violation = new ViolationValue({
+			file: "b.ts",
+			line: 1,
+			message: "unused-file message",
+			hint: "unused-file hint",
+			rule_id: "unused-file",
+			scope_category: "file",
 		});
-		const staged_rules = join(fixture._root, "staged-rules");
-		fixture._file_io.create_directory(staged_rules);
-		fixture._file_io.file(join(staged_rules, "parse-error.md")).write_text("current rule\n");
-		if (file_io !== undefined) {
-			file_io.fail_next_rules_restore();
-		}
-		const failed = {
-			staged_rules: join(fixture._root, "missing-staged-rules"),
-			rule_ids: ["parse-error"],
-			documents: new Map(),
-		};
+		reporting.format(
+			[
+				new ViolationValue({
+					file: "a.ts",
+					line: 1,
+					message: "parse-error message",
+					hint: "parse-error hint",
+					rule_id: "parse-error",
+					scope_category: "file",
+				}),
+			],
+			options,
+		);
+		fixture._file_io.fail_next_rules_restore();
+		fixture._file_io.fail_next_report_write();
 
-		const failure_message = await Promise.resolve()
-			.then(() => fixture._batch.replace(failed))
-			.then(
-				() => "",
-				(error: unknown) => String(error),
-			);
-		fixture._batch.replace({ ...failed, staged_rules, documents: new Map([["report", "recovered publication"]]) });
+		expect(() => reporting.format([next_violation], options)).toThrow("TaskPublicationRollbackError");
+		expect(fixture._file_io.file(fixture.task_path(".task-publication-lock")).path_exists()).toBe(true);
+	});
+
+	test("recovers a failed rollback on the next publication in the same process", () => {
+		const fixture_factory = new TaskReportingMemoryFixture();
+		const fixture = fixture_factory.create_with_file_io_factory(
+			new Map([
+				["a.ts", "const first = 1;\n"],
+				["b.ts", "const first = 1;\n"],
+			]),
+			(root, source_files) => {
+				const file_io = new TaskPublicationFailureIO(root);
+				const source_entries = [...source_files];
+				const absolute_files = new Map(source_entries.map(([file, text]) => [resolve(root, file), text] as const));
+				file_io.seed_files(absolute_files);
+				return file_io;
+			},
+		);
+		const reporting = new TaskReporting(fixture._root, {
+			file_io: fixture._file_io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
+		const options = { batch_size: 10, skip_review: false } as const;
+		const next_violation = new ViolationValue({
+			file: "b.ts",
+			line: 1,
+			message: "unused-file message",
+			hint: "unused-file hint",
+			rule_id: "unused-file",
+			scope_category: "file",
+		});
+		reporting.format(
+			[
+				new ViolationValue({
+					file: "a.ts",
+					line: 1,
+					message: "parse-error message",
+					hint: "parse-error hint",
+					rule_id: "parse-error",
+					scope_category: "file",
+				}),
+			],
+			options,
+		);
+		fixture._file_io.fail_next_rules_restore();
+		fixture._file_io.fail_next_report_write();
+		let rollback_error: unknown;
+		try {
+			reporting.format([next_violation], options);
+		} catch (error) {
+			rollback_error = error;
+		}
+		const publication_output = reporting.format([next_violation], options);
 
 		expect({
-			failure_message,
-			report: fixture.task_text("report.md"),
-			rule: fixture._file_io.file(join(fixture.task_path("rules"), "parse-error.md")).file_text(),
+			rollback_error,
+			publication_output_has_total: publication_output.includes("Total issues: 1."),
+			report_has_unused_file: fixture.task_text("report.md").includes("unused-file"),
 			lock_exists: fixture._file_io.file(fixture.task_path(".task-publication-lock")).path_exists(),
-		}).toEqual({
-			failure_message: expect.stringContaining("TaskPublicationRollbackError"),
-			report: "recovered publication\n",
-			rule: "current rule\n",
+		}).toMatchObject({
+			rollback_error: { message: expect.stringContaining("TaskPublicationRollbackError") },
+			publication_output_has_total: true,
+			report_has_unused_file: true,
 			lock_exists: false,
 		});
 	});

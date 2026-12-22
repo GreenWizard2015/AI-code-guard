@@ -10,7 +10,7 @@ import type {
 	JestTestAssertionContract,
 	JestTestShapeRuleContract,
 } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { JestTestShapeViolationsOptions } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type ts from "typescript";
 
 /** Responsibilities: _test shape diagnostics_, _test result diagnostics_. **/
@@ -29,24 +29,27 @@ export class JestTestShapeViolations {
 	private readonly _assertion_complexity_diagnostic: RuleContract;
 
 	/** Responsibilities: _Jest test-shape diagnostics initialization_. **/
-	public constructor(
-		file: string,
-		source_file: ts.SourceFile,
-		tests: ts.CallExpression[],
-		expect_aliases: TypeScriptExpressionAliasesContract,
-	) {
-		this._file = file;
-		this._source_file = source_file;
-		this._tests = tests;
-		this._assertion_grouping_rule = new JestAssertionGroupingRule(expect_aliases);
+	public constructor(options: JestTestShapeViolationsOptions) {
+		this._file = options.file;
+		this._source_file = options.source_file;
+		this._tests = options.tests;
+		this._assertion_grouping_rule = new JestAssertionGroupingRule(
+			options.expect_aliases,
+			options.matcher_access,
+			options.ast_adapters,
+		);
 		this._test_lambda_diagnostic = new DiagnosticRule("typescript-jest-test-lambda");
 		this._test_expect_diagnostic = new DiagnosticRule("typescript-jest-test-expect");
 		this._type_test_diagnostic = new DiagnosticRule("typescript-jest-type-only-test");
 		this._exception_only_diagnostic = new DiagnosticRule("test-exception-only");
 		this._assertion_grouping_diagnostic = new DiagnosticRule("test-assertion-grouping");
 		this._assertion_complexity_diagnostic = new DiagnosticRule("test-too-many-assertions");
-		this._test_shape_rule = new JestTestShapeRule(source_file, expect_aliases);
-		this._result_rule = new JestTestResultShapeRule(this._assertion_grouping_rule);
+		this._test_shape_rule = new JestTestShapeRule(options.source_file, options.expect_aliases, options.ast_adapters);
+		this._result_rule = new JestTestResultShapeRule(
+			this._assertion_grouping_rule,
+			options.expect_aliases,
+			options.ast_adapters,
+		);
 	}
 
 	/** Responsibilities: _Jest test-shape diagnostic collection_. **/

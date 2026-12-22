@@ -1,10 +1,11 @@
 # contract-naming
 
-Description: Protocol declarations must use `Contract` exactly once, as the
-final suffix. Concrete classes,
-type aliases, and other declarations must not contain `Contract`, `Prot`,
-`Proto`, `Protocol`, or `Interface`. Protocol names must not contain `Prot`,
-`Proto`, `Protocol`, or `Interface`.
+Description: Protocol declarations must use `Contract` exactly once as the
+final suffix, except adapter protocols, which must use `AdapterProtocol`
+exactly once as the final suffix. Concrete classes, type aliases, and other
+declarations must not contain `Contract`, `Prot`, `Proto`, `Protocol`, or
+`Interface`. Protocol names must not contain `Prot`, `Proto`, or `Interface`
+before their required final suffix.
 
 ## Bad
 
@@ -54,6 +55,9 @@ class CacheContract(Protocol):
     def content_text(self) -> str: ...
     def readable(self) -> bool: ...
     def label(self, prefix: str) -> str: ...
+
+class FileSystemAdapterProtocol(Protocol):
+    def read_text(self, path: str) -> str: ...
 
 # File: src/cache_entry.py
 from src.protocols import CacheContract

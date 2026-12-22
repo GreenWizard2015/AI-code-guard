@@ -1,4 +1,8 @@
 import { TYPE_SCRIPT_CALLABLE_BODY_KINDS } from "src/constants";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
@@ -10,6 +14,9 @@ export class TypeScriptOpenTypeAnalysis {
 	private readonly _callable_body_cache: WeakMap<ts.Node, boolean>;
 	private readonly _collected_sources: Set<ts.SourceFile>;
 	private readonly _type_aliases: TypeScriptTypeAliasesContract;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _callable body membership_. **/
 	private _callable_body(body_candidate: ts.Node): boolean {
@@ -32,24 +39,17 @@ export class TypeScriptOpenTypeAnalysis {
 
 	/** Responsibilities: _callable declaration body matching_. **/
 	private _is_callable_body(declaration: ts.Node, candidate: ts.Node): boolean {
-		switch (declaration.kind) {
-			case ts.SyntaxKind.FunctionDeclaration:
-				return ts.isFunctionDeclaration(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.FunctionExpression:
-				return ts.isFunctionExpression(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.ArrowFunction:
-				return ts.isArrowFunction(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.MethodDeclaration:
-				return ts.isMethodDeclaration(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.Constructor:
-				return ts.isConstructorDeclaration(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.GetAccessor:
-				return ts.isGetAccessorDeclaration(declaration) && declaration.body === candidate;
-			case ts.SyntaxKind.SetAccessor:
-				return ts.isSetAccessorDeclaration(declaration) && declaration.body === candidate;
-			default:
-				return false;
+		if (!this._callable_body_kinds.has(declaration.kind)) {
+			return false;
 		}
+		const body_state = this._callables.executable_function_like(declaration);
+		if (!body_state.present()) {
+			return false;
+		}
+		return body_state.evaluate(
+			() => false,
+			(callable_declaration, body) => callable_declaration === declaration && body === candidate,
+		);
 	}
 
 	/** Responsibilities: _unbounded type classification_. **/
@@ -63,7 +63,7 @@ export class TypeScriptOpenTypeAnalysis {
 		if (unbounded_node.kind === ts.SyntaxKind.ObjectKeyword) {
 			return true;
 		}
-		if (!ts.isTypeReferenceNode(unbounded_node)) {
+		if (!this._type_nodes.is_type_reference(unbounded_node)) {
 			return false;
 		}
 		const type_name = unbounded_node.typeName.getText();
@@ -75,13 +75,15 @@ export class TypeScriptOpenTypeAnalysis {
 		if (type_node.kind === ts.SyntaxKind.StringKeyword || type_node.kind === ts.SyntaxKind.NumberKeyword) {
 			return true;
 		}
-		if (ts.isUnionTypeNode(type_node)) {
+		if (this._type_nodes.is_union_type(type_node)) {
 			return type_node.types.some((item) => this._key_space(item));
 		}
-		if (ts.isTypeOperatorNode(type_node)) {
-			return type_node.operator === ts.SyntaxKind.KeyOfKeyword && type_node.type.kind === ts.SyntaxKind.AnyKeyword;
+		const any_key_operator = this._typescript.declaration_structure.type_operator_node(type_node).visit((operator) =>
+				operator.operator === ts.SyntaxKind.KeyOfKeyword && operator.type.kind === ts.SyntaxKind.AnyKeyword, () => false);
+		if (any_key_operator) {
+			return true;
 		}
-		if (!ts.isTypeReferenceNode(type_node)) {
+		if (!this._type_nodes.is_type_reference(type_node)) {
 			return false;
 		}
 		const resolved = this._type_aliases.resolve(type_node.typeName.getText());
@@ -99,17 +101,19 @@ export class TypeScriptOpenTypeAnalysis {
 
 	/** Responsibilities: _Record key-space classification_. **/
 	private _record_key_space(record_type: ts.TypeReferenceNode): boolean {
-		if (!ts.isIdentifier(record_type.typeName) || record_type.typeName.text !== "Record") {
-			return false;
-		}
-		for (const key_type of record_type.typeArguments ?? []) {
-			return this._key_space(key_type);
-		}
-		return false;
+		return this._typescript.syntax.identifier(record_type.typeName).visit((identifier) => {
+				if (identifier.text !== "Record") {
+					return false;
+				}
+				for (const key_type of record_type.typeArguments ?? []) {
+					return this._key_space(key_type);
+				}
+				return false;
+			}, () => false);
 	}
 
 	/** Responsibilities: _analysis state initialization_. **/
-	public constructor(aliases: TypeScriptTypeAliasesContract) {
+	public constructor(aliases: TypeScriptTypeAliasesContract, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._callable_body_kinds = new Set(TYPE_SCRIPT_CALLABLE_BODY_KINDS);
 		this._unbounded_type_names = new Set(["any", "unknown", "object", "Object"]);
 		this._unbounded_type_kinds = new Set([
@@ -121,6 +125,9 @@ export class TypeScriptOpenTypeAnalysis {
 		this._callable_body_cache = new WeakMap<ts.Node, boolean>();
 		this._collected_sources = new Set<ts.SourceFile>();
 		this._type_aliases = aliases;
+		this._callables = ast_adapters.declarations.callables;
+		this._typescript = ast_adapters.typescript;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
 	}
 
 	/** Responsibilities: _source type alias collection_. **/
@@ -139,24 +146,25 @@ export class TypeScriptOpenTypeAnalysis {
 			return false;
 		}
 		const parent = report_node.parent;
-		const alias_type = parent !== undefined && ts.isTypeAliasDeclaration(parent) && parent.type === report_node;
+		let alias_type = false;
+		if (parent !== undefined) {
+			alias_type = this._typescript.member_declaration.type_alias_declaration(parent).visit((alias) => alias.type === report_node, () => false);
+		}
 		return !this._callable_body(report_node) || alias_type;
 	}
 
 	/** Responsibilities: _index signature classification_. **/
 	public index_signature(index_node: ts.Node): boolean {
-		if (ts.isIndexSignatureDeclaration(index_node)) {
+		const index_signature = this._typescript.declaration_structure.index_signature_declaration(index_node).visit(() => true, () => false);
+		if (index_signature) {
 			return true;
 		}
-		if (!ts.isMappedTypeNode(index_node)) {
-			return false;
-		}
-		return this._mapped_key_space(index_node);
+		return this._typescript.declaration_structure.mapped_type_node(index_node).visit((mapped_type) => this._mapped_key_space(mapped_type), () => false);
 	}
 
 	/** Responsibilities: _Record signature classification_. **/
 	public record_signature(record_node: ts.Node): boolean {
-		if (!ts.isTypeReferenceNode(record_node)) {
+		if (!this._type_nodes.is_type_reference(record_node)) {
 			return false;
 		}
 		return this._record_key_space(record_node);

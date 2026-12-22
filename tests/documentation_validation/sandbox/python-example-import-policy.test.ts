@@ -1,25 +1,29 @@
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { describe, expect, jest, test } from "@jest/globals";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
-import { DocumentationExampleSandbox } from "documentation_validation/sandbox/documentation_example_sandbox";
+import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
+import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
+import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
 import type {
 	CallableDocumentationPythonProcessRunner,
+	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
 } from "documentation_validation/types";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { PYTHON_SANDBOX_EXAMPLE } from "tests/documentation_validation/constants";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
+import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
 describe("Python example import policy", () => {
-	let fixture = new DocumentationProjectFixture("/virtual/template-python", {});
-	fixture.initialize_sources();
-	let python_runner = jest.fn<CallableDocumentationPythonProcessRunner>();
-	let sandbox = new DocumentationExampleSandbox(python_runner);
-	let linted_source_texts: string[] = [];
-	let lint_runner: DocumentationExampleLintContract = {
-		lint: () => [],
-		with_worker: async (operation) => await operation(),
-	};
-
-	beforeEach(() => {
+	test("validates the expanded Python documentation example", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const markdown = [
 			"# empty-error-handler",
 			"## Good",
@@ -38,11 +42,11 @@ describe("Python example import policy", () => {
 			"output.report()",
 			"```",
 		].join("\n");
-		fixture = new DocumentationProjectFixture("/virtual/template-python", {
+		const fixture = new DocumentationProjectFixture("/virtual/template-python", {
 			"docs/rules/python/empty-error-handler.md": markdown,
 		});
-		fixture.initialize_sources();
-		python_runner = jest.fn<CallableDocumentationPythonProcessRunner>(() => ({
+		fixture.initialize_sources(new NodePathAdapter());
+		const python_runner = jest.fn<CallableDocumentationPythonProcessRunner>(() => ({
 			pid: 1,
 			output: [],
 			stdout: JSON.stringify({ stdout: "first\nsecond\n", exit_code: 0 }),
@@ -50,77 +54,118 @@ describe("Python example import policy", () => {
 			status: 0,
 			signal: null,
 		}));
-		sandbox = new DocumentationExampleSandbox(python_runner);
-		linted_source_texts = [];
-		lint_runner = {
+		const sandbox = sandbox_fixture.create(
+			python_runner,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
+		const lint_runner: DocumentationExampleLintContract = {
+			lint: () => [],
+			with_worker: async (operation) => await operation(),
+		};
+		const validation_runner = new CliDocumentationValidation(
+			{
+				root: fixture._root,
+				rule_ids: ["empty-error-handler"],
+				lint_runner,
+				executor: sandbox,
+				source_io: fixture._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
+		);
+		const validation = validation_runner.validate([]);
+		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
+		const python_input = python_runner.mock.calls.map((invocation) => String(invocation[2].input)).join("\n");
+
+		expect({
+			good_results: good_results.map(({ example, passed, structural_errors }) => ({
+				kind: example.kind,
+				passed,
+				structural_errors,
+			})),
+			python_invocations: python_runner.mock.calls.length,
+			expanded_first: python_input.includes('print(\\"first\\")'),
+			expanded_second: python_input.includes('print(\\"second\\")'),
+			no_template: !python_input.includes("{{label}}"),
+		}).toEqual({
+			good_results: [{ kind: "Good", passed: true, structural_errors: [] }],
+			python_invocations: 1,
+			expanded_first: true,
+			expanded_second: true,
+			no_template: true,
+		});
+	});
+
+	test("sends expanded Python source to linting", () => {
+		const path_adapter = new NodePathAdapter();
+		const markdown = [
+			"# empty-error-handler",
+			"## Good",
+			"```py",
+			"# File: domain/output.py",
+			"class Output:",
+			"    def report(self) -> None:",
+			'        {% const labels = ["first", "second"] %}',
+			"        {% for label in labels %}",
+			'        print("{{label}}")',
+			"        {% endfor %}",
+			"",
+			"# File: cli.py",
+			"from domain.output import Output",
+			"output = Output()",
+			"output.report()",
+			"```",
+		].join("\n");
+		const fixture = new DocumentationProjectFixture("/virtual/template-python", {
+			"docs/rules/python/empty-error-handler.md": markdown,
+		});
+		fixture.initialize_sources(path_adapter);
+		const linted_source_texts: string[] = [];
+		const lint_runner: DocumentationExampleLintContract = {
 			lint: (_root, _source, _rule, source_files) => {
 				linted_source_texts.push(...source_files.map((source_file) => source_file.text));
 				return [];
 			},
 			with_worker: async (operation) => await operation(),
 		};
-	});
-
-	test("validates the expanded Python documentation example", () => {
-		const validation_runner = new CliDocumentationValidation(
-			fixture._root,
-			["empty-error-handler"],
+		const executor: DocumentationExampleExecutorContract = {
+			capture_output: () => ({ stdout: "first\nsecond\n", exit_code: 0 }),
+		};
+		const validation_runner = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["empty-error-handler"],
 			lint_runner,
-			sandbox,
-			fixture._source_io,
-		);
-		const validation = validation_runner.validate([]);
-		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
-
-		expect(
-			good_results.map(({ example, passed, structural_errors }) => ({
-				kind: example.kind,
-				passed,
-				structural_errors,
-			})),
-		).toEqual([{ kind: "Good", passed: true, structural_errors: [] }]);
-	});
-
-	test("sends expanded Python source to linting and execution", () => {
-		const validation_runner = new CliDocumentationValidation(
-			fixture._root,
-			["empty-error-handler"],
-			lint_runner,
-			sandbox,
-			fixture._source_io,
-		);
-		const validation = validation_runner.validate([]);
-		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
-		const captured_input = python_runner.mock.calls.map((invocation) => String(invocation[2].input)).join("\n");
+			executor,
+			source_io: fixture._source_io,
+			path_adapter,
+		});
+		validation_runner.validate([]);
 		const linted_source = linted_source_texts.join("\n");
-
 		expect({
-			good_result_count: good_results.length,
-			python_invocations: python_runner.mock.calls.length,
-			expanded_source: captured_input.includes('print(\\"first\\")') && captured_input.includes('print(\\"second\\")'),
-			no_template_in_payload: !captured_input.includes("{{label}}"),
 			first_linted: linted_source.includes('print("first")'),
 			second_linted: linted_source.includes('print("second")'),
-			no_template_in_lint: !linted_source.includes("{{label}}"),
-		}).toEqual({
-			good_result_count: 1,
-			python_invocations: 1,
-			expanded_source: true,
-			no_template_in_payload: true,
-			first_linted: true,
-			second_linted: true,
-			no_template_in_lint: true,
-		});
+			no_template: !linted_source.includes("{{label}}"),
+		}).toEqual({ first_linted: true, second_linted: true, no_template: true });
 	});
 
 	test("rejects Python network access before invoking the runtime", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.py", text: "if True: import socket" }],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
 
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect(result).toEqual({
@@ -131,6 +176,12 @@ describe("Python example import policy", () => {
 	});
 
 	test("allows unittest contracts without enabling discovery APIs", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -149,11 +200,15 @@ describe("Python example import policy", () => {
 			status: 0,
 			signal: null,
 		}));
-		const result_sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const result_sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = result_sandbox.capture_output(example);
 		const invocations = python_runner_mock.mock.calls.map(([command, arguments_, options]) => ({
 			command,
-			arguments_prefix: arguments_.slice(0, 3),
+			arguments_prefix: arguments_.slice(0, 2).join(" "),
 			input: options.input,
 		}));
 
@@ -162,7 +217,7 @@ describe("Python example import policy", () => {
 			invocations: [
 				{
 					command: "python3",
-					arguments_prefix: ["-I", "-S", "-c"],
+					arguments_prefix: "-I -S",
 					input: expect.stringContaining('"tests/test_value.py"'),
 				},
 			],
@@ -170,12 +225,22 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects submodule access through an allowed Python standard module", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.py", text: "import dataclasses.sys" }],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect(result).toEqual({
@@ -186,6 +251,12 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects literal Python dynamic imports outside example modules", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -194,7 +265,11 @@ describe("Python example import policy", () => {
 			],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect({ result, ran: python_runner_mock.mock.calls.length }).toEqual({
@@ -204,12 +279,22 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects Python file access before invoking the runtime", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.py", text: 'open("/tmp/example", "w")' }],
 		};
 		const python_runner_mock = jest.fn<CallableDocumentationPythonProcessRunner>();
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect(result).toEqual({
@@ -220,6 +305,12 @@ describe("Python example import policy", () => {
 	});
 
 	test("allows normal Python dunder methods", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters = adapter_fixture.adapters();
+		const sandbox_fixture = new DocumentationExampleSandboxFixture(
+			new TypeScriptExampleVmAdapter(),
+			new DocumentationAssertAdapter(),
+		);
 		const example = {
 			...PYTHON_SANDBOX_EXAMPLE,
 			source_files: [
@@ -238,7 +329,11 @@ describe("Python example import policy", () => {
 			status: 0,
 			signal: null,
 		}));
-		const sandbox = new DocumentationExampleSandbox(python_runner_mock);
+		const sandbox = sandbox_fixture.create(
+			python_runner_mock,
+			new DocumentationExampleOutput(),
+			project_context_adapters,
+		);
 		const result = sandbox.capture_output(example);
 
 		expect({ result, ran: python_runner_mock.mock.calls.length }).toEqual({

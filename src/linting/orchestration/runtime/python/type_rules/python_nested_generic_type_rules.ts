@@ -1,6 +1,7 @@
+import { AstClassNode } from "src/types";
 import { PYTHON_CALLABLE_TYPE_PREFIX } from "src/constants";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 

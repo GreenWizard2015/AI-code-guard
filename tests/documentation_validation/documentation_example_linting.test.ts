@@ -1,10 +1,12 @@
 import { describe, expect, test } from "@jest/globals";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
 import { ExampleKind } from "documentation_validation/types";
-import { LintRunConfiguration } from "src/core/lint_run_configuration";
 import { DocumentationValidationSession } from "src/core/support/documentation_validation_session";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TestFixture } from "tests/core/test-fixture";
 import { PYTHON_RULE_EXAMPLES, TYPESCRIPT_RULE_EXAMPLES } from "tests/documentation_validation/constants";
 import { DocumentationExampleExecutorProbe } from "tests/documentation_validation/documentation_example_executor_probe";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
@@ -20,16 +22,22 @@ describe("documentation example linting with real analyzers", () => {
 					"docs/rules/python/empty-error-handler.md": PYTHON_RULE_EXAMPLES,
 				}),
 			),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
-		const configuration = new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd()));
-		const lint_runner = new DocumentationValidationSession(configuration, configuration);
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = test_fixture.lint_configuration();
+		const lint_runner = new DocumentationValidationSession(configuration, configuration, new NodePathAdapter());
+		const rule_ids = [...RULE_DATA_BY_ID.keys()];
 		const validator = new CliDocumentationValidation(
-			project._root,
-			lint_runner.rule_ids(),
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids,
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
 		const validation = await lint_runner.with_worker(async () => validator.validate(["empty-error-handler"]));
 		const good_results = validation.results
@@ -38,13 +46,23 @@ describe("documentation example linting with real analyzers", () => {
 				example.language,
 				violations.map((violation) => [violation.rule_id(), violation.file(), violation.line()]),
 			]);
-		const all_results = validation.results.map(({ example, passed }) => [example.kind, example.language, passed]);
-		const target_diagnostics = validation.results.map(({ example, violations }) => {
-			if (example.kind === ExampleKind.BAD) {
-				return violations.some((violation) => violation.rule_id() === "empty-error-handler");
-			}
-			return violations.length === 0;
-		});
+		const all_results = Object.fromEntries(
+			validation.results.map(({ example, passed }) => [
+				`${example.kind.toLowerCase()}_${example.language}`,
+				{ kind: example.kind, language: example.language, passed },
+			]),
+		);
+		const target_diagnostics = Object.fromEntries(
+			validation.results.map(({ example, violations }) => {
+				let target_diagnostic_found: boolean;
+				if (example.kind === ExampleKind.BAD) {
+					target_diagnostic_found = violations.some((violation) => violation.rule_id() === "empty-error-handler");
+				} else {
+					target_diagnostic_found = violations.length === 0;
+				}
+				return [`${example.kind.toLowerCase()}_${example.language}`, target_diagnostic_found];
+			}),
+		);
 		const unrelated_diagnostics = validation.results
 			.filter(({ example }) => !example.rule_id.startsWith("responsibilities"))
 			.flatMap(({ violations }) => violations)
@@ -61,17 +79,17 @@ describe("documentation example linting with real analyzers", () => {
 				["ts", []],
 				["py", []],
 			],
-			all_results: [
-				["Bad", "ts", true],
-				["Good", "ts", true],
-				["Bad", "py", true],
-				["Good", "py", true],
-			],
+			all_results: {
+				bad_ts: { kind: "Bad", language: "ts", passed: true },
+				good_ts: { kind: "Good", language: "ts", passed: true },
+				bad_py: { kind: "Bad", language: "py", passed: true },
+				good_py: { kind: "Good", language: "py", passed: true },
+			},
 			document_statuses: [
 				{ file_name: "docs/rules/typescript/empty-error-handler.md", passed: true },
 				{ file_name: "docs/rules/python/empty-error-handler.md", passed: true },
 			],
-			target_diagnostics: [true, true, true, true],
+			target_diagnostics: { bad_ts: true, good_ts: true, bad_py: true, good_py: true },
 			unrelated_diagnostics: [],
 		});
 	});
@@ -79,8 +97,9 @@ describe("documentation example linting with real analyzers", () => {
 	test("lints TypeScript and Python virtual sources and retains unresolved-import diagnostics", async () => {
 		const typescript_root = "/virtual/ai-code-guard-virtual-typescript";
 		const python_root = "/virtual/ai-code-guard-virtual-python";
-		const configuration = new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd()));
-		const lint_runner = new DocumentationValidationSession(configuration, configuration);
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = test_fixture.lint_configuration();
+		const lint_runner = new DocumentationValidationSession(configuration, configuration, new NodePathAdapter());
 		const result = await lint_runner.with_worker(() =>
 			Promise.resolve().then(() => {
 				const typescript_violations = lint_runner.lint(typescript_root, "src/service.ts", "missing-import", [

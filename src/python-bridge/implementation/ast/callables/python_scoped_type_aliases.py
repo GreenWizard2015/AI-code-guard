@@ -6,7 +6,7 @@ from implementation.ast.callables.python_scoped_type_alias_node import (
     PythonScopedTypeAliasNode,
 )
 from implementation.ast.callables.types import PythonTypeAliasRecord
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import PythonReferenceAliasesContract
@@ -43,10 +43,16 @@ class PythonScopedTypeAliases:
             current = target
         return current
 
-    def __init__(self, tree: ast.AST, node_index: PythonAstNodeIndexContract) -> None:
+    def __init__(
+        self,
+        tree: ast.AST,
+        node_index: PythonAstNodeIndexContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+    ) -> None:
         """Responsibilities: _scoped alias source state_."""
         self._tree: ast.AST = tree
         self._node_index: PythonAstNodeIndexContract = node_index
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
         self._aliases: list[PythonTypeAliasRecord] = []
 
     def source_tree(self) -> ast.AST:
@@ -57,11 +63,16 @@ class PythonScopedTypeAliases:
         """Responsibilities: _alias node index access_."""
         return self._node_index
 
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol:
+        """Responsibilities: _alias source rendering access_."""
+        return self._source_adapter
+
     def collect(self) -> None:
         """Responsibilities: _scoped aliases_."""
         self._aliases.clear()
         reference_aliases: PythonReferenceAliasesContract = PythonReferenceAliases(
             PythonReferenceAliasState(),
+            self._source_adapter,
         )
         for node in self._node_index.nodes(self._tree):
             match node:
@@ -78,6 +89,6 @@ class PythonScopedTypeAliases:
         alias_node = PythonScopedTypeAliasNode(
             context,
             self,
-            PythonReferenceAliases(PythonReferenceAliasState()),
+            PythonReferenceAliases(PythonReferenceAliasState(), self._source_adapter),
         )
         return self._resolve_chain(name, context.lineno, alias_node.scope_chain())

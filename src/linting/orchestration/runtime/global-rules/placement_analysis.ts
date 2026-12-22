@@ -1,5 +1,5 @@
-import { basename, dirname, extname, relative } from "node:path";
 import {
+	DOCUMENTATION_FUNCTIONS_MODULE_NAME,
 	MIN_PER_DIRECTORY,
 	MODULE_CONSTANT_KIND,
 	MODULE_INTERFACE_KIND,
@@ -8,9 +8,13 @@ import {
 	PLACEMENT_DIAGNOSTIC_GUIDANCE,
 } from "src/constants";
 import { PlacementPath } from "src/linting/orchestration/runtime/global-rules/placement_path";
+import type { PlacementAnalysisOptions } from "src/linting/orchestration/runtime/global-rules/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { MODULE_FUNCTION_KIND, MODULE_PROTOCOL_NAME } from "src/rules/constants";
 import type { PlacementAnalysisContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters, type RuleParametersContract } from "src/types";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _placement candidate analysis_, _destination path suggestions_. **/
 export class PlacementAnalysis implements PlacementAnalysisContract {
@@ -24,11 +28,12 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 	private readonly _importer_parts: string[][];
 	private readonly _common_parts: string[];
 	private readonly _common: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _suggested module locations_. **/
 	private suggested_locations(): string {
-		const file_name = basename(this._target_path);
-		const stem = file_name.slice(0, -extname(file_name).length);
+		const file_name = this._path_adapter.basename(this._target_path);
+		const stem = file_name.slice(0, -this._path_adapter.extname(file_name).length);
 		let common_file = `${this._common}/${file_name}`;
 		if (!this._common) {
 			common_file = file_name;
@@ -45,20 +50,12 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 		return `${common_file} or ${focused_file}`;
 	}
 
-	/** Responsibilities: _member location prefix_. **/
-	private common_prefix(): string {
-		if (!this._common) {
-			return "";
-		}
-		return `${this._common}/`;
-	}
-
 	/** Responsibilities: _package placement path_. **/
 	private package_prefix(): string {
 		if (!this._boundary) {
 			return "";
 		}
-		return relative(this._root, this._boundary).replaceAll("\\", "/");
+		return this._path_adapter.relative(this._root, this._boundary).replaceAll("\\", "/");
 	}
 
 	/** Responsibilities: _package-qualified placement path_. **/
@@ -73,7 +70,7 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 	/** Responsibilities: _construction importer names_. **/
 	private importer_names(): string {
 		return this._importers
-			.map((file) => relative(this._root, file))
+			.map((file) => this._path_adapter.relative(this._root, file))
 			.sort()
 			.join(", ");
 	}
@@ -93,7 +90,7 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 		if (grouping_depth < 1 || grouping_depth > 2) {
 			return false;
 		}
-		const source_count = this._directory_source_counts.get(dirname(this._target_path));
+		const source_count = this._directory_source_counts.get(this._path_adapter.dirname(this._target_path));
 		if (source_count === undefined) {
 			return false;
 		}
@@ -115,22 +112,39 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 		return this._target_parts.length - this._common_parts.length >= 2;
 	}
 
+	/** Responsibilities: _member destination lookup_. **/
+	private member_file_name(kind: string): string {
+		if (kind === MODULE_CONSTANT_KIND) {
+			return `${MODULE_CONSTANT_KIND}s`;
+		}
+		if (kind === MODULE_TYPE_KIND || kind === MODULE_INTERFACE_KIND || kind === MODULE_PROTOCOL_KIND) {
+			if (kind === MODULE_PROTOCOL_KIND) {
+				return MODULE_PROTOCOL_NAME;
+			}
+			return "types";
+		}
+		if (kind === MODULE_FUNCTION_KIND) {
+			return DOCUMENTATION_FUNCTIONS_MODULE_NAME;
+		}
+		return "";
+	}
+
 	/** Responsibilities: _placement analysis initialization_. **/
-	public constructor(
-		root: string,
-		files: ReadonlySet<string>,
-		target: string,
-		importers: string[],
-		directory_source_counts: ReadonlyMap<string, number>,
-	) {
-		this._root = root;
-		this._directory_source_counts = directory_source_counts;
-		this._target_path = target;
-		this._importers = importers;
-		this._placement_path = new PlacementPath(root, files);
-		this._boundary = this._placement_path.python_package_root(target);
-		this._target_parts = this._placement_path.boundary_path_parts(this._boundary, target);
-		this._importer_parts = importers.map((file) => this._placement_path.boundary_path_parts(this._boundary, file));
+	public constructor(options: PlacementAnalysisOptions) {
+		if (typeof options !== "object" || options === null) {
+			throw new TypeError("PlacementAnalysis requires an options object");
+		}
+		this._root = options.root;
+		this._directory_source_counts = options.directory_source_counts;
+		this._target_path = options.target;
+		this._importers = options.importers;
+		this._path_adapter = options.path_adapter;
+		this._placement_path = new PlacementPath(options.root, options.files, options.path_adapter);
+		this._boundary = this._placement_path.python_package_root(options.target);
+		this._target_parts = this._placement_path.boundary_path_parts(this._boundary, options.target);
+		this._importer_parts = options.importers.map((file) =>
+			this._placement_path.boundary_path_parts(this._boundary, file),
+		);
 		this._common_parts = this._placement_path.common_parts(this._importer_parts);
 		this._common = this._common_parts.join("/");
 	}
@@ -150,20 +164,17 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 
 	/** Responsibilities: _member destination lookup_. **/
 	public member_location(kind: string): string {
-		const prefix = this.common_prefix();
-		const extension = extname(this._target_path);
-		if (kind === MODULE_CONSTANT_KIND) {
-			return this.qualify_package_path(`${prefix}constants${extension}`);
-		}
-		if (kind === MODULE_TYPE_KIND || kind === MODULE_INTERFACE_KIND || kind === MODULE_PROTOCOL_KIND) {
-			let file_name = "types";
-			if (kind === MODULE_PROTOCOL_KIND) {
-				file_name = MODULE_PROTOCOL_NAME;
-			}
-			return this.qualify_package_path(`${prefix}${file_name}${extension}`);
-		}
+		const extension = this._path_adapter.extname(this._target_path);
 		if (kind === MODULE_FUNCTION_KIND) {
-			return this.qualify_package_path(`functions${extension}`);
+			return `${DOCUMENTATION_FUNCTIONS_MODULE_NAME}${extension}`;
+		}
+		let prefix = "";
+		if (this._common.length > 0) {
+			prefix = `${this._common}/`;
+		}
+		const member_file = this.member_file_name(kind);
+		if (member_file.length > 0) {
+			return this.qualify_package_path(`${prefix}${member_file}${extension}`);
 		}
 		return this.qualify_package_path(this.suggested_locations());
 	}
@@ -172,7 +183,7 @@ export class PlacementAnalysis implements PlacementAnalysisContract {
 	public parameters(members: string): RuleParametersContract {
 		return new RuleParameters(
 			new Map<RuleParameterName, string>([
-				[RuleParameterName.Target, relative(this._root, this._target_path)],
+				[RuleParameterName.Target, this._path_adapter.relative(this._root, this._target_path)],
 				[RuleParameterName.Importers, this.importer_names()],
 				[RuleParameterName.Members, members],
 				[RuleParameterName.PlacementMessage, "module is placed deeper than its import boundary"],

@@ -4,17 +4,38 @@ import {
 } from "documentation_validation/constants";
 import type { TypeScriptReflectionPolicyContract } from "documentation_validation/protocols";
 import { TYPESCRIPT_PROTOTYPE_NAME, TYPESCRIPT_SAFE_OBJECT_METHOD_NAMES } from "src/constants";
-import ts from "typescript";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+	TypeScriptCompilerSemanticsAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
+
 
 /** Responsibilities: _reflection access policy_, _safe prototype operations_. **/
 export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyContract {
 	private readonly _path: string;
 	private readonly _source: ts.SourceFile;
+	private readonly _class_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _expression_shapes: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
+	private readonly _compiler_semantics: TypeScriptCompilerSemanticsAdapterProtocol;
 
 	/** Responsibilities: _local class name lookup_. **/
 	private class_declared(class_name: string): boolean {
 		for (const statement of this._source.statements) {
-			if (!ts.isClassDeclaration(statement) || statement.name === undefined) {
+			if (!this._class_declarations.is_class_declaration(statement)) {
+				continue;
+			}
+			if (statement.name === undefined) {
 				continue;
 			}
 			if (statement.name.text === class_name) {
@@ -27,14 +48,17 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 	/** Responsibilities: _prototype member assignment classification_. **/
 	private is_member_assignment(prototype_member: ts.PropertyAccessExpression): boolean {
 		const member_access = prototype_member.parent;
-		if (!ts.isPropertyAccessExpression(member_access)) {
+		if (!this._expression_shapes.is_property_access(member_access)) {
 			return false;
 		}
 		const assignment = member_access.parent;
-		if (!ts.isBinaryExpression(assignment) || assignment.left !== member_access) {
+		if (!this._expression_shapes.is_binary_expression(assignment)) {
 			return false;
 		}
-		return assignment.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+		if (assignment.left !== member_access) {
+			return false;
+		}
+		return this._compiler_semantics.simple_assignment_operator(assignment.operatorToken);
 	}
 
 	/** Responsibilities: _local prototype assignment recognition_. **/
@@ -42,7 +66,7 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 		if (prototype_member.name.text !== TYPESCRIPT_PROTOTYPE_NAME) {
 			return false;
 		}
-		if (!ts.isIdentifier(prototype_member.expression)) {
+		if (!this._expression_shapes.is_identifier(prototype_member.expression)) {
 			return false;
 		}
 		if (!this.is_member_assignment(prototype_member)) {
@@ -56,11 +80,17 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 		if (prototype_access.name.text !== TYPESCRIPT_PROTOTYPE_NAME) {
 			return false;
 		}
-		if (!ts.isIdentifier(prototype_access.expression) || prototype_access.expression.text !== "Object") {
+		if (!this._expression_shapes.is_identifier(prototype_access.expression)) {
+			return false;
+		}
+		if (prototype_access.expression.text !== "Object") {
 			return false;
 		}
 		const method = prototype_access.parent;
-		if (!ts.isPropertyAccessExpression(method) || method.expression !== prototype_access) {
+		if (!this._expression_shapes.is_property_access(method)) {
+			return false;
+		}
+		if (method.expression !== prototype_access) {
 			return false;
 		}
 		return TYPESCRIPT_SAFE_OBJECT_METHOD_NAMES.has(method.name.text);
@@ -71,11 +101,14 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 		if (!TYPESCRIPT_SAFE_OBJECT_METHOD_NAMES.has(method.name.text)) {
 			return false;
 		}
-		if (!ts.isPropertyAccessExpression(method.expression)) {
+		if (!this._expression_shapes.is_property_access(method.expression)) {
 			return false;
 		}
 		const prototype = method.expression;
-		if (prototype.name.text !== TYPESCRIPT_PROTOTYPE_NAME || !ts.isIdentifier(prototype.expression)) {
+		if (prototype.name.text !== TYPESCRIPT_PROTOTYPE_NAME) {
+			return false;
+		}
+		if (!this._expression_shapes.is_identifier(prototype.expression)) {
 			return false;
 		}
 		return prototype.expression.text === "Object";
@@ -86,7 +119,7 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 		if (call_access.name.text !== "call") {
 			return false;
 		}
-		if (!ts.isPropertyAccessExpression(call_access.expression)) {
+		if (!this._expression_shapes.is_property_access(call_access.expression)) {
 			return false;
 		}
 		return this.safe_prototype_call(call_access.expression);
@@ -106,8 +139,13 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 		if (argument === undefined) {
 			return "";
 		}
-		if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) {
+		if (this._expression_literals.is_string_literal(argument)) {
 			return argument.text;
+		}
+		const static_template = this._expression_literals.static_template({ node: argument });
+		const template_value = static_template.map((node) => node.text, () => "");
+		if (template_value.length > 0) {
+			return template_value;
 		}
 		return "";
 	}
@@ -142,28 +180,37 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 	}
 
 	/** Responsibilities: _reflection policy setup_. **/
-	public constructor(path: string, source: ts.SourceFile) {
+	public constructor(
+		path: string,
+		source: ts.SourceFile,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._path = path;
 		this._source = source;
+		this._class_declarations = ast_adapters.declarations.callables;
+		this._expression_shapes = ast_adapters.expressions.shape;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._traversal = ast_adapters.compiler.traversal;
+		this._compiler_semantics = ast_adapters.compiler.compiler_semantics;
 	}
 
 	/** Responsibilities: _reflection diagnostics_. **/
 	public issues(): readonly string[] {
 		const issues: string[] = [];
 		const visit = (node: ts.Node): void => {
-			if (ts.isPropertyAccessExpression(node)) {
+			if (this._expression_shapes.is_property_access(node)) {
 				const issue = this.property_access_issue(node);
 				if (issue.length > 0) {
 					issues.push(issue);
 				}
 			}
-			if (ts.isElementAccessExpression(node)) {
+			if (this._expression_shapes.is_element_access(node)) {
 				const issue = this.element_access_issue(node);
 				if (issue.length > 0) {
 					issues.push(issue);
 				}
 			}
-			ts.forEachChild(node, visit);
+			this._traversal.for_each_child(node, visit);
 		};
 		visit(this._source);
 		return issues;

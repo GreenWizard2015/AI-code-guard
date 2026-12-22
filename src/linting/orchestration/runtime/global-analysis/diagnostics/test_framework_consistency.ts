@@ -4,7 +4,8 @@ import type { PythonTestFramework, TestFrameworkFile } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _Python test frameworks classification_, _report framework inconsistencies_. **/
 export class TestFrameworkConsistency {

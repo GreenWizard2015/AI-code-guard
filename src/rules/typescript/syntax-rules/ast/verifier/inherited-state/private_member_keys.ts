@@ -1,13 +1,11 @@
-import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
-import { TypeScriptStaticKeyAliases } from "src/parser/type_script_static_key_aliases";
-import { TypeScriptStaticArrayKeys } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_keys";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { PrivateMemberKeysContract, StaticExpressionOperationsContract } from "src/shared_services_protocols";
+import type { PrivateMemberKeysContract } from "src/shared_services_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptStaticArrayKeysContract,
 	TypeScriptStaticKeyAliasesContract,
 } from "src/typescript_runtime_protocols";
+import type { AliasedMemberKeyQuery, ResolvedMemberKeyQuery } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/types";
 import ts from "typescript";
 
 /** Responsibilities: _literal member resolution_, _aliased key resolution_. **/
@@ -15,53 +13,89 @@ export class PrivateMemberKeys implements PrivateMemberKeysContract {
 	private readonly _static_expression_values: StaticExpressionValuesContract;
 	private readonly _static_key_aliases: TypeScriptStaticKeyAliasesContract;
 	private readonly _static_array_keys: TypeScriptStaticArrayKeysContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
-	/** Responsibilities: _private key unwrapping_. **/
-	private unwrapped_key(expression: ts.Expression): ts.Expression {
-		let current = expression;
-		while (true) {
-			if (ts.isParenthesizedExpression(current)) {
-				current = current.expression;
-				continue;
-			}
-			if (ts.isNonNullExpression(current) || ts.isAsExpression(current) || ts.isTypeAssertionExpression(current)) {
-				current = current.expression;
-				continue;
-			}
-			if (ts.isSatisfiesExpression(current)) {
-				current = current.expression;
-				continue;
-			}
-			return current;
+	/** Responsibilities: _single wrapper removal_. **/
+	private wrapper_expression(expression: ts.Expression): ts.Expression {
+		if (this._expression_adapters.wrappers.is_parenthesized_expression(expression)) {
+			return expression.expression;
 		}
+		if (this._expression_adapters.wrappers.is_non_null(expression)) {
+			return expression.expression;
+		}
+		if (this._expression_adapters.wrappers.is_as_expression(expression)) {
+			return expression.expression;
+		}
+		if (this._expression_adapters.wrappers.is_type_assertion(expression)) {
+			return expression.expression;
+		}
+		if (this._expression_adapters.wrappers.is_satisfies_expression(expression)) {
+			return expression.expression;
+		}
+		return expression;
 	}
 
 	/** Responsibilities: _literal key resolution_. **/
 	private literal_key(expression: ts.Expression): string {
-		if (ts.isStringLiteral(expression)) {
+		if (this._expression_adapters.literals.is_string_literal(expression)) {
 			return expression.text;
 		}
-		if (ts.isNoSubstitutionTemplateLiteral(expression)) {
-			return expression.text;
-		}
-		return "";
+		const template = this._expression_adapters.literals.static_template({ node: expression });
+		return template.map((node) => node.text, () => "");
 	}
 
-	/** Responsibilities: _aliased key resolution_. **/
-	private aliased_key(key: ts.Expression, access: ts.ElementAccessExpression): string {
-		const scalar_key = this._static_expression_values.value(key, access);
+	/** Responsibilities: _alias key classification_. **/
+	private alias_key(query: AliasedMemberKeyQuery): string {
+		const scalar_key = this._static_expression_values.value(query.key, query.access);
 		if (scalar_key !== "") {
 			return scalar_key;
 		}
-		return this._static_key_aliases.object_property(key, access);
+		return this._static_key_aliases.object_property(query.key, query.access);
 	}
 
-	/** Responsibilities: _class member name resolution_. **/
+	/** Responsibilities: _aliased key resolution_. **/
+	private preferred_key(query: AliasedMemberKeyQuery): string {
+		const literal = this.literal_key(query.key);
+		if (literal !== "") {
+			return literal;
+		}
+		return this.alias_key(query);
+	}
+
+	/** Responsibilities: _element access wrapper removal_. **/
+	private unwrapped_key(argument: ts.Expression): ts.Expression {
+		let key = argument;
+		while (true) {
+			const unwrapped = this.wrapper_expression(key);
+			if (unwrapped === key) {
+				break;
+			}
+			key = unwrapped;
+		}
+		return key;
+	}
+
+	/** Responsibilities: _element key resolution_. **/
+	private resolved_access_key(query: ResolvedMemberKeyQuery): string {
+		const key = this.unwrapped_key(query.argument);
+		const preferred = this.preferred_key({ key, access: query.access });
+		if (preferred !== "") {
+			return preferred;
+		}
+		return this._static_array_keys.value({ expression: key, source: query.access });
+	}
+
 	/** Responsibilities: _static key dependency initialization_. **/
-	public constructor(static_expression_operations: StaticExpressionOperationsContract) {
-		this._static_expression_values = new TypeScriptStaticExpressionValues(static_expression_operations);
-		this._static_array_keys = new TypeScriptStaticArrayKeys(new TypeScriptObjectAliasDeclarationIndex());
-		this._static_key_aliases = new TypeScriptStaticKeyAliases();
+	public constructor(
+		static_expression_values: StaticExpressionValuesContract,
+		static_key_aliases: TypeScriptStaticKeyAliasesContract,
+		static_array_keys: TypeScriptStaticArrayKeysContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
+	) {
+		this._static_expression_values = static_expression_values;
+		this._static_array_keys = static_array_keys;
+		this._static_key_aliases = static_key_aliases;
+		this._expression_adapters = expression_adapters;
 	}
 
 	/** Responsibilities: _private member name resolution_. **/
@@ -78,15 +112,6 @@ export class PrivateMemberKeys implements PrivateMemberKeysContract {
 		if (argument === undefined) {
 			return "";
 		}
-		const key = this.unwrapped_key(argument);
-		const literal = this.literal_key(key);
-		if (literal !== "") {
-			return literal;
-		}
-		const alias = this.aliased_key(key, access);
-		if (alias !== "") {
-			return alias;
-		}
-		return this._static_array_keys.value({ expression: key, source: access });
+		return this.resolved_access_key({ access, argument });
 	}
 }

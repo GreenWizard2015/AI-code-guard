@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.rules.data_models import AliasWalkStateData
 from implementation.rules.protocols import (
     AliasWalkStateContract,
@@ -12,9 +13,17 @@ from implementation.rules.protocols import (
 class AliasWalkState:
     """Responsibilities: _alias traversal state_, _cycle result construction_."""
 
-    def __init__(self, options: AliasWalkStateDataContract) -> None:
+    _state: AliasWalkStateDataContract
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
+
+    def __init__(
+        self,
+        options: AliasWalkStateDataContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
+    ) -> None:
         """Responsibilities: _alias state fields_."""
-        self._state: AliasWalkStateDataContract = options
+        self._state = options
+        self._node_factory = node_factory
 
     def snapshot(self) -> AliasWalkStateDataContract:
         """Responsibilities: _alias traversal snapshot_."""
@@ -50,6 +59,7 @@ class AliasWalkState:
                 result,
                 result_present=True,
             ),
+            self._node_factory,
         )
 
     def visit(self, source: str) -> AliasWalkStateContract:
@@ -67,11 +77,12 @@ class AliasWalkState:
                 self._state.result,
                 self._state.result_present,
             ),
+            self._node_factory,
         )
 
     def cycle_result(self, cycle_start: int) -> AliasWalkStateContract:
         """Responsibilities: _alias cycle resolution_."""
-        result: ast.expr = ast.Constant(value=None)
+        result: ast.expr = self._node_factory.none_constant()
         resolution_map = dict(self._state.resolution_map)
         for cycle_name in self._state.path[cycle_start:]:
             resolution_map[cycle_name] = result
@@ -86,4 +97,5 @@ class AliasWalkState:
                 result,
                 result_present=True,
             ),
+            self._node_factory,
         )

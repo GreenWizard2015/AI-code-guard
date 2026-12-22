@@ -2,27 +2,39 @@ import type { ASTSourceRuleContract, TypeScriptProjectAnalysisContract } from "s
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ModulePlacementAnalyzer } from "src/rules/architecture/module_placement_analyzer";
-import { TypeScriptProjectRuleResultCache } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/type_script_project_rule_result_cache";
+import type { ProjectRuleResultCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _project module placement_, _project violation reporting_. **/
 export class TypeScriptModulePlacementRule implements ASTSourceRuleContract, TypeScriptProjectAnalysisContract {
-	private readonly _results: TypeScriptProjectRuleResultCache;
+	private readonly _results: ProjectRuleResultCacheContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _project placement rule setup_. **/
-	public constructor() {
-		this._results = new TypeScriptProjectRuleResultCache();
+	/** Responsibilities: _source-file placement violations_. **/
+	private violations_by_file(violations: readonly ViolationContract[]): Map<string, ViolationContract[]> {
+		const by_file = new Map<string, ViolationContract[]>();
+		for (const violation of violations) {
+			const violations = by_file.get(violation.file()) ?? [];
+			violations.push(violation);
+			by_file.set(violation.file(), violations);
+		}
+		return by_file;
 	}
 
-	/** Responsibilities: _project placement activation_. **/
-	public active_for(): boolean {
-		return true;
+	/** Responsibilities: _project placement rule setup_. **/
+	public constructor(results: ProjectRuleResultCacheContract, typescript: TypeScriptModuleAdapterDependencies) {
+		this._results = results;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _project placement reporting_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
+		const is_source_file = this._typescript.syntax.source_file(request.node).visit(
+			() => true,
+			() => false,
+		);
+		if (!is_source_file) {
 			return;
 		}
 		const rule_scope = request.context.state().project.rule_scope;
@@ -30,15 +42,9 @@ export class TypeScriptModulePlacementRule implements ASTSourceRuleContract, Typ
 			return;
 		}
 		const scope = rule_scope.project_analysis();
-		const grouped = this._results.grouped(scope, this.constructor.name, () => {
-			const by_file = new Map<string, ViolationContract[]>();
-			for (const violation of this.collect_project_violations(request)) {
-				const violations = by_file.get(violation.file()) ?? [];
-				violations.push(violation);
-				by_file.set(violation.file(), violations);
-			}
-			return by_file;
-		});
+		const grouped = this._results.grouped(scope, this.constructor.name, () =>
+			this.violations_by_file(this.collect_project_violations(request)),
+		);
 		for (const violation of grouped.get(request.context.state().source.file) ?? []) {
 			request.context.append_violation(violation);
 		}
@@ -53,5 +59,10 @@ export class TypeScriptModulePlacementRule implements ASTSourceRuleContract, Typ
 		const analyzer = new ModulePlacementAnalyzer(rule_scope.project_analysis());
 		const importers = analyzer.collect_importers();
 		return analyzer.collect_language_violations(importers, TYPESCRIPT_LANGUAGE);
+	}
+
+	/** Responsibilities: _project placement activation_. **/
+	public active_for(): boolean {
+		return true;
 	}
 }

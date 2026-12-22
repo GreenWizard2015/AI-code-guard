@@ -3,6 +3,8 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
+from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
+from implementation.ast.class_nodes.types import PythonUntypedClassFieldsOptionsContract
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonInstanceFieldNamesContract,
@@ -15,6 +17,8 @@ from implementation.types import JsonObject
 class PythonUntypedClassFields:
     """Responsibilities: _untyped class assignments_, _untyped method assignments_."""
 
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
+
     def _untyped_class_fields(self, assignment: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _untyped class assignment collection_."""
         match assignment:
@@ -22,7 +26,7 @@ class PythonUntypedClassFields:
                 pass
             case _:
                 return []
-        statement = PythonSlotStatement(assignment)
+        statement = PythonSlotStatement(assignment, self._node_factory)
         if statement.metadata():
             return []
         fields: list[JsonObject] = []
@@ -115,18 +119,13 @@ class PythonUntypedClassFields:
             known_names.add(name)
             fields.append(field)
 
-    def __init__(
-        self,
-        node: ast.ClassDef,
-        node_index: PythonAstNodeIndexContract,
-        instance_field_names: PythonInstanceFieldNamesContract,
-        slot_fields: PythonSlotFieldsContract,
-    ) -> None:
+    def __init__(self, options: PythonUntypedClassFieldsOptionsContract) -> None:
         """Responsibilities: _untyped field candidate dependencies_."""
-        self._node: ast.ClassDef = node
-        self._node_index: PythonAstNodeIndexContract = node_index
-        self._instance_field_names: PythonInstanceFieldNamesContract = instance_field_names
-        self._slot_fields: PythonSlotFieldsContract = slot_fields
+        self._node: ast.ClassDef = options.node
+        self._node_index: PythonAstNodeIndexContract = options.node_index
+        self._instance_field_names: PythonInstanceFieldNamesContract = options.instance_field_names
+        self._slot_fields: PythonSlotFieldsContract = options.slot_fields
+        self._node_factory = options.node_factory
 
     def method_fields(self, candidate: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _untyped instance field selection_."""

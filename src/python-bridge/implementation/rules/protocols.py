@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import ast
 from typing import TYPE_CHECKING, Protocol
+from implementation.rules.coding_issues.component_context_protocols import (
+    PythonAstAdapterSetContract,
+    PythonCodingIssueComponentContextContract,
+)
 
 from implementation.rules.control_flow.protocols import (
     PythonAssignmentEffectsContract,
@@ -70,7 +74,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from implementation.ast.callables.coding_issue_protocols import (
+    from protocols import (
         PythonCodingIssueContainerAliasesContract,
         PythonCodingIssueValueAliasesContract,
     )
@@ -276,10 +280,16 @@ class PythonCodingIssueComponentsContract(Protocol):
     def global_issues(self) -> list[JsonObject]: ...
 
 
-class PythonGlobalIssueCollectorContract(Protocol):
-    """Responsibilities: _global rule issue collection_."""
+class PythonGlobalCollectionIssueAssemblyContract(Protocol):
+    """Responsibilities: _global collection issue assembly_."""
 
     def collection_issues(self) -> list[JsonObject]: ...
+
+    def timings_data(self) -> dict[str, float]: ...
+
+
+class PythonGlobalStateIssueAssemblyContract(Protocol):
+    """Responsibilities: _global state issue assembly_."""
 
     def state_issues(self) -> list[JsonObject]: ...
 
@@ -290,14 +300,6 @@ class PythonModuleIssueRuleContract(Protocol):
     """Responsibilities: _module rule analysis_."""
 
     def issues(self, tree: ast.Module) -> list[JsonObject]: ...
-
-
-class PythonCodingIssueComponentContextContract(Protocol):
-    """Responsibilities: _Python coding issue context_."""
-
-    def source(self) -> PythonCodingIssueSourceContextContract: ...
-
-    def rules(self) -> PythonCodingIssueRuleContextContract: ...
 
 
 class PythonCodingIssueSourceContextContract(Protocol):

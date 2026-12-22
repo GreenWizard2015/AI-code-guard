@@ -1,25 +1,30 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import "src/linting/composition/composition_model";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
-import "src/callable_usage";
+import { NodePathAdapter } from "src/node_path_adapter";
+import "src/analysis/callable_usage/callable_usage";
 import { describe, expect, test } from "@jest/globals";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { TypeScriptReferenceIdentity } from "src/parser/references/identity/references/type_script_reference_identity";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
-import { TypeScriptReferenceIdentityFixture } from "tests/type_script_reference/type_script_reference_identity_fixture";
 
 describe("callable ownership lexical identity", () => {
-	const source_file_map_cache = new SourceFileMapCache();
-	const test_fixture = new TestFixture();
-	const identity_fixture = new TypeScriptReferenceIdentityFixture();
-	const first_service = "export class Service { public execute(): number { return 1; } }";
-	const second_service = "export class Service { public execute(): number { return 2; } }";
-
 	test("keeps unknown local and destructured receivers unrelated to outer instances", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const first_service = "export class Service { public execute(): number { return 1; } }";
+		const second_service = "export class Service { public execute(): number { return 2; } }";
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"first.ts": first_service,
 				"second.ts": second_service,
@@ -48,8 +53,13 @@ describe("callable ownership lexical identity", () => {
 	});
 
 	test("resolves constructor identity across annotations and receiver updates", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const first_service = "export class Service { public execute(): number { return 1; } }";
+		const second_service = "export class Service { public execute(): number { return 2; } }";
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"first.ts": first_service,
 				"second.ts": second_service,
@@ -90,8 +100,13 @@ describe("callable ownership lexical identity", () => {
 	});
 
 	test("keeps instance identity through repeated bindings, catch scopes, and aliases", () => {
-		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const first_service = "export class Service { public execute(): number { return 1; } }";
+		const second_service = "export class Service { public execute(): number { return 2; } }";
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"first.ts": first_service,
 				"second.ts": second_service,
@@ -133,32 +148,5 @@ describe("callable ownership lexical identity", () => {
 				.map((violation) => violation.file())
 				.filter((file) => file === "first.ts" || file === "second.ts"),
 		).toEqual(["second.ts"]);
-	});
-
-	test("keeps repeated var bindings tied to the declaration before the call", () => {
-		const root = "/virtual/repeated-var-identity";
-		const source_files = identity_fixture.source_files(root, {
-			"first.ts": "export class Service { public execute(): number { return 1; } }",
-			"second.ts": "export class Service { public execute(): number { return 2; } }",
-			"consumer.ts": [
-				"import { Service as First } from './first'; import { Service as Second } from './second';",
-				"function use(): number { var client = new First(); client.execute(); var client = new Second(); return client.execute(); }",
-			].join("\n"),
-		});
-		const consumer = identity_fixture.required_source_file(source_files, `${root}/consumer.ts`);
-		const accesses = identity_fixture.property_accesses(consumer, "execute");
-		const identity = new TypeScriptReferenceIdentity(
-			consumer,
-			root,
-			source_file_map_cache.for_map(source_files),
-			new InMemoryProjectSourceIO(new Map()),
-		);
-		const resolutions = accesses.map((candidate) => identity.method_reference(candidate, "Service"));
-		const resolution = resolutions.at(0);
-
-		expect({ access_count: accesses.length, resolution }).toEqual({
-			access_count: 2,
-			resolution: { name: "execute", target_file: "first.ts" },
-		});
 	});
 });

@@ -1,4 +1,3 @@
-import { createContext } from "node:vm";
 import {
 	DOCUMENTATION_EXAMPLE_OUTPUT_LIMIT,
 	DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
@@ -10,17 +9,25 @@ import {
 import { DocumentationExamplePath } from "documentation_validation/examples/documentation_example_path";
 import type {
 	DocumentationExamplePathContract,
+	DocumentationExampleOutputContract,
 	TypeScriptExampleModuleCatalogContract,
 	TypeScriptExampleModuleRuntimeContract,
 } from "documentation_validation/protocols";
 import { DocumentationExampleConsole } from "documentation_validation/sandbox/documentation_example_console";
-import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { PythonExamplePolicy } from "documentation_validation/sandbox/python/python_example_policy";
+import { PythonCapabilityPolicy } from "documentation_validation/sandbox/python/python_capability_policy";
 import { PythonSandboxResult } from "documentation_validation/sandbox/python/python_sandbox_result";
 import { TypeScriptExampleModuleCatalog } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_catalog";
 import { TypeScriptExampleModuleRuntime } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_runtime";
+import type {
+	TypeScriptExampleModuleRuntimeOptions,
+	TypeScriptExampleVmAdapterProtocol,
+} from "documentation_validation/sandbox/types";
+import type { DocumentationAssertAdapterProtocol } from "documentation_validation/protocols";
 import { TypeScriptExampleTestRuntime } from "documentation_validation/sandbox/typescript/execution/type_script_example_test_runtime";
 import { TypeScriptExamplePolicy } from "documentation_validation/sandbox/typescript/type_script_example_policy";
+import type { Context } from "node:vm";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { DocumentationLanguage } from "documentation_validation/types";
 import type {
 	CallableDocumentationPythonProcessRunner,
@@ -35,11 +42,12 @@ import type {
 export class DocumentationExampleSandbox implements DocumentationExampleExecutorContract {
 	private readonly _source_files: Map<string, string>;
 	private readonly _python_runner: CallableDocumentationPythonProcessRunner;
-	private readonly _output_capture: DocumentationExampleOutput;
-	private readonly _python_policy: PythonExamplePolicy;
+	private readonly _output_capture: DocumentationExampleOutputContract;
 	private readonly _typescript_policy: TypeScriptExamplePolicy;
+	private readonly _typescript_ast_adapters: TypeScriptAstAdapterDependencies;
 	private readonly _module_catalog: TypeScriptExampleModuleCatalogContract;
 	private readonly _test_runtime: TypeScriptExampleTestRuntime;
+	private readonly _vm_adapter: TypeScriptExampleVmAdapterProtocol;
 
 	/** Responsibilities: _sandbox failure result_. **/
 	private failure_execution(message: string): DocumentationExampleExecution {
@@ -72,13 +80,13 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 	private test_execution_failure(
 		test_files: readonly string[],
 		module_runtime: TypeScriptExampleModuleRuntimeContract,
-		context: ReturnType<typeof createContext>,
+		context: Context,
 	): string {
 		const registration = this._test_runtime.register_modules(test_files, module_runtime);
 		if (registration.error.length > 0) {
 			return registration.error;
 		}
-		const result = this._test_runtime.run_registered_tests(context);
+		const result = this._vm_adapter.run_registered_tests(context);
 		if (!result.done) {
 			return "Documentation tests did not settle inside the sandbox.";
 		}
@@ -89,7 +97,7 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 	private run_typescript_example(
 		test_files: readonly string[],
 		entry: string,
-		context: ReturnType<typeof createContext>,
+		context: Context,
 		module_runtime: TypeScriptExampleModuleRuntimeContract,
 	): DocumentationExampleExecution {
 		const test_error = this.test_execution_failure(test_files, module_runtime, context);
@@ -111,20 +119,17 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 	/** Responsibilities: _TypeScript virtual module execution_. **/
 	private execute_typescript(path: DocumentationExamplePathContract): DocumentationExampleExecution {
 		const entry = path.entry_file();
-		const context = createContext(
-			{},
-			{
-				codeGeneration: { strings: false, wasm: false },
-				microtaskMode: "afterEvaluate",
-			},
-		);
+		const context = this._vm_adapter.context();
 		this._test_runtime.install(context);
-		const module_runtime = new TypeScriptExampleModuleRuntime(
-			this._source_files,
-			this._module_catalog,
+		const module_runtime_options: TypeScriptExampleModuleRuntimeOptions = {
+			source_files: this._source_files,
+			module_catalog: this._module_catalog,
 			context,
-			DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
-		);
+			execution_timeout_ms: DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
+			vm_adapter: this._vm_adapter,
+			ast_adapters: this._typescript_ast_adapters,
+		};
+		const module_runtime = new TypeScriptExampleModuleRuntime(module_runtime_options);
 		const safety_issues = this._typescript_policy.issues();
 		if (safety_issues.length > 0) {
 			return { stdout: safety_issues.join("\n"), exit_code: 1 };
@@ -134,7 +139,8 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 
 	/** Responsibilities: _restricted Python example execution_. **/
 	private execute_python(path: DocumentationExamplePathContract): DocumentationExampleExecution {
-		const safety_issues = this._python_policy.safety_issues(path);
+		const python_policy = new PythonExamplePolicy(this._source_files, new PythonCapabilityPolicy());
+		const safety_issues = python_policy.safety_issues(path);
 		if (safety_issues.length > 0) {
 			return { stdout: safety_issues.join("\n"), exit_code: 1 };
 		}
@@ -144,15 +150,26 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 	}
 
 	/** Responsibilities: _sandbox dependency initialization_. **/
-	public constructor(python_runner: CallableDocumentationPythonProcessRunner) {
+	public constructor(
+		python_runner: CallableDocumentationPythonProcessRunner,
+		output_capture: DocumentationExampleOutputContract,
+		typescript_ast_adapters: TypeScriptAstAdapterDependencies,
+		vm_adapter: TypeScriptExampleVmAdapterProtocol,
+		assertions: DocumentationAssertAdapterProtocol,
+	) {
 		this._source_files = new Map<string, string>();
+		this._vm_adapter = vm_adapter;
 		this._python_runner = python_runner;
-		this._output_capture = new DocumentationExampleOutput();
-		this._python_policy = new PythonExamplePolicy(this._source_files);
+		this._output_capture = output_capture;
+		this._typescript_ast_adapters = typescript_ast_adapters;
 		this._module_catalog = new TypeScriptExampleModuleCatalog(this._source_files);
-		this._typescript_policy = new TypeScriptExamplePolicy(this._source_files, this._module_catalog);
+		this._typescript_policy = new TypeScriptExamplePolicy(
+			this._source_files,
+			this._module_catalog,
+			typescript_ast_adapters,
+		);
 		const example_console = new DocumentationExampleConsole(this._output_capture);
-		this._test_runtime = new TypeScriptExampleTestRuntime(example_console);
+		this._test_runtime = new TypeScriptExampleTestRuntime(example_console, assertions);
 	}
 
 	/** Responsibilities: _language-specific sandbox execution_. **/

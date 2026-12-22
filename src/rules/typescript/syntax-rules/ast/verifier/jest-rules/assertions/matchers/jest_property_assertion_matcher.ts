@@ -1,14 +1,17 @@
 import { JEST_DEFINED, JEST_PROPERTY } from "src/constants";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { JestExpressionMatch } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_expression_match";
 import type { JestExpressionMatchContract, JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest property assertions matching_, _received values resolution_. **/
 export class JestPropertyAssertionMatcher {
 	private readonly _defined_name: string;
 	private readonly _property_name: string;
 	private readonly _matcher_access: JestMatcherAccessContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _expect call ownership_. **/
 	private owned_expect_call(
@@ -16,7 +19,7 @@ export class JestPropertyAssertionMatcher {
 		assertion_call: ts.CallExpression,
 		alias_index: TypeScriptExpressionAliasesContract,
 	): boolean {
-		if (!ts.isIdentifier(matcher_call.expression)) {
+		if (!this._expression_shape.is_identifier(matcher_call.expression)) {
 			return false;
 		}
 		return alias_index.receiver({ expression: matcher_call.expression, node: assertion_call });
@@ -38,8 +41,9 @@ export class JestPropertyAssertionMatcher {
 	}
 
 	/** Responsibilities: _matcher access ownership_. **/
-	public constructor(matcher_access: JestMatcherAccessContract) {
+	public constructor(matcher_access: JestMatcherAccessContract, ast: TypeScriptAstExpressionAdapterDependencies) {
 		this._matcher_access = matcher_access;
+		this._expression_shape = ast.shape;
 		this._defined_name = JEST_DEFINED;
 		this._property_name = JEST_PROPERTY;
 	}
@@ -50,7 +54,10 @@ export class JestPropertyAssertionMatcher {
 			return false;
 		}
 		const value = received.value();
-		return ts.isPropertyAccessExpression(value) || ts.isElementAccessExpression(value);
+		if (this._expression_shape.is_property_access(value)) {
+			return true;
+		}
+		return this._expression_shape.is_element_access(value);
 	}
 
 	/** Responsibilities: _identification supported Jest property_. **/
@@ -66,7 +73,7 @@ export class JestPropertyAssertionMatcher {
 			return false;
 		}
 		const expect_call = this._matcher_access.receiver(node.expression);
-		if (!ts.isCallExpression(expect_call)) {
+		if (!this._expression_shape.is_call_expression(expect_call)) {
 			return false;
 		}
 		return this.received_property(this.received_value(expect_call, node, aliases));

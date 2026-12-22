@@ -1,11 +1,12 @@
 import { performance } from "node:perf_hooks";
-import type { LintStageDuration, LintStageFormatState } from "src/runtime_types";
+import type { CacheLookup, CacheStatistic, LintStageDuration, LintStageFormatState } from "src/runtime_types";
 import type { CallableAsyncOperation, CallableOperation } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _stage duration recording_, _hierarchical timing formatting_. **/
 export class LintStageTimer implements LintStageTimerContract {
-	private readonly _durations_by_stage: Map<string, number[]>;
+	private readonly _durations_by_stage: Map<string, number>;
+	private readonly _cache_lookups: CacheLookup[];
 
 	/** Responsibilities: _calculation stage duration percentage_. **/
 	private parent_percentage(
@@ -123,18 +124,39 @@ export class LintStageTimer implements LintStageTimerContract {
 
 	/** Responsibilities: _numeric stage duration aggregation_. **/
 	private accumulate_duration(stage_name: string, duration_ms: number): void {
-		let durations = this._durations_by_stage.get(stage_name);
-		if (durations === undefined) {
-			durations = [];
-			this._durations_by_stage.set(stage_name, durations);
+		const accumulated = this._durations_by_stage.get(stage_name);
+		if (accumulated === undefined) {
+			this._durations_by_stage.set(stage_name, duration_ms);
+			return;
 		}
-		durations.push(duration_ms);
+		this._durations_by_stage.set(stage_name, accumulated + duration_ms);
+	}
+
+	/** Responsibilities: _cache miss filenames_. **/
+	private cache_miss_files(cache_name: string): string[] {
+		const misses = this._cache_lookups.filter((lookup) => lookup.cache_name === cache_name && !lookup.hit);
+		const files = misses.map((lookup) => lookup.file).filter((file) => file.length > 0);
+		return Array.from(new Set(files)).sort();
 	}
 
 	/** Responsibilities: _aggregation measurement stage duration_. **/
 	/** Responsibilities: _field initialization_. **/
 	public constructor() {
-		this._durations_by_stage = new Map<string, number[]>();
+		this._durations_by_stage = new Map<string, number>();
+		this._cache_lookups = [];
+	}
+	/** Responsibilities: _cache lookup recording_. **/
+	public cache_lookup(lookup: CacheLookup): void {
+		this._cache_lookups.push(lookup);
+	}
+	/** Responsibilities: _cache statistics snapshot_. **/
+	public cache_statistics(): readonly CacheStatistic[] {
+		const cache_names = Array.from(new Set(this._cache_lookups.map((lookup) => lookup.cache_name)));
+		return cache_names.map((cache_name) => {
+			const lookups = this._cache_lookups.filter((lookup) => lookup.cache_name === cache_name);
+			const hits = lookups.filter((lookup) => lookup.hit).length;
+			return { cache_name, hits, misses: lookups.length - hits, miss_files: this.cache_miss_files(cache_name) };
+		});
 	}
 	/** Responsibilities: _public operation_. **/
 	public add_duration(duration: LintStageDuration): void {
@@ -171,14 +193,13 @@ export class LintStageTimer implements LintStageTimerContract {
 
 	/** Responsibilities: _exposure measurement stage durations_. **/
 	public durations(): readonly LintStageDuration[] {
-		const stage_entries = [...this._durations_by_stage.entries()];
-		return stage_entries.map(([name, samples]) => {
-			let duration_ms = 0;
-			for (const sample of samples) {
-				duration_ms += sample;
-			}
-			return { name, duration_ms };
-		});
+		const stage_durations = new Array<LintStageDuration>(this._durations_by_stage.size);
+		let index = 0;
+		for (const [name, duration_ms] of this._durations_by_stage) {
+			stage_durations[index] = { name, duration_ms };
+			index += 1;
+		}
+		return stage_durations;
 	}
 
 	/** Responsibilities: _measurement stages parent-relative formatting_. **/

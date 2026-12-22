@@ -6,14 +6,15 @@ import type {
 	CallableProjectIndex,
 	CallableReferencesByFile,
 	ParsedFile,
-} from "src/metrics/types";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+} from "src/analysis/metrics/types";
 import type { CodeClass, ImportedSymbol } from "src/model_types";
 import type { CallableMethodCountsContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PythonProjectImportContext } from "src/source_types";
+import type { AstClassNode } from "src/types";
+import type { NormalizedAstFile } from "src/types";
 import type { CallableOwnershipResolver } from "src/types";
 import type ts from "typescript";
 
@@ -26,6 +27,7 @@ export type CallableUsageAnalysisOptions = {
 	readonly source_asts: ReadonlyMap<string, NormalizedAstFile>;
 	readonly sources: readonly LintSourceRecordData[];
 	readonly stage_timer: LintStageTimerContract;
+	readonly path_adapter: NodePathAdapterProtocol;
 };
 
 export type ClassesByName = Map<string, CodeClass>;
@@ -57,6 +59,13 @@ export type CallableUsageAnalysisState = {
 	references_by_file: CallableReferencesByFile;
 	external_methods: ReadonlySet<CallableDefinition>;
 	ownership: CallableOwnershipResolver;
+};
+
+/** Responsibilities: _callable usage state collection inputs_. **/
+export type CallableUsageStateCollectionOptions = {
+	readonly production_files: ParsedFile[];
+	readonly test_files: ParsedFile[];
+	readonly definitions: CallableDefinition[];
 };
 
 export type CallableOwnershipIndexes = {

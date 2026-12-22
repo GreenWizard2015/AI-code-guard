@@ -1,4 +1,3 @@
-import { TypeScriptVariableDeclarationIndex } from "src/linting/type_script_variable_declaration_index";
 import { TypeScriptGlobalCollectionReference } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_global_collection_reference";
 import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type {
@@ -6,6 +5,7 @@ import type {
 	TypeScriptGlobalCollectionRegistryContract,
 } from "src/typescript_analysis_types";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
+import type { TypeScriptAstAdapterDependencies, TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _module collection declarations_, _binding identity lookup_. **/
@@ -16,16 +16,15 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 	private readonly _collection_aliases: Map<string, string>;
 	private readonly _variable_bindings: WeakMap<ts.SourceFile, TypeScriptVariableBindingContract>;
 	private readonly _variable_declaration_index: TypeScriptVariableDeclarationIndexContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _collection initializer classification_. **/
 	private collection_initializer(node: ts.Expression): boolean {
-		if (ts.isArrayLiteralExpression(node) || ts.isObjectLiteralExpression(node)) {
+		if (this._typescript.binding_analysis.collection_literal(node)) {
 			return true;
 		}
-		if (!ts.isNewExpression(node) || !ts.isIdentifier(node.expression)) {
-			return false;
-		}
-		return this._collection_types.has(node.expression.text);
+		return this._typescript.binding_analysis.new_identifier_expression(node).visit((new_expression) => this._collection_types.has(new_expression.constructor_name().text), () => false);
 	}
 
 	/** Responsibilities: _collection alias resolution_. **/
@@ -48,20 +47,22 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 
 	/** Responsibilities: _collection declaration indexing_. **/
 	private append_declaration(declaration: ts.VariableDeclaration, position: number): void {
-		if (!ts.isIdentifier(declaration.name) || declaration.initializer === undefined) {
+		if (declaration.initializer === undefined) {
 			return;
 		}
-		const name = declaration.name.text;
+		const name = this._typescript.syntax.identifier(declaration.name).visit((identifier) => identifier.text, () => "");
+		if (name.length === 0) {
+			return;
+		}
 		if (this.collection_initializer(declaration.initializer)) {
 			this._collections.set(name, position);
 			this._collection_bindings.set(name, declaration);
 			return;
 		}
-		if ((declaration.parent.flags & ts.NodeFlags.Const) === 0 || !ts.isIdentifier(declaration.initializer)) {
-			return;
-		}
-		this._collection_aliases.set(name, declaration.initializer.text);
-		this._collection_bindings.set(name, declaration);
+		this._typescript.binding_analysis.const_identifier_alias(declaration).visit((alias) => {
+				this._collection_aliases.set(name, alias.initializer().text);
+				this._collection_bindings.set(name, declaration);
+			}, () => undefined);
 	}
 
 	/** Responsibilities: _declaration binding verification_. **/
@@ -78,13 +79,18 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 	}
 
 	/** Responsibilities: _collection registry initialization_. **/
-	public constructor() {
+	public constructor(
+		variable_declaration_index: TypeScriptVariableDeclarationIndexContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._collection_types = new Set(["Map", "Set", "WeakMap", "WeakSet"]);
 		this._collections = new Map<string, number>();
 		this._collection_bindings = new Map<string, ts.VariableDeclaration>();
 		this._collection_aliases = new Map<string, string>();
 		this._variable_bindings = new WeakMap<ts.SourceFile, TypeScriptVariableBindingContract>();
-		this._variable_declaration_index = new TypeScriptVariableDeclarationIndex();
+		this._variable_declaration_index = variable_declaration_index;
+		this._ast_adapters = ast_adapters;
+		this._typescript = ast_adapters.typescript;
 	}
 
 	/** Responsibilities: _collection declaration accumulation_. **/
@@ -116,7 +122,7 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 
 	/** Responsibilities: _collection binding resolution_. **/
 	public binding(reference: ts.Identifier): string {
-		const query = new TypeScriptGlobalCollectionReference(reference);
+		const query = new TypeScriptGlobalCollectionReference(reference, this._ast_adapters);
 		const collection = this.collection_name(query.name());
 		if (!collection) {
 			return "";

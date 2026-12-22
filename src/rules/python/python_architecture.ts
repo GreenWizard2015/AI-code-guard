@@ -1,6 +1,7 @@
+import { AstPythonImport } from "src/types";
 import { PYTHON_ABSTRACT_METHOD } from "src/constants";
 import { PYTHON_RULE_IDS } from "src/linting/constants";
-import type { AstClassNode, AstPythonImport } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { SimpleViolationGroup, StructuralDeclarationKind } from "src/model_types";
 import type { PythonArchitectureContract } from "src/python_protocols";

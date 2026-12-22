@@ -70,8 +70,8 @@ three pairs. Pass `--runs N` for a user-requested descriptive benchmark with a
 different sample count; standard optimization acceptance uses the three-pair
 default. Each pair
 clears only `<target>/.ai-code-guard/cache/`, runs cold, then runs hot from the
-cache just produced. It uses `--policy all --batch-size 10000` and no review
-agent. It snapshots each timing report and writes `runs.tsv` with wall time,
+cache just produced. It uses `--batch-size 10000`, includes all diagnostics by
+default, and selects no review agent. It snapshots each timing report and writes `runs.tsv` with wall time,
 exit code, issue count, analyzed-file count, and informational `Files/sec`. It
 writes `pairs.tsv` with cold time, hot time, and each paired ratio, then prints
 the shortest cold time, shortest hot time, and `best_cold / best_hot` as the

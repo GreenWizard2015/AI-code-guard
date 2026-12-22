@@ -1,85 +1,96 @@
 import type { StringReadonlySetMap } from "src/analysis_types";
 import type { TypeScriptConstructorDependenciesContract } from "src/contracts/protocols/composition_protocols";
 import type { ConstructorAssignmentScope } from "src/linting/composition/types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _constructor assignment traversal_, _construction expression discovery_. **/
+/** Responsibilities: _construction expression caching_, _constructor dependency analysis_. **/
 export class TypeScriptConstructorDependencies implements TypeScriptConstructorDependenciesContract {
 	private readonly _expression_cache: WeakMap<ts.Node, string[]>;
 	private readonly _known_classes: ReadonlySet<string>;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _loop_statements: TypeScriptAstLoopStatementAdapterProtocol;
 
-	/** Responsibilities: _construction expression name_. **/
+	/** Responsibilities: _constructor expression names_. **/
 	private construction_name(expression: ts.Expression): string {
-		if (ts.isIdentifier(expression)) {
+		if (this._expression_shape.is_identifier(expression)) {
 			return expression.text;
 		}
-		if (ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression)) {
-			return `${expression.expression.text}.${expression.name.text}`;
+		if (!this._expression_shape.is_property_access(expression)) {
+			return "";
 		}
-		return "";
+		if (!this._expression_shape.is_identifier(expression.expression)) {
+			return "";
+		}
+		return `${expression.expression.text}.${expression.name.text}`;
 	}
 
-	/** Responsibilities: _single subtree construction traversal_. **/
-	private collect_node(expression_node: ts.Node, expression_names: string[]): void {
-		if (ts.isNewExpression(expression_node)) {
+	/** Responsibilities: _construction expression traversal_. **/
+	private append_construction_names(expression_node: ts.Node, expression_names: string[]): void {
+		if (this._expression_shape.is_new_expression(expression_node)) {
 			const name = this.construction_name(expression_node.expression);
 			if (name.length > 0) {
 				expression_names.push(name);
 			}
 		}
-		expression_node.forEachChild((child) => this.collect_node(child, expression_names));
+		expression_node.forEachChild((child) => this.append_construction_names(child, expression_names));
 	}
 
-	/** Responsibilities: _known construction dependency check_. **/
-	private known_class_dependency(name: string): boolean {
-		if (this._known_classes.has(name)) {
-			return true;
+	/** Responsibilities: _constructor field type names_. **/
+	private field_type_names(member: ts.PropertyDeclaration): ReadonlySet<string> {
+		const names = new Set<string>();
+		if (member.type === undefined || !this._type_nodes.is_type_reference(member.type)) {
+			return names;
 		}
-		const separator = name.indexOf(".");
-		if (separator <= 0) {
-			return false;
+		const name = member.type.typeName;
+		if (this._expression_shape.is_identifier(name)) {
+			names.add(name.text);
+			return names;
 		}
-		return this._known_classes.has(name.slice(0, separator));
+		if (this._type_nodes.is_qualified_name(name) && this._expression_shape.is_identifier(name.left)) {
+			names.add(`${name.left.text}.${name.right.text}`);
+		}
+		return names;
 	}
 
-	/** Responsibilities: _typed field registration_. **/
+	/** Responsibilities: _uninitialized constructor field registration_. **/
 	private append_field(fields: StringReadonlySetMap, member: ts.PropertyDeclaration): void {
-		if (member.initializer !== undefined || !ts.isIdentifier(member.name)) {
+		if (member.initializer !== undefined || !this._expression_shape.is_identifier(member.name)) {
 			return;
 		}
-		const names = new Set<string>();
-		if (member.type !== undefined && ts.isTypeReferenceNode(member.type)) {
-			const name = member.type.typeName;
-			if (ts.isIdentifier(name)) {
-				names.add(name.text);
-			} else if (ts.isQualifiedName(name) && ts.isIdentifier(name.left)) {
-				names.add(`${name.left.text}.${name.right.text}`);
-			}
-		}
-		fields.set(member.name.text, names);
+		fields.set(member.name.text, this.field_type_names(member));
 	}
 
-	/** Responsibilities: _uninitialized typed fields_. **/
+	/** Responsibilities: _uninitialized constructor fields_. **/
 	private uninitialized_fields(owner: ts.ClassLikeDeclaration): StringReadonlySetMap {
 		const fields: StringReadonlySetMap = new Map();
 		for (const member of owner.members) {
-			if (ts.isPropertyDeclaration(member)) {
+			if (this._member_declarations.is_property_declaration(member)) {
 				this.append_field(fields, member);
 			}
 		}
 		return fields;
 	}
 
-	/** Responsibilities: _assigned constructor field_. **/
+	/** Responsibilities: _assigned constructor field name_. **/
 	private assigned_field_name(assignment: ts.BinaryExpression): string {
 		if (assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return "";
 		}
-		if (!ts.isPropertyAccessExpression(assignment.left)) {
+		if (!this._expression_shape.is_property_access(assignment.left)) {
 			return "";
 		}
-		const assigned_on_this = assignment.left.expression.kind === ts.SyntaxKind.ThisKeyword;
-		if (!assigned_on_this) {
+		if (assignment.left.expression.kind !== ts.SyntaxKind.ThisKeyword) {
 			return "";
 		}
 		return assignment.left.name.text;
@@ -96,7 +107,7 @@ export class TypeScriptConstructorDependencies implements TypeScriptConstructorD
 			return dependencies;
 		}
 		let constructions = this.collect_new_expressions(assignment.right);
-		if (ts.isIdentifier(assignment.right)) {
+		if (this._expression_shape.is_identifier(assignment.right)) {
 			constructions = [...(assignment_scope.construction_bindings.get(assignment.right.text) ?? [])];
 		}
 		for (const dependency of constructions) {
@@ -112,11 +123,11 @@ export class TypeScriptConstructorDependencies implements TypeScriptConstructorD
 		declaration: ts.VariableDeclaration,
 		declaration_scope: ConstructorAssignmentScope,
 	): void {
-		if (!ts.isIdentifier(declaration.name) || declaration.initializer === undefined) {
+		if (!this._expression_shape.is_identifier(declaration.name) || declaration.initializer === undefined) {
 			return;
 		}
 		let constructions = this.collect_new_expressions(declaration.initializer);
-		if (ts.isIdentifier(declaration.initializer)) {
+		if (this._expression_shape.is_identifier(declaration.initializer)) {
 			constructions = [...(declaration_scope.construction_bindings.get(declaration.initializer.text) ?? [])];
 		}
 		if (constructions.length > 0) {
@@ -148,34 +159,48 @@ export class TypeScriptConstructorDependencies implements TypeScriptConstructorD
 
 	/** Responsibilities: _constructor assignment traversal_. **/
 	private assignment_dependencies(candidate: ts.Node, traversal_scope: ConstructorAssignmentScope): string[] {
-		if (ts.isBlock(candidate)) {
+		if (this._loop_statements.is_block(candidate)) {
 			return this.block_dependencies(candidate, traversal_scope);
 		}
-		if (ts.isVariableDeclaration(candidate)) {
+		if (this._member_declarations.is_variable_declaration(candidate)) {
 			this.remember_construction(candidate, traversal_scope);
 		}
 		let dependencies: string[] = [];
-		if (ts.isBinaryExpression(candidate)) {
+		if (this._expression_shape.is_binary_expression(candidate)) {
 			dependencies = this.assignment_dependencies_for(candidate, traversal_scope);
 		}
 		dependencies.push(...this.child_dependencies(candidate, traversal_scope));
 		return dependencies;
 	}
 
-	/** Responsibilities: _assignment analysis initialization_. **/
-	public constructor(known_classes: ReadonlySet<string>) {
-		this._expression_cache = new WeakMap<ts.Node, string[]>();
-		this._known_classes = known_classes;
+	/** Responsibilities: _known class dependency lookup_. **/
+	private known_class_dependency(name: string): boolean {
+		if (this._known_classes.has(name)) {
+			return true;
+		}
+		const separator = name.indexOf(".");
+		return separator > 0 && this._known_classes.has(name.slice(0, separator));
 	}
 
-	/** Responsibilities: _cached constructor expression collection_. **/
+	/** Responsibilities: _constructor dependency analysis setup_. **/
+	public constructor(known_classes: ReadonlySet<string>, ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._expression_cache = new WeakMap<ts.Node, string[]>();
+		this._known_classes = known_classes;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
+		this._callable_declarations = ast_adapters.declarations.callables;
+		this._member_declarations = ast_adapters.declarations.members;
+		this._loop_statements = ast_adapters.statements.loops;
+	}
+
+	/** Responsibilities: _cached construction expression collection_. **/
 	public collect_new_expressions(expression_root: ts.Node): string[] {
 		const cached = this._expression_cache.get(expression_root);
 		if (cached !== undefined) {
 			return cached;
 		}
 		const expression_names: string[] = [];
-		this.collect_node(expression_root, expression_names);
+		this.append_construction_names(expression_root, expression_names);
 		this._expression_cache.set(expression_root, expression_names);
 		return expression_names;
 	}
@@ -188,9 +213,10 @@ export class TypeScriptConstructorDependencies implements TypeScriptConstructorD
 		};
 		const dependencies: string[] = [];
 		for (const member of owner.members) {
-			if (ts.isConstructorDeclaration(member) && member.body !== undefined) {
-				dependencies.push(...this.assignment_dependencies(member.body, scope));
+			if (!this._callable_declarations.is_constructor_declaration(member) || member.body === undefined) {
+				continue;
 			}
+			dependencies.push(...this.assignment_dependencies(member.body, scope));
 		}
 		return dependencies.filter((dependency) => this.known_class_dependency(dependency));
 	}

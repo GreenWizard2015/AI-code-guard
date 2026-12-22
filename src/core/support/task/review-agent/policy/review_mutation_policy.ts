@@ -1,15 +1,12 @@
-import { REVIEW_PATCH_DENIAL_REASON } from "src/core/support/task/review-agent/constants";
-import { ReviewPatchMutation } from "src/core/support/task/review-agent/policy/review_patch_mutation";
 import type {
 	ReviewDeletionPolicyContract,
 	ReviewMutationPolicyContract,
-	ReviewPatchRequest,
 	ReviewPathPolicyContract,
 	ReviewWriteRequest,
 } from "src/core/support/task/review-agent/protocols";
 import type { HookDecision } from "src/model_types";
 
-/** Responsibilities: _patch authorization_, _issue deletion authorization_. **/
+/** Responsibilities: _review path validation_, _review status policy_. **/
 export class ReviewMutationPolicy implements ReviewMutationPolicyContract {
 	private readonly _paths: ReviewPathPolicyContract;
 	private readonly _deletion_policy: ReviewDeletionPolicyContract;
@@ -35,15 +32,4 @@ export class ReviewMutationPolicy implements ReviewMutationPolicyContract {
 		return { allowed: false, reason: "Only open review findings may be changed." };
 	}
 
-	/** Responsibilities: _patch authorization_. **/
-	public patch_decision(request: ReviewPatchRequest): HookDecision {
-		const mutation = new ReviewPatchMutation(request, this._paths, this._deletion_policy);
-		if (mutation.allowed()) {
-			return { allowed: true, reason: "" };
-		}
-		return {
-			allowed: false,
-			reason: REVIEW_PATCH_DENIAL_REASON,
-		};
-	}
 }

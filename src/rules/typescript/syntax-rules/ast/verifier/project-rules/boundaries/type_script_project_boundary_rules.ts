@@ -1,16 +1,26 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
-import { TypeScriptClassMembers } from "src/model/type_script_class_members";
-import { TypeScriptProjectBoundaryReporter } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/type_script_project_boundary_reporter";
-import type { RuleContextContract } from "src/types";
-import type { TypeScriptClassMembersContract } from "src/typescript_analysis_protocols";
+import type { AstClassNode } from "src/types";
+import { TypeScriptClassFieldMetadata } from "src/model/type_script_class_field_metadata";
+import type { TypeScriptProjectBoundaryReporterContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
+import type { RuleContextContract } from "src/linting/types";
+import type { TypeScriptClassFieldMetadataContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _callable boundary rules_, _public field boundary rules_. **/
 export class TypeScriptProjectBoundaryRules implements ASTSourceRuleContract {
-	private readonly _class_members: WeakMap<ts.SourceFile, TypeScriptClassMembersContract>;
-	private readonly _reporter: TypeScriptProjectBoundaryReporter;
+	private readonly _field_metadata: WeakMap<ts.SourceFile, TypeScriptClassFieldMetadataContract>;
+	private readonly _reporter: TypeScriptProjectBoundaryReporterContract;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _class boundary checks_. **/
 	private append_class(class_request: TypeScriptNodeVerificationRequest): void {
@@ -20,12 +30,12 @@ export class TypeScriptProjectBoundaryRules implements ASTSourceRuleContract {
 		} = context.state();
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line;
 		let name = "";
-		if (ts.isClassLike(node)) {
+		if (this._callables.is_class_like(node)) {
 			const declaration_name = node.name;
 			if (declaration_name !== undefined) {
 				name = declaration_name.text;
 			}
-		} else if (ts.isInterfaceDeclaration(node)) {
+		} else if (this._named_declarations.is_interface_declaration(node)) {
 			name = node.name.text;
 		}
 		this.append_class_candidate(line, name, normalized_ast.source.classes, context);
@@ -68,13 +78,13 @@ export class TypeScriptProjectBoundaryRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _function boundary name_. **/
 	private function_name(node: ts.Node, source_file: ts.SourceFile): string {
-		if (ts.isFunctionDeclaration(node)) {
+		if (this._callables.is_function_declaration(node)) {
 			const name = node.name;
 			if (name !== undefined) {
 				return name.text;
 			}
 		}
-		if (ts.isVariableDeclaration(node)) {
+		if (this._members.is_variable_declaration(node)) {
 			return node.name.getText(source_file);
 		}
 		return "";
@@ -82,29 +92,31 @@ export class TypeScriptProjectBoundaryRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _type alias field checks_. **/
 	private append_type_alias(type_alias_request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isTypeAliasDeclaration(type_alias_request.node)) {
+		if (!this._named_declarations.is_type_alias(type_alias_request.node)) {
 			return;
 		}
 		const {
 			source: { source_file },
 		} = type_alias_request.context.state();
-		let members = this._class_members.get(source_file);
-		if (members === undefined) {
-			members = new TypeScriptClassMembers(source_file);
-			this._class_members.set(source_file, members);
+		let metadata = this._field_metadata.get(source_file);
+		if (metadata === undefined) {
+			metadata = new TypeScriptClassFieldMetadata(source_file, this._ast_adapters);
+			this._field_metadata.set(source_file, metadata);
 		}
-		this._reporter.append(type_alias_request.context, [], members.type_alias_fields(type_alias_request.node));
+		this._reporter.append(type_alias_request.context, [], metadata.type_alias_fields(type_alias_request.node));
 	}
 
 	/** Responsibilities: _project boundary cache setup_. **/
-	public constructor() {
-		this._class_members = new WeakMap();
-		this._reporter = new TypeScriptProjectBoundaryReporter();
-	}
-
-	/** Responsibilities: _project boundary activation_. **/
-	public active_for(source_code: string): boolean {
-		return source_code.length > 0;
+	public constructor(
+		reporter: TypeScriptProjectBoundaryReporterContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._field_metadata = new WeakMap();
+		this._reporter = reporter;
+		this._ast_adapters = ast_adapters;
+		this._callables = ast_adapters.declarations.callables;
+		this._members = ast_adapters.declarations.members;
+		this._named_declarations = ast_adapters.declarations.named;
 	}
 
 	/** Responsibilities: _project boundary dispatch_. **/
@@ -112,17 +124,22 @@ export class TypeScriptProjectBoundaryRules implements ASTSourceRuleContract {
 		if (request.context.state().source.test_file) {
 			return;
 		}
-		const { node } = request;
-		if (ts.isClassLike(node) || ts.isInterfaceDeclaration(node)) {
+		const node = request.node;
+		if (this._callables.is_class_like(node) || this._named_declarations.is_interface_declaration(node)) {
 			this.append_class(request);
 			return;
 		}
-		if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) {
+		if (this._callables.is_function_declaration(node) || this._members.is_variable_declaration(node)) {
 			this.append_function(request);
 			return;
 		}
-		if (ts.isTypeAliasDeclaration(node)) {
+		if (this._named_declarations.is_type_alias(node)) {
 			this.append_type_alias(request);
 		}
+	}
+
+	/** Responsibilities: _project boundary activation_. **/
+	public active_for(source_code: string): boolean {
+		return source_code.length > 0;
 	}
 }

@@ -1,14 +1,18 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
+import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
+import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { CallableReferenceMatcher } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_matcher";
-import type { CallableMatcherContext, ParsedFile } from "src/metrics/types";
-import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import type { CallableMatcherContext, ParsedFile } from "src/analysis/metrics/types";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _protocol method lookup scenario_, _indexed match results_. **/
 export class CallableMethodSearchScenario {
 	/** Responsibilities: _test source file creation_. **/
 	private source_file(file: string, source: string, imports: ReadonlySet<string>): ParsedFile {
-		const ast_file = new TypeScriptAstFile(file, source);
-		const ast = ast_file.normalized();
+		const fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const ast = fixture.create(file, source).normalized();
 		return { file, absolute_file: `/project/${file}`, imports, ast, reference_aliases: [] };
 	}
 
@@ -50,7 +54,11 @@ export class CallableMethodSearchScenario {
 		const consumer_file = this.targeted_file("consumer.ts", contract_file.file);
 		const production_files = [definition_file, ...unrelated_files, contract_file, consumer_file];
 		const test_only_file = this.targeted_file("consumer.test.ts", contract_file.file);
-		const references = new CallableUsageReferences();
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
 		for (const file of production_files) {
 			references.append_file(file);
 		}

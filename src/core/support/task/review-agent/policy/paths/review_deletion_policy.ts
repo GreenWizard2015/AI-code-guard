@@ -1,5 +1,5 @@
-import { resolve } from "node:path";
 import { REVIEW_DELETION_DENIAL_REASON } from "src/core/support/task/review-agent/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ReviewFilePolicy } from "src/core/support/task/review-agent/policy/paths/review_file_policy";
 import type {
 	ReviewDeletionPolicyContract,
@@ -18,6 +18,7 @@ export class ReviewDeletionPolicy implements ReviewDeletionPolicyContract {
 	private readonly _command: string;
 	private readonly _cwd: string;
 	private readonly _command_cwd: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _removal command arguments_. **/
 	private removal_arguments(): string {
@@ -73,19 +74,26 @@ export class ReviewDeletionPolicy implements ReviewDeletionPolicyContract {
 			return { allowed: false, reason: REVIEW_DELETION_DENIAL_REASON };
 		}
 		const target_cwd = this.effective_command_cwd();
-		if (!this.file(resolve(target_cwd, file), this._cwd).open_for_mutation()) {
+		if (!this.file(this._path_adapter.resolve(target_cwd, file), this._cwd).open_for_mutation()) {
 			return { allowed: false, reason: REVIEW_DELETION_DENIAL_REASON };
 		}
 		return { allowed: true, reason: "" };
 	}
 
 	/** Responsibilities: _policy initialization_. **/
-	public constructor(payload: HookPayload, paths: ReviewPathPolicyContract, io: IOContract, command_cwd: string) {
+	public constructor(
+		payload: HookPayload,
+		paths: ReviewPathPolicyContract,
+		io: IOContract,
+		command_cwd: string,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._paths = paths;
 		this._io = io;
 		this._command = payload.tool_input.command;
 		this._cwd = payload.cwd;
 		this._command_cwd = command_cwd;
+		this._path_adapter = path_adapter;
 		this._trusted_removal_commands = new Set([
 			"/bin/rm",
 			"/usr/bin/rm",
@@ -97,7 +105,7 @@ export class ReviewDeletionPolicy implements ReviewDeletionPolicyContract {
 
 	/** Responsibilities: _single review artifact policy_. **/
 	public file(path: string, cwd: string): ReviewFilePolicyContract {
-		return new ReviewFilePolicy(path, cwd, this._paths, this._io);
+		return new ReviewFilePolicy(path, cwd, this._paths, this._io, this._path_adapter);
 	}
 
 	/** Responsibilities: _issue deletion authorization_. **/
@@ -107,7 +115,7 @@ export class ReviewDeletionPolicy implements ReviewDeletionPolicyContract {
 			return target;
 		}
 		const file = this.removal_command_file();
-		if (this.file(file, this._cwd).allows_patch_deletion()) {
+		if (this.file(file, this._cwd).allows_oversized_deletion()) {
 			return target;
 		}
 		return { allowed: false, reason: REVIEW_DELETION_DENIAL_REASON };

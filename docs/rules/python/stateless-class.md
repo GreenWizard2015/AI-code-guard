@@ -2,6 +2,8 @@
 
 Description: A class with no instance state is often a namespace in disguise. Implementing a protocol or merely storing readonly primitive values does not make it stateful. A typed constructor dependency counts when the class uses it; a scalar value counts when methods use it to enforce a domain decision or invariant. Mutable fields and collections that methods actually mutate also count. A locally owned collection used only for lookup does not count as state.
 
+Concrete classes implementing a protocol whose name ends in `AdapterProtocol` are intentional adapter boundaries and are exempt from `stateless-class`.
+
 ## Bad
 
 

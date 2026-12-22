@@ -21,7 +21,6 @@ class PythonAstContentTreeViewContract(Protocol):
 
     def timings_data(self) -> dict[str, float]: ...
 
-
 class PythonAstContentCollectorContract(Protocol):
     """Responsibilities: _AST content collection_."""
 

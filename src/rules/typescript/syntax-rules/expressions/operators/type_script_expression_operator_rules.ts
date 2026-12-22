@@ -1,139 +1,205 @@
-import { TYPESCRIPT_PROTOTYPE_NAME } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
-import { CONSTRUCTOR_NAME } from "src/metrics/constants";
 import { INSTANCEOF } from "src/parser/internals/constants";
-import { TypeScriptConditionExpression } from "src/parser/internals/type_script_condition_expression";
-import { TypeScriptCallableFeatureDetection } from "src/rules/typescript/syntax-rules/callables/type_script_callable_feature_detection";
-import { DynamicBindingNames } from "src/rules/typescript/syntax-rules/expressions/operators/dynamic_binding_names";
-import { TypeScriptInOperatorAliases } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_in_operator_aliases";
-import { TypeScriptStructuralDowncast } from "src/rules/typescript/syntax-rules/types/structural/type_script_structural_downcast";
+import type { TypeScriptConditionExpressionContract } from "src/parser/internals/protocols";
+import type {
+	TypeScriptCallableOperatorAnalysisContract,
+	MembershipAliasScopeCollectorContract,
+	TypeScriptExpressionOperatorRulesOptions,
+} from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { MembershipAliasCandidateContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { TypeScriptStructuralDowncastContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { CallableRuleAppender } from "src/types";
 import type { TypeScriptExpressionRuleContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _operator boundary rules_, _callable feature detection_. **/
+/** Responsibilities: _membership operator rules_, _protocol downcast rules_. **/
 export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRuleContract {
-	private readonly _in_operator_aliases: TypeScriptInOperatorAliases;
-	private readonly _condition_expression: TypeScriptConditionExpression;
-	private readonly _callable_feature_detection: TypeScriptCallableFeatureDetection;
-	private readonly _protocol_downcast: TypeScriptStructuralDowncast;
-	private readonly _callable_feature_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _alias_scope_collector: MembershipAliasScopeCollectorContract;
+	private readonly _membership_candidates: MembershipAliasCandidateContract;
+	private readonly _condition_expression: TypeScriptConditionExpressionContract;
+	private readonly _callable_analysis: TypeScriptCallableOperatorAnalysisContract;
+	private readonly _protocol_downcast: TypeScriptStructuralDowncastContract;
 	private readonly _membership_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _conditional in-operator classification_. **/
-	private condition_in_operator(
-		expression: ts.Expression,
-		condition_node: ts.Node,
-		source_file: ts.SourceFile,
-	): boolean {
-		if (ts.isBinaryExpression(expression)) {
-			return this._in_operator_aliases.invalid(expression, source_file);
-		}
-		if (ts.isIdentifier(expression)) {
-			return this._in_operator_aliases.aliases(condition_node).has(expression.text);
-		}
-		return false;
+	/** Responsibilities: _enclosing callable alias collection_. **/
+	private append_callable_aliases(current: ts.Node, callable_source: ts.SourceFile, names: Set<string>): void {
+		this._typescript.callable_declaration.function_like(current).visit(
+			(callable) => this.append_aliases(callable, callable_source, names),
+			() => undefined,
+		);
 	}
 
-	/** Responsibilities: _dynamic in-operator classification_. **/
-	private in_operator(condition_node: ts.Node, source_file: ts.SourceFile): boolean {
-		if (ts.isIfStatement(condition_node)) {
-			const expression = this._condition_expression.unwrap(condition_node.expression);
-			return this.condition_in_operator(expression, condition_node, source_file);
+	/** Responsibilities: _scope membership alias collection_. **/
+	private append_aliases(scope: ts.Node, alias_source: ts.SourceFile, names: Set<string>): void {
+		for (const name of this._alias_scope_collector.collect_scope(scope, alias_source)) {
+			names.add(name);
 		}
-		if (!ts.isBinaryExpression(condition_node)) {
-			if (!ts.isIdentifier(condition_node)) {
-				return false;
+	}
+
+	/** Responsibilities: _membership alias lookup_. **/
+	private aliases(membership_node: ts.Node): ReadonlySet<string> {
+		const names = new Set<string>();
+		const membership_source = membership_node.getSourceFile();
+		let current = membership_node;
+		let is_source_file = false;
+		while (!is_source_file) {
+			is_source_file = this._typescript.syntax.source_file(current).visit(() => true, () => false);
+			if (is_source_file) {
+				break;
 			}
-			return this._in_operator_aliases.aliases(condition_node).has(condition_node.text);
+			this.append_callable_aliases(current, membership_source, names);
+			current = current.parent;
 		}
-		const expression = this._condition_expression.unwrap(condition_node);
-		return this.condition_in_operator(expression, condition_node, source_file);
+		this.append_aliases(current, membership_source, names);
+		return names;
 	}
 
-	/** Responsibilities: _prototype member classification_. **/
-	private prototype_member(expression: ts.Expression): boolean {
-		if (ts.isPropertyAccessExpression(expression)) {
-			return expression.name.text === TYPESCRIPT_PROTOTYPE_NAME;
-		}
-		if (!ts.isElementAccessExpression(expression)) {
-			return false;
-		}
-		const argument = expression.argumentExpression;
-		if (!ts.isStringLiteral(argument)) {
-			return false;
-		}
-		return argument.text === TYPESCRIPT_PROTOTYPE_NAME;
+	/** Responsibilities: _conditional membership classification_. **/
+	private condition_in_operator(
+		candidate_expression: ts.Expression,
+		condition_node: ts.Node,
+		membership_source: ts.SourceFile,
+	): boolean {
+		return this._typescript.expression_construction.binary_expression(candidate_expression).visit(
+			(binary_expression) => this._membership_candidates.invalid(binary_expression, membership_source),
+			() =>
+				this._typescript.syntax.identifier(candidate_expression).visit(
+					(identifier) => this.aliases(condition_node).has(identifier.text),
+					() => false,
+				),
+		);
 	}
 
-	/** Responsibilities: _prototype check classification_. **/
-	private prototype_check(call: ts.CallExpression): boolean {
-		if (!ts.isPropertyAccessExpression(call.expression)) {
-			return false;
-		}
-		if (call.expression.name.text !== "isPrototypeOf") {
-			return false;
-		}
-		return this.prototype_member(call.expression.expression);
+	/** Responsibilities: _membership operator detection_. **/
+	private in_operator(condition_node: ts.Node, candidate_source: ts.SourceFile): boolean {
+		return this._typescript.statement.if_statement(condition_node).visit(
+			(if_statement) => {
+				const expression = this._condition_expression.unwrap(if_statement.expression);
+				return this.condition_in_operator(expression, condition_node, candidate_source);
+			},
+			() =>
+				this._typescript.expression_construction.binary_expression(condition_node).visit(
+					(binary_expression) => {
+						const expression = this._condition_expression.unwrap(binary_expression);
+						return this.condition_in_operator(expression, condition_node, candidate_source);
+					},
+					() =>
+						this._typescript.syntax.identifier(condition_node).visit(
+							(identifier) =>
+								this.aliases(condition_node).has(identifier.text),
+							() => false,
+					),
+				),
+			);
 	}
 
-	/** Responsibilities: _constructor identity operand classification_. **/
-	private constructor_comparison(left: ts.Expression, right: ts.Expression): boolean {
-		if (!ts.isPropertyAccessExpression(left)) {
-			return false;
-		}
-		if (left.name.text !== CONSTRUCTOR_NAME) {
-			return false;
-		}
-		return ts.isIdentifier(right) && right.text.length > 0;
-	}
-
-	/** Responsibilities: _constructor identity comparison classification_. **/
-	private constructor_identity_comparison(candidate: ts.BinaryExpression): boolean {
-		const strict_equality = candidate.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken;
-		const strict_inequality = candidate.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken;
-		if (!strict_equality && !strict_inequality) {
-			return false;
-		}
-		const left_comparison = this.constructor_comparison(candidate.left, candidate.right);
-		const right_comparison = this.constructor_comparison(candidate.right, candidate.left);
-		return left_comparison || right_comparison;
-	}
-
-	/** Responsibilities: _callable feature presence_. **/
-	private has_callable_feature(feature_candidate: ts.Node): boolean {
-		if (!this._callable_feature_kinds.has(feature_candidate.kind)) {
-			return false;
-		}
-		return this._callable_feature_detection.feature_detection(feature_candidate);
-	}
-
-	/** Responsibilities: _membership alias presence_. **/
+	/** Responsibilities: _membership alias eligibility_. **/
 	private has_membership_alias(membership_candidate: ts.Node): boolean {
 		if (!this._membership_kinds.has(membership_candidate.kind)) {
 			return false;
 		}
-		if (!ts.isIfStatement(membership_candidate) && !ts.isBinaryExpression(membership_candidate)) {
+		const is_supported_candidate = this._typescript.statement.if_statement(membership_candidate).visit(
+			() => true,
+			() =>
+				this._typescript.expression_construction.binary_expression(membership_candidate).visit(
+					() => true,
+					() => false,
+				),
+		);
+		if (!is_supported_candidate) {
 			return false;
 		}
 		return this.in_operator(membership_candidate, membership_candidate.getSourceFile());
 	}
 
-	/** Responsibilities: _operator analyzer dependency initialization_. **/
-	public constructor(declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
-		this._in_operator_aliases = new TypeScriptInOperatorAliases(new DynamicBindingNames());
-		this._condition_expression = new TypeScriptConditionExpression();
-		this._callable_feature_detection = new TypeScriptCallableFeatureDetection(declaration_index);
-		this._protocol_downcast = new TypeScriptStructuralDowncast();
-		this._callable_feature_kinds = new Set([
-			ts.SyntaxKind.IfStatement,
-			ts.SyntaxKind.WhileStatement,
-			ts.SyntaxKind.DoStatement,
-			ts.SyntaxKind.ForStatement,
-			ts.SyntaxKind.ConditionalExpression,
-		]);
+	/** Responsibilities: _callable feature publication_. **/
+	private append_callable_feature(
+		feature_candidate: ts.Node,
+		feature_rule_appender: CallableRuleAppender,
+		feature_stage_timer: LintStageTimerContract,
+	): void {
+		feature_stage_timer.measure(`rule.${RULE_IDS.callable_feature_detection}`, () => {
+			if (this._callable_analysis.callable_feature(feature_candidate)) {
+				feature_rule_appender(feature_candidate, RULE_IDS.callable_feature_detection);
+			}
+		});
+	}
+
+	/** Responsibilities: _membership alias publication_. **/
+	private append_membership_alias(
+		membership_candidate: ts.Node,
+		membership_rule_appender: CallableRuleAppender,
+		membership_stage_timer: LintStageTimerContract,
+	): void {
+		membership_stage_timer.measure(`rule.${RULE_IDS.typescript_in_operator}`, () => {
+			if (this.has_membership_alias(membership_candidate)) {
+				membership_rule_appender(membership_candidate, RULE_IDS.typescript_in_operator);
+			}
+		});
+	}
+
+	/** Responsibilities: _constructor identity publication_. **/
+	private append_constructor_rule(
+		comparison_candidate: ts.Node,
+		constructor_rule_appender: CallableRuleAppender,
+	): void {
+		this._typescript.expression_construction.binary_expression(comparison_candidate).visit(
+			(binary_expression) => {
+				if (this._callable_analysis.constructor_identity_comparison(binary_expression)) {
+					constructor_rule_appender(binary_expression, INSTANCEOF);
+				}
+			},
+			() => undefined,
+		);
+	}
+
+	/** Responsibilities: _prototype check publication_. **/
+	private append_prototype_rule(prototype_candidate: ts.Node, prototype_rule_appender: CallableRuleAppender): void {
+		this._typescript.expression_construction.call_expression(prototype_candidate).visit(
+			(call_expression) => {
+				if (this._callable_analysis.prototype_check(call_expression)) {
+					prototype_rule_appender(call_expression, INSTANCEOF);
+				}
+			},
+			() => undefined,
+		);
+	}
+
+	/** Responsibilities: _protocol downcast reporting_. **/
+	private append_instanceof_rule(
+		instanceof_candidate: ts.Node,
+		instanceof_rule_appender: CallableRuleAppender,
+		instanceof_stage_timer: LintStageTimerContract,
+	): boolean {
+		return instanceof_stage_timer.measure("rule.protocol-downcast-to-implementation.typescript", () => {
+			return this._typescript.expression_construction.binary_expression(instanceof_candidate).visit(
+				(binary_expression) => {
+					if (binary_expression.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
+						return false;
+					}
+					if (this._protocol_downcast.reports(binary_expression)) {
+						instanceof_rule_appender(binary_expression, RULE_IDS.protocol_downcast_to_implementation);
+						return true;
+					}
+					instanceof_rule_appender(binary_expression, INSTANCEOF);
+					return true;
+				},
+				() => false,
+			);
+		});
+	}
+
+	/** Responsibilities: _operator rule dependencies_. **/
+	public constructor(options: TypeScriptExpressionOperatorRulesOptions) {
+		this._alias_scope_collector = options.alias_scope_collector;
+		this._membership_candidates = options.membership_candidates;
+		this._condition_expression = options.condition_expression;
+		this._callable_analysis = options.callable_analysis;
+		this._protocol_downcast = options.protocol_downcast;
+		this._typescript = options.typescript;
 		this._membership_kinds = new Set([
 			ts.SyntaxKind.IfStatement,
 			ts.SyntaxKind.WhileStatement,
@@ -143,45 +209,18 @@ export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRu
 		]);
 	}
 
-	/** Responsibilities: _protocol downcast reporting_. **/
-	public append_instanceof_rule(
-		candidate: ts.Node,
-		append_rule: CallableRuleAppender,
-		stage_timer: LintStageTimerContract,
-	): boolean {
-		return stage_timer.measure("rule.protocol-downcast-to-implementation.typescript", () => {
-			if (!ts.isBinaryExpression(candidate) || candidate.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
-				return false;
-			}
-			if (this._protocol_downcast.reports(candidate)) {
-				append_rule(candidate, RULE_IDS.protocol_downcast_to_implementation);
-				return true;
-			}
-			append_rule(candidate, INSTANCEOF);
-			return true;
-		});
-	}
-
 	/** Responsibilities: _operator rule collection_. **/
-	public append(candidate: ts.Node, append_rule: CallableRuleAppender, stage_timer: LintStageTimerContract): void {
-		stage_timer.measure(`rule.${RULE_IDS.callable_feature_detection}`, () => {
-			if (this.has_callable_feature(candidate)) {
-				append_rule(candidate, RULE_IDS.callable_feature_detection);
-			}
-		});
-		stage_timer.measure(`rule.${RULE_IDS.typescript_in_operator}`, () => {
-			if (this.has_membership_alias(candidate)) {
-				append_rule(candidate, RULE_IDS.typescript_in_operator);
-			}
-		});
-		if (this.append_instanceof_rule(candidate, append_rule, stage_timer)) {
+	public append(
+		candidate: ts.Node,
+		rule_appender: CallableRuleAppender,
+		rule_stage_timer: LintStageTimerContract,
+	): void {
+		this.append_callable_feature(candidate, rule_appender, rule_stage_timer);
+		this.append_membership_alias(candidate, rule_appender, rule_stage_timer);
+		if (this.append_instanceof_rule(candidate, rule_appender, rule_stage_timer)) {
 			return;
 		}
-		if (ts.isBinaryExpression(candidate) && this.constructor_identity_comparison(candidate)) {
-			append_rule(candidate, INSTANCEOF);
-		}
-		if (ts.isCallExpression(candidate) && this.prototype_check(candidate)) {
-			append_rule(candidate, INSTANCEOF);
-		}
+		this.append_constructor_rule(candidate, rule_appender);
+		this.append_prototype_rule(candidate, rule_appender);
 	}
 }

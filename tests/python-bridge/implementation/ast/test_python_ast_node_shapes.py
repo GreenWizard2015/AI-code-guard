@@ -2,7 +2,8 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 
 
 class PythonAstNodeShapesTest(unittest.TestCase):
@@ -11,7 +12,7 @@ class PythonAstNodeShapesTest(unittest.TestCase):
     def test_reuses_cached_direct_children(self) -> None:
         """Responsibilities: _cached direct child reuse_."""
         tree = ast.parse("value = 1\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         expected = list(ast.iter_child_nodes(tree))
         first = node_index.children(tree)
         second = node_index.children(tree)
@@ -30,7 +31,7 @@ class PythonAstNodeShapesTest(unittest.TestCase):
             kwd_patterns=[ast.MatchAs(name="field")],
         )
         expected = list(ast.iter_child_nodes(pattern))
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         actual = node_index.children(pattern)
 
         self.assertEqual(
@@ -41,6 +42,6 @@ class PythonAstNodeShapesTest(unittest.TestCase):
     def test_ignores_ast_nodes_without_coding_rules(self) -> None:
         """Responsibilities: _unclassified AST node dispatch_."""
         source = "value = 1\n"
-        python_ast_tree = PythonAstTree(source, ast.parse(source))
+        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = python_ast_tree.coding_issues()
         self.assertEqual(issues, [])

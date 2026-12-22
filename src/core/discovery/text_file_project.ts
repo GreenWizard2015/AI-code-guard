@@ -1,5 +1,5 @@
-import { dirname, relative, resolve } from "node:path";
 import { IGNORED_DIRS, MARKDOWN_TEXT_SUFFIXES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
@@ -15,18 +15,19 @@ export class TextFileProject implements TextFileProjectContract {
 	private readonly _text_rules: NonEnglishSourceTextRulesContract;
 	private readonly _git_ignored_paths: GitIgnoredPathsContract;
 	private readonly _text_suffixes: readonly string[];
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _text directory exclusion_. **/
 	private ignored_path(file: string): boolean {
-		let directory = dirname(file);
+		let directory = this._path_adapter.dirname(file);
 		while (directory !== this._repo_root) {
-			if (IGNORED_DIRS.has(directory.slice(directory.lastIndexOf("/") + 1))) {
+			if (IGNORED_DIRS.has(this._path_adapter.basename(directory))) {
 				return true;
 			}
 			if (this._configured_ignored.has(directory.replaceAll("\\", "/"))) {
 				return true;
 			}
-			const parent = dirname(directory);
+			const parent = this._path_adapter.dirname(directory);
 			if (parent === directory) {
 				return true;
 			}
@@ -36,8 +37,9 @@ export class TextFileProject implements TextFileProjectContract {
 	}
 
 	/** Responsibilities: _text project context_. **/
-	public constructor(options: TextFileProjectOptions) {
-		this._repo_root = resolve(options.repo_root).replaceAll("\\", "/");
+	public constructor(options: TextFileProjectOptions, path_adapter: NodePathAdapterProtocol) {
+		this._path_adapter = path_adapter;
+		this._repo_root = path_adapter.resolve(options.repo_root).replaceAll("\\", "/");
 		this._configured_ignored = options.configured_ignored;
 		this._source_io = options.source_io;
 		this._text_rules = new NonEnglishSourceTextRules(new DiagnosticRule("non-english-source-text"));
@@ -53,14 +55,14 @@ export class TextFileProject implements TextFileProjectContract {
 	/** Responsibilities: _project text file selection_. **/
 	public files_unfiltered_from(paths: readonly string[]): string[] {
 		const files = paths.filter((path) => {
-			const relative_path = relative(this._repo_root, path);
+			const relative_path = this._path_adapter.relative(this._repo_root, path);
 			if (relative_path === ".." || relative_path.startsWith("../")) {
 				return false;
 			}
 			if (this.ignored_path(path)) {
 				return false;
 			}
-			const file_name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
+			const file_name = this._path_adapter.basename(path).toLowerCase();
 			return this._text_suffixes.some((suffix) => file_name.endsWith(suffix));
 		});
 		files.sort();
@@ -84,7 +86,7 @@ export class TextFileProject implements TextFileProjectContract {
 	): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		for (const file of files) {
-			const relative_file = relative(this._repo_root, file).split("\\").join("/");
+			const relative_file = this._path_adapter.relative(this._repo_root, file).split("\\").join("/");
 			let source_text = source_texts.get(file);
 			if (source_text === undefined) {
 				source_text = this._source_io.source_text(file);

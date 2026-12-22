@@ -3,8 +3,12 @@ from __future__ import annotations
 import ast
 from typing import Any
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.references.instances.python_assignment_effects import (
     PythonAssignmentEffects,
+)
+from implementation.references.instances.protocols import (
+    PythonInstanceBindingAnalysisOptionsContract,
 )
 from implementation.references.protocols import (
     PythonAnnotatedInstanceBindingsContract,
@@ -18,6 +22,12 @@ from implementation.references.request_values import PythonPropertyAssignment, P
 class PythonInstanceBindingAnalysis:
     """Responsibilities: _single binding analysis_, _instance alias ownership_."""
 
+    _source: PythonInstanceBindingSourceContract
+    _context: PythonReferenceContextContract
+    _owner_resolver: PythonInstanceOwnerContract
+    _annotated_bindings: PythonAnnotatedInstanceBindingsContract
+    _ast_module_adapter: PythonAstTraversalAdapterProtocol
+
     def _record_name_alias(self, target: ast.Name) -> None:
         """Responsibilities: _named instance alias recording_."""
         node = self._source.node
@@ -27,7 +37,7 @@ class PythonInstanceBindingAnalysis:
             owner,
             self._source.annotation_resolver,
         )
-        effects = PythonAssignmentEffects(node)
+        effects = PythonAssignmentEffects(node, self._ast_module_adapter)
         element = self._context.collection_element_owner(effects.assigned_value(), owner)
         self._context.bindings().record_binding(
             target.id,
@@ -77,7 +87,7 @@ class PythonInstanceBindingAnalysis:
     def _record_alias(self) -> None:
         """Responsibilities: _known instance alias recording_."""
         node = self._source.node
-        effects = PythonAssignmentEffects(node)
+        effects = PythonAssignmentEffects(node, self._ast_module_adapter)
         match node:
             case ast.AnnAssign() if not effects.runtime_value_present():
                 self._record_annotation_alias()
@@ -89,18 +99,13 @@ class PythonInstanceBindingAnalysis:
                 case ast.Attribute():
                     self._record_property_alias(target)
 
-    def __init__(
-        self,
-        source: PythonInstanceBindingSourceContract,
-        context: PythonReferenceContextContract,
-        owner_resolver: PythonInstanceOwnerContract,
-        annotated_bindings: PythonAnnotatedInstanceBindingsContract,
-    ) -> None:
+    def __init__(self, options: PythonInstanceBindingAnalysisOptionsContract) -> None:
         """Responsibilities: _binding analysis state initialization_."""
-        self._source: PythonInstanceBindingSourceContract = source
-        self._context: PythonReferenceContextContract = context
-        self._owner_resolver: PythonInstanceOwnerContract = owner_resolver
-        self._annotated_bindings: PythonAnnotatedInstanceBindingsContract = annotated_bindings
+        self._source: PythonInstanceBindingSourceContract = options.source
+        self._context: PythonReferenceContextContract = options.context
+        self._owner_resolver: PythonInstanceOwnerContract = options.owner_resolver
+        self._annotated_bindings: PythonAnnotatedInstanceBindingsContract = options.annotated_bindings
+        self._ast_module_adapter = options.ast_module_adapter
 
     def collect_annotations(self, receiver_owner: str = "") -> None:
         """Responsibilities: _annotated binding collection_."""

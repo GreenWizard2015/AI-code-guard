@@ -1,4 +1,4 @@
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { AstCacheEntryContract } from "src/source_protocols";
 
 /** Responsibilities: _missing AST ownership_, _cache miss language rejection_. **/

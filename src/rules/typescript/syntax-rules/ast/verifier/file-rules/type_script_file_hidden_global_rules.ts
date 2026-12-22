@@ -1,7 +1,7 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
-import { TypeScriptGlobalCollectionRegistry } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_global_collection_registry";
 import { TypeScriptHiddenGlobalStateIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_hidden_global_state_index";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptGlobalCollectionRegistryContract,
 	TypeScriptHiddenGlobalStateIndexContract,
@@ -10,17 +10,21 @@ import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _hidden global rule_, _source lifecycle_. **/
 export class TypeScriptFileHiddenGlobalRules implements ASTSourceRuleContract {
 	private readonly _state_index: TypeScriptHiddenGlobalStateIndexContract;
 	private readonly _collection_registry: TypeScriptGlobalCollectionRegistryContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _hidden global rule dependencies_. **/
-	public constructor() {
-		this._collection_registry = new TypeScriptGlobalCollectionRegistry();
-		this._state_index = new TypeScriptHiddenGlobalStateIndex(this._collection_registry);
+	public constructor(
+		collection_registry: TypeScriptGlobalCollectionRegistryContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
+		this._collection_registry = collection_registry;
+		this._typescript = typescript;
+		this._state_index = new TypeScriptHiddenGlobalStateIndex(this._collection_registry, this._typescript);
 	}
 
 	/** Responsibilities: _source eligibility_. **/
@@ -32,17 +36,21 @@ export class TypeScriptFileHiddenGlobalRules implements ASTSourceRuleContract {
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { context, node } = request;
 		context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.hidden_global_state}.typescript`, () => {
-			if (ts.isSourceFile(node)) {
-				this._collection_registry.reset_source();
-				return;
-			}
-			if (ts.isVariableStatement(node)) {
-				this._collection_registry.append_collection_declarations(node, context.state().source.source_file);
-				return;
-			}
-			if (ts.isBinaryExpression(node) || ts.isCallExpression(node)) {
-				this._state_index.append_mutation({ context, mutation: node });
-			}
+			this._typescript.syntax.source_file(node).visit(() => {
+					this._collection_registry.reset_source();
+				}, () =>
+					this._typescript.member_declaration.variable_statement(node).visit((statement) => {
+							this._collection_registry.append_collection_declarations(
+								statement,
+								context.state().source.source_file,
+							);
+						}, () =>
+							this._typescript.expression_construction.binary_expression(node).visit((expression) => {
+									this._state_index.append_mutation({ context, mutation: expression });
+								}, () =>
+									this._typescript.expression_construction.call_expression(node).visit((expression) => {
+											this._state_index.append_mutation({ context, mutation: expression });
+										}, () => {},),),),);
 		});
 	}
 

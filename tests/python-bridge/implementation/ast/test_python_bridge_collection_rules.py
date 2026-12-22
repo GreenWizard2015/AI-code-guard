@@ -1,9 +1,12 @@
 import ast
 import unittest
 
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -18,7 +21,6 @@ from implementation.references.aliases.python_container_keys import PythonContai
 from implementation.references.aliases.python_container_values import (
     PythonContainerValues,
 )
-from implementation.references.protocols import PythonContainerAliasesContract
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 
@@ -27,22 +29,10 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     """Responsibilities: _Python AST outputs verification_."""
 
-    def _container_alias_fixture(
-        self,
-        tree: ast.AST,
-        index: PythonAstNodeIndex,
-    ) -> PythonContainerAliasesContract:
-        """Responsibilities: _container alias fixture_."""
-        fixture_factory = PythonCollectorFixtureOptionsFactory()
-        assembly = fixture_factory.container_assembly(index)
-        aliases = assembly.container_aliases()
-        aliases.observe_all([tree, *ast.walk(tree)], tree)
-        return aliases
-
     def test_multiple_result_shape_subscript(self) -> None:
         """Responsibilities: _subscript result shape verification_."""
         source = 'value = result["structuredContent"]\n'
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         kinds = {issue["kind"] for issue in issues}
         self.assertIn("multiple-result-shapes", kinds)
@@ -59,7 +49,7 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
             "def ordinary_value(response: dict[str, str]) -> str:\n"
             '    return response.get("label", "")\n'
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         self.assertEqual(
             [issue["line"] for issue in parser.coding_issues() if issue["kind"] == "multiple-result-shapes"],
@@ -68,10 +58,10 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_container_point_lookup_returns_the_recorded_expression(self) -> None:
         """Responsibilities: _container point lookup result_."""
-        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex()))
+        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex(PythonAstTraversalAdapter())))
         keys = PythonContainerKeys(state)
-        items = PythonContainerItems(state, keys)
-        values = PythonContainerValues(state, keys, items)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
+        values = PythonContainerValues(state, keys, items, PythonAstTraversalAdapter())
         aliases = PythonContainerAliases(state, keys, values, items)
         assignment_target = ast.Name(id="registry", ctx=ast.Store())
         assigned_mapping = ast.Dict(
@@ -95,14 +85,14 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_container_state_owns_recorded_alias_values(self) -> None:
         """Responsibilities: _container alias value ownership_."""
-        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex()))
+        state = PythonContainerAliasState(PythonContainerAliasScope(PythonAstNodeIndex(PythonAstTraversalAdapter())))
         item_map: dict[str, ast.AST] = {
             "target": ast.Name(id="resolved", ctx=ast.Load()),
         }
         state.record_alias("registry", "", item_map)
         item_map.clear()
         keys = PythonContainerKeys(state)
-        items = PythonContainerItems(state, keys)
+        items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
         lookup = items.item(ast.Name(id="registry", ctx=ast.Load()), "target")
 
         self.assertEqual((lookup.found(), ast.unparse(lookup.expression_node())), (True, "resolved"))
@@ -116,8 +106,11 @@ def last():
     return first.second.third.fourth
 """
         tree = ast.parse(source)
-        index = PythonAstNodeIndex()
-        aliases = self._container_alias_fixture(tree, index)
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        assembly = fixture_factory.container_assembly(index)
+        aliases = assembly.container_aliases()
+        aliases.observe_all([tree, *ast.walk(tree)], tree)
         last_scope_values = aliases.state().values("registry")
 
         self.assertEqual(list(last_scope_values), [])
@@ -127,8 +120,11 @@ def last():
         tree = ast.parse(
             "def first():\n    registry = {'first': 1}\ndef last():\n    return first.second.third.fourth\n",
         )
-        index = PythonAstNodeIndex()
-        aliases = self._container_alias_fixture(tree, index)
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        assembly = fixture_factory.container_assembly(index)
+        aliases = assembly.container_aliases()
+        aliases.observe_all([tree, *ast.walk(tree)], tree)
         function_selector = PythonFunctionSelector(tree, index)
         functions = function_selector.nodes()
         first_function = functions[0]
@@ -141,7 +137,7 @@ def last():
     def test_container_aliases_follow_local_scope(self) -> None:
         """Responsibilities: _local container alias scope_."""
         tree = ast.parse("def run():\n    value = 1\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
         state.scope().configure_scope_tree(tree)
         function_selector = PythonFunctionSelector(tree, node_index)
@@ -157,7 +153,7 @@ def last():
     def test_container_aliases_follow_module_scope(self) -> None:
         """Responsibilities: _module container alias scope_."""
         tree = ast.parse("def run():\n    value = 1\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
         state.scope().configure_scope_tree(tree)
         state.scope().select_scope_node(tree)
@@ -176,7 +172,7 @@ def last():
             "    def value(self) -> int:\n"
             "        return 1\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         kinds = {issue["kind"] for issue in issues}
         self.assertIn("python-property", kinds)
@@ -190,14 +186,14 @@ def last():
             "    @property\n"
             "    def value(self) -> int: ...\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         property_issues = [issue for issue in parser.coding_issues() if issue["kind"] == "python-property"]
         self.assertEqual(property_issues, [])
 
     def test_collects_single_item_array_state_issue(self) -> None:
         """Responsibilities: _array state indexing verification_."""
         source = "def find_service() -> list[Service]:\n    return []\nservice = find_service()[0]\n"
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertIn("single-item-array-state", {issue["kind"] for issue in issues})
 
@@ -210,11 +206,12 @@ def last():
             "context, = payload.arguments\n"
             "entry, = payload.entries\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
+        indexed_lines = sorted(issue["line"] for issue in issues if issue["kind"] == "single-item-array-state")
         self.assertEqual(
-            sorted(issue["line"] for issue in issues if issue["kind"] == "single-item-array-state"),
-            [2, 3, 4],
+            {"count": len(indexed_lines), "line_positions": {line: True for line in indexed_lines}},
+            {"count": 3, "line_positions": {2: True, 3: True, 4: True}},
         )
 
     def test_dispatches_node_rules_and_operator_precedence(self) -> None:
@@ -225,7 +222,7 @@ def last():
             "selected = values()[0]\n"
             "combined = left + right * other\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = {issue["kind"] for issue in parser.coding_issues()}
 
         self.assertIn("single-item-array-state", kinds)
@@ -241,7 +238,7 @@ def last():
             "items_alias, ignored = (find_service, None)\n"
             "candidate = items_alias()[0]\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             [issue["line"] for issue in issues if issue["kind"] == "single-item-array-state"],
@@ -261,7 +258,7 @@ def last():
             "    services = find_other()\n"
             "    second = services[0]\n"
         )
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             [issue["line"] for issue in issues if issue["kind"] == "single-item-array-state"],

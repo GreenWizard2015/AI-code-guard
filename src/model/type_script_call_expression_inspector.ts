@@ -1,18 +1,18 @@
-import { TypeScriptStoredAliasDeclarationIndex } from "src/model/ast/declarations/type_script_stored_alias_declaration_index";
-import { TypeScriptStoredBindAlias } from "src/model/ast/declarations/type_script_stored_bind_alias";
 import type { TypeScriptStoredBindAliasContract } from "src/parser/analysis/protocols";
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
-import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
-import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type {
-	TypeScriptExpressionAliasesContract,
-	TypeScriptObjectAliasDeclarationIndexContract,
-} from "src/typescript_runtime_protocols";
-import ts from "typescript";
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type ts from "typescript";
+import type { TypeScriptCallExpressionInspectorOptions } from "src/model/typescript/types";
 
 /** Responsibilities: _expression shapes_, _invocation targets_. **/
 export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressionInspectorContract {
@@ -20,28 +20,48 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 	private readonly _stored_bind_aliases: TypeScriptStoredBindAliasContract;
 	private readonly _static_expression_values: StaticExpressionValuesContract;
 	private readonly _member_aliases: TypeScriptMemberAliasesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
 	private readonly _empty_expressions: readonly ts.Expression[];
 
-	/** Responsibilities: _bind context unwrapping_. **/
-	private unwrap_context(expression: ts.Expression): ts.Expression {
-		let current = expression;
-		while (ts.isSatisfiesExpression(current)) {
-			current = current.expression;
+	/** Responsibilities: _bind reference classification_. **/
+	private is_bind_reference(reference_candidate: ts.Expression): boolean {
+		if (this._expression_shape.is_identifier(reference_candidate)) {
+			return true;
 		}
-		return current;
+		return this._expression_shape.is_property_access(reference_candidate);
+	}
+
+	/** Responsibilities: _bind literal classification_. **/
+	private is_bind_literal(argument: ts.Expression): boolean {
+		if (this._expression_literals.is_string_literal(argument)) {
+			return true;
+		}
+		return this._expression_literals.static_template({ node: argument }).map(() => true, () => false);
+	}
+
+	/** Responsibilities: _bind context classification_. **/
+	private has_dynamic_context(context: ts.Expression): boolean {
+		if (this._expression_shape.is_object_literal(context)) {
+			return false;
+		}
+		return !this._expression_shape.is_array_literal(context);
 	}
 
 	/** Responsibilities: _bind source resolution_. **/
-	private bind_source(expression: ts.Expression): ts.Expression[] {
-		const current = this._expression_aliases.unwrapped(expression);
-		if (ts.isIdentifier(current) || ts.isPropertyAccessExpression(current)) {
+	private bind_source(source_expression: ts.Expression): ts.Expression[] {
+		const current = this._expression_aliases.unwrapped(source_expression);
+		if (this.is_bind_reference(current)) {
 			return [current];
 		}
-		if (!ts.isElementAccessExpression(current)) {
+		if (!this._expression_shape.is_element_access(current)) {
 			return [];
 		}
 		const argument = current.argumentExpression;
-		if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) {
+		if (this.is_bind_literal(argument)) {
 			return [current];
 		}
 		return [];
@@ -56,8 +76,11 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 		if (argument === undefined) {
 			return false;
 		}
-		const context = this.unwrap_context(argument);
-		return !ts.isObjectLiteralExpression(context) && !ts.isArrayLiteralExpression(context);
+		let context = argument;
+		while (this._expression_wrappers.is_satisfies_expression(context)) {
+			context = context.expression;
+		}
+		return this.has_dynamic_context(context);
 	}
 
 	/** Responsibilities: _resolution direct values declared_. **/
@@ -77,33 +100,41 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 	}
 
 	/** Responsibilities: _field initialization_. **/
-	public constructor(declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
+	public constructor(options: TypeScriptCallExpressionInspectorOptions) {
+		const { declaration_index, stored_bind_aliases, static_expression_values, expression_aliases, expression_names, ast_adapters } = options;
 		this._empty_expressions = [];
-		this._expression_aliases = new TypeScriptExpressionAliases("", declaration_index);
-		this._stored_bind_aliases = new TypeScriptStoredBindAlias(new TypeScriptStoredAliasDeclarationIndex());
-		this._static_expression_values = new TypeScriptStaticExpressionValues(new TypeScriptStaticExpressionOperations());
+		this._expression_aliases = expression_aliases;
+		this._stored_bind_aliases = stored_bind_aliases;
+		this._static_expression_values = static_expression_values;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._expression_wrappers = ast_adapters.expressions.wrappers;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._members = ast_adapters.declarations.members;
+		this._control_statements = ast_adapters.statements.control;
 		this._member_aliases = new TypeScriptMemberAliases(
 			"*",
 			(expression, node) => this._static_expression_values.value(expression, node),
 			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
 		);
 	}
 
 	/** Responsibilities: _collection direct value expressions_. **/
 	public direct_value_expression(value_site: ts.Node): readonly ts.Expression[] {
-		if (ts.isPropertyAssignment(value_site)) {
+		if (this._expression_shape.is_property_assignment(value_site)) {
 			return [value_site.initializer];
 		}
-		if (ts.isVariableDeclaration(value_site)) {
+		if (this._members.is_variable_declaration(value_site)) {
 			return this.declaration_value(value_site);
 		}
-		if (ts.isParameter(value_site) && value_site.initializer !== undefined) {
+		if (this._members.is_parameter(value_site) && value_site.initializer !== undefined) {
 			return [value_site.initializer];
 		}
-		if (ts.isReturnStatement(value_site)) {
+		if (this._control_statements.is_return_statement(value_site)) {
 			return this.return_value(value_site);
 		}
-		if (ts.isBinaryExpression(value_site)) {
+		if (this._expression_shape.is_binary_expression(value_site)) {
 			return [value_site.right];
 		}
 		return this._empty_expressions;
@@ -111,7 +142,7 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 
 	/** Responsibilities: _bind usage classification_. **/
 	public bind_call(call_candidate: ts.Node): boolean {
-		if (!ts.isCallExpression(call_candidate)) {
+		if (!this._expression_shape.is_call_expression(call_candidate)) {
 			return false;
 		}
 		const expression = this._expression_aliases.unwrapped(call_candidate.expression);
@@ -129,7 +160,7 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 		if (!this._stored_bind_aliases.target_member(expression, node)) {
 			return [];
 		}
-		if (!ts.isPropertyAccessExpression(expression)) {
+		if (!this._expression_shape.is_property_access(expression)) {
 			return [];
 		}
 		if (!this.has_context(node)) {

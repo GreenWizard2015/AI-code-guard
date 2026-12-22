@@ -1,7 +1,8 @@
+import { NormalizedAstFile } from "src/types";
 import { PYTHON_PACKAGE_SUFFIX } from "src/constants";
 import type { PythonCompositionImportsContract } from "src/contracts/protocols/lint_runtime_protocols";
 import { PythonExportIndex } from "src/linting/composition_analysis/python_export_index";
-import type { AstPythonImport, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstPythonImport } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 import type { PythonImportSessionContract } from "src/source_protocols";
 import type { PythonProjectImportContext } from "src/source_types";

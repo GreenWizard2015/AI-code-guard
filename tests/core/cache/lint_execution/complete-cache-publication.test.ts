@@ -3,6 +3,9 @@ import { describe, expect, test } from "@jest/globals";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_execution_cache_context";
 import { CACHE_DIRECTORY, LINT_EXECUTION_CACHE_DIRECTORY, LINT_EXECUTION_CACHE_FILE } from "src/core/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { CachePublicationConcurrentWriterFileIO } from "tests/bridge/ts/core/cache/cache_publication_concurrent_writer_file_io";
 import { CachePublicationFaultFileIO } from "tests/bridge/ts/core/cache/cache_publication_fault_file_io";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
@@ -11,22 +14,28 @@ import type { CachePublicationFaultCase } from "tests/bridge/ts/core/cache/types
 import { CompleteCacheFixture } from "tests/bridge/ts/core/complete-cache-fixture";
 
 describe("complete cache publication and cleanup", () => {
-	const fault_schedules: readonly CachePublicationFaultCase[] = [
+	test.each<CachePublicationFaultCase>([
 		{
 			title: "write fails after the temporary file exists",
 			schedule: CachePublicationFaultSchedule.WriteAfterTempCreated,
 		},
 		{ title: "temporary rename fails", schedule: CachePublicationFaultSchedule.RenameTemp },
-	];
-
-	test.each(fault_schedules)("cleans temporary files and rethrows the original error: $title", async ({ schedule }) => {
+	])("cleans temporary files and rethrows the original error: $title", async ({ schedule }) => {
 		const failure = new Error(`injected complete-cache ${schedule} failure`);
 		const file_io = new CachePublicationFaultFileIO({ schedule, failure });
-		const fixture = new CompleteCacheFixture(file_io);
-		const cache_context = new LintExecutionCacheContext({
-			...fixture.cache_context_options(new Map(), fixture._analysis_identity),
+		const fixture = new CompleteCacheFixture(
 			file_io,
-		});
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
+		const cache_context = new LintExecutionCacheContext(
+			fixture.cache_context_options_for_file_io(new Map(), fixture._analysis_identity, file_io),
+		);
 		const cache = cache_context.lint_cache();
 		const cache_directory = join(
 			fixture.root,
@@ -47,11 +56,19 @@ describe("complete cache publication and cleanup", () => {
 			schedule: CachePublicationFaultSchedule.WriteAfterTempCreatedCleanupFails,
 			failure,
 		});
-		const fixture = new CompleteCacheFixture(file_io);
-		const cache_context = new LintExecutionCacheContext({
-			...fixture.cache_context_options(new Map(), fixture._analysis_identity),
+		const fixture = new CompleteCacheFixture(
 			file_io,
-		});
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
+		const cache_context = new LintExecutionCacheContext(
+			fixture.cache_context_options_for_file_io(new Map(), fixture._analysis_identity, file_io),
+		);
 		const cache = cache_context.lint_cache();
 		const cache_directory = join(
 			fixture.root,
@@ -92,11 +109,19 @@ describe("complete cache publication and cleanup", () => {
 
 	test("reclaims an abandoned temporary record on read", () => {
 		const file_io = new CachePublicationConcurrentWriterFileIO();
-		const fixture = new CompleteCacheFixture(file_io);
-		const cache_context = new LintExecutionCacheContext({
-			...fixture.cache_context_options(new Map(), fixture._analysis_identity),
+		const fixture = new CompleteCacheFixture(
 			file_io,
-		});
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
+		const cache_context = new LintExecutionCacheContext(
+			fixture.cache_context_options_for_file_io(new Map(), fixture._analysis_identity, file_io),
+		);
 		const cache = cache_context.lint_cache();
 		const cache_directory = join(
 			fixture.root,
@@ -119,7 +144,16 @@ describe("complete cache publication and cleanup", () => {
 	});
 
 	test("removes an abandoned writer temp and retains a live writer temp", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const cache_context = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map(), fixture._analysis_identity),
 		);
@@ -152,12 +186,27 @@ describe("complete cache publication and cleanup", () => {
 
 	test("keeps both reentrant writers' records isolated during temporary cleanup", () => {
 		const file_io = new CachePublicationConcurrentWriterFileIO();
-		const fixture = new CompleteCacheFixture(file_io);
+		const fixture = new CompleteCacheFixture(
+			file_io,
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const cache_options = fixture.cache_context_options(new Map(), fixture._analysis_identity);
 		const temporary_write_paths = new Set<string>();
-		const first_context = new LintExecutionCacheContext({ ...cache_options, file_io, temporary_write_paths });
+		const first_context = new LintExecutionCacheContext({
+			...cache_options,
+			io: { ...cache_options.io, file_io, temporary_write_paths },
+		});
 		const first_cache = first_context.lint_cache();
-		const second_context = new LintExecutionCacheContext({ ...cache_options, file_io, temporary_write_paths });
+		const second_context = new LintExecutionCacheContext({
+			...cache_options,
+			io: { ...cache_options.io, file_io, temporary_write_paths },
+		});
 		const second_cache = second_context.lint_cache();
 		const cache_directory = join(
 			fixture.root,
@@ -189,11 +238,19 @@ describe("complete cache publication and cleanup", () => {
 			schedule: CachePublicationFaultSchedule.WriteAfterTempCreatedWithPeer,
 			failure,
 		});
-		const fixture = new CompleteCacheFixture(file_io);
-		const cache_context = new LintExecutionCacheContext({
-			...fixture.cache_context_options(new Map(), fixture._analysis_identity),
+		const fixture = new CompleteCacheFixture(
 			file_io,
-		});
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapters = new TypeScriptAstAdapters();
+				const dependencies = adapters.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
+		const cache_context = new LintExecutionCacheContext(
+			fixture.cache_context_options_for_file_io(new Map(), fixture._analysis_identity, file_io),
+		);
 		const cache = cache_context.lint_cache();
 		const cache_directory = join(
 			fixture.root,

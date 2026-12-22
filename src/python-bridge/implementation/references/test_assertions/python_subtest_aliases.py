@@ -36,7 +36,7 @@ class PythonSubtestAliases:
         if cached is not None:
             return cached
         assignments: PythonSubtestAssignmentList = []
-        for item in ast.walk(scope):
+        for item in self._node_index.nodes(scope):
             match item:
                 case ast.Assign() | ast.AnnAssign():
                     if self._scope(item) is scope:

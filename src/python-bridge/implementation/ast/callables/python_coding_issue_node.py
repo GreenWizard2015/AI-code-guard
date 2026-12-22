@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.constants import PYTHON_EXPLICITLY_TIMED_RULES
 from implementation.ast.protocols import PythonCodingIssueTimingContract
 from implementation.rules.constants import (
@@ -14,6 +14,8 @@ from implementation.types import CallablePythonRuleStage, JsonObject
 
 class PythonCodingIssueNode:
     """Responsibilities: _AST rule dispatch_, _stage duration recording_."""
+
+    _performance_counter: PythonTimeAdapterProtocol
 
     def _record_rule_durations(
         self,
@@ -39,10 +41,12 @@ class PythonCodingIssueNode:
         self,
         components: PythonCodingIssueComponentsContract,
         timing: PythonCodingIssueTimingContract,
+        performance_counter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _AST node state_."""
         self._components: PythonCodingIssueComponentsContract = components
         self._timing: PythonCodingIssueTimingContract = timing
+        self._performance_counter = performance_counter
 
     def timed_stage(
         self,
@@ -51,9 +55,9 @@ class PythonCodingIssueNode:
         stage_name: str,
     ) -> list[JsonObject]:
         """Responsibilities: _Python rule stage timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         issues = stage(node)
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         self._timing.add_duration(stage_name, elapsed_ms)
         if not issues:
             return issues
@@ -62,8 +66,8 @@ class PythonCodingIssueNode:
 
     def timed_precedence(self, node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _operator precedence timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         issues = self._components.precedence_issues(node)
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         self._timing.add_duration(PYTHON_OPERATOR_PRECEDENCE_STAGE, elapsed_ms)
         return issues

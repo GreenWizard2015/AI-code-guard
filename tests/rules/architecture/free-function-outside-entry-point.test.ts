@@ -1,11 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { FUNCTION_MODULE_NAMES } from "src/constants";
+import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
 import { FunctionPlacementRules } from "src/rules/architecture/function_placement_rules";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("function placement by file category", () => {
 	test("requires root functions files to keep free functions inside domain classes", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -22,7 +26,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("applies the domain-class requirement to root Python functions files", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -39,7 +43,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("does not report methods nested in a root domain class", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -56,7 +60,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("requires TypeScript module functions to live in the project-root functions file", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -69,18 +73,25 @@ describe("function placement by file category", () => {
 			false,
 		);
 
-		expect(violations.map((item) => [item.rule_id(), item.line(), item.priority(), item.message()])).toEqual([
-			[
-				"free-function-outside-entry-point",
-				1,
-				7,
-				"module-level free functions must be moved into a class or recognized entry point",
-			],
+		expect(
+			violations.map((violation) => ({
+				rule_id: violation.rule_id(),
+				line: violation.line(),
+				scope_category: violation.scope_category(),
+				message: violation.message(),
+			})),
+		).toEqual([
+			{
+				rule_id: "free-function-outside-entry-point",
+				line: 1,
+				scope_category: "folder",
+				message: "module-level free functions must be moved into a class or recognized entry point",
+			},
 		]);
 	});
 
 	test("requires Python module free functions to move into a class", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -93,34 +104,35 @@ describe("function placement by file category", () => {
 			false,
 		);
 
-		expect(violations.map((item) => [item.rule_id(), item.priority(), item.message()])).toEqual([
-			[
-				"free-function-outside-entry-point",
-				7,
-				"module-level free functions must be moved into a class or recognized entry point",
-			],
+		expect(
+			violations.map((violation) => ({
+				rule_id: violation.rule_id(),
+				scope_category: violation.scope_category(),
+				message: violation.message(),
+			})),
+		).toEqual([
+			{
+				rule_id: "free-function-outside-entry-point",
+				scope_category: "folder",
+				message: "module-level free functions must be moved into a class or recognized entry point",
+			},
 		]);
 	});
 
-	test("does not treat class methods as module-level functions", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+	test("does not treat normalized class methods as module-level functions", () => {
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
+		const fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const source = "class Owner { run(): void {} } class SecondOwner { execute(): void {} }";
+		const ast_file = new TypeScriptAstFile("worker.ts", source, fixture.options("worker.ts", source));
+		const normalized_ast = ast_file.normalized();
 		const violations: ViolationContract[] = [];
-		rules.append(
-			violations,
-			"worker.ts",
-			[
-				{
-					identity: { name: "run", owner: "Owner", nested: true, start: 1, end: 2, visibility: "public" },
-				},
-			],
-			false,
-		);
+		rules.append(violations, "worker.ts", normalized_ast.source.functions, false);
 
 		expect(violations).toEqual([]);
 	});
 
 	test("allows one free function in a recognized entry point regardless of filename", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -137,7 +149,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("limits recognized entry-point files to one free function in both languages", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const typescript_violations: ViolationContract[] = [];
 		const python_violations: ViolationContract[] = [];
 		rules.append(
@@ -166,7 +178,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("does not exempt a file just because it is named cli", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 
 		rules.append(
@@ -180,7 +192,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("requires the exact functions filename", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -197,7 +209,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("rejects a functions file nested under a functions directory", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -214,7 +226,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("rejects an exact functions filename outside the project root", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,
@@ -231,7 +243,7 @@ describe("function placement by file category", () => {
 	});
 
 	test("also checks Python bridge modules", () => {
-		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES);
+		const rules = new FunctionPlacementRules(FUNCTION_MODULE_NAMES, new NodePathAdapter());
 		const violations: ViolationContract[] = [];
 		rules.append(
 			violations,

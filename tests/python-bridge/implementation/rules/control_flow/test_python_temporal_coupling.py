@@ -2,6 +2,7 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.control_flow.python_temporal_coupling import (
     PythonTemporalCoupling,
 )
@@ -9,10 +10,6 @@ from implementation.rules.control_flow.python_temporal_coupling import (
 
 class PythonTemporalCouplingTest(unittest.TestCase):
     """Responsibilities: _temporal coupling regression cases_, _Python AST source parsing_."""
-
-    def _tree(self, source: str) -> ast.Module:
-        """Responsibilities: _temporal coupling source parsing_."""
-        return ast.parse(source)
 
     def test_property_getter_and_setter_keep_distinct_callable_identity(self) -> None:
         """Responsibilities: _property setter dependency reporting_."""
@@ -26,8 +23,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "        self._socket = value\n"
         )
 
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = PythonTemporalCoupling(node_index)
         issues = analysis.issues(tree)
@@ -45,8 +42,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "        return self.socket\n"
         )
 
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = PythonTemporalCoupling(node_index)
         issues = analysis.issues(tree)
@@ -65,8 +62,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "        return self.socket\n"
         )
 
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = PythonTemporalCoupling(node_index)
         issues = analysis.issues(tree)
@@ -84,8 +81,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "        return self.socket\n"
         )
 
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = PythonTemporalCoupling(node_index)
         issues = analysis.issues(tree)
@@ -101,8 +98,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "    async def run(self):\n"
             "        return self.state\n"
         )
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         coupling = PythonTemporalCoupling(node_index)
         issues = coupling.issues(tree)
@@ -122,8 +119,8 @@ class PythonTemporalCouplingTest(unittest.TestCase):
             "    def run(self):\n"
             "        return self.state\n"
         )
-        tree = self._tree(source)
-        node_index = PythonAstNodeIndex()
+        tree = ast.parse(source)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         coupling = PythonTemporalCoupling(node_index)
 

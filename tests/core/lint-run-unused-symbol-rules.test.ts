@@ -1,15 +1,28 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("unused symbol rules", () => {
 	test("counts inherited abstract method dispatch as usage of concrete overrides", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new InMemoryFileIO()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new InMemoryFileIO(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"src/base_rule.ts": [
 					"export abstract class BaseRule {",
@@ -48,7 +61,9 @@ describe("unused symbol rules", () => {
 	});
 
 	test("reports unused TypeScript and Python declarations by language", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"source.ts": [
 				"export class UnusedClass {}",
@@ -102,7 +117,7 @@ describe("unused symbol rules", () => {
 			].join("\n"),
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -139,35 +154,40 @@ describe("unused symbol rules", () => {
 			"unused-public-field",
 			"unused-type",
 		];
+		const diagnostics_by_position = Object.fromEntries(diagnostics.map((diagnostic, index) => [String(index), diagnostic]));
 		expect({
 			typescript_rule_ids: rule_ids_for("source.ts"),
 			python_rule_ids: rule_ids_for("source.py"),
-			diagnostics,
+			diagnostic_count: diagnostics.length,
+			diagnostics_by_position,
 			has_violations: violations.length > 0,
 		}).toEqual({
 			typescript_rule_ids: expected_rule_ids,
 			python_rule_ids: expected_rule_ids,
-			diagnostics: [
-				'unused-callable:source.py:11:method "FieldOwner.read" has insufficient production usage (found 0 other production files; candidate for removal/refactor)',
-				'unused-class:source.py:2:class "UnusedClass" has no production usage',
-				'unused-class:source.ts:1:class "UnusedClass" has no production usage',
-				'unused-constant:source.py:13:module constant "UNUSED_CONSTANT" has no production usage',
-				'unused-constant:source.ts:7:module constant "UNUSED_CONSTANT" has no production usage',
-				'unused-module-variable:source.py:15:module variable "unused_state" has no production usage',
-				'unused-module-variable:source.ts:9:module variable "unused_state" has no production usage',
-				'unused-public-field:source.py:7:public field "unused_field" has no production usage',
-				'unused-public-field:source.ts:5:public field "unused_field" has no production usage',
-				'unused-type:source.py:16:type declaration "UnusedType" has no production usage',
-				'unused-type:source.ts:10:type declaration "UnusedType" has no production usage',
-			].sort(),
+			diagnostic_count: 11,
+			diagnostics_by_position: {
+				"0": 'unused-callable:source.py:11:method "FieldOwner.read" has insufficient production usage (found 0 other production files; candidate for removal/refactor)',
+				"1": 'unused-class:source.py:2:class "UnusedClass" has no production usage',
+				"2": 'unused-class:source.ts:1:class "UnusedClass" has no production usage',
+				"3": 'unused-constant:source.py:13:module constant "UNUSED_CONSTANT" has no production usage',
+				"4": 'unused-constant:source.ts:7:module constant "UNUSED_CONSTANT" has no production usage',
+				"5": 'unused-module-variable:source.py:15:module variable "unused_state" has no production usage',
+				"6": 'unused-module-variable:source.ts:9:module variable "unused_state" has no production usage',
+				"7": 'unused-public-field:source.py:7:public field "unused_field" has no production usage',
+				"8": 'unused-public-field:source.ts:5:public field "unused_field" has no production usage',
+				"9": 'unused-type:source.py:16:type declaration "UnusedType" has no production usage',
+				"10": 'unused-type:source.ts:10:type declaration "UnusedType" has no production usage',
+			},
 			has_violations: true,
 		});
 	});
 
 	test("resolves TypeScript type usage through named and cyclic star re-exports", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new InMemoryFileIO()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new InMemoryFileIO(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"src/types/shape.ts": [
 					"export type Shape = { value: string };",
@@ -194,9 +214,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("treats Python __all__ as the module export declaration", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{ "source.py": "__all__ = ['PublicContract']" },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -206,9 +228,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("does not count Python __all__ names as production API usage", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": ["class PublicService:", "    def run(self) -> int:", "        return 1"].join("\n"),
 				"package/__init__.py": ["from source import PublicService", '__all__ = ["PublicService"]'].join("\n"),
@@ -223,9 +247,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("propagates real usage through a Python __all__ re-export", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": ["class PublicService:", "    def run(self) -> int:", "        return 1"].join("\n"),
 				"package/__init__.py": ["from source import PublicService", '__all__ = ["PublicService"]'].join("\n"),
@@ -239,9 +265,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("resolves a used symbol through a cyclic Python re-export chain", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": ["class PublicService:", "    def run(self) -> int:", "        return 1"].join("\n"),
 				"first.py": [
@@ -260,9 +288,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("does not report Python __slots__ as an unused public field", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": [
 					"class SlotOwner:",
@@ -280,9 +310,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("checks Python slot names as fields instead of checking __slots__ metadata", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": [
 					"class SlotOwner:",
@@ -308,9 +340,11 @@ describe("unused symbol rules", () => {
 	});
 
 	test("resolves aliased slots and accepts annotated string slots", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": [
 					"MODULE_SLOT_NAMES: tuple[str, ...] = ('unused_module_value',)",
@@ -369,29 +403,30 @@ describe("unused symbol rules", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect(
-			violations
-				.filter((violation) => ["python-explicit-field-type", "unused-public-field"].includes(violation.rule_id()))
-				.map((violation) => `${violation.rule_id()}:${violation.file()}:${violation.message()}`)
-				.sort(),
-		).toEqual([
-			'python-explicit-field-type:source.py:Python field "unused_list_value" is missing an explicit type',
-			'python-explicit-field-type:source.py:Python field "unused_mapping_value" is missing an explicit type',
-			'python-explicit-field-type:source.py:Python field "unused_module_value" is missing an explicit type',
-			'python-explicit-field-type:source.py:Python field "unused_set_value" is missing an explicit type',
-			'python-explicit-field-type:source.py:Python field "unused_value" is missing an explicit type',
-			'unused-public-field:source.py:public field "unused_list_value" has no production usage',
-			'unused-public-field:source.py:public field "unused_mapping_value" has no production usage',
-			'unused-public-field:source.py:public field "unused_module_value" has no production usage',
-			'unused-public-field:source.py:public field "unused_set_value" has no production usage',
-			'unused-public-field:source.py:public field "unused_value" has no production usage',
-		]);
+		const reported_fields = violations
+			.filter((violation) => ["python-explicit-field-type", "unused-public-field"].includes(violation.rule_id()))
+			.map((violation) => `${violation.rule_id()}:${violation.file()}:${violation.message()}`)
+			.sort();
+		expect(Object.fromEntries(reported_fields.map((field, index) => [String(index), field]))).toEqual({
+			"0": 'python-explicit-field-type:source.py:Python field "unused_list_value" is missing an explicit type',
+			"1": 'python-explicit-field-type:source.py:Python field "unused_mapping_value" is missing an explicit type',
+			"2": 'python-explicit-field-type:source.py:Python field "unused_module_value" is missing an explicit type',
+			"3": 'python-explicit-field-type:source.py:Python field "unused_set_value" is missing an explicit type',
+			"4": 'python-explicit-field-type:source.py:Python field "unused_value" is missing an explicit type',
+			"5": 'unused-public-field:source.py:public field "unused_list_value" has no production usage',
+			"6": 'unused-public-field:source.py:public field "unused_mapping_value" has no production usage',
+			"7": 'unused-public-field:source.py:public field "unused_module_value" has no production usage',
+			"8": 'unused-public-field:source.py:public field "unused_set_value" has no production usage',
+			"9": 'unused-public-field:source.py:public field "unused_value" has no production usage',
+		});
 	});
 
 	test("does not report Python class variables that configure a base class", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"source.py": [
 					"class FrameworkBase:",

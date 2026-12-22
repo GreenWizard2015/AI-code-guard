@@ -4,6 +4,8 @@ import ast
 
 from data_models import PythonReferenceScenario
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.calls.call_returns import CallReturns
 from implementation.references.context.python_reference_context_options import (
@@ -18,6 +20,8 @@ from implementation.references.python_reference_context import PythonReferenceCo
 class PythonReferenceTestSupport(ast.NodeVisitor):
     """Responsibilities: _reference scenario assembly_, _AST call selection_."""
 
+    _node_factory: PythonAstTraversalAdapter
+
     def __init__(self) -> None:
         """Responsibilities: _AST traversal state_."""
         self._calls: list[ast.Call] = []
@@ -28,6 +32,11 @@ class PythonReferenceTestSupport(ast.NodeVisitor):
         self._comparisons: list[ast.Compare] = []
         self._method_calls: list[ast.Call] = []
         self._pending_call: ast.Call | None = None
+        self._node_factory = PythonAstTraversalAdapter()
+
+    def node_factory(self) -> PythonAstTraversalAdapter:
+        """Responsibilities: _node factory dependency_."""
+        return self._node_factory
 
     def visit_Call(self, node: ast.Call) -> None:
         """Responsibilities: _call node traversal_."""
@@ -71,7 +80,7 @@ class PythonReferenceTestSupport(ast.NodeVisitor):
     def create_scenario(self, source: str) -> PythonReferenceScenario:
         """Responsibilities: _reference analysis scenario assembly_."""
         tree = ast.parse(source)
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         aliases: dict[str, str] = {}
         instances: dict[str, str] = {}
@@ -130,6 +139,13 @@ class PythonReferenceTestSupport(ast.NodeVisitor):
         self._functions = []
         self.visit(tree)
         return self._functions.copy()
+
+    def leaf_helper_function_nodes(self, helper_count: int) -> list[ast.FunctionDef]:
+        """Responsibilities: _leaf helper fixture functions_."""
+        definitions = [f"    def action_{index}():\n        pass" for index in range(helper_count)]
+        calls = [f"    action_{index}()" for index in range(helper_count)]
+        source = "def test_scenario():\n" + "\n".join([*definitions, *calls])
+        return self.function_nodes(ast.parse(source))
 
     def argument_annotations(self, tree: ast.AST) -> list[ast.expr]:
         """Responsibilities: _argument annotation collection_."""

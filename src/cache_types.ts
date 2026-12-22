@@ -1,7 +1,4 @@
-import type { ReadonlyStringSet, StringSet, StringSetMap, StringStringMap } from "src/analysis_types";
-import type { IOContract } from "src/io/protocols";
 import type {
-	AstCallableReference,
 	AstLiteralConstant,
 	AstLiteralReference,
 	AstReferenceAlias,
@@ -14,10 +11,15 @@ import type {
 	NamedSymbol,
 	NormalizedAstControlFlow,
 	NormalizedAstSource,
-} from "src/model/ast/normalized_ast_types";
+} from "src/types";
+import type { ReadonlyStringSet, StringSet, StringSetMap, StringStringMap } from "src/analysis_types";
+import type { IOContract } from "src/io/protocols";
+import type { AstCallableReference } from "src/types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
-import type { LintSourceRecordData } from "src/source_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _cache AST references contract_. **/
@@ -57,17 +59,30 @@ export type NodeStringSetMapCache = WeakMap<ts.Node, StringSetMap>;
 
 export type NodeReadonlyStringSetCache = WeakMap<ts.Node, ReadonlyStringSet>;
 
+/** Responsibilities: _global analysis project inputs_. **/
+export type GlobalAnalysisCacheProjectOptions = {
+	readonly repo_root: string;
+	readonly files: ReadonlySet<string>;
+	readonly ignored_files: ReadonlySet<string>;
+	readonly entry_files: readonly string[];
+	readonly identity: ProjectAnalysisIdentityContract;
+	readonly context_identity: string;
+};
+
+/** Responsibilities: _global analysis cache dependencies_. **/
+export type GlobalAnalysisCacheDependencyOptions = {
+	readonly file_io: IOContract;
+	readonly source_io: ProjectSourceIOContract;
+	readonly temporary_write_paths: Set<string>;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	readonly typescript: TypeScriptModuleAdapterDependencies;
+};
+
+/** Responsibilities: _global analysis cache configuration_. **/
 export type GlobalAnalysisCacheOptions = {
-	repo_root: string;
-	records: readonly LintSourceRecordData[];
-	files: ReadonlySet<string>;
-	ignored_files: ReadonlySet<string>;
-	entry_files: readonly string[];
-	identity: ProjectAnalysisIdentityContract;
-	context_identity: string;
-	file_io: IOContract;
-	source_io: ProjectSourceIOContract;
-	temporary_write_paths: Set<string>;
+	readonly project: GlobalAnalysisCacheProjectOptions;
+	readonly dependencies: GlobalAnalysisCacheDependencyOptions;
 };
 
 export type FileAnalysisCacheOptions = {
@@ -76,4 +91,5 @@ export type FileAnalysisCacheOptions = {
 	context_identity: string;
 	file_io: IOContract;
 	source_io: ProjectSourceIOContract;
+	typescript: TypeScriptModuleAdapterDependencies;
 };

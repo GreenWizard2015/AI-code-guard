@@ -1,12 +1,18 @@
 import { INSTANCE_PROPERTY_SIDE, STATIC_PROPERTY_SIDE } from "src/constants";
-import type { SourceFileResolverContract } from "src/core/project-source/types";
 import type { TypeScriptCallReturnsContract } from "src/model/protocols";
 import { TypeScriptImportedCallOwners } from "src/parser/references/identity/calls/type_script_imported_call_owners";
-import { TypeScriptCallReturnAnalysis } from "src/parser/type_script_call_return_analysis";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { TypeScriptPropertySide } from "src/types";
 import type { TypeScriptImportedCallOwnersContract } from "src/typescript_analysis_protocols";
-import ts from "typescript";
+import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptCallReturnsOptions } from "src/parser/references/identity/calls/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _callable results_, _owner identity_. **/
 export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
@@ -14,12 +20,16 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 	private readonly _aliases: ReadonlyMap<string, string>;
 	private readonly _owners: Map<string, string>;
 	private readonly _imported_call_owners: TypeScriptImportedCallOwnersContract;
-	private readonly _call_return_analysis: TypeScriptCallReturnAnalysis;
+	private readonly _call_return_analysis: TypeScriptCallReturnAnalysisContract;
+	private readonly _modifier_adapter: TypeScriptAstModifierAdapterProtocol;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _index top-level function declarations_. **/
 	private add_local_functions(): void {
 		for (const statement of this._source_file.statements) {
-			if (!ts.isFunctionDeclaration(statement)) {
+			if (!this._callables.is_function_declaration(statement)) {
 				continue;
 			}
 			if (!statement.name) {
@@ -38,12 +48,12 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 	/** Responsibilities: _indexing function-valued constructor-valued variables_. **/
 	private add_local_variables(): void {
 		for (const statement of this._source_file.statements) {
-			if (!ts.isVariableStatement(statement)) {
+			if (!this._members.is_variable_statement(statement)) {
 				continue;
 			}
 			for (const declaration of statement.declarationList.declarations) {
 				const owner = this.local_variable_owner(declaration);
-				if (owner && ts.isIdentifier(declaration.name)) {
+				if (owner && this._expression_shape.is_identifier(declaration.name)) {
 					this._owners.set(declaration.name.text, owner);
 				}
 			}
@@ -52,7 +62,7 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _resolution owner represented local_. **/
 	private local_variable_owner(declaration: ts.VariableDeclaration): string {
-		if (!ts.isIdentifier(declaration.name)) {
+		if (!this._expression_shape.is_identifier(declaration.name)) {
 			return "";
 		}
 		if (declaration.initializer === undefined) {
@@ -71,7 +81,13 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _resolution owner represented function_. **/
 	private function_initializer_owner(initializer: ts.Expression): string {
-		if (!ts.isArrowFunction(initializer) && !ts.isFunctionExpression(initializer)) {
+		if (this._callables.is_arrow_function(initializer)) {
+			if (initializer.type === undefined) {
+				return "";
+			}
+			return this._call_return_analysis.reference_owner(initializer.type);
+		}
+		if (!this._callables.is_function_expression(initializer)) {
 			return "";
 		}
 		if (initializer.type === undefined) {
@@ -82,14 +98,7 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _class method receiver side_. **/
 	private class_method_side(side_member: ts.ClassElement): TypeScriptPropertySide {
-		if (!ts.canHaveModifiers(side_member)) {
-			return INSTANCE_PROPERTY_SIDE;
-		}
-		const modifiers = ts.getModifiers(side_member);
-		if (modifiers === undefined) {
-			return INSTANCE_PROPERTY_SIDE;
-		}
-		if (!modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword)) {
+		if (!this._modifier_adapter.static_modifier_present(side_member)) {
 			return INSTANCE_PROPERTY_SIDE;
 		}
 		return STATIC_PROPERTY_SIDE;
@@ -98,7 +107,9 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 	/** Responsibilities: _indexing methods declared inside_. **/
 	private add_local_methods(): void {
 		for (const statement of this._source_file.statements) {
-			if (ts.isClassDeclaration(statement) || ts.isClassExpression(statement)) {
+			if (this._callables.is_class_declaration(statement)) {
+				this.add_class_methods(statement);
+			} else if (this._callables.is_class_expression(statement)) {
 				this.add_class_methods(statement);
 			}
 		}
@@ -123,7 +134,7 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _resolution owner class class_. **/
 	private class_method_owner(owner_member: ts.ClassElement): string {
-		if (!ts.isMethodDeclaration(owner_member)) {
+		if (!this._callables.is_method_declaration(owner_member)) {
 			return "";
 		}
 		if (!owner_member.name) {
@@ -137,7 +148,7 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _resolution stable name class_. **/
 	private class_method_name(name_member: ts.ClassElement): string {
-		if (!ts.isMethodDeclaration(name_member) || !name_member.name) {
+		if (!this._callables.is_method_declaration(name_member) || !name_member.name) {
 			return "";
 		}
 		return name_member.name.getText();
@@ -158,17 +169,30 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 
 	/** Responsibilities: _initialization source aliases callable_. **/
 	public constructor(
-		source_file: ts.SourceFile,
-		aliases: ReadonlyMap<string, string>,
-		project_root: string,
-		source_files: SourceFileResolverContract,
-		source_io: ProjectSourceIOContract,
+		options: TypeScriptCallReturnsOptions,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+		modifier_adapter: TypeScriptAstModifierAdapterProtocol,
 	) {
+		const { source_file, aliases, project_root, source_files, source_io, path_adapter, call_return_analysis } = options;
 		this._owners = new Map<string, string>();
-		this._call_return_analysis = new TypeScriptCallReturnAnalysis();
+		this._call_return_analysis = call_return_analysis;
+		this._modifier_adapter = modifier_adapter;
+		this._callables = ast_adapters.declarations.callables;
+		this._members = ast_adapters.declarations.members;
+		this._expression_shape = ast_adapters.expressions.shape;
 		this._source_file = source_file;
 		this._aliases = aliases;
-		this._imported_call_owners = new TypeScriptImportedCallOwners(source_file, project_root, source_files, source_io);
+		this._imported_call_owners = new TypeScriptImportedCallOwners(
+			{
+				source_file,
+				project_root,
+				source_files,
+				source_io,
+				call_return_analysis,
+				path_adapter,
+				ast_adapters,
+			},
+		);
 	}
 
 	/** Responsibilities: _local callable owner index_. **/

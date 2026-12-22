@@ -3,6 +3,8 @@ import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_ex
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
 import { ProjectSourceSnapshot } from "src/core/cache/lint_execution/snapshots/project_source_snapshot";
 import type { CompleteCachePreparation, LintExecutionCachePreparerOptions } from "src/core/cache/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { CACHE_INPUT_CONFIRMATION_STAGE, EMPTY_SOURCE_TEXTS, INPUT_TOPOLOGY_CHANGED_MESSAGE } from "src/core/constants";
 import { CACHE_INPUT_STABILITY_ATTEMPTS } from "src/core/constants";
 import type { IOContract } from "src/io/protocols";
@@ -15,6 +17,7 @@ import type {
 	ProjectSourceSnapshotContract,
 } from "src/source_protocols";
 import type { CliOptions } from "src/task_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _stable source input preparation_, _complete-run cache selection_. **/
 export class LintExecutionCachePreparer implements LintExecutionCachePreparerContract {
@@ -26,6 +29,10 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 	private readonly _source_io: ProjectSourceIOContract;
 	private readonly _analysis_identity: ProjectAnalysisIdentityContract;
 	private readonly _temporary_write_paths: Set<string>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _cache input selection equality_. **/
 	private same_inputs(left: LintInputFiles, right: LintInputFiles): boolean {
@@ -51,15 +58,25 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 		snapshot_complete = true,
 	): CompleteCachePreparation {
 		const cache_context = new LintExecutionCacheContext({
-			root: this._options.root,
+			root: this._options.project.root,
 			inputs,
 			options: this._options,
-			source_texts,
 			analysis_identity: this._analysis_identity,
-			file_io: this._file_io,
-			temporary_write_paths: this._temporary_write_paths,
-			source_io: this._source_io,
-			source_snapshot_complete: snapshot_complete,
+			source: {
+				source_texts,
+				source_snapshot_complete: snapshot_complete,
+				source_io: this._source_io,
+			},
+			io: {
+				file_io: this._file_io,
+				temporary_write_paths: this._temporary_write_paths,
+			},
+			adapters: {
+				path: this._path_adapter,
+				crypto: this._crypto_adapter,
+				unique_token: this._unique_token_adapter,
+				typescript: this._typescript,
+			},
 		});
 		return { cache: cache_context.lint_cache(), inputs, source_texts, snapshot_complete };
 	}
@@ -73,7 +90,16 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 		this._source_io = configuration.source_io;
 		this._analysis_identity = configuration.analysis_identity;
 		this._temporary_write_paths = new Set<string>();
-		this._source_snapshot = new ProjectSourceSnapshot(configuration.options.root, configuration.source_io);
+		this._path_adapter = configuration.path_adapter;
+		this._crypto_adapter = configuration.crypto_adapter;
+		this._unique_token_adapter = configuration.unique_token_adapter;
+		this._source_snapshot = new ProjectSourceSnapshot(
+			configuration.options.project.root,
+			configuration.source_io,
+			this._path_adapter,
+			configuration.typescript,
+		);
+		this._typescript = configuration.typescript;
 	}
 
 	/** Responsibilities: _stable input cache preparation_. **/
@@ -82,7 +108,7 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 		for (let attempt = 0; attempt < CACHE_INPUT_STABILITY_ATTEMPTS; attempt += 1) {
 			const prepared = this.cache_preparation(current_inputs, this._source_snapshot.source_texts(current_inputs));
 			const confirmed_inputs = this._stage_timer.measure(CACHE_INPUT_CONFIRMATION_STAGE, () =>
-				this._lint_input_discovery.input_files(this._options.root, this._options.ignored_directories),
+				this._lint_input_discovery.input_files(this._options.project.root, this._options.project.ignored_directories),
 			);
 			const inputs_match = this._stage_timer.measure("startup.cache-input-equality", () =>
 				this.same_inputs(current_inputs, confirmed_inputs),
@@ -97,7 +123,12 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 
 	/** Responsibilities: _metadata-only complete-run cache candidate_. **/
 	public complete_cache(): CompleteCachePreparation {
-		const cache_lookup = new LintExecutionCacheLookup(this._options.root, this._file_io);
+		const cache_lookup = new LintExecutionCacheLookup(
+			this._options.project.root,
+			this._file_io,
+			this._path_adapter,
+			this._crypto_adapter,
+		);
 		const cached_inputs = this._stage_timer.measure("startup.cache-inputs", () =>
 			cache_lookup.reusable_inputs(this._options),
 		);
@@ -105,7 +136,7 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 			return this.cache_preparation(cached_inputs.value, EMPTY_SOURCE_TEXTS, false);
 		}
 		const discovered = this._stage_timer.measure("startup.cache-input-discovery", () =>
-			this._lint_input_discovery.input_files(this._options.root, this._options.ignored_directories),
+			this._lint_input_discovery.input_files(this._options.project.root, this._options.project.ignored_directories),
 		);
 		return this.prepare_for_inputs(discovered);
 	}

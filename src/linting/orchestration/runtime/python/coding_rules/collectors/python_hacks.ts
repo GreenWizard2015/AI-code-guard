@@ -1,5 +1,6 @@
+import { AstStatementNode } from "src/types";
 import { PYTHON_ASSIGNMENT_KIND } from "src/linting/orchestration/runtime/python/constants";
-import type { AstCallableNode, AstStatementNode } from "src/model/ast/normalized_ast_types";
+import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { PythonHacksContract } from "src/python_protocols";

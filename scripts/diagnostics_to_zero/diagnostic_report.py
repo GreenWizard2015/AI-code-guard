@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 
 from scripts.diagnostics_to_zero.diagnostic_finding import DiagnosticFinding
 from scripts.diagnostics_to_zero.protocols import (
     DiagnosticFindingContract,
+    DiagnosticRuntimeAdapterProtocol,
 )
 from scripts.diagnostics_to_zero.types import JsonValue
 
@@ -21,8 +20,8 @@ class DiagnosticReport:
     def _decode_findings(self, content: str) -> list[DiagnosticFindingContract]:
         """Responsibilities: _report record decoding_, _record schema validation_."""
         try:
-            decoded = json.loads(content)
-        except json.JSONDecodeError as error:
+            decoded = self._runtime_adapter.decode_json(content)
+        except ValueError as error:
             raise ValueError(f"Invalid JSON report {self._path}: {error}") from error
         match decoded:
             case dict() as report:
@@ -47,13 +46,15 @@ class DiagnosticReport:
             case dict() as item:
                 return DiagnosticFinding(
                     {name: str(field) for name, field in item.items() if field},
+                    self._runtime_adapter,
                 )
             case _:
                 raise ValueError(f"{self._path} {self.FINDINGS_LIST_ERROR}")
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, runtime_adapter: DiagnosticRuntimeAdapterProtocol) -> None:
         """Responsibilities: _diagnostic report path initialization_."""
         self._path: Path = path
+        self._runtime_adapter: DiagnosticRuntimeAdapterProtocol = runtime_adapter
 
     def findings(self) -> list[DiagnosticFindingContract]:
         """Responsibilities: _report record collection_."""
@@ -69,6 +70,5 @@ class DiagnosticReport:
             content = self._path.read_bytes()
         except OSError as error:
             raise ValueError(f"Cannot hash JSON report {self._path}: {error}") from error
-        digest = hashlib.sha256(content)
-        digest_text = digest.hexdigest()
+        digest_text = self._runtime_adapter.digest(content)
         return digest_text[:16]

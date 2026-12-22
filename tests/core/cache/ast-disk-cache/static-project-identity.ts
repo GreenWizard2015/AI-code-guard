@@ -15,6 +15,11 @@ export class StaticProjectIdentity implements ProjectAnalysisIdentityContract {
 		return this._analyzer_value;
 	}
 
+	/** Responsibilities: _test AST cache identity_. **/
+	public ast_cache_identity(project_identity: string): string {
+		return `${project_identity}\u0000parser-runtime-v1`;
+	}
+
 	/** Responsibilities: _content identity_. **/
 	public content(value: string): string {
 		return value;
@@ -28,6 +33,16 @@ export class StaticProjectIdentity implements ProjectAnalysisIdentityContract {
 	/** Responsibilities: _directory identity_. **/
 	public directory_context(root: string): string {
 		return root;
+	}
+
+	/** Responsibilities: _file parent directory identity_. **/
+	public directory_context_for_file(file: string): string {
+		return file;
+	}
+
+	/** Responsibilities: _directory entry identity_. **/
+	public directory_entry_identity(directory: string): string {
+		return directory;
 	}
 
 	/** Responsibilities: _selection identity_. **/

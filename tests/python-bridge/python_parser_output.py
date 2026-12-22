@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from implementation.json_value_view import JsonValueView
+from implementation.python_json_adapter import PythonJsonAdapter
 from implementation.types import JsonObject, JsonValueList
 
 
@@ -10,7 +10,7 @@ class PythonParserOutput:
     def __init__(self, data: JsonObject) -> None:
         """Responsibilities: _parser record binding_."""
         self._data: JsonObject = data
-        self._reader: JsonValueView = JsonValueView()
+        self._reader: PythonJsonAdapter = PythonJsonAdapter()
 
     def text(self, name: str) -> str:
         """Responsibilities: _text metadata access_."""

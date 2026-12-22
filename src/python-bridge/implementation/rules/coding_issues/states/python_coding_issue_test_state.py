@@ -16,6 +16,8 @@ from implementation.references.test_assertions.python_subtest_aliases import (
 from implementation.references.test_assertions.python_subtest_aliases_options import (
     PythonSubtestAliasesOptions,
 )
+from implementation.rules.control_flow.data_models import PythonCodingIssueStagesOptions
+from implementation.rules.control_flow.types import PythonTestIssueStagesContract
 from implementation.rules.call_analysis.testing.python_test_order_dependency import (
     PythonTestOrderDependency,
 )
@@ -36,6 +38,7 @@ class PythonCodingIssueTestState:
     _decorator_rules: PythonDecoratorRuleContract
     _simple_container_aliases: PythonContainerAliasesContract
     _subtest_container_aliases: PythonContainerAliasesContract
+    _test_stages: PythonTestIssueStagesContract
 
     @cached_property
     def _subtest_alias_state(self) -> PythonSubtestAliasesContract:
@@ -54,10 +57,13 @@ class PythonCodingIssueTestState:
     def _simple_stage_state(self) -> PythonCodingIssueStagesContract:
         """Responsibilities: _simple rule stages_."""
         return PythonCodingIssueStages(
-            self._simple_container_aliases.container_keys(),
-            self._decorator_rules,
-            self._subtest_alias_state,
-            self._context.source().node_index,
+            PythonCodingIssueStagesOptions(
+                self._simple_container_aliases.container_keys(),
+                self._decorator_rules,
+                self._subtest_alias_state,
+                self._context.source().node_index,
+                self._test_stages,
+            ),
         )
 
     @cached_property
@@ -73,10 +79,12 @@ class PythonCodingIssueTestState:
         self,
         context: PythonCodingIssueComponentContextContract,
         decorator_rules: PythonDecoratorRuleContract,
+        test_stages: PythonTestIssueStagesContract,
     ) -> None:
         """Responsibilities: _test state initialization_."""
         self._context: PythonCodingIssueComponentContextContract = context
         self._decorator_rules: PythonDecoratorRuleContract = decorator_rules
+        self._test_stages: PythonTestIssueStagesContract = test_stages
         self._simple_container_aliases: PythonContainerAliasesContract = (
             context.rules().aliases.containers.simple_container_aliases
         )

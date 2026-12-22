@@ -2,26 +2,17 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.class_nodes.python_class_field_record import (
-    PythonClassFieldRecord,
-)
-from implementation.ast.class_nodes.python_instance_field_names import (
-    PythonInstanceFieldNames,
-)
-from implementation.ast.class_nodes.python_instance_field_records import (
-    PythonInstanceFieldRecords,
-)
-from implementation.ast.class_nodes.python_slot_fields import PythonSlotFields
 from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
-from implementation.ast.class_nodes.python_untyped_class_fields import (
-    PythonUntypedClassFields,
-)
+from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.ast.protocols import (
     PythonClassFieldRecordContract,
-    PythonClassNodeOptionsContract,
     PythonInstanceFieldRecordsContract,
     PythonSlotFieldsContract,
     PythonUntypedClassFieldsContract,
+)
+from implementation.ast.class_nodes.protocols import (
+    PythonClassNodeFieldDependenciesContract,
+    PythonClassNodeOptionsContract,
 )
 from implementation.types import JsonObject
 
@@ -30,6 +21,12 @@ NodeData = JsonObject
 
 class PythonClassNodeFields:
     """Responsibilities: _class field collection_, _instance field collection_."""
+
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
+    _slot_fields: PythonSlotFieldsContract
+    _field_records: PythonClassFieldRecordContract
+    _instance_field_records: PythonInstanceFieldRecordsContract
+    _untyped_field_records: PythonUntypedClassFieldsContract
 
     def _append_method_fields(
         self,
@@ -68,7 +65,7 @@ class PythonClassNodeFields:
 
     def _class_fields(self, class_member: ast.stmt) -> list[NodeData]:
         """Responsibilities: _collection typed class fields_."""
-        statement = PythonSlotStatement(class_member)
+        statement = PythonSlotStatement(class_member, self._node_factory)
         if statement.metadata():
             return []
         match class_member:
@@ -86,31 +83,18 @@ class PythonClassNodeFields:
             case _:
                 return []
 
-    def __init__(self, options: PythonClassNodeOptionsContract) -> None:
+    def __init__(
+        self,
+        options: PythonClassNodeOptionsContract,
+        field_dependencies: PythonClassNodeFieldDependenciesContract,
+    ) -> None:
         """Responsibilities: _class field collection dependencies_."""
         self._node: ast.ClassDef = options.node
-        instance_field_names = PythonInstanceFieldNames(
-            options.node,
-            options.node_index,
-        )
-        self._slot_fields: PythonSlotFieldsContract = PythonSlotFields(
-            options.node,
-            options.module_body,
-        )
-        self._field_records: PythonClassFieldRecordContract = PythonClassFieldRecord(
-            options.container_aliases,
-        )
-        self._instance_field_records: PythonInstanceFieldRecordsContract = PythonInstanceFieldRecords(
-            options.node_index,
-            instance_field_names,
-            self._field_records,
-        )
-        self._untyped_field_records: PythonUntypedClassFieldsContract = PythonUntypedClassFields(
-            options.node,
-            options.node_index,
-            instance_field_names,
-            self._slot_fields,
-        )
+        self._node_factory = options.node_factory
+        self._slot_fields = field_dependencies.slot_fields
+        self._field_records = field_dependencies.field_records
+        self._instance_field_records = field_dependencies.instance_field_records
+        self._untyped_field_records = field_dependencies.untyped_field_records
 
     def fields(self) -> list[NodeData]:
         """Responsibilities: _collection typed class instance_."""

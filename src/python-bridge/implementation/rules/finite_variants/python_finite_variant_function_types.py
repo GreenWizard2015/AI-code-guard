@@ -3,6 +3,9 @@ from __future__ import annotations
 import ast
 
 from implementation.types import PythonAstParentIndex
+from implementation.rules.finite_variants.python_finite_variant_mapping_protocols import (
+    PythonMatchContract,
+)
 
 
 class PythonFiniteVariantFunctionTypes:
@@ -45,7 +48,7 @@ class PythonFiniteVariantFunctionTypes:
         self._tree = tree
         self._parents = parents
 
-    def source_type(self, source_match: ast.Match) -> str:
+    def source_type(self, source_match: PythonMatchContract) -> str:
         """Responsibilities: _match subject type resolution_."""
         match source_match.subject:
             case ast.Name():
@@ -57,7 +60,7 @@ class PythonFiniteVariantFunctionTypes:
             return ""
         return self._argument_type(function, source_match.subject.id)
 
-    def target_type(self, result_match: ast.Match) -> str:
+    def target_type(self, result_match: PythonMatchContract) -> str:
         """Responsibilities: _match result type resolution_."""
         function = self._function_owner(result_match)
         match function:

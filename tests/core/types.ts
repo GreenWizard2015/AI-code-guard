@@ -1,19 +1,14 @@
-import type { SpawnOptions } from "node:child_process";
+import type { AstClassField, AstStatementNode, AstTypedArgument, NamedLine } from "src/types";
 import type { LintRunConfiguration } from "src/core/lint_run_configuration";
 import type { TaskReviewAgent } from "src/core/support/task/reporting/workspace/review/task_review_agent";
-import type { LintReportMode, LintReportOptions } from "src/core/types";
+import type { LintReportMode, LintReportOptions } from "src/lint_execution_types";
 import type { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
-import type {
-	AstArgumentUse,
-	AstClassField,
-	AstStatementNode,
-	AstTypedArgument,
-	NamedLine,
-} from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { PythonAstWorkerCapabilityContract, PythonAstWorkerContract } from "src/python_protocols";
+import type { AstArgumentUse } from "src/types";
+import type { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
+import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { ProjectContextAdapters } from "src/core/context/types";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { TestDataFactory } from "tests/core/test-data-factory";
 import type ts from "typescript";
@@ -37,11 +32,19 @@ export type CallableInterleaving = () => void;
 export type CallableTaskReportingAction<Result> = (fixture: TaskReportingMemoryWorkspace) => Result;
 export type TaskDocuments = { output: string; report_details: string; report: string };
 export type CallableNodeVisitor = (node: ts.Node) => void;
-export type CallablePythonAstWorkerFactory = (
-	arguments_list: string[],
-	options: SpawnOptions,
-) => PythonAstWorkerContract;
 export type CallablePythonAstWorkerProvider = () => PythonAstWorkerCapabilityContract;
+
+/** Responsibilities: _project context adapter assembly_. **/
+export interface ProjectContextAdapterAssemblyAdapterProtocol {
+	adapters(): ProjectContextAdapters;
+}
+
+/** Responsibilities: _project context fixture cryptography_. **/
+export interface ProjectContextFixtureCryptoContract {
+	digest_text(parts: Iterable<string>): string;
+	digest_bytes(parts: Iterable<Uint8Array>): string;
+	unique_token(): string;
+}
 
 export type PreparedPythonLintInput = {
 	readonly source_record: LintSourceRecordData;
@@ -57,6 +60,7 @@ export type SharedParameterInputs = {
 };
 export type Fixture = { root: string; paths: string[]; source_texts: ReadonlyMap<string, string> };
 export type FixtureFileEntry = { file: string; text: string };
+export type ProjectDiagnostic = { readonly file: string; readonly rule_id: string };
 type FixtureCallableShape = {
 	name: string;
 	start: number;

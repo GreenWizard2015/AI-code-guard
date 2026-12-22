@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.protocols import (
     PythonExceptionBroadnessContract,
     PythonExceptionMultiplicityContract,
 )
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerValuesContract,
     PythonExceptionAliasStateContract,
+    PythonReferenceAliasesContract,
 )
 from implementation.rules.constants import PYTHON_BROAD_EXCEPT_RULE
 from implementation.rules.protocols import PythonExceptionRulesContract
@@ -29,14 +29,25 @@ from implementation.types import JsonObject
 class PythonExceptionRules:
     """Responsibilities: _exception traversal_, _handler analysis coordination_."""
 
-    def __init__(self, containers: PythonContainerAliasesContract) -> None:
+    _node_index: PythonAstNodeIndexContract
+    _performance_counter: PythonTimeAdapterProtocol
+
+    def __init__(
+        self,
+        containers: PythonContainerAliasesContract,
+        reference_aliases: PythonReferenceAliasesContract,
+        performance_counter: PythonTimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _exception rule dependency assembly_."""
         container_values = containers.container_values()
+        self._node_index = containers.state().scope().node_index()
+        self._performance_counter = performance_counter
         broadness = PythonExceptionBroadness(containers.container_keys(), container_values)
         multiplicity = PythonExceptionMultiplicity(
             container_values,
-            PythonReferenceAliases(PythonReferenceAliasState()),
+            reference_aliases,
             set(),
+            self._node_index,
         )
         self._aliases: PythonExceptionAliasStateContract = PythonExceptionAliasState(
             containers,
@@ -72,11 +83,11 @@ class PythonExceptionRules:
                 self._multiplicity,
                 self._container_values,
             ),
+            self._node_index,
         )
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         issues = analysis.issues()
-        issues.extend(analysis.context_issues())
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         name = f"rule.{PYTHON_BROAD_EXCEPT_RULE}"
         self._timings[name] = self._timings.get(name, 0.0) + elapsed_ms
         return issues

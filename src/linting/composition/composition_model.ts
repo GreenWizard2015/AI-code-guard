@@ -1,17 +1,16 @@
-import { resolve } from "node:path";
 import type { CompositionModelContract } from "src/contracts/protocols/composition_protocols";
 import type { PythonCompositionImportsContract } from "src/contracts/protocols/lint_runtime_protocols";
-import type { SourceFileResolverContract } from "src/core/project-source/types";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { TypeScriptCompositionModel } from "src/linting/composition/type_script_composition_model";
+import type { CompositionModelOptions } from "src/linting/composition/types";
 import { ClassDependencyMap } from "src/linting/composition_analysis/class_dependency_map";
 import { PythonCompositionImports } from "src/linting/composition_analysis/python_composition_imports";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { NormalizedAstSource } from "src/model/ast/normalized_ast_types";
 import type { ClassGraph, CodeClass, CompositionResult } from "src/model_types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData, PythonProjectImportContext } from "src/source_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { NormalizedAstSource } from "src/types";
 
 /** Responsibilities: _TypeScript composition parsing_, _Python composition parsing_. **/
 export class CompositionModel implements CompositionModelContract {
@@ -19,14 +18,16 @@ export class CompositionModel implements CompositionModelContract {
 	private readonly _project_root: string;
 	private readonly _import_context: PythonProjectImportContext;
 	private readonly _export_resolver: TypeScriptModuleExportsContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _TypeScript composition parsing_. **/
 	private typescript_composition(source: LintSourceRecordData): CompositionResult {
-		const builder = new TypeScriptCompositionModel(
-			source.absolute_path,
-			source.typescript_ast.source_file_node(),
-			this._export_resolver,
-		);
+		const builder = new TypeScriptCompositionModel({
+			file: source.absolute_path,
+			source_file: source.typescript_ast.source_file_node(),
+			export_resolver: this._export_resolver,
+			ast_adapters: this._ast_adapters,
+		});
 		return { classes: builder.classes(), imports: builder.imports() };
 	}
 
@@ -73,22 +74,19 @@ export class CompositionModel implements CompositionModelContract {
 	}
 
 	/** Responsibilities: _initialization project module resolver_. **/
-	public constructor(
-		project_root: string,
-		import_context: PythonProjectImportContext,
-		source_resolver: SourceFileResolverContract,
-		filesystem_fallback: boolean,
-		source_io: ProjectSourceIOContract,
-	) {
+	public constructor(options: CompositionModelOptions) {
 		this._python_language = "python";
-		this._project_root = resolve(project_root);
-		this._import_context = import_context;
-		const export_context = new TypeScriptModuleExportsContext(
-			this._project_root,
-			source_resolver,
-			filesystem_fallback,
-			source_io,
-		);
+		this._ast_adapters = options.ast_adapters;
+		this._project_root = options.path_adapter.resolve(options.project_root);
+		this._import_context = options.import_context;
+		const export_context = new TypeScriptModuleExportsContext({
+			project_root: this._project_root,
+			source_files: options.source_resolver,
+			filesystem_fallback: options.filesystem_fallback,
+			source_io: options.source_io,
+			path_adapter: options.path_adapter,
+			typescript: options.ast_adapters.typescript,
+		});
 		this._export_resolver = export_context.module_exports();
 	}
 

@@ -1,6 +1,6 @@
-import { PYTHON_EXTERNAL_MODULES, PYTHON_PACKAGE_SUFFIX } from "src/constants";
-import { PythonRelativeImportPath } from "src/core/project-source/python-imports/python_relative_import_path";
-import type { PythonImportFileIndexContract } from "src/python_protocols";
+import { PYTHON_PACKAGE_SUFFIX } from "src/constants";
+import { PYTHON_EXTERNAL_MODULES } from "src/core/project-source/python-imports/constants";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type {
 	PythonImportNamesRequest,
 	PythonImportRequest,
@@ -95,8 +95,8 @@ export class PythonProjectImportSession implements PythonImportSessionContract {
 	/** Responsibilities: _Python import resolution_. **/
 	public resolve_import(request: PythonImportRequest): string {
 		if (request.specifier.startsWith(".")) {
-			const relative_path = new PythonRelativeImportPath(request.importer, request.specifier);
-			return this.select_import_candidate(relative_path.module_path());
+				const relative_path = this._file_index.relative_module_path(request.importer, request.specifier);
+				return this.select_import_candidate(relative_path);
 		}
 		return this.absolute_path(request.specifier);
 	}

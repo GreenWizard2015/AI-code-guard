@@ -28,7 +28,7 @@ export class AgentTaskPackageFindingRows {
 			documents: this._context.documents,
 			file_io: this._context.file_io,
 			boundary_failures: this._context.boundary_failures,
-		});
+		}, this._context.path_adapter);
 		return section.format();
 	}
 

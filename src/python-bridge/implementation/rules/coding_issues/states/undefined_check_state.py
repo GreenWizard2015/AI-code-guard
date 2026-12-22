@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
 from implementation.references.protocols import PythonReferenceAliasesContract
 from implementation.rules.coding_issues.states.python_alias_graph import (
     PythonAliasGraph,
@@ -10,6 +10,7 @@ from implementation.rules.coding_issues.states.python_alias_graph import (
 from implementation.rules.coding_issues.states.python_inherited_fields import (
     PythonInheritedFields,
 )
+from implementation.rules.coding_issues.states.protocols import UndefinedCheckStateOptionsContract
 from implementation.types import PythonAnnotatedFieldMap, PythonClassFieldMap
 
 
@@ -73,7 +74,7 @@ class UndefinedCheckState:
         aliases: dict[str, str] = {}
         for node in nodes:
             aliases.update(self._alias_assignment(node))
-        alias_graph = PythonAliasGraph(aliases, bindings)
+        alias_graph = PythonAliasGraph(aliases, bindings, self._node_factory)
         return alias_graph.resolve_all()
 
     def _classes(self, class_declaration_module: ast.Module) -> dict[str, ast.ClassDef]:
@@ -102,18 +103,13 @@ class UndefinedCheckState:
             own_fields[name] = self._class_field_annotations(node)
         return own_fields
 
-    def __init__(
-        self,
-        bindings: dict[str, ast.expr],
-        fields: PythonClassFieldMap,
-        assignment_aliases: PythonReferenceAliasesContract,
-        node_index: PythonAstNodeIndexContract,
-    ) -> None:
+    def __init__(self, options: UndefinedCheckStateOptionsContract) -> None:
         """Responsibilities: _initialization binding field state_."""
-        self._bindings: dict[str, ast.expr] = bindings
-        self._fields: PythonClassFieldMap = fields
-        self._assignment_aliases: PythonReferenceAliasesContract = assignment_aliases
-        self._node_index: PythonAstNodeIndexContract = node_index
+        self._bindings: dict[str, ast.expr] = options.bindings
+        self._fields: PythonClassFieldMap = options.fields
+        self._assignment_aliases: PythonReferenceAliasesContract = options.assignment_aliases
+        self._node_index: PythonAstNodeIndexContract = options.node_index
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = options.node_factory
 
     def fields_for(self, field_analysis_module: ast.Module) -> PythonClassFieldMap:
         """Responsibilities: _annotated class fields collection_."""

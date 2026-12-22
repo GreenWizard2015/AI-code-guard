@@ -1,5 +1,5 @@
-import { basename, resolve } from "node:path";
 import type { StringSetMap } from "src/analysis_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { REVIEW_FILES_FROM_OPTION, REVIEW_IGNORE_FILE_OPTION } from "src/core/support/task/review-agent/constants";
 import { CommandOptionPolicy } from "src/core/support/task/review-agent/policy/commands/command_option_policy";
 import { CommandPolicy } from "src/core/support/task/review-agent/policy/commands/command_policy";
@@ -17,6 +17,7 @@ import type { HookDecision } from "src/model_types";
 export class ReviewReadPolicy implements ReviewReadPolicyContract {
 	private readonly _command_policy: CommandPolicyContract;
 	private readonly _path_policy: ReviewPathPolicyContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _cwd: string;
 	private readonly _file_value_options: StringSetMap;
 	private readonly _recursive_review_search: RecursiveReviewSearchPolicy;
@@ -40,7 +41,7 @@ export class ReviewReadPolicy implements ReviewReadPolicyContract {
 
 	/** Responsibilities: _command option path authorization_. **/
 	private option_path_allowed(read_command: ReviewReadCommandContext, path_option_word: string): boolean {
-		const options = this._file_value_options.get(basename(read_command.command));
+		const options = this._file_value_options.get(this._path_adapter.basename(read_command.command));
 		if (options === undefined) {
 			return true;
 		}
@@ -80,7 +81,7 @@ export class ReviewReadPolicy implements ReviewReadPolicyContract {
 	}
 
 	/** Responsibilities: _policy state_. **/
-	public constructor(path_policy: ReviewPathPolicyContract) {
+	public constructor(path_policy: ReviewPathPolicyContract, path_adapter: NodePathAdapterProtocol) {
 		const unsafe_options = new Set([
 			"-c",
 			"-delete",
@@ -124,6 +125,7 @@ export class ReviewReadPolicy implements ReviewReadPolicyContract {
 			new Set(["-H", "-P", "-type", "-name", "-path", "-maxdepth", "-mindepth", "-print", "-print0", "-o"]),
 		);
 		this._path_policy = path_policy;
+		this._path_adapter = path_adapter;
 		this._cwd = path_policy.project_root();
 		this._recursive_review_search = new RecursiveReviewSearchPolicy(path_policy);
 		this._file_value_options = new Map([
@@ -163,7 +165,7 @@ export class ReviewReadPolicy implements ReviewReadPolicyContract {
 		if (!this._path_policy.allows_read_path(workdir)) {
 			return "";
 		}
-		return resolve(this._cwd, workdir);
+		return this._path_adapter.resolve(this._cwd, workdir);
 	}
 
 	/** Responsibilities: _command access policy_. **/

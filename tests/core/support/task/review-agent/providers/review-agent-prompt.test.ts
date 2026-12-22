@@ -1,11 +1,12 @@
 import { describe, expect, test } from "@jest/globals";
 import { ReviewAgentCatalog } from "src/core/support/task/review-agent/providers/review_agent_catalog";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeFileIO } from "src/io/node_file_io";
 import { CATALOG_REVIEW_REQUEST } from "tests/core/support/task/review-agent/providers/constants";
 
 describe("review prompt construction", () => {
 	test("includes the instruction and output paths", () => {
-		const runner = new ReviewAgentCatalog([], new NodeFileIO(process.cwd()));
+		const runner = new ReviewAgentCatalog([], new NodeFileIO(process.cwd()), new NodePathAdapter(), process.cwd());
 		const prompt = runner.prompt({ prompt_request: CATALOG_REVIEW_REQUEST });
 
 		expect({
@@ -22,7 +23,7 @@ describe("review prompt construction", () => {
 	});
 
 	test("passes existing open findings as exclusions", () => {
-		const runner = new ReviewAgentCatalog([], new NodeFileIO(process.cwd()));
+		const runner = new ReviewAgentCatalog([], new NodeFileIO(process.cwd()), new NodePathAdapter(), process.cwd());
 		const request = {
 			...CATALOG_REVIEW_REQUEST,
 			review_stage: "tests",

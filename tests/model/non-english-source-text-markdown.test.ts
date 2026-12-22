@@ -1,6 +1,8 @@
 import { describe, expect, test } from "@jest/globals";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
 
@@ -65,8 +67,9 @@ describe("Markdown non-English source text rule", () => {
 				[`${root}/README.md`, `# ${cjk_greeting}`],
 				[`${root}/docs/guide.MD`, `# ${cjk_greeting}`],
 			]),
+			new NodePathAdapter(),
 		);
-		const discovery = new TextFileDiscovery(source_io);
+		const discovery = new TextFileDiscovery(source_io, new NodePathAdapter(), new NodePlatformAdapter());
 		const project = discovery.for_project(root, new Set());
 		const markdown_files = project.files_unfiltered();
 		const violations = project.violations_for_files(markdown_files, new Map());
@@ -81,8 +84,9 @@ describe("Markdown non-English source text rule", () => {
 				[`${root_a}/docs/generated/nested/guide.md`, "# Guide"],
 				[`${root_b}/docs/generated/nested/guide.md`, "# Guide"],
 			]),
+			new NodePathAdapter(),
 		);
-		const discovery = new TextFileDiscovery(source_io);
+		const discovery = new TextFileDiscovery(source_io, new NodePathAdapter(), new NodePlatformAdapter());
 		const project_a = discovery.for_project(root_a, new Set([`${root_a}/docs/generated`]));
 		const project_b = discovery.for_project(root_b, new Set());
 

@@ -5,6 +5,10 @@ import ast
 from implementation.protocols import (
     PythonFiniteVariantIndexContract,
 )
+from implementation.rules.finite_variants.python_finite_variant_mapping_protocols import (
+    PythonMatchCaseContract,
+    PythonFallbackExpression,
+)
 
 
 class PythonFiniteVariantPatternAnalysis:
@@ -51,7 +55,7 @@ class PythonFiniteVariantPatternAnalysis:
 
     def case_member(
         self,
-        source_case: ast.match_case,
+        source_case: PythonMatchCaseContract,
         source_type_name: str,
         source_discriminant: str,
     ) -> str:
@@ -67,7 +71,7 @@ class PythonFiniteVariantPatternAnalysis:
 
     def target_variant(
         self,
-        value: ast.AST,
+        value: PythonFallbackExpression,
         target_type_name: str,
         target_discriminant: str,
     ) -> bool:

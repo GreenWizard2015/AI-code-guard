@@ -4,10 +4,10 @@ import type {
 	TaskBatchReplacementStateContract,
 	TaskPublicationLockContract,
 	TaskPublicationRecoveryContract,
-} from "src/core/support/task/types";
+	TaskWorkspaceDocument,
+} from "src/task_types";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
-import type { TaskWorkspaceDocument } from "src/task_types";
 
 /** Responsibilities: _batch rollback state_, _transaction location_. **/
 export class TaskBatchReplacementSnapshot implements TaskBatchReplacementStateContract {

@@ -1,11 +1,7 @@
+import { NormalizedAstControlFlow, NormalizedAstFile, NormalizedAstModuleDeclarations } from "src/types";
 import { CachedAstReferences } from "src/core/cache/ast-disk-cache/cached_ast_references";
 import { CachedAstSource } from "src/core/cache/ast-disk-cache/cached_ast_source";
-import type {
-	AstLanguage,
-	NormalizedAstControlFlow,
-	NormalizedAstFile,
-	NormalizedAstModuleDeclarations,
-} from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
 import type { AstCacheEntryContract } from "src/source_protocols";
 
 /** Responsibilities: _cached AST ownership_, _cached language matching_. **/

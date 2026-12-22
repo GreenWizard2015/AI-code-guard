@@ -1,9 +1,11 @@
-import { dirname } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { LintExecutionCacheContract, LintExecutionCacheRecordSnapshotContract } from "src/cache_protocols";
 import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
+import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { LintExecutionCacheRecordSnapshot } from "src/core/cache/lint_execution/snapshots/lint_execution_cache_record_snapshot";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { LINT_EXECUTION_CACHE_VERSION } from "src/core/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -32,6 +34,7 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
 	private readonly _cache_lifecycle: GlobalCacheLifecycle;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _cached record text access_. **/
 	private cached_record_text(): CacheState<string> {
@@ -89,7 +92,13 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 	}
 
 	/** Responsibilities: _cache state assignment_. **/
-	public constructor(state: LintExecutionCacheState, file_io: IOContract, temporary_write_paths: Set<string>) {
+	public constructor(
+		state: LintExecutionCacheState,
+		file_io: IOContract,
+		temporary_write_paths: Set<string>,
+		path_adapter: NodePathAdapterProtocol,
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+	) {
 		this._cache_file = state.cache_file;
 		this._identity = state.identity;
 		this._target_request = state.target_request;
@@ -99,14 +108,18 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 		this._ignored_directories = state.ignored_directories;
 		this._directories_snapshot = state.directories;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
-		this._cache_lifecycle = new GlobalCacheLifecycle(
-			dirname(this._cache_file),
-			this._file_io,
-			this._boundary_failures,
+		const lifecycle_options: GlobalCacheLifecycleOptions = {
+			cache_directory: this._path_adapter.dirname(this._cache_file),
+			file_io: this._file_io,
+			failure_classification: this._boundary_failures,
 			temporary_write_paths,
-			true,
-		);
+			path_adapter: this._path_adapter,
+			unique_token_adapter,
+			preserve_publication_failure: true,
+		};
+		this._cache_lifecycle = new GlobalCacheLifecycle(lifecycle_options);
 	}
 
 	/** Responsibilities: _cached complete result retrieval_. **/
@@ -145,7 +158,7 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 					message: violation.message(),
 					hint: violation.hint(),
 					rule_id: violation.rule_id(),
-					priority: violation.priority(),
+					scope_category: violation.scope_category(),
 				})),
 				test_target_links: [...test_target_links],
 			},

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "@jest/globals";
 import { DuplicateTypeShapes } from "src/duplicate_type_shapes";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
 import { TypeScriptTypeShapeCollector } from "src/rules/typescript/syntax-rules/types/shapes/type_script_type_shape_collector";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import type { AstClassNode } from "src/types";
 import ts from "typescript";
 
 describe("coding-lint duplicate type shapes", () => {
@@ -12,7 +13,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const duplicates = duplicate_shapes.typescript(source_file);
 
 		expect(duplicates).toEqual([{ line: 1, names: ["Left", "Right"] }]);
@@ -25,7 +32,14 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const collector = new TypeScriptTypeShapeCollector(source_file);
+		const collector = new TypeScriptTypeShapeCollector(
+			source_file,
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const shapes = collector.collect();
 
 		expect(shapes.map((shape) => [shape.name, shape.fields])).toEqual([
@@ -41,7 +55,14 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const collector = new TypeScriptTypeShapeCollector(source_file);
+		const collector = new TypeScriptTypeShapeCollector(
+			source_file,
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const shapes = collector.collect();
 
 		expect(shapes.map((shape) => [shape.name, shape.base_names])).toEqual([
@@ -62,7 +83,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const duplicates = duplicate_shapes.typescript(source_file);
 
 		expect(duplicates).toEqual([{ line: 2, names: ["Left", "Right"] }]);
@@ -80,7 +107,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const duplicates = duplicate_shapes.typescript(source_file);
 
 		expect(duplicates).toEqual([{ line: 2, names: ["Left", "Right"] }]);
@@ -93,7 +126,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const duplicates = duplicate_shapes.typescript(source_file);
 
 		expect(duplicates).toEqual([]);
@@ -106,7 +145,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const duplicates = duplicate_shapes.typescript(source_file);
 
 		expect(duplicates).toEqual([]);
@@ -119,7 +164,13 @@ describe("coding-lint duplicate type shapes", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const first = duplicate_shapes.typescript(source_file);
 		const repeated = duplicate_shapes.typescript(source_file);
 
@@ -131,7 +182,13 @@ describe("coding-lint duplicate type shapes", () => {
 
 	test("reuses Python duplicate results for the same class collection", () => {
 		const classes: readonly AstClassNode[] = [];
-		const duplicate_shapes = new DuplicateTypeShapes();
+		const duplicate_shapes = new DuplicateTypeShapes(
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const first = duplicate_shapes.python(classes);
 		const repeated = duplicate_shapes.python(classes);
 

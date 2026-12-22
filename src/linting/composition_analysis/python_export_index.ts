@@ -1,4 +1,4 @@
-import type { AstPythonImport, AstPythonImportName } from "src/model/ast/normalized_ast_types";
+import type { AstPythonImport, AstPythonImportName } from "src/types";
 
 /** Responsibilities: _package export indexing_, _import snapshot comparison_. **/
 export class PythonExportIndex {

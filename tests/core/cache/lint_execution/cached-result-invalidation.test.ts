@@ -2,13 +2,23 @@ import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_execution_cache_context";
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheFixture } from "tests/bridge/ts/core/complete-cache-fixture";
 
 describe("cached result invalidation", () => {
 	test("reuses results when an unlinted file appears", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		context.lint_cache().write({ files: [fixture._file], violations: [] });
 		fixture.write_source(join(fixture.root, "ordinary.txt"), "not a source input\n");
@@ -20,7 +30,14 @@ describe("cached result invalidation", () => {
 	});
 
 	test("invalidates results when a newly selected source file appears", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		context.lint_cache().write({ files: [fixture._file], violations: [] });
 		const added_file = join(fixture.root, "ordinary.ts");
@@ -39,20 +56,39 @@ describe("cached result invalidation", () => {
 	});
 
 	test("reuses inputs after a transient root entry is removed", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		context.lint_cache().write({ files: [fixture._file], violations: [] });
 		const temporary_file = join(fixture.root, "temporary-publication-entry");
 		fixture.write_source(temporary_file, "temporary\n");
 		fixture._file_io.file(temporary_file).remove_file();
 		fixture._source_texts.delete(temporary_file);
-		const lookup = new LintExecutionCacheLookup(fixture.root, fixture._file_io);
+		const lookup = new LintExecutionCacheLookup(
+			fixture.root,
+			fixture._file_io,
+			fixture._path_adapter,
+			fixture._crypto_adapter,
+		);
 		const result = lookup.reusable_inputs(fixture._options);
 		expect(result.available).toBe(true);
 	});
 
 	test("invalidates results when the source snapshot changes", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		fixture.write_source(fixture._file, fixture.changed_source);
 		const stale_context = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map([[fixture._file, fixture.initial_source]]), fixture._analysis_identity),
@@ -66,14 +102,24 @@ describe("cached result invalidation", () => {
 	});
 
 	test("invalidates results when ignored directories change", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const original = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map(), fixture._analysis_identity),
 		);
 		original.lint_cache().write({ files: [fixture._file], violations: [] });
 		const changed_options = {
 			...fixture.cache_context_options(new Map(), fixture._analysis_identity),
-			options: { ...fixture._options, ignored_directories: ["generated"] },
+			options: {
+				...fixture._options,
+				project: { ...fixture._options.project, ignored_directories: ["generated"] },
+			},
 		};
 		const changed = new LintExecutionCacheContext(changed_options);
 
@@ -81,7 +127,14 @@ describe("cached result invalidation", () => {
 	});
 
 	test("invalidates cached results when Python project entry-point metadata changes", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const initial = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		initial.lint_cache().write({ files: [fixture._file], violations: [] });
 		fixture.write_source(
@@ -94,7 +147,14 @@ describe("cached result invalidation", () => {
 	});
 
 	test("invalidates cached results when runtime module contents change", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const runtime_file = join(fixture.root, "worker.mjs");
 		fixture.write_source(runtime_file, "export class Worker {}\n");
 		fixture._file_io.preserve_metadata(runtime_file);
@@ -107,7 +167,14 @@ describe("cached result invalidation", () => {
 	});
 
 	test("invalidates cached diagnostics after a same-size edit with unchanged metadata", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const dependencies = adapter_factory.dependencies().typescript;
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			dependencies,
+		);
 		const original_metadata = fixture._file_io.file(fixture._file).metadata();
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		context.lint_cache().write({
@@ -119,7 +186,7 @@ describe("cached result invalidation", () => {
 					message: "stale diagnostic",
 					hint: "must not be reused",
 					rule_id: "stale-cache-diagnostic",
-					priority: 1,
+					scope_category: "file",
 				}),
 			],
 		});

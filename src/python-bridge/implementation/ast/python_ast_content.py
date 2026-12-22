@@ -2,22 +2,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from time import perf_counter
 
-from implementation.ast.callables.python_ast_metadata import PythonAstMetadata
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.python_ast_reference_content import (
     PythonAstReferenceContent,
 )
 from implementation.ast.protocols import (
     PythonAstContentTreeViewContract,
-    PythonAstMetadataContract,
     PythonAstReferenceContentContract,
-    PythonLiteralMetadataContract,
-    PythonResponsibilityTargetsContract,
-)
-from implementation.ast.python_literal_metadata import PythonLiteralMetadata
-from implementation.ast.type_declarations.python_responsibility_targets import (
-    PythonResponsibilityTargets,
 )
 from implementation.protocols import PythonReflectionNamesContract
 from implementation.references.decorator_protocols import (
@@ -46,6 +38,8 @@ from implementation.types import JsonObject, JsonValueList
 class PythonAstContent:
     """Responsibilities: _AST structure collection_, _reference data assembly_."""
 
+    _performance_counter: PythonTimeAdapterProtocol
+
     def _json_records(self, records: list[JsonObject]) -> JsonValueList:
         """Responsibilities: _JSON record array creation_."""
         values: JsonValueList = []
@@ -55,12 +49,12 @@ class PythonAstContent:
     @contextmanager
     def _measure(self, stage_name: str) -> Iterator[None]:
         """Responsibilities: _measurement AST stage_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         try:
             yield
         finally:
             timings = self._tree.timings_data()
-            timings[stage_name] = (perf_counter() - started) * 1000
+            timings[stage_name] = self._performance_counter.elapsed_milliseconds(started)
 
     def _node_collection(self) -> JsonObject:
         """Responsibilities: _AST node collection_."""
@@ -181,22 +175,17 @@ class PythonAstContent:
             "module_protocol_spans": self._json_records(protocol_spans),
         }
 
-    def __init__(self, tree: PythonAstContentTreeViewContract) -> None:
+    def __init__(
+        self,
+        tree: PythonAstContentTreeViewContract,
+        performance_counter: PythonTimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _AST content initialization_."""
         self._tree: PythonAstContentTreeViewContract = tree
-        ast_metadata: PythonAstMetadataContract = PythonAstMetadata(tree)
-        self._responsibility_target_collector: PythonResponsibilityTargetsContract = PythonResponsibilityTargets(
-            self._tree.tree(),
-            self._tree.analysis_state().core().source_dependencies().node_index(),
-        )
-        self._literal_metadata: PythonLiteralMetadataContract = PythonLiteralMetadata(
-            self._tree,
-        )
+        self._performance_counter = performance_counter
         self._reference_content: PythonAstReferenceContentContract = PythonAstReferenceContent(
             self._tree,
-            ast_metadata,
-            self._literal_metadata,
-            self._responsibility_target_collector,
+            performance_counter,
         )
 
     def structure(self) -> JsonObject:

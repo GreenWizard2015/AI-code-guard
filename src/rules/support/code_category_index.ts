@@ -1,15 +1,8 @@
-import { dirname } from "node:path";
+import { AstClassNode, NamedLine, NamedSymbol, NormalizedAstFile, NormalizedAstModuleDeclarations } from "src/types";
 import { MODULE_CONSTANT_KIND, MODULE_PROTOCOL_KIND } from "src/constants";
-import { METRIC_KIND_FUNCTION } from "src/metrics/constants";
-import type {
-	AstCallableNode,
-	AstClassNode,
-	NamedLine,
-	NamedSymbol,
-	NormalizedAstFile,
-	NormalizedAstModuleDeclarations,
-} from "src/model/ast/normalized_ast_types";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import { METRIC_KIND_FUNCTION } from "src/constants";
+import type { AstCallableNode } from "src/types";
+import type { AstLanguage } from "src/types";
 import {
 	CODE_CATEGORY_DATA_CLASS,
 	CODE_CATEGORY_IMPLEMENTATION,
@@ -19,11 +12,13 @@ import {
 } from "src/rules/constants";
 import type { CodeCategoryIndexContract, CodeCategoryTotals } from "src/rules/support/protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _directory code category counts_, _file category uniqueness_. **/
 export class CodeCategoryIndex implements CodeCategoryIndexContract {
 	private readonly _counts: CodeCategoryTotals;
 	private readonly _directories: Map<string, string>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _class category_. **/
 	private class_category(classes: readonly AstClassNode[]): string {
@@ -144,19 +139,20 @@ export class CodeCategoryIndex implements CodeCategoryIndexContract {
 		if (known_directory !== undefined) {
 			return known_directory;
 		}
-		return dirname(file);
+		return this._path_adapter.dirname(file);
 	}
 
 	/** Responsibilities: _category index setup_. **/
-	public constructor() {
+	public constructor(path_adapter: NodePathAdapterProtocol) {
 		this._counts = new Map();
 		this._directories = new Map();
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _source category indexing_. **/
 	public index_sources(sources: readonly LintSourceRecordData[]): void {
 		for (const source of sources) {
-			const directory = dirname(source.relative_path);
+			const directory = this._path_adapter.dirname(source.relative_path);
 			this._directories.set(source.relative_path, directory);
 			this._directories.set(source.absolute_path, directory);
 			this._directories.set(source.file_name.value(), directory);

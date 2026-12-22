@@ -10,6 +10,7 @@ import {
 	EMPTY_REPORT_MARKDOWN_ROW,
 	REPORT_MARKDOWN_DIVIDER,
 	REPORT_MARKDOWN_HEADER,
+	TYPESCRIPT_TYPE_PREFIX,
 	TWO_COLUMN_MARKDOWN_DIVIDER,
 } from "src/constants";
 
@@ -158,7 +159,7 @@ export class DocumentationValidationReport {
 		const rankings = this.longest_documents();
 		const typescript_documents = rankings.get(DocumentationLanguage.TYPESCRIPT) ?? [];
 		const python_documents = rankings.get(DocumentationLanguage.PYTHON) ?? [];
-		this.write_line_counts("TypeScript", typescript_documents);
+		this.write_line_counts(TYPESCRIPT_TYPE_PREFIX, typescript_documents);
 		this.write_line_counts("Python", python_documents);
 	}
 

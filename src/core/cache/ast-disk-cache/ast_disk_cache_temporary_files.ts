@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { GlobalAnalysisCacheWriterIdentity } from "src/core/cache/types";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { FileResourceContract, IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
 
@@ -10,6 +10,7 @@ export class AstDiskCacheTemporaryFiles {
 	private readonly _file_io: IOContract;
 	private readonly _failure_classification: SystemFailureClassificationContract;
 	private readonly _temporary_write_paths: Set<string>;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _temporary record deletion_. **/
 	private clean_temporary_record(temporary_file: FileResourceContract, only_missing_file: boolean): void {
@@ -60,10 +61,12 @@ export class AstDiskCacheTemporaryFiles {
 		file_io: IOContract,
 		failure_classification: SystemFailureClassificationContract,
 		temporary_write_paths: Set<string>,
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
 	) {
 		this._file_io = file_io;
 		this._failure_classification = failure_classification;
 		this._temporary_write_paths = temporary_write_paths;
+		this._unique_token_adapter = unique_token_adapter;
 	}
 
 	/** Responsibilities: _abandoned writer cleanup_. **/
@@ -79,7 +82,9 @@ export class AstDiskCacheTemporaryFiles {
 
 	/** Responsibilities: _cache record persistence_. **/
 	public persist(record_path: string, record: AstCacheRecord): void {
-		const temporary_file = this._file_io.file(`${record_path}.${process.pid}.${randomUUID()}.tmp`);
+		const temporary_file = this._file_io.file(
+			`${record_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.tmp`,
+		);
 		const temporary_path = temporary_file.path();
 		const serialized = JSON.stringify(record);
 		this._temporary_write_paths.add(temporary_path);

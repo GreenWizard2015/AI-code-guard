@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 from functools import cached_property
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.constants import (
@@ -23,11 +23,12 @@ class PythonModuleConstantSpans:
     """Responsibilities: _module constant spans_, _type alias spans_, _protocol spans_."""
 
     _tree: ast.Module
+    _source_adapter: PythonAstSourceAdapterProtocol
 
     @cached_property
     def _type_alias_names(self) -> frozenset[str]:
         """Responsibilities: _imported TypeAlias names_."""
-        references = PythonReferenceAliases(PythonReferenceAliasState())
+        references = PythonReferenceAliases(PythonReferenceAliasState(), self._source_adapter)
         names = {PYTHON_TYPE_ALIAS_NAME}
         type_alias_names = frozenset({PYTHON_TYPE_ALIAS_NAME})
         nodes = self._node_index.nodes(self._tree)
@@ -115,7 +116,7 @@ class PythonModuleConstantSpans:
     def _nested_statement_children(self, block_statement: ast.stmt) -> list[ast.stmt]:
         """Responsibilities: _nested block statement collection_."""
         statements: list[ast.stmt] = []
-        for child in ast.iter_child_nodes(block_statement):
+        for child in self._node_index.children(block_statement):
             match child:
                 case ast.stmt() as statement:
                     statements.append(statement)
@@ -125,7 +126,7 @@ class PythonModuleConstantSpans:
 
     def _nested_clause_bodies(self, clause_owner: ast.stmt, statements: list[ast.stmt]) -> None:
         """Responsibilities: _clause body statements_."""
-        for child in ast.iter_child_nodes(clause_owner):
+        for child in self._node_index.children(clause_owner):
             match child:
                 case ast.ExceptHandler(body=body):
                     statements.extend(body)
@@ -199,10 +200,16 @@ class PythonModuleConstantSpans:
             spans.append(self._span(statement))
         return spans
 
-    def __init__(self, tree: ast.Module, node_index: PythonAstNodeIndexContract) -> None:
+    def __init__(
+        self,
+        tree: ast.Module,
+        node_index: PythonAstNodeIndexContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+    ) -> None:
         """Responsibilities: _module declaration analysis dependencies_."""
         self._tree: ast.Module = tree
         self._node_index: PythonAstNodeIndexContract = node_index
+        self._source_adapter = source_adapter
 
     def collect_spans(self) -> list[JsonObject]:
         """Responsibilities: _module constant span collection_."""

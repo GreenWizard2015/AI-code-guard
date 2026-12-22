@@ -3,11 +3,27 @@ from __future__ import annotations
 import ast
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, BinaryIO, Protocol, TextIO
 
 if TYPE_CHECKING:
-    from implementation.references.protocols import PythonContainerAliasesContract
-    from implementation.types import JsonObject
+    from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+    from implementation.ast.protocols import (
+        PythonAstNodeFactoryAdapterProtocol,
+        PythonAstNodeIndexContract,
+        PythonAstSourceAdapterProtocol,
+        PythonAstTraversalAdapterProtocol,
+        PythonCodingIssueTimingContract,
+        PythonSourceSegmentsContract,
+    )
+    from implementation.references.protocols import (
+        PythonContainerAliasesContract,
+        PythonContainerKeysContract,
+        PythonContainerValuesContract,
+        PythonReferenceAliasesContract,
+        PythonScopedTypeAliasesContract,
+    )
+    from implementation.protocols import JsonValueViewContract, PythonJsonAdapterProtocol
+    from implementation.types import CallablePythonRuleStage, JsonObject
 
 
 class PythonAstParseOutcomeContract(Protocol):
@@ -94,6 +110,28 @@ class PythonBridgeInputContract(Protocol):
     def resolve(self, source: str) -> str: ...
 
 
+class PythonBridgeEntrypointOptionsContract(Protocol):
+    """Responsibilities: _entrypoint dependency access_, _bridge configuration boundary_."""
+
+    def bridge(self) -> PythonAstBridgeContract: ...
+
+    def input_stream(self) -> TextIO: ...
+
+    def output_stream(self) -> TextIO: ...
+
+    def input_source(self) -> PythonBridgeInputContract: ...
+
+    def json_reader(self) -> JsonValueViewContract: ...
+
+    def json_adapter(self) -> PythonJsonAdapterProtocol: ...
+
+
+class PythonBridgeWorkerContract(Protocol):
+    """Responsibilities: _worker request processing_."""
+
+    def run(self, input_buffer: BinaryIO, output_buffer: BinaryIO) -> None: ...
+
+
 class PythonBatchSourcesContract(Protocol):
     """Responsibilities: _worker batch identity_, _batch source mapping_."""
 
@@ -142,3 +180,154 @@ class PythonImportRulesContract(Protocol):
     """Responsibilities: _Python import diagnostics contract_."""
 
     def import_issues(self, tree: ast.Module) -> list[JsonObject]: ...
+
+
+class PythonCodingIssueNodeContract(Protocol):
+    """Responsibilities: _timed AST rule dispatch_."""
+
+    def timed_stage(
+        self,
+        node: ast.AST,
+        stage: CallablePythonRuleStage,
+        stage_name: str,
+    ) -> list[JsonObject]: ...
+
+    def timed_precedence(self, node: ast.AST) -> list[JsonObject]: ...
+
+
+class PythonAstAdapterSetContract(Protocol):
+    """Responsibilities: _Python AST adapter bundle_."""
+
+    @property
+    def traversal(self) -> PythonAstTraversalAdapterProtocol: ...
+
+    @property
+    def source(self) -> PythonAstSourceAdapterProtocol: ...
+
+    @property
+    def node_factory(self) -> PythonAstNodeFactoryAdapterProtocol: ...
+
+    @property
+    def time(self) -> PythonTimeAdapterProtocol: ...
+
+
+class PythonRuleStageEntryContract(Protocol):
+    """Responsibilities: _rule stage operation_, _rule timing label_."""
+
+    @property
+    def stage(self) -> CallablePythonRuleStage: ...
+
+    @property
+    def name(self) -> str: ...
+
+
+class PythonAstCodingIssueInputsContract(Protocol):
+    """Responsibilities: _coding issue source_, _AST reference dependencies_."""
+
+    @property
+    def tree(self) -> ast.Module: ...
+
+    @property
+    def source(self) -> str: ...
+
+    @property
+    def node_index(self) -> PythonAstNodeIndexContract: ...
+
+    @property
+    def source_segments(self) -> PythonSourceSegmentsContract: ...
+
+    @property
+    def container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def container_values(self) -> PythonContainerValuesContract: ...
+
+    @property
+    def container_keys(self) -> PythonContainerKeysContract: ...
+
+    @property
+    def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
+
+    @property
+    def reference_aliases(self) -> PythonReferenceAliasesContract: ...
+
+    @property
+    def ast_adapters(self) -> PythonAstAdapterSetContract: ...
+
+
+class PythonAstCodingIssueResultContract(Protocol):
+    """Responsibilities: _coding issue diagnostics_, _analysis timing results_."""
+
+    @property
+    def issues(self) -> list[JsonObject]: ...
+
+    @property
+    def timings(self) -> dict[str, float]: ...
+
+
+class PythonRuleNodeDispatchContract(Protocol):
+    """Responsibilities: _node rule stages_, _node precedence eligibility_."""
+
+    @property
+    def stages(self) -> list[PythonRuleStageEntryContract]: ...
+
+    @property
+    def checks_precedence(self) -> bool: ...
+
+    @property
+    def checks_proxy(self) -> bool: ...
+
+
+class PythonCodingIssueCollectorContract(Protocol):
+    """Responsibilities: _Python issue collection contract_."""
+
+    def timing(self) -> PythonCodingIssueTimingContract: ...
+
+    def collect(self) -> list[JsonObject]: ...
+
+
+class PythonCodingIssueContainerAliasesContract(Protocol):
+    """Responsibilities: _rule container alias groups_."""
+
+    @property
+    def container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def union_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def field_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def simple_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def subtest_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def factory_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def exception_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def dynamic_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+    @property
+    def decorator_container_aliases(self) -> PythonContainerAliasesContract: ...
+
+
+class PythonCodingIssueValueAliasesContract(Protocol):
+    """Responsibilities: _rule value alias groups_."""
+
+    @property
+    def container_values(self) -> PythonContainerValuesContract: ...
+
+    @property
+    def container_keys(self) -> PythonContainerKeysContract: ...
+
+    @property
+    def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
+
+    @property
+    def reference_aliases(self) -> PythonReferenceAliasesContract: ...

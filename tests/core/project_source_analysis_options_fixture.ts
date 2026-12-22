@@ -1,4 +1,6 @@
 import { ProjectSourceScanner } from "src/core/project-source/project_source_scanner";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { SourceFileMapResolverCacheContract, WorkerUrlPathsContract } from "src/core/project-source/types";
 import type {
 	DirectoryFileSet,
 	ProjectRuleSnapshots,
@@ -6,7 +8,10 @@ import type {
 } from "src/project_analysis_types";
 import type { CallableOperation } from "src/runtime_types";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _project scope_, _snapshot lifecycle_. **/
 export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysisOptionsContract {
@@ -18,6 +23,7 @@ export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysi
 	private readonly _file_io: InMemoryFileIO;
 	private readonly _directory_files: DirectoryFileSet;
 	private readonly _project_rule_snapshots: ProjectRuleSnapshots;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private _capture_snapshots = false;
 
 	/** Responsibilities: _project source analysis options_. **/
@@ -27,13 +33,22 @@ export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysi
 		context: LintProjectContextContract,
 		ignored_files: ReadonlySet<string>,
 		directory_files_override: DirectoryFileSet,
+		source_file_map_cache: SourceFileMapResolverCacheContract,
+		python_import_index: PythonImportFileIndexContract,
+		worker_url_paths: WorkerUrlPathsContract,
+		file_io: InMemoryFileIO,
+		path_adapter: NodePathAdapterProtocol,
+		typescript_ast_adapters: TypeScriptAstAdapterDependencies,
+		entry_files: readonly string[] = [],
 	) {
 		const scanner = new ProjectSourceScanner(root, {
+			reporting_root: PROJECT_ROOT,
 			context_state: { available: true, value: context },
-			entry_files: [],
-		});
+			entry_files,
+			path_adapter,
+			typescript_ast_adapters,
+		}, source_file_map_cache, python_import_index, worker_url_paths);
 		const project_rule_snapshots: ProjectRuleSnapshots = [];
-		const file_io = new InMemoryFileIO();
 		const directory_files = directory_files_override;
 		this._root = root;
 		this._project_files = project_files;
@@ -43,6 +58,7 @@ export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysi
 		this._file_io = file_io;
 		this._directory_files = directory_files;
 		this._project_rule_snapshots = project_rule_snapshots;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _project source analysis options_. **/
@@ -53,6 +69,11 @@ export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysi
 	/** Responsibilities: _project root access_. **/
 	public root(): string {
 		return this._root;
+	}
+
+	/** Responsibilities: _project path adapter access_. **/
+	public path_adapter(): NodePathAdapterProtocol {
+		return this._path_adapter;
 	}
 
 	/** Responsibilities: _project file access_. **/

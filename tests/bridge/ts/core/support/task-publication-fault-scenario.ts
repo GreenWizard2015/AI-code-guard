@@ -69,11 +69,11 @@ export class TaskPublicationFaultScenario {
 	}
 
 	/** Responsibilities: _publication fixture setup_. **/
-	public constructor(root: string) {
+	public constructor(root: string, file_io: TaskPublicationFaultIO) {
 		this._root = root;
 		this._workspace_root = join(root, ".ai-code-guard");
 		this._rules_root = join(this._workspace_root, "rules");
-		this._file_io = new TaskPublicationFaultIO();
+		this._file_io = file_io;
 		this._file_io.create_directory(root);
 		this._file_io.create_directory(this._workspace_root);
 		this._staged_rules = join(root, "staged-rules");

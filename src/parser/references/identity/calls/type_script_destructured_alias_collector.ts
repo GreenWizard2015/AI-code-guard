@@ -10,12 +10,14 @@ import type {
 } from "src/model/protocols";
 import type { DestructuredAlias } from "src/model/types";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 
 /** Responsibilities: _destructured binding name resolution_, _nested owner propagation_. **/
 export class TypeScriptDestructuredAliasCollector implements TypeScriptDestructuredAliasCollectorContract {
 	private readonly _property_state: TypeScriptPropertyStateContract;
 	private readonly _call_owner: CallOwnerResolverContract;
 	private readonly _instances: TypeScriptInstanceStoreContract;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _resolution local name introduced_. **/
 	private element_name(element: ts.BindingElement, binding_source: ts.SourceFile): string {
@@ -28,15 +30,16 @@ export class TypeScriptDestructuredAliasCollector implements TypeScriptDestructu
 	/** Responsibilities: _resolution owner destructured this-property_. **/
 	private this_property_owner(request: TypeScriptDestructuredOwnerContext): string {
 		const { initializer, current_owner } = request;
-		if (!ts.isPropertyAccessExpression(initializer)) {
+		if (!this._expressions.is_property_access(initializer)) {
 			return "";
 		}
-		if (initializer.expression.kind !== ts.SyntaxKind.ThisKeyword || current_owner.length === 0) {
+		const property_access = initializer;
+		if (property_access.expression.kind !== ts.SyntaxKind.ThisKeyword || current_owner.length === 0) {
 			return "";
 		}
 		return this._property_state.property_owner({
 			owner: current_owner,
-			property: initializer.name.text,
+			property: property_access.name.text,
 			side: INSTANCE_PROPERTY_SIDE,
 		});
 	}
@@ -44,15 +47,16 @@ export class TypeScriptDestructuredAliasCollector implements TypeScriptDestructu
 	/** Responsibilities: _resolution owner destructured object_. **/
 	private object_owner(request: TypeScriptDestructuredOwnerContext): string {
 		const { initializer, current_owner, pattern } = request;
-		if (ts.isCallExpression(initializer)) {
+		if (this._expressions.is_call_expression(initializer)) {
+			const call = initializer;
 			const resolution = this._call_owner.resolve_reference({
 				kind: TypeScriptReferenceQueryKind.CallOwner,
-				expression: initializer.expression,
+				expression: call.expression,
 				owner: current_owner,
 			});
 			return resolution.owner();
 		}
-		if (ts.isIdentifier(initializer)) {
+		if (this._expressions.is_identifier(initializer)) {
 			const owner = this._instances.instance_owner(initializer.text, pattern);
 			if (owner.bound) {
 				return owner.value;
@@ -67,10 +71,12 @@ export class TypeScriptDestructuredAliasCollector implements TypeScriptDestructu
 		property_state: TypeScriptPropertyStateContract,
 		call_owner: CallOwnerResolverContract,
 		instances: TypeScriptInstanceStoreContract,
+		expressions: TypeScriptAstExpressionShapeAdapterProtocol,
 	) {
 		this._property_state = property_state;
 		this._call_owner = call_owner;
 		this._instances = instances;
+		this._expressions = expressions;
 	}
 
 	/** Responsibilities: _collection destructured binding alias_. **/
@@ -79,7 +85,7 @@ export class TypeScriptDestructuredAliasCollector implements TypeScriptDestructu
 		object_owner: string,
 		element_source: ts.SourceFile,
 	): readonly DestructuredAlias[] {
-		if (!ts.isIdentifier(element.name)) {
+		if (element.name.kind !== ts.SyntaxKind.Identifier) {
 			return [];
 		}
 		const property_owner = this._property_state.property_owner({

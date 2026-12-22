@@ -171,6 +171,84 @@ export const SINGLETON_FILES = {
 		"import * as service_module from './service';\nconst qualified = new service_module.ImportedService();",
 };
 
+export const SINGLETON_ARCHITECTURE_CASE_FILES = {
+	...SINGLETON_FILES,
+	"assigned-singleton.ts": [
+		"class AssignedService {}",
+		"let service: AssignedService | undefined;",
+		"service = new AssignedService();",
+		"export { service };",
+	].join("\n"),
+	"wrapped-singleton.py": [
+		"from typing import cast",
+		"class WrappedService:",
+		"    def run(self) -> None:",
+		"        return None",
+		"service = cast(WrappedService, WrappedService())",
+	].join("\n"),
+	"conditional-singleton.ts": [
+		"class ConditionalService { public run(): void {} }",
+		'if (process.env["NODE_ENV"] === "production") {',
+		"\tconst service = new ConditionalService();",
+		"}",
+	].join("\n"),
+	"cli.ts": [
+		"class CliService { public run(): void {} }",
+		"{",
+		"\tconst service = new CliService();",
+		"\tservice.run();",
+		"}",
+	].join("\n"),
+	"captured-block-singleton.ts": [
+		"class CapturedService { public run(): void {} }",
+		"export let run_service: () => void = () => undefined;",
+		"{",
+		"\tconst service = new CapturedService();",
+		"\trun_service = (): void => {",
+		"\t\tservice.run();",
+		"\t};",
+		"}",
+	].join("\n"),
+	"main-singleton.py": [
+		"class MainService:",
+		"    def run(self) -> None:",
+		"        return None",
+		'if __name__ == "__main__":',
+		"    service = MainService()",
+	].join("\n"),
+	"captured-block-alias-singleton.ts": [
+		"class CapturedAliasService { public run(): void {} }",
+		"export let run_service: () => void = () => undefined;",
+		"{",
+		"\tconst ServiceAlias = CapturedAliasService;",
+		"\tconst service = new ServiceAlias();",
+		"\trun_service = (): void => {",
+		"\t\tservice.run();",
+		"\t};",
+		"}",
+	].join("\n"),
+	"composition-block.ts": [
+		"class ComposedService { public run(): void {} }",
+		"{",
+		"\tconst service = new ComposedService();",
+		"\tservice.run();",
+		"}",
+	].join("\n"),
+	"registry.py": [
+		"from typing import ClassVar, ClassVar as CV",
+		'classvar_key = "classvar"',
+		"type_aliases = {classvar_key: ClassVar}",
+		"ClassVarAlias = CV",
+		"class Registry:",
+		"    entries: CV[list[str]] = []",
+		"    label: typing.ClassVar[str]",
+		"    aliases: CV[list[str]] = []",
+		"    assigned: ClassVarAlias[list[str]] = []",
+		"    mapped_entries: type_aliases[classvar_key][dict[str, str]] = {}",
+		"    name: str",
+	].join("\n"),
+};
+
 export const CALLABLE_LIMIT_FILES = {
 	"short-file.ts": "export const shortValue = 1;\n",
 	"short-class.ts": [

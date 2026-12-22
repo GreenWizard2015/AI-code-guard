@@ -46,9 +46,10 @@ describe("composition analyzer project boundaries", () => {
 		const graph = fixture.cycle_context_graph(root, ["Y", "X", "A", "B", "C", "D"]);
 		const chain = new CompositionChain(graph);
 		const y_key = fixture.cycle_context_key(root, "Y");
+		const expected_chain = ["Y", "B", "A", "C", "D"];
 
 		expect(chain.depth(y_key)).toBe(5);
-		expect(chain.chain(y_key)).toEqual(["Y", "B", "A", "C", "D"]);
+		expect(chain.chain(y_key)).toEqual(expected_chain);
 	});
 
 	test("keeps cycle depth stable when source roots are reversed", () => {
@@ -57,9 +58,10 @@ describe("composition analyzer project boundaries", () => {
 		const graph = fixture.cycle_context_graph(root, ["X", "Y", "A", "B", "C", "D"]);
 		const chain = new CompositionChain(graph);
 		const y_key = fixture.cycle_context_key(root, "Y");
+		const expected_chain = ["Y", "B", "A", "C", "D"];
 
 		expect(chain.depth(y_key)).toBe(5);
-		expect(chain.chain(y_key)).toEqual(["Y", "B", "A", "C", "D"]);
+		expect(chain.chain(y_key)).toEqual(expected_chain);
 	});
 
 	test("bounds witness search for dense cyclic graphs", () => {

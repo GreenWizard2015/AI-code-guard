@@ -1,13 +1,24 @@
 import type { StaticArrayAssignment } from "src/analysis_protocols";
 import type { StringSetMap } from "src/analysis_types";
+import type { BindingAliasesContract } from "src/runtime_protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
+import type { StaticExpressionOperationsContract } from "src/shared_services_protocols";
 import type { TypeScriptMemberAliasTarget } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptObjectAliasDeclarationIndexContract,
 	TypeScriptStaticObjectArgumentsContract,
 } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
+
+/** Responsibilities: _string key name queries_. **/
+export interface TypeScriptStringKeyNameCollectionContract {
+	contains(name: ts.Node): boolean;
+}
+
+/** Responsibilities: _access receiver operation_. **/
+export type CallableAccessReceiverOperation = (receiver: ts.Expression) => boolean;
 
 /** Responsibilities: _TypeScript expression alias collection_. **/
 export interface TypeScriptExpressionAliasCollectorContract {
@@ -18,6 +29,14 @@ export interface TypeScriptExpressionAliasCollectorContract {
 		object_aliases: TypeScriptObjectAliasesContract,
 	): boolean;
 	collect(scope: ts.Node): ReadonlySet<string>;
+}
+
+/** Responsibilities: _static expression syntax classification_. **/
+export interface TypeScriptStaticExpressionOperationsAdapterProtocol extends StaticExpressionOperationsContract {
+	identifier(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.Identifier>;
+	variable_declaration(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.VariableDeclaration>;
+	binary_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.BinaryExpression>;
+	function_like(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.SignatureDeclaration>;
 }
 
 /** Responsibilities: _TypeScript member binding collection_. **/
@@ -160,6 +179,26 @@ export interface BindingPropertyNameResolverContract {
 	property_name(element: ts.Node): string;
 }
 
+/** Responsibilities: _array literal binding result_. **/
+export interface TypeScriptArrayLiteralBindingVisitorContract<T> {
+	matched(value: ts.ArrayLiteralExpression): T;
+	unmatched(): T;
+}
+
+/** Responsibilities: _spread element binding result_. **/
+export interface TypeScriptSpreadElementBindingVisitorContract<T> {
+	matched(value: ts.SpreadElement): T;
+	unmatched(): T;
+}
+
+/** Responsibilities: _module binding alias adapter_. **/
+export interface TypeScriptBindingAliasesAdapterProtocol
+	extends BindingAliasesContract,
+		BindingPropertyNameResolverContract {
+	array_literal<T>(node: ts.Node, visitor: TypeScriptArrayLiteralBindingVisitorContract<T>): T;
+	spread_element<T>(node: ts.Node, visitor: TypeScriptSpreadElementBindingVisitorContract<T>): T;
+}
+
 /** Responsibilities: _destructured binding alias traversal_. **/
 export interface BindingAliasTraversalContract {
 	append(
@@ -174,12 +213,6 @@ export interface DestructuredBindingAliasAppenderContract {
 	append_object(binding: ts.ObjectBindingPattern, value: ts.ObjectLiteralExpression): boolean;
 	append_array(binding: ts.ArrayBindingPattern, value: ts.ArrayLiteralExpression): boolean;
 }
-
-/** Responsibilities: _member variable alias context_. **/
-export type VariableAliasContext = {
-	readonly aliases: StringSetMap;
-	readonly node: ts.VariableDeclaration;
-};
 
 /** Responsibilities: _member alias destination_, _source member name_. **/
 export type MemberAliasCopyQuery = {

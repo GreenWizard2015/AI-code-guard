@@ -1,15 +1,28 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { PROTOCOL_REFERENCE_FILES } from "tests/core/constants/ast_nodes/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("type boundary policies", () => {
-	test("reports nested types, unsafe field mutation, and missing visibility", () => {
-		const fixture = new TestFixture();
+		test("reports nested types, unsafe field mutation, and missing visibility", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"inline-generics.ts": [
 					"type Result = Promise<{ id: string; value: number }>;",
@@ -88,9 +101,25 @@ describe("type boundary policies", () => {
 			visibility_files: violations
 				.filter((violation) => violation.message() === "class members must declare visibility explicitly")
 				.map((violation) => violation.file()),
-			readonly_files: violations
-				.filter((violation) => violation.message() === "TypeScript class fields should be readonly")
-				.map((violation) => violation.file()),
+			readonly_fields: {
+				mutable: violations.some(
+					(violation) => violation.message() === "TypeScript class fields should be readonly" && violation.file() === "mutable.ts",
+				),
+				mutable_computed: violations.some(
+					(violation) =>
+						violation.message() === "TypeScript class fields should be readonly" &&
+						violation.file() === "mutable-computed.ts",
+				),
+				visibility: violations.some(
+					(violation) =>
+						violation.message() === "TypeScript class fields should be readonly" && violation.file() === "visibility.ts",
+				),
+				mutable_fields: violations.some(
+					(violation) =>
+						violation.message() === "TypeScript class fields should be readonly" &&
+						violation.file() === "mutable-fields.ts",
+				),
+			},
 			contract_boundary_files: violations
 				.filter((violation) => violation.message() === 'class "ServicePort" has implementation type at boundary')
 				.map((violation) => violation.file()),
@@ -105,6 +134,9 @@ describe("type boundary policies", () => {
 					violation.message() === "class members must declare visibility explicitly" &&
 					violation.file() === "tests/visibility.test.ts",
 			),
+			readonly_file_count: violations
+				.filter((violation) => violation.message() === "TypeScript class fields should be readonly")
+				.length,
 		};
 
 		expect(diagnostics).toEqual({
@@ -113,22 +145,23 @@ describe("type boundary policies", () => {
 			mutation_files: expect.arrayContaining(["mutable.ts"]),
 			literal_field_access_locations: ["mutable-computed.ts:4"],
 			visibility_files: expect.arrayContaining(["visibility.ts", "accessors.ts"]),
-			readonly_files: expect.arrayContaining([
-				"mutable.ts",
-				"mutable-computed.ts",
-				"visibility.ts",
-				"mutable-fields.ts",
-			]),
 			contract_boundary_files: [],
 			test_inline_generic_locations: ["tests/inline-generic-type.test.ts:1"],
 			test_visibility_reported: false,
+			readonly_fields: {
+				mutable: true,
+				mutable_computed: true,
+				visibility: true,
+				mutable_fields: true,
+			},
+			readonly_file_count: 4,
 		});
 	});
 
 	test("allows interface references and object literals with behavior", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"ports.ts": "export interface ServicePort { run(): void; }",
 				"consumer.ts": [

@@ -1,7 +1,9 @@
 import { dirname, join } from "node:path";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskWorkspace } from "src/core/task_workspace";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
@@ -12,8 +14,12 @@ describe("task workspace in-memory IOContract", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: true });
+		const output = reporting.format([], { batch_size: 10, skip_review: true });
 		expect({
 			output_has_workspace_path: output.includes(".ai-code-guard/report.md"),
 			report_exists: fixture.task_text("report.md").length > 0,
@@ -24,7 +30,7 @@ describe("task workspace in-memory IOContract", () => {
 		const root = "/virtual/task-workspace";
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
-		const workspace = new TaskWorkspace(root, file_io);
+		const workspace = new TaskWorkspace(root, file_io, new NodePathAdapter());
 		workspace.write_document("report", "# Report");
 		workspace.write_performance("# Performance");
 		workspace.prepare_review();
@@ -47,7 +53,7 @@ describe("task workspace in-memory IOContract", () => {
 		const root = "/virtual/task-workspace-clear";
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
-		const workspace = new TaskWorkspace(root, file_io);
+		const workspace = new TaskWorkspace(root, file_io, new NodePathAdapter());
 		workspace.write_document("report", "stale report");
 		const stale_rule = workspace.rule_document_path("parse-error");
 		file_io.create_directory(dirname(stale_rule));

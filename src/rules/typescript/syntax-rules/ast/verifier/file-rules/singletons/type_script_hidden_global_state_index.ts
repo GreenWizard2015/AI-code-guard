@@ -1,7 +1,8 @@
 import type { StringNumberSetMap } from "src/analysis_types";
+import type { RuleContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptGlobalCollectionRegistryContract,
 	TypeScriptHiddenGlobalStateIndexContract,
@@ -18,19 +19,15 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 	private readonly _assignment_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _hidden_global_rule: DiagnosticRuleContract;
 	private readonly _mutations_by_context: WeakMap<RuleContextContract, ts.Node[]>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _named callable classification_. **/
 	private named_callable(candidate: ts.SignatureDeclaration): boolean {
-		if (ts.isFunctionDeclaration(candidate)) {
-			return true;
-		}
-		if (ts.isMethodDeclaration(candidate)) {
-			return true;
-		}
-		if (ts.isConstructorDeclaration(candidate)) {
-			return true;
-		}
-		return ts.isGetAccessorDeclaration(candidate) || ts.isSetAccessorDeclaration(candidate);
+		return this._typescript.callable_declaration.function_declaration(candidate).visit(() => true, () =>
+				this._typescript.callable_declaration.method_declaration(candidate).visit(() => true, () =>
+						this._typescript.declaration_structure.constructor_declaration(candidate).visit(() => true, () =>
+								this._typescript.callable_declaration.getter_declaration(candidate).visit(() => true, () =>
+										this._typescript.callable_declaration.setter_declaration(candidate).visit(() => true, () => false)))));
 	}
 
 	/** Responsibilities: _collection assignment mutation_. **/
@@ -38,56 +35,45 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 		if (!this._assignment_kinds.has(candidate.operatorToken.kind)) {
 			return "";
 		}
-		if (!ts.isIdentifier(candidate.left)) {
-			return "";
-		}
-		return this._registry.binding(candidate.left);
+		return this._typescript.syntax.identifier(candidate.left).visit((identifier) => this._registry.binding(identifier), () => "");
 	}
 
 	/** Responsibilities: _collection method mutation_. **/
 	private mutated_call(candidate: ts.CallExpression): string {
-		if (!ts.isPropertyAccessExpression(candidate.expression)) {
-			return "";
-		}
-		if (!ts.isIdentifier(candidate.expression.expression)) {
-			return "";
-		}
-		const collection = this._registry.binding(candidate.expression.expression);
-		if (!collection || !this._collection_mutators.has(candidate.expression.name.text)) {
-			return "";
-		}
-		return collection;
-	}
-
-	/** Responsibilities: _collection mutation lookup_. **/
-	private mutated_collection(candidate: ts.Node): string {
-		if (ts.isBinaryExpression(candidate)) {
-			return this.mutated_assignment(candidate);
-		}
-		if (ts.isCallExpression(candidate)) {
-			return this.mutated_call(candidate);
-		}
-		return "";
+		return this._typescript.expression_shape.property_access_expression(candidate.expression).visit((property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit((identifier) => {
+						const collection = this._registry.binding(identifier);
+						if (!collection || !this._collection_mutators.has(property_access.name.text)) {
+							return "";
+						}
+						return collection;
+					}, () => ""), () => "");
 	}
 
 	/** Responsibilities: _named callable ownership_. **/
 	private append_named_owner(candidate: ts.Node, owners: StringNumberSetMap, collection: string): boolean {
-		if (!ts.isFunctionLike(candidate) || !this.named_callable(candidate)) {
-			return false;
-		}
-		let callable_owners = owners.get(collection);
-		if (callable_owners === undefined) {
-			callable_owners = new Set<number>();
-			owners.set(collection, callable_owners);
-		}
-		callable_owners.add(candidate.getStart());
-		return true;
+		return this._typescript.callable_declaration.function_like(candidate).visit((callable) => {
+				if (!this.named_callable(callable)) {
+					return false;
+				}
+				let callable_owners = owners.get(collection);
+				if (callable_owners === undefined) {
+					callable_owners = new Set<number>();
+					owners.set(collection, callable_owners);
+				}
+				callable_owners.add(callable.getStart());
+				return true;
+			}, () => false);
 	}
 
 	/** Responsibilities: _collection callable ownership_. **/
 	private append_owner(target: ts.Node, owners: StringNumberSetMap, collection: string): void {
 		let current = target;
-		while (!ts.isSourceFile(current)) {
+		while (true) {
+			const is_source_file = this._typescript.syntax.source_file(current).visit(() => true, () => false);
+			if (is_source_file) {
+				return;
+			}
 			if (this.append_named_owner(current, owners, collection)) {
 				return;
 			}
@@ -103,7 +89,13 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 	private collection_owners(nodes: readonly ts.Node[]): StringNumberSetMap {
 		const owners: StringNumberSetMap = new Map();
 		for (const node of nodes) {
-			const collection = this.mutated_collection(node);
+			const collection = this._typescript.expression_construction.binary_expression(node).visit(
+				(expression) => this.mutated_assignment(expression),
+				() => this._typescript.expression_construction.call_expression(node).visit(
+					(expression) => this.mutated_call(expression),
+					() => "",
+				),
+			);
 			if (collection) {
 				this.append_owner(node, owners, collection);
 			}
@@ -130,8 +122,12 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 	}
 
 	/** Responsibilities: _mutation index initialization_. **/
-	public constructor(registry: TypeScriptGlobalCollectionRegistryContract) {
+	public constructor(
+		registry: TypeScriptGlobalCollectionRegistryContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._registry = registry;
+		this._typescript = typescript;
 		this._collection_mutators = new Set(["add", "clear", "delete", "pop", "push", "set", "shift", "splice", "unshift"]);
 		this._assignment_kinds = new Set([
 			ts.SyntaxKind.EqualsToken,

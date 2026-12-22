@@ -1,5 +1,5 @@
 import { ERROR_CLASS_NAMES } from "src/constants";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import type { ClassNodeContract } from "src/runtime_protocols";
 
 /** Responsibilities: _class inheritance classification_, _class metric normalization_. **/

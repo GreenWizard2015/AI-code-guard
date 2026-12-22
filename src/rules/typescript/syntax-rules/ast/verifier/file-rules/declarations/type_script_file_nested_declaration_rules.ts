@@ -1,8 +1,10 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import type { RuleContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { RuleContextContract } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { RuleParameterName } from "src/types";
 import type { CallableAstScopePredicate, NestedDeclarationLines } from "src/typescript_analysis_types";
 import type {
 	TypeScriptNodeVerificationRequest,
@@ -19,11 +21,16 @@ export class TypeScriptFileNestedDeclarationRules implements ASTSourceRuleContra
 	private readonly _nested_class_rule: DiagnosticRuleContract;
 	private readonly _nested_type_rule: DiagnosticRuleContract;
 	private readonly _nested_lines: WeakMap<RuleContextContract, NestedDeclarationLines>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _declaration ancestor scope lookup_. **/
 	private has_ancestor_scope(node: ts.Node, checks: readonly CallableAstScopePredicate[]): boolean {
 		let ancestor = node.parent;
-		while (ancestor !== undefined && !ts.isSourceFile(ancestor)) {
+		while (ancestor !== undefined) {
+			const is_source_file = this._typescript.syntax.source_file(ancestor).visit(() => true, () => false);
+			if (is_source_file) {
+				return false;
+			}
 			if (checks.some((check) => check(ancestor))) {
 				return true;
 			}
@@ -51,28 +58,54 @@ export class TypeScriptFileNestedDeclarationRules implements ASTSourceRuleContra
 	}
 
 	/** Responsibilities: _nested declaration rule configuration_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._class_scope_checks = [
-			ts.isClassLike,
-			ts.isFunctionLike,
-			ts.isBlock,
-			ts.isObjectLiteralExpression,
-			ts.isArrayLiteralExpression,
-			ts.isPropertyAssignment,
-			ts.isConditionalExpression,
+			(node) =>
+				this._typescript.declaration_structure.class_like(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.callable_declaration.function_like(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.statement.block(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_shape.object_literal_expression(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_construction.array_literal_expression(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_shape.property_assignment(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_construction.conditional_expression(node).visit(() => true, () => false),
 			(node) => node.kind === ts.SyntaxKind.CaseBlock,
 		];
 		this._type_scope_checks = [
-			ts.isFunctionLike,
-			ts.isClassLike,
-			ts.isModuleBlock,
-			ts.isBlock,
-			ts.isObjectLiteralExpression,
-			ts.isArrayLiteralExpression,
+			(node) =>
+				this._typescript.callable_declaration.function_like(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.declaration_structure.class_like(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.statement.module_block(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.statement.block(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_shape.object_literal_expression(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.expression_construction.array_literal_expression(node).visit(() => true, () => false),
 			(node) => node.kind === ts.SyntaxKind.CaseBlock,
 		];
-		this._class_declaration_checks = [ts.isClassDeclaration, ts.isClassExpression];
-		this._type_declaration_checks = [ts.isTypeAliasDeclaration, ts.isInterfaceDeclaration, ts.isEnumDeclaration];
+		this._class_declaration_checks = [
+			(node) =>
+				this._typescript.declaration_structure.class_declaration(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.declaration_structure.class_expression(node).visit(() => true, () => false),
+		];
+		this._type_declaration_checks = [
+			(node) =>
+				this._typescript.member_declaration.type_alias_declaration(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.callable_declaration.interface_declaration(node).visit(() => true, () => false),
+			(node) =>
+				this._typescript.declaration_structure.enum_declaration(node).visit(() => true, () => false),
+		];
 		this._nested_class_rule = new DiagnosticRule("nested-class");
 		this._nested_type_rule = new DiagnosticRule("nested-type");
 		this._nested_lines = new WeakMap();

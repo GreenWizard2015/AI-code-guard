@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { NodeFileResource } from "src/io/node_file_resource";
-import type { FileEntry, FileResourceContract, IOContract } from "src/io/protocols";
+import type { FileEntry, FileResourceContract, NodeFileIOAdapterProtocol } from "src/io/protocols";
 
 /** Responsibilities: _file service ownership_, _directory service ownership_. **/
-export class NodeFileIO implements IOContract {
+export class NodeFileIO implements NodeFileIOAdapterProtocol {
 	private readonly _project_root: string;
 
 	/** Responsibilities: _filesystem adapter composition_. **/
@@ -14,7 +14,12 @@ export class NodeFileIO implements IOContract {
 
 	/** Responsibilities: _path-bound file access_. **/
 	public file(file_path: string): FileResourceContract {
-		return new NodeFileResource(this._project_root, file_path);
+		return new NodeFileResource(resolve(this._project_root, file_path));
+	}
+
+	/** Responsibilities: _child path composition_. **/
+	public child_path(parent: string, entry_name: string): string {
+		return join(parent, entry_name);
 	}
 
 	/** Responsibilities: _filesystem file detection_. **/

@@ -1,4 +1,4 @@
-import type { AstArgumentUse, AstStatementNode, AstTypedArgument } from "src/model/ast/normalized_ast_types";
+import type { AstArgumentUse, AstStatementNode, AstTypedArgument } from "src/types";
 import type { FixtureCallableNode, FixtureClassNode } from "tests/core/types";
 import type { AstClassFieldPatch } from "tests/core/types";
 

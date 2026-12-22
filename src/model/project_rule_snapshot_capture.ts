@@ -1,10 +1,10 @@
 import { ProjectRuleSnapshotRecord } from "src/model/project_rule_snapshot_record";
-import type { ProjectRuleSnapshotCaptureContract, ProjectRuleSnapshotRecordContract } from "src/model/protocols";
+import type { ProjectRuleSnapshotCaptureAdapterProtocol, ProjectRuleSnapshotRecordContract } from "src/model/protocols";
 import type { ProjectRuleSnapshotFile } from "src/project_analysis_types";
 import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _project rule snapshot serialization_, _per-file diagnostics_. **/
-export class ProjectRuleSnapshotCapture implements ProjectRuleSnapshotCaptureContract {
+export class ProjectRuleSnapshotCapture implements ProjectRuleSnapshotCaptureAdapterProtocol {
 	private readonly _rule_name: string;
 
 	/** Responsibilities: _snapshot rule selection_. **/
@@ -20,7 +20,7 @@ export class ProjectRuleSnapshotCapture implements ProjectRuleSnapshotCaptureCon
 			message: violation.message(),
 			hint: violation.hint(),
 			rule_id: violation.rule_id(),
-			priority: violation.priority(),
+				scope_category: violation.scope_category(),
 		}));
 		return { file, violations: serialized_violations };
 	}

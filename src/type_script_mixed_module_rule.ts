@@ -1,16 +1,18 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
+import type { RuleContextContract } from "src/linting/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MixCollection } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/mix_collection";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import ts from "typescript";
 
 /** Responsibilities: _mixed module classification_, _mixed module diagnostics_. **/
 export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 	private readonly _mixed_module_rule: RuleContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _module-level declaration classification_. **/
 	private module_entity(statement: ts.Statement): boolean {
@@ -55,8 +57,9 @@ export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _mixed module rule dependency_. **/
-	public constructor(mixed_module_rule: RuleContract) {
+	public constructor(mixed_module_rule: RuleContract, typescript: TypeScriptModuleAdapterDependencies) {
 		this._mixed_module_rule = mixed_module_rule;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _source activation_. **/
@@ -66,17 +69,15 @@ export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 
 	/** Responsibilities: _mixed module verification_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
-			return;
-		}
-		const source_file = request.node;
-		request.context.state().analysis.stage_timer.measure("rule.mixed-module.typescript", () => {
-			const file = request.context.state().source.file;
-			if (TEST_PATH_SUFFIXES.typescript.some((suffix) => file.endsWith(suffix))) {
-				this.append_test_entity(request.context, file, source_file);
-				return;
-			}
-			this.append_implementation_mix(request.context, file);
-		});
+		this._typescript.syntax.source_file(request.node).visit((source_file) => {
+				request.context.state().analysis.stage_timer.measure("rule.mixed-module.typescript", () => {
+					const file = request.context.state().source.file;
+					if (TEST_PATH_SUFFIXES.typescript.some((suffix) => file.endsWith(suffix))) {
+						this.append_test_entity(request.context, file, source_file);
+						return;
+					}
+					this.append_implementation_mix(request.context, file);
+				});
+			}, () => undefined);
 	}
 }

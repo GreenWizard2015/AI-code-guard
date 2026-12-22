@@ -1,8 +1,4 @@
-import type {
-	AstCallableReference,
-	CallableReferenceIdentity,
-	CallableReferenceKind,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference, CallableReferenceIdentity, CallableReferenceKind } from "src/types";
 import type { TypeScriptReferenceResolutionContract } from "src/model/protocols";
 
 /** Responsibilities: _reference ownership_, _callable identity_. **/

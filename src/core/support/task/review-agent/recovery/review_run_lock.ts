@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { join, resolve } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { ProcessSignalContract } from "src/analysis_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_DIRECTORY,
@@ -19,6 +18,7 @@ import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { ReviewRunLockOptions } from "src/core/support/task/review-agent/types";
 
 /** Responsibilities: _review lock lifecycle_, _recovery claim coordination_. **/
 export class ReviewRunLock {
@@ -30,11 +30,13 @@ export class ReviewRunLock {
 	private readonly _recovery_path: string;
 	private readonly _recovery_claim: ReviewRecoveryClaimContract;
 	private readonly _abandoned_agents: ReviewAbandonedAgentCleanupContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _staging lock publication_. **/
 	private publish_lock(): boolean {
-		const staging_path = `${this._path}.${process.pid}.${randomUUID()}`;
-		const token = randomUUID();
+		const staging_path = `${this._path}.${process.pid}.${this._unique_token_adapter.unique_token()}`;
+		const token = this._unique_token_adapter.unique_token();
 		this._file_io.create_directory_exclusive(staging_path);
 		try {
 			this.write_lock_owner(staging_path, token);
@@ -59,10 +61,11 @@ export class ReviewRunLock {
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 		const process_identity = identity_reader.from_process({ value: process.pid }).serialized();
 		const [, start_time = "", boot_id = ""] = process_identity.split("\n");
-		const owner_path = join(staging_path, "owner");
+		const owner_path = this._path_adapter.join(staging_path, "owner");
 		const owner_text = `${process.pid}\n${token}\n${start_time}\n${boot_id}\n`;
 		this._file_io.file(owner_path).write_text(owner_text);
 	}
@@ -94,7 +97,7 @@ export class ReviewRunLock {
 	/** Responsibilities: _owner token lookup_. **/
 	private token(): string {
 		try {
-			const owner_text = this._file_io.file(join(this._path, "owner")).file_text();
+			const owner_text = this._file_io.file(this._path_adapter.join(this._path, "owner")).file_text();
 			const owner_lines = owner_text.split(/\r?\n/u);
 			const token = owner_lines[1];
 			if (token === undefined) {
@@ -110,31 +113,40 @@ export class ReviewRunLock {
 	}
 
 	/** Responsibilities: _review lock setup_. **/
-	public constructor(root: string, file_io: IOContract, process_signal: ProcessSignalContract) {
-		this._path = join(resolve(root), AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY, REVIEW_RUN_LOCK_DIRECTORY);
+	public constructor(options: ReviewRunLockOptions) {
+		this._path_adapter = options.path_adapter;
+		this._unique_token_adapter = options.unique_token_adapter;
+		this._path = options.path_adapter.join(options.path_adapter.resolve(options.root), AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY, REVIEW_RUN_LOCK_DIRECTORY);
 		this._owner_tokens = new Map<string, string>();
-		this._file_io = file_io;
+		this._file_io = options.file_io;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._recovery_path = `${this._path}.recovery`;
 		this._recovery_claim = new ReviewRecoveryClaim(
-			this._recovery_path,
-			file_io,
-			process_signal,
-			this._boundary_failures,
+			{
+				path: this._recovery_path,
+				file_io: options.file_io,
+				process_signal: options.process_signal,
+				failure_classification: this._boundary_failures,
+				path_adapter: options.path_adapter,
+				crypto_adapter: options.crypto_adapter,
+				unique_token_adapter: options.unique_token_adapter,
+			},
 		);
-		this._abandoned_agents = new ReviewAbandonedAgentCleanup(file_io, process_signal);
+		this._abandoned_agents = new ReviewAbandonedAgentCleanup(options.file_io, options.process_signal, options.path_adapter);
 		this._recovery = new ReviewRunLockRecovery({
 			path: this._path,
-			file_io,
+			file_io: options.file_io,
 			failure_classification: this._boundary_failures,
 			recovery_claim: this._recovery_claim,
 			abandoned_agents: this._abandoned_agents,
+			path_adapter: options.path_adapter,
+			unique_token_adapter: options.unique_token_adapter,
 		});
 	}
 
 	/** Responsibilities: _review lock acquisition_. **/
 	public try_acquire(): boolean {
-		this._file_io.create_directory(resolve(this._path, ".."));
+		this._file_io.create_directory(this._path_adapter.resolve(this._path, ".."));
 		if (!this._recovery_claim.claim()) {
 			return false;
 		}

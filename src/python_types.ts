@@ -1,4 +1,4 @@
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { PythonImportSessionContract } from "src/source_protocols";
 import type { AbsoluteImportCandidate } from "src/source_types";
 

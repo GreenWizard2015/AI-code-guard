@@ -1,12 +1,15 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewPathPolicy } from "src/core/support/task/review-agent/policy/paths/review_path_policy";
 import { ReviewReadPolicy } from "src/core/support/task/review-agent/policy/review_read_policy";
 import { NodeFileIO } from "src/io/node_file_io";
 
 describe("review hook shell policy", () => {
 	test("rejects read and deletion mixed in one command", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const decision = policy.decision("cat package.json; rm -f -- .ai-code-guard/review/finding.md");
 		expect({
 			allowed: decision.allowed,
@@ -18,8 +21,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("denies agent access to resolved reviews through paths and recursive reads", () => {
-		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd());
-		const policy = new ReviewReadPolicy(path_policy);
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const resolved_file = ".ai-code-guard/resolved-review/finding.md";
 		expect({
 			direct_path: policy.decision(`cat ${resolved_file}`, process.cwd()).allowed,
@@ -37,7 +41,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("allows safe read-only semicolon chaining", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const command = "rg --files src; cat package.json; rg -n review-agent src";
 		expect({ allowed: policy.decision(command).allowed, classified_as_read_only: policy.read_only(command) }).toEqual({
 			allowed: true,
@@ -46,7 +52,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("allows explicitly supported read-only chaining", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const command = "pwd && head -20 package.json | tail -5";
 		expect({ allowed: policy.decision(command).allowed, classified_as_read_only: policy.read_only(command) }).toEqual({
 			allowed: true,
@@ -55,7 +63,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("allows Codex read-only commands separated by newlines", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const command = "pwd\nrg --files -g '!node_modules' -g '!vendor' | head -100";
 		expect({
 			allowed: policy.decision(command, process.cwd()).allowed,
@@ -67,12 +77,16 @@ describe("review hook shell policy", () => {
 	});
 
 	test("rejects a standalone background operator", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect(policy.read_only("cat package.json & rm -f -- .ai-code-guard/review/finding.md")).toBe(false);
 	});
 
 	test("rejects command substitution inside double quotes", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect({
 			parenthesized: policy.read_only('cat "$(rm -f .ai-code-guard/review/finding.md)"'),
 			backtick: policy.read_only('cat "`rm -f .ai-code-guard/review/finding.md`"'),
@@ -81,7 +95,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("rejects write-capable options on read commands", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		const commands = [
 			"sed -i.bak 's/x/y/' src/file.ts",
 			"find . -fprint /absolute/path/file",
@@ -99,7 +115,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("rejects shell expansion and uncontrolled glob reads", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect({
 			home_expansion: policy.read_only('cat "$HOME/.ssh/id_rsa"', process.cwd()),
 			glob_expansion: policy.read_only("cat ../*.pem", process.cwd()),
@@ -120,7 +138,9 @@ describe("review hook shell policy", () => {
 	});
 
 	test("rejects quote concatenation and unquoted glob expansion", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect({
 			concatenated_parent: policy.read_only("cat src/..''/..''/etc/passwd", process.cwd()),
 			unquoted_glob: policy.read_only("cat src/*.ts", process.cwd()),

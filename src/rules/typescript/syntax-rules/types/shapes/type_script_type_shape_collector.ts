@@ -1,40 +1,52 @@
-import type { NamedShape } from "src/model/ast/normalized_ast_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NamedShape } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _TypeScript type shape extraction_, _source file ownership_. **/
 export class TypeScriptTypeShapeCollector {
 	private readonly _source_file: ts.SourceFile;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _declaration members_. **/
 	private members(statement: ts.Node): readonly ts.TypeElement[] {
-		if (ts.isInterfaceDeclaration(statement)) {
-			return statement.members;
-		}
-		if (ts.isTypeAliasDeclaration(statement) && ts.isTypeLiteralNode(statement.type)) {
-			return statement.type.members;
-		}
-		return [];
+		return this._typescript.declaration_structure.interface_declaration(statement).visit<readonly ts.TypeElement[]>(
+			(declaration) => declaration.members,
+			() =>
+				this._typescript.member_declaration.type_alias_declaration(statement).visit<readonly ts.TypeElement[]>(
+					(declaration) =>
+						this._typescript.syntax.type_literal_node(declaration.type).visit<readonly ts.TypeElement[]>(
+							(type_literal) => type_literal.members,
+							() => [],
+						),
+					() => [],
+				),
+		);
 	}
 
 	/** Responsibilities: _property field shapes_. **/
 	private fields(members: readonly ts.TypeElement[]): string[] {
 		return members
-			.map((member) => {
-				if (!ts.isPropertySignature(member) || member.name === undefined) {
-					return "";
-				}
-				let type = "";
-				if (member.type !== undefined) {
-					type = member.type.getText(this._source_file);
-				}
-				const optional = member.questionToken === undefined ? "" : "?";
-				const modifiers = member.modifiers;
-				let readonly = "";
-				if (modifiers !== undefined && modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ReadonlyKeyword)) {
-					readonly = "readonly ";
-				}
-				return `${readonly}${member.name.getText(this._source_file)}${optional}:${type}`;
-			})
+			.map((member) =>
+				this._typescript.member_declaration.property_signature(member).visit((property) => {
+						if (property.name === undefined) {
+							return "";
+						}
+						let type = "";
+						if (property.type !== undefined) {
+							type = property.type.getText(this._source_file);
+						}
+						const optional = property.questionToken === undefined ? "" : "?";
+						const modifiers = property.modifiers;
+						let readonly = "";
+						if (
+							modifiers !== undefined &&
+							modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ReadonlyKeyword)
+						) {
+							readonly = "readonly ";
+						}
+						return `${readonly}${property.name.getText(this._source_file)}${optional}:${type}`;
+					}, () => ""),
+			)
 			.filter((field) => field !== "");
 	}
 
@@ -49,25 +61,34 @@ export class TypeScriptTypeShapeCollector {
 	}
 
 	/** Responsibilities: _source file ownership_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(source_file: ts.SourceFile, typescript: TypeScriptModuleAdapterDependencies) {
 		this._source_file = source_file;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _declaration shape extraction_. **/
 	public collect_type(statement: ts.Node): readonly NamedShape[] {
-		if (!ts.isInterfaceDeclaration(statement) && !ts.isTypeAliasDeclaration(statement)) {
-			return [];
-		}
-		const members = this.members(statement);
-		if (members.length === 0) {
-			return [];
-		}
-		const line = this._source_file.getLineAndCharacterOfPosition(statement.getStart(this._source_file)).line + 1;
-		let base_names: string[] = [];
-		if (ts.isInterfaceDeclaration(statement)) {
-			base_names = this.base_names(statement);
-		}
-		return [{ name: statement.name.text, line, fields: this.fields(members), base_names }];
+		return this._typescript.declaration_structure.interface_declaration(statement).visit((declaration) => {
+				const members = declaration.members;
+				if (members.length === 0) {
+					return [];
+				}
+				const line = this._source_file.getLineAndCharacterOfPosition(declaration.getStart(this._source_file)).line + 1;
+				return [{
+					name: declaration.name.text,
+					line,
+					fields: this.fields(members),
+					base_names: this.base_names(declaration),
+				}];
+			}, () =>
+				this._typescript.member_declaration.type_alias_declaration(statement).visit((declaration) => {
+						const members = this.members(declaration);
+						if (members.length === 0) {
+							return [];
+						}
+						const line = this._source_file.getLineAndCharacterOfPosition(declaration.getStart(this._source_file)).line + 1;
+						return [{ name: declaration.name.text, line, fields: this.fields(members), base_names: [] }];
+					}, () => []));
 	}
 
 	/** Responsibilities: _type shape traversal_. **/
@@ -76,18 +97,9 @@ export class TypeScriptTypeShapeCollector {
 		const visit = (declaration: ts.Node): void => {
 			const declaration_shapes = this.collect_type(declaration);
 			shapes.push(...declaration_shapes);
-			declaration.forEachChild(visit);
+			this._typescript.traversal.for_each_child(declaration, visit);
 		};
 		visit(this._source_file);
-		return shapes;
-	}
-
-	/** Responsibilities: _indexed type shape collection_. **/
-	public collect_indexed(shape_nodes: readonly ts.Node[]): NamedShape[] {
-		const shapes: NamedShape[] = [];
-		for (const declaration of shape_nodes) {
-			shapes.push(...this.collect_type(declaration));
-		}
 		return shapes;
 	}
 }

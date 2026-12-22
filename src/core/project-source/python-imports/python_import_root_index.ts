@@ -1,7 +1,7 @@
-import { dirname, join, relative, sep } from "node:path";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
 import { PythonAbsoluteImportIndex } from "src/core/project-source/python-imports/python_absolute_import_index";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	PythonAbsoluteImportIndexContract,
 	PythonImportPartCache,
@@ -16,17 +16,19 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	private readonly _parts_cache: PythonImportPartCache;
 	private readonly _roots_cache: Map<string, readonly string[]>;
 	private readonly _import_index: PythonAbsoluteImportIndexContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _Python package root selection_. **/
 	private package_root(directory: string): string {
-		if (!this._files.has(join(directory, PYTHON_PACKAGE_MARKER))) {
+		if (!this._files.has(this._path_adapter.join(directory, PYTHON_PACKAGE_MARKER))) {
 			return "";
 		}
-		const package_root = dirname(directory);
+		const package_root = this._path_adapter.dirname(directory);
 		if (package_root === this._root) {
 			return "";
 		}
-		if (!package_root.startsWith(`${this._root}${sep}`)) {
+		const relation = new ProjectPathRelation(this._root, package_root, this._path_adapter);
+		if (!relation.inside_root()) {
 			return "";
 		}
 		return package_root;
@@ -34,12 +36,12 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 
 	/** Responsibilities: _importable module part registration_. **/
 	private append_import_part(file: string, parts: Set<string>): void {
-		const relation = new ProjectPathRelation(this._root, file);
+		const relation = new ProjectPathRelation(this._root, file, this._path_adapter);
 		const relative_file = relation.path().replaceAll("\\", "/");
 		if (relative_file === ".." || relative_file.startsWith("../")) {
 			return;
 		}
-		const file_name = relative_file.slice(relative_file.lastIndexOf("/") + 1);
+		const file_name = this._path_adapter.basename(relative_file);
 		const root_separator = relative_file.indexOf("/");
 		if (root_separator === -1) {
 			parts.add(file_name.replace(/\.py$/u, ""));
@@ -52,11 +54,34 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	private module_directories(): Set<string> {
 		const module_directories = new Set<string>();
 		for (const [directory, files] of this._directories) {
-			if (files.some((file) => file.endsWith(".py") && dirname(file) === directory)) {
+			if (files.some((file) => file.endsWith(".py") && this._path_adapter.dirname(file) === directory)) {
 				module_directories.add(directory);
 			}
 		}
 		return module_directories;
+	}
+
+	/** Responsibilities: _namespace package ancestor indexing_. **/
+	private append_namespace_ancestors(
+		directory: string,
+		module_directories: ReadonlySet<string>,
+		namespace_roots: Set<string>,
+	): void {
+		let ancestor = this._path_adapter.dirname(directory);
+		while (ancestor !== this._root) {
+			const relation = new ProjectPathRelation(this._root, ancestor, this._path_adapter);
+			if (!relation.inside_root()) {
+				return;
+			}
+			if (module_directories.has(ancestor)) {
+				namespace_roots.add(ancestor);
+			}
+			const parent = this._path_adapter.dirname(ancestor);
+			if (parent === ancestor) {
+				return;
+			}
+			ancestor = parent;
+		}
 	}
 
 	/** Responsibilities: _namespace package ancestor selection_. **/
@@ -64,17 +89,7 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 		const namespace_roots = new Set<string>();
 		const module_directories = this.module_directories();
 		for (const directory of module_directories) {
-			let ancestor = dirname(directory);
-			while (ancestor !== this._root && ancestor.startsWith(`${this._root}${sep}`)) {
-				if (module_directories.has(ancestor)) {
-					namespace_roots.add(ancestor);
-				}
-				const parent = dirname(ancestor);
-				if (parent === ancestor) {
-					break;
-				}
-				ancestor = parent;
-			}
+			this.append_namespace_ancestors(directory, module_directories, namespace_roots);
 		}
 		return namespace_roots;
 	}
@@ -83,8 +98,8 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	private ordered_namespace_roots(namespace_roots: ReadonlySet<string>): string[] {
 		const ordered_roots = [...namespace_roots];
 		ordered_roots.sort((left, right) => {
-			const left_depth = relative(this._root, left).split(sep).length;
-			const right_depth = relative(this._root, right).split(sep).length;
+			const left_depth = this._path_adapter.relative(this._root, left).split(/[\\/]/u).length;
+			const right_depth = this._path_adapter.relative(this._root, right).split(/[\\/]/u).length;
 			return left_depth - right_depth;
 		});
 		return ordered_roots;
@@ -93,7 +108,7 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	/** Responsibilities: _Python import root selection_. **/
 	private root_selection(): readonly string[] {
 		const roots = [this._root];
-		const source_root = join(this._root, "src");
+		const source_root = this._path_adapter.join(this._root, "src");
 		if (this._directories.has(source_root)) {
 			roots.push(source_root);
 		}
@@ -121,17 +136,18 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	}
 
 	/** Responsibilities: _Python import root state_. **/
-	public constructor(root: string, files: ReadonlySet<string>, directories: ReadonlyMap<string, readonly string[]>) {
+	public constructor(root: string, files: ReadonlySet<string>, directories: ReadonlyMap<string, readonly string[]>, path_adapter: NodePathAdapterProtocol) {
 		this._root = root;
 		this._files = files;
 		this._directories = directories;
+		this._path_adapter = path_adapter;
 		this._parts_cache = new Map();
 		this._roots_cache = new Map();
 		const root_files = directories.get(root);
 		if (root_files === undefined) {
-			this._import_index = new PythonAbsoluteImportIndex(root, []);
+			this._import_index = new PythonAbsoluteImportIndex(root, [], this._path_adapter);
 		} else {
-			this._import_index = new PythonAbsoluteImportIndex(root, root_files);
+			this._import_index = new PythonAbsoluteImportIndex(root, root_files, this._path_adapter);
 		}
 	}
 
@@ -142,8 +158,10 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 
 	/** Responsibilities: _root file selection_. **/
 	public root_files(): readonly string[] {
-		if (this._root === sep) {
-			return [...this._files];
+		if (this._path_adapter.absolute(this._root)) {
+			if (this._path_adapter.dirname(this._root) === this._root) {
+				return [...this._files];
+			}
 		}
 		const indexed_root_files = this._directories.get(this._root);
 		if (indexed_root_files === undefined) {

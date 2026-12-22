@@ -11,8 +11,8 @@ export class ReviewLockAcquisitionInterleavingScenario implements IOContract {
 	private _recovery_claim_published: boolean;
 
 	/** Responsibilities: _interleaving fixture setup_. **/
-	public constructor(root: string) {
-		this._memory = new InMemoryFileIO();
+	public constructor(root: string, memory: InMemoryFileIO) {
+		this._memory = memory;
 		this._lock_path = join(root, ".ai-code-guard", "review", ".review-run-lock");
 		this._recovery_claim_observers = [];
 		this._recovery_claim_published = false;

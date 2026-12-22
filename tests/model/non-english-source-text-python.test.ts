@@ -1,6 +1,8 @@
 import { describe, expect, test } from "@jest/globals";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
+import { PythonFStringExpressionScanner } from "src/rules/support/python_source_text/python_f_string_expression_scanner";
+import { PythonQuoteTransitions } from "src/rules/support/python_source_text/python_quote_transitions";
 import { PythonSourceTextScanner } from "src/rules/support/python_source_text/python_source_text_scanner";
 import { PythonUnicodeSamples } from "tests/model/python-unicode-samples";
 
@@ -110,7 +112,19 @@ describe("Python non-English source text rule", () => {
 				},
 			],
 		});
-		expect(violations.map((violation) => violation.line())).toEqual([1, 2, 6, 8]);
+		expect({
+			violation_count: violations.length,
+			module_docstring: violations.some((violation) => violation.line() === 1),
+			class_docstring: violations.some((violation) => violation.line() === 2),
+			nested_docstring: violations.some((violation) => violation.line() === 6),
+			inline_docstring: violations.some((violation) => violation.line() === 8),
+		}).toEqual({
+			violation_count: 4,
+			module_docstring: true,
+			class_docstring: true,
+			nested_docstring: true,
+			inline_docstring: true,
+		});
 	});
 
 	test("allows localized f-string text and ignores interpolated identifiers", () => {
@@ -131,7 +145,9 @@ describe("Python non-English source text rule", () => {
 
 	test("scans pre-split Python source lines", () => {
 		const samples = new PythonUnicodeSamples();
-		const scanner = new PythonSourceTextScanner();
+		const scanner = new PythonSourceTextScanner(
+			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
+		);
 		const occurrences = scanner.scan_lines([`# ${samples.greeting()}`, `message = "${samples.farewell()}"`]);
 		expect(occurrences.map((occurrence) => occurrence.line)).toEqual([1, 2]);
 	});

@@ -2,7 +2,9 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { ERROR_GROUPING_RULE_ID, TOP_LEVEL_CLASSES_RULE_ID } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { RuleParameterName } from "src/types";
 import type {
 	ExceptionClassSummary,
 	ImplementationClassSummary,
@@ -16,18 +18,30 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 	private readonly _error_grouping_rule: DiagnosticRuleContract;
 	private readonly _class_count_rule: DiagnosticRuleContract;
 	private readonly _class_scope_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _module function declarations_. **/
 	private has_module_function(statements: readonly ts.Statement[]): boolean {
 		for (const statement of statements) {
-			if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) {
+			const named_function = this._typescript.callable_declaration.function_declaration(statement).visit((function_declaration) => function_declaration.name !== undefined, () => false);
+			if (named_function) {
 				return true;
 			}
-			if (ts.isVariableStatement(statement) && this.has_function_value(statement)) {
+			const function_variable = this._typescript.member_declaration.variable_statement(statement).visit((variable_statement) => this.has_function_value(variable_statement), () => false);
+			if (function_variable) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** Responsibilities: _function-valued initializer classification_. **/
+	private is_function_initializer(initializer: ts.Expression): boolean {
+		const arrow_function = this._typescript.expression_construction.arrow_function(initializer).visit(() => true, () => false);
+		if (arrow_function) {
+			return true;
+		}
+		return this._typescript.callable_declaration.function_expression(initializer).visit(() => true, () => false);
 	}
 
 	/** Responsibilities: _top-level function-valued bindings_. **/
@@ -37,13 +51,22 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 			if (initializer === undefined) {
 				return false;
 			}
-			return ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer);
+			return this.is_function_initializer(initializer);
 		});
+	}
+
+	/** Responsibilities: _class nesting detection_. **/
+	private is_class_boundary(scope_candidate: ts.Node): boolean {
+		const class_boundary = this._typescript.declaration_structure.class_like(scope_candidate).visit(() => true, () => false);
+		if (class_boundary) {
+			return true;
+		}
+		return this._typescript.callable_declaration.function_like(scope_candidate).visit(() => true, () => false);
 	}
 
 	/** Responsibilities: _class nesting boundaries_. **/
 	private nested_class_scope(scope_candidate: ts.Node): boolean {
-		if (ts.isClassLike(scope_candidate) || ts.isFunctionLike(scope_candidate)) {
+		if (this.is_class_boundary(scope_candidate)) {
 			return true;
 		}
 		return this._class_scope_kinds.has(scope_candidate.kind);
@@ -55,11 +78,11 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 		inside_nested_scope: boolean,
 		collected_classes: ts.ClassLikeDeclaration[],
 	): void {
-		if (!inside_nested_scope && ts.isClassLike(candidate_node)) {
-			collected_classes.push(candidate_node);
+		if (!inside_nested_scope) {
+			this._typescript.declaration_structure.class_like(candidate_node).visit((class_declaration) => collected_classes.push(class_declaration), () => {});
 		}
 		const child_nested = inside_nested_scope || this.nested_class_scope(candidate_node);
-		ts.forEachChild(candidate_node, (child) => {
+		this._typescript.traversal.for_each_child(candidate_node, (child) => {
 			this.append_top_class(child, child_nested, collected_classes);
 		});
 	}
@@ -71,23 +94,20 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 		return classes;
 	}
 
-	/** Responsibilities: _error base classification_. **/
-	private error_base_expression(base_expression: ts.Expression): boolean {
-		if (ts.isIdentifier(base_expression)) {
-			return base_expression.text === "Error";
-		}
-		if (ts.isPropertyAccessExpression(base_expression)) {
-			return base_expression.name.text === "Error";
-		}
-		return false;
-	}
-
 	/** Responsibilities: _error extension classification_. **/
 	private extends_error(candidate_clause: ts.HeritageClause): boolean {
 		if (candidate_clause.token !== ts.SyntaxKind.ExtendsKeyword) {
 			return false;
 		}
-		return candidate_clause.types.some((base) => this.error_base_expression(base.expression));
+		return candidate_clause.types.some((base) =>
+			this._typescript.syntax.identifier(base.expression).visit(
+				(identifier) => identifier.text === "Error",
+				() => this._typescript.expression_shape.property_access_expression(base.expression).visit(
+					(access) => access.name.text === "Error",
+					() => false,
+				),
+			),
+		);
 	}
 
 	/** Responsibilities: _built-in error inheritance_. **/
@@ -164,7 +184,8 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _top-level rule initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._error_grouping_rule = new DiagnosticRule(ERROR_GROUPING_RULE_ID);
 		this._class_count_rule = new DiagnosticRule(TOP_LEVEL_CLASSES_RULE_ID);
 		this._class_scope_kinds = new Set([
@@ -184,7 +205,7 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _top-level class policies_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
+		if (!this._typescript.syntax.source_file(request.node)) {
 			return;
 		}
 		const { context } = request;

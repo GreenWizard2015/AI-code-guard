@@ -1,15 +1,18 @@
 import type { BooleanExpressionContract } from "src/runtime_protocols";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _non-boolean call analysis_, _conditional result caching_. **/
 export class TypeScriptNonBooleanCallAnalysis {
 	private readonly _boolean_expression: BooleanExpressionContract;
 	private readonly _non_boolean_calls: WeakMap<ts.Node, boolean>;
 	private readonly _conditional_results: WeakMap<ts.Node, boolean>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _non-boolean analysis setup_. **/
-	public constructor(boolean_expression: BooleanExpressionContract) {
+	public constructor(boolean_expression: BooleanExpressionContract, typescript: TypeScriptModuleAdapterDependencies) {
 		this._boolean_expression = boolean_expression;
+		this._typescript = typescript;
 		this._non_boolean_calls = new WeakMap();
 		this._conditional_results = new WeakMap();
 	}
@@ -21,9 +24,7 @@ export class TypeScriptNonBooleanCallAnalysis {
 			return cached;
 		}
 		let result = false;
-		if (ts.isCallExpression(expression_node)) {
-			result = !this._boolean_expression.boolean_call(expression_node, boolean_source_file);
-		}
+		result = this._typescript.expression_construction.call_expression(expression_node).visit((call) => !this._boolean_expression.boolean_call(call, boolean_source_file), () => false);
 		if (!result) {
 			expression_node.forEachChild((child) => {
 				if (!result) {
@@ -42,15 +43,12 @@ export class TypeScriptNonBooleanCallAnalysis {
 			return cached;
 		}
 		let result = false;
-		if (ts.isBinaryExpression(expression_node)) {
-			if (this._boolean_expression.logical_operator(expression_node)) {
-				result = this.contains_non_boolean(expression_node.right, boolean_source_file);
-			} else {
-				result = this.detects_nonboolean_call(expression_node, boolean_source_file);
-			}
-		} else {
-			result = this.detects_nonboolean_call(expression_node, boolean_source_file);
-		}
+		result = this._typescript.expression_construction.binary_expression(expression_node).visit((binary_expression) => {
+				if (this._boolean_expression.logical_operator(binary_expression)) {
+					return this.contains_non_boolean(binary_expression.right, boolean_source_file);
+				}
+				return this.detects_nonboolean_call(binary_expression, boolean_source_file);
+			}, () => this.detects_nonboolean_call(expression_node, boolean_source_file));
 		this._conditional_results.set(expression_node, result);
 		return result;
 	}

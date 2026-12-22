@@ -1,8 +1,4 @@
-import {
-	APPLY_PATCH_TOOL_NAME,
-	REVIEW_STAGE_MUTATION_REASON,
-	WRITE_TOOL_NAME,
-} from "src/core/support/task/review-agent/constants";
+import { REVIEW_STAGE_MUTATION_REASON, WRITE_TOOL_NAME } from "src/core/support/task/review-agent/constants";
 import type {
 	AgentHookToolPolicyContract,
 	AgentHookToolPolicyOptions,
@@ -71,12 +67,6 @@ export class AgentHookToolPolicy implements AgentHookToolPolicyContract {
 	private mutation_decision(): HookDecision {
 		if (!this._mutation_scope.allows(this._mutation_scope.paths())) {
 			return { allowed: false, reason: REVIEW_STAGE_MUTATION_REASON };
-		}
-		if (this._payload.tool_name === APPLY_PATCH_TOOL_NAME) {
-			return this._mutation_policy.patch_decision({
-				input: this._tool_input,
-				cwd: this._payload.cwd,
-			});
 		}
 		if (this._payload.tool_name === WRITE_TOOL_NAME) {
 			return this._mutation_policy.write_decision({

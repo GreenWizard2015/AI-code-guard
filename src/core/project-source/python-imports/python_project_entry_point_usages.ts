@@ -1,6 +1,6 @@
-import { relative, resolve } from "node:path";
 import type { ReadonlyStringSetMap, StringSetMap } from "src/analysis_types";
 import { PYTHON_PACKAGE_MARKER, PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _Python entry-point resolution_, _exported symbol collection_. **/
@@ -8,6 +8,7 @@ export class PythonProjectEntryPointUsages {
 	private readonly _root: string;
 	private readonly _files: ReadonlySet<string>;
 	private readonly _source_io: ProjectSourceIOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _usages: StringSetMap;
 
 	/** Responsibilities: _TOML section extraction_. **/
@@ -61,7 +62,7 @@ export class PythonProjectEntryPointUsages {
 
 	/** Responsibilities: _entry-point usage registration_. **/
 	private append_usage(file: string, symbol_name: string): void {
-		const relative_file = relative(this._root, file).split("\\").join("/");
+		const relative_file = this._path_adapter.relative(this._root, file).split("\\").join("/");
 		let names = this._usages.get(relative_file);
 		if (names === undefined) {
 			names = new Set<string>();
@@ -72,11 +73,11 @@ export class PythonProjectEntryPointUsages {
 
 	/** Responsibilities: _direct module target lookup_. **/
 	private direct_target(module_path: string): string {
-		const module_file = resolve(this._root, `${module_path}.py`);
+		const module_file = this._path_adapter.resolve(this._root, `${module_path}.py`);
 		if (this._files.has(module_file)) {
 			return module_file;
 		}
-		const package_file = resolve(this._root, module_path, PYTHON_PACKAGE_MARKER);
+		const package_file = this._path_adapter.resolve(this._root, module_path, PYTHON_PACKAGE_MARKER);
 		if (this._files.has(package_file)) {
 			return package_file;
 		}
@@ -135,10 +136,16 @@ export class PythonProjectEntryPointUsages {
 	}
 
 	/** Responsibilities: _entry-point collection state_. **/
-	public constructor(root: string, files: ReadonlySet<string>, source_io: ProjectSourceIOContract) {
+	public constructor(
+		root: string,
+		files: ReadonlySet<string>,
+		source_io: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._files = files;
 		this._source_io = source_io;
+		this._path_adapter = path_adapter;
 		this._usages = new Map<string, Set<string>>();
 	}
 
@@ -154,7 +161,7 @@ export class PythonProjectEntryPointUsages {
 
 	/** Responsibilities: _project entry-point usage collection_. **/
 	public collect(): ReadonlyStringSetMap {
-		const project_file = resolve(this._root, PYTHON_PROJECT_CONFIGURATION_FILE);
+		const project_file = this._path_adapter.resolve(this._root, PYTHON_PROJECT_CONFIGURATION_FILE);
 		if (!this._source_io.source_available(project_file)) {
 			return this._usages;
 		}

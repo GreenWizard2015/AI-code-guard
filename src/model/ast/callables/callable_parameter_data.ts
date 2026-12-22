@@ -1,21 +1,26 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { TypeScriptBooleanTypeAliases } from "src/model/ast/callables/type_script_boolean_type_aliases";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import { Syntax } from "src/parser/analysis/syntax";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import ts from "typescript";
 
 import type { CallableParameterDataContract } from "src/model/protocols";
 import type { CallableTypeData, TypedArgument } from "src/model/types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { SyntaxContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 
 /** Responsibilities: _template parameter resolution_, _callable type extraction_. **/
 export class CallableParameterData implements CallableParameterDataContract {
 	private readonly _source_file: ts.SourceFile;
-	private readonly _syntax: Syntax;
+	private readonly _syntax: SyntaxContract;
 	private readonly _boolean_aliases: TypeScriptBooleanTypeAliases;
+	private readonly _callable_adapter: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _type_adapter: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _normalization typed parameter argument_. **/
 	private typed_argument(parameter: ts.ParameterDeclaration, template_names: ReadonlySet<string>): TypedArgument[] {
-		if (!parameter.type || !ts.isIdentifier(parameter.name)) {
+		if (!parameter.type || parameter.name.kind !== ts.SyntaxKind.Identifier) {
 			return [];
 		}
 		const parameter_type = parameter.type.getText(this._source_file);
@@ -32,7 +37,7 @@ export class CallableParameterData implements CallableParameterDataContract {
 
 	/** Responsibilities: _collection generic names declared_. **/
 	private append_function_templates(names: Set<string>, current: ts.Node): void {
-		if (!ts.isFunctionLike(current)) {
+		if (!this._callable_adapter.is_function_like(current)) {
 			return;
 		}
 		if (current.typeParameters === undefined) {
@@ -45,7 +50,9 @@ export class CallableParameterData implements CallableParameterDataContract {
 
 	/** Responsibilities: _collection generic names declared_. **/
 	private append_class_templates(names: Set<string>, current: ts.Node): void {
-		if (!ts.isClassDeclaration(current) && !ts.isClassExpression(current)) {
+		const class_declaration = this._callable_adapter.is_class_declaration(current);
+		const class_expression = this._callable_adapter.is_class_expression(current);
+		if (!class_declaration && !class_expression) {
 			return;
 		}
 		if (current.typeParameters === undefined) {
@@ -68,11 +75,12 @@ export class CallableParameterData implements CallableParameterDataContract {
 		return names;
 	}
 
+	/** Responsibilities: _callable signature kind classification_. **/
 	/** Responsibilities: _collection textual parameter types_. **/
 	private parameter_types(type_callable: ts.SignatureDeclarationBase): string[] {
 		const types: string[] = [];
 		for (const parameter of type_callable.parameters) {
-			if (parameter.type && ts.isTypeReferenceNode(parameter.type)) {
+			if (parameter.type && this._type_adapter.is_type_reference(parameter.type)) {
 				types.push(parameter.type.typeName.getText(this._source_file));
 			}
 		}
@@ -84,10 +92,14 @@ export class CallableParameterData implements CallableParameterDataContract {
 		source_file: ts.SourceFile,
 		source_resolver: SourceFileResolverContract,
 		module_resolver: TypeScriptModuleExportsContract,
+		syntax: SyntaxContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
-		this._syntax = new Syntax();
+		this._syntax = syntax;
 		this._source_file = source_file;
-		this._boolean_aliases = new TypeScriptBooleanTypeAliases(source_resolver, module_resolver);
+		this._boolean_aliases = new TypeScriptBooleanTypeAliases(source_resolver, module_resolver, ast_adapters);
+		this._callable_adapter = ast_adapters.declarations.callables;
+		this._type_adapter = ast_adapters.module_analysis.type_nodes;
 	}
 
 	/** Responsibilities: _collection normalization typed arguments_. **/

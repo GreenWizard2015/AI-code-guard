@@ -1,75 +1,68 @@
+import { TypeScriptMutableCollectionOwnership } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_mutable_collection_ownership";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstCompilerDependencies,
+	TypeScriptAstDeclarationAdapterDependencies,
+	TypeScriptAstExpressionAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _readonly collection mutation analysis_, _mutable collection ownership analysis_. **/
+/** Responsibilities: _readonly field index_, _class collection mutation analysis_. **/
 export class TypeScriptClassMutationAnalysis {
 	private readonly _declaration: ts.ClassLikeDeclaration;
 	private readonly _collection_mutators: ReadonlySet<string>;
 	private readonly _fields: Set<string>;
-	private readonly _methods: Map<string, ts.MethodDeclaration>;
 	private readonly _mutated: Set<string>;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+	private readonly _compiler: TypeScriptAstCompilerDependencies;
+	private readonly _methods: Map<string, ts.MethodDeclaration>;
+	private readonly _ownership: TypeScriptMutableCollectionOwnership;
+
+	/** Responsibilities: _readonly field eligibility_. **/
+	private append_readonly_field(member: ts.Node): void {
+		if (!this._declarations.members.is_property_declaration(member)) {
+			return;
+		}
+		const member_name = member.name;
+		if (!this._expressions.shape.is_identifier(member_name)) {
+			return;
+		}
+		this._typescript.traversal.modifier_target(member).visit(
+			(modifier_target) => {
+				const modifiers = this._typescript.traversal.modifiers(modifier_target);
+				if (modifiers === undefined) {
+					return;
+				}
+				if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ReadonlyKeyword)) {
+					this._fields.add(member_name.text);
+				}
+			},
+			() => undefined,
+		);
+	}
 
 	/** Responsibilities: _readonly field identification_. **/
 	private index_readonly_fields(): void {
 		for (const member of this._declaration.members) {
-			if (!ts.isPropertyDeclaration(member) || !ts.isIdentifier(member.name)) {
-				continue;
-			}
-			if (!ts.canHaveModifiers(member)) {
-				continue;
-			}
-			const modifiers = ts.getModifiers(member);
-			if (modifiers === undefined) {
-				continue;
-			}
-			if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ReadonlyKeyword)) {
-				this._fields.add(member.name.text);
-			}
+			this.append_readonly_field(member);
 		}
 	}
 
 	/** Responsibilities: _class method lookup_. **/
 	private index_methods(): void {
 		for (const member of this._declaration.members) {
-			if (ts.isMethodDeclaration(member) && member.name !== undefined && ts.isIdentifier(member.name)) {
-				this._methods.set(member.name.text, member);
+			if (!this._declarations.callables.is_method_declaration(member)) {
+				continue;
 			}
-		}
-	}
-
-	/** Responsibilities: _method collection mutation parameters_. **/
-	private mutating_parameters(method: ts.MethodDeclaration): ReadonlySet<string> {
-		const parameters = new Set<string>();
-		const visit = (node: ts.Node): void => {
-			if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-				const receiver = node.expression.expression;
-				if (ts.isIdentifier(receiver) && this._collection_mutators.has(node.expression.name.text)) {
-					parameters.add(receiver.text);
-				}
+			const name = member.name;
+			if (name === undefined || !this._expressions.shape.is_identifier(name)) {
+				continue;
 			}
-			ts.forEachChild(node, visit);
-		};
-		if (method.body !== undefined) {
-			visit(method.body);
+			this._methods.set(name.text, member);
 		}
-		return parameters;
-	}
-
-	/** Responsibilities: _owned field access identification_. **/
-	private owned_field(expression: ts.Expression): string {
-		const path: string[] = [];
-		let current = expression;
-		while (ts.isPropertyAccessExpression(current)) {
-			path.push(current.name.text);
-			current = current.expression;
-		}
-		if (current.kind !== ts.SyntaxKind.ThisKeyword || path.length === 0) {
-			return "";
-		}
-		const field_name = path.at(-1);
-		if (field_name === undefined) {
-			return "";
-		}
-		return field_name;
 	}
 
 	/** Responsibilities: _owned mutable argument propagation_. **/
@@ -78,16 +71,45 @@ export class TypeScriptClassMutationAnalysis {
 		parameter: ts.ParameterDeclaration,
 		mutating_parameters: ReadonlySet<string>,
 	): void {
-		if (!ts.isIdentifier(parameter.name)) {
+		if (!this._expressions.shape.is_identifier(parameter.name)) {
 			return;
 		}
-		if (!ts.isPropertyAccessExpression(argument) || argument.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+		if (!this._expressions.shape.is_property_access(argument)) {
+			return;
+		}
+		if (argument.expression.kind !== ts.SyntaxKind.ThisKeyword) {
 			return;
 		}
 		const field_name = argument.name.text;
 		if (this._fields.has(field_name) && mutating_parameters.has(parameter.name.text)) {
 			this._mutated.add(field_name);
 		}
+	}
+
+	/** Responsibilities: _mutator parameter lookup_. **/
+	private mutating_parameters(method: ts.MethodDeclaration): ReadonlySet<string> {
+		const parameters = new Set<string>();
+		const visit = (node: ts.Node): void => {
+			this._typescript.expression_construction.call_expression(node).visit(
+				(call) => {
+					if (!this._expressions.shape.is_property_access(call.expression)) {
+						return;
+					}
+					const receiver = call.expression.expression;
+					if (this._expressions.shape.is_identifier(receiver)) {
+						if (this._collection_mutators.has(call.expression.name.text)) {
+							parameters.add(receiver.text);
+						}
+					}
+				},
+				() => undefined,
+			);
+			this._compiler.traversal.for_each_child(node, visit);
+		};
+		if (method.body !== undefined) {
+			visit(method.body);
+		}
+		return parameters;
 	}
 
 	/** Responsibilities: _method argument mutation propagation_. **/
@@ -105,7 +127,7 @@ export class TypeScriptClassMutationAnalysis {
 
 	/** Responsibilities: _internal collection mutation propagation_. **/
 	private append_mutated_arguments(call: ts.CallExpression): void {
-		if (!ts.isPropertyAccessExpression(call.expression)) {
+		if (!this._expressions.shape.is_property_access(call.expression)) {
 			return;
 		}
 		if (call.expression.expression.kind !== ts.SyntaxKind.ThisKeyword) {
@@ -120,67 +142,37 @@ export class TypeScriptClassMutationAnalysis {
 
 	/** Responsibilities: _direct collection mutation analysis_. **/
 	private append_direct_mutation(expression: ts.Expression): void {
-		if (!ts.isPropertyAccessExpression(expression)) {
+		if (!this._expressions.shape.is_property_access(expression)) {
 			return;
 		}
-		const field_name = this.owned_field(expression.expression);
+		const field_name = this._ownership.owned_field(expression.expression);
 		if (this._fields.has(field_name) && this._collection_mutators.has(expression.name.text)) {
 			this._mutated.add(field_name);
 		}
 	}
 
-	/** Responsibilities: _mutable collection field classification_. **/
-	private mutable_collection_field(member: ts.Node): boolean {
-		if (!ts.isPropertyDeclaration(member) || !ts.isIdentifier(member.name)) {
-			return false;
-		}
-		if (!this._fields.has(member.name.text)) {
-			return false;
-		}
-		if (member.type === undefined || !ts.isTypeReferenceNode(member.type)) {
-			return false;
-		}
-		if (!ts.isIdentifier(member.type.typeName)) {
-			return false;
-		}
-		return member.type.typeName.text === "Map" || member.type.typeName.text === "Set";
-	}
-
-	/** Responsibilities: _mutable collection field index_. **/
-	private mutable_collection_fields(): ReadonlySet<string> {
-		const mutable_fields = new Set<string>();
-		for (const member of this._declaration.members) {
-			if (!this.mutable_collection_field(member)) {
-				continue;
-			}
-			if (ts.isPropertyDeclaration(member) && ts.isIdentifier(member.name)) {
-				mutable_fields.add(member.name.text);
-			}
-		}
-		return mutable_fields;
-	}
-
-	/** Responsibilities: _constructor collection ownership transfer_. **/
-	private append_mutable_arguments(call: ts.NewExpression): void {
-		if (call.arguments === undefined) {
-			return;
-		}
-		const mutable_fields = this.mutable_collection_fields();
-		for (const argument of call.arguments) {
-			const field_name = this.owned_field(argument);
-			if (mutable_fields.has(field_name)) {
-				this._mutated.add(field_name);
-			}
-		}
-	}
-
 	/** Responsibilities: _class mutation analysis initialization_. **/
-	public constructor(declaration: ts.ClassLikeDeclaration, collection_mutators: ReadonlySet<string>) {
+	public constructor(
+		declaration: ts.ClassLikeDeclaration,
+		collection_mutators: ReadonlySet<string>,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._declaration = declaration;
 		this._collection_mutators = collection_mutators;
+		this._declarations = ast_adapters.declarations;
+		this._expressions = ast_adapters.expressions;
+		this._typescript = ast_adapters.typescript;
+		this._compiler = ast_adapters.compiler;
 		this._fields = new Set<string>();
-		this._methods = new Map<string, ts.MethodDeclaration>();
 		this._mutated = new Set<string>();
+		this._methods = new Map<string, ts.MethodDeclaration>();
+		this._ownership = new TypeScriptMutableCollectionOwnership(
+			declaration,
+			this._fields,
+			this._declarations,
+			this._expressions,
+			this._typescript,
+		);
 	}
 
 	/** Responsibilities: _immutable field index_. **/
@@ -194,14 +186,22 @@ export class TypeScriptClassMutationAnalysis {
 		this.index_readonly_fields();
 		this.index_methods();
 		const visit = (node: ts.Node): void => {
-			if (ts.isCallExpression(node)) {
-				this.append_mutated_arguments(node);
-				this.append_direct_mutation(node.expression);
-			}
-			if (ts.isNewExpression(node)) {
-				this.append_mutable_arguments(node);
-			}
-			ts.forEachChild(node, visit);
+			this._typescript.expression_construction.call_expression(node).visit(
+				(call) => {
+					this.append_mutated_arguments(call);
+					this.append_direct_mutation(call.expression);
+				},
+				() => undefined,
+			);
+			this._typescript.expression_construction.new_expression(node).visit(
+				(new_expression) => {
+					for (const field_name of this._ownership.mutable_arguments(new_expression)) {
+						this._mutated.add(field_name);
+					}
+				},
+				() => undefined,
+			);
+			this._compiler.traversal.for_each_child(node, visit);
 		};
 		visit(this._declaration);
 		return this._mutated;

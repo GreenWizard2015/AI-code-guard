@@ -5,6 +5,13 @@ from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
+from implementation.ast.adapter_protocols import (
+	PythonAstAdapterSetContract,
+    PythonAstNodeFactoryAdapterProtocol,
+    PythonAstSourceAdapterProtocol,
+    PythonAstTraversalAdapterProtocol,
+)
+
 from implementation.ast.class_nodes.protocols import (
     PythonClassFieldRecordContract,
     PythonClassNodeDetailsContract,
@@ -74,7 +81,13 @@ class PythonLiteralMetadataContract(Protocol):
 class PythonAstParserContract(Protocol):
     """Responsibilities: _parsed AST response contract_."""
 
-    def __init__(self, source: str, syntax_tree: ast.Module) -> None: ...
+    def __init__(
+        self,
+        source: str,
+        syntax_tree: ast.Module,
+        node_index: PythonAstNodeIndexContract,
+        ast_adapters: PythonAstAdapterSetContract,
+    ) -> None: ...
 
     def ast(self) -> JsonObject: ...
 
@@ -124,6 +137,8 @@ class PythonScopedTypeAliasIndexContract(Protocol):
     def source_tree(self) -> ast.AST: ...
 
     def source_node_index(self) -> PythonAstNodeIndexContract: ...
+
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol: ...
 
     def add_alias(self, name: str, target: str, scope: ast.AST, line: int) -> None: ...
 
@@ -180,6 +195,12 @@ class PythonAstCallableDependenciesOptionsContract(Protocol):
     @property
     def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
 
+    @property
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol: ...
+
+    @property
+    def traversal(self) -> PythonAstTraversalAdapterProtocol: ...
+
 
 class PythonAstCallableStateContract(Protocol):
     """Responsibilities: _AST callable state_."""
@@ -212,7 +233,10 @@ class PythonAstTreeDependenciesContract(Protocol):
     """Responsibilities: _tree dependency access_."""
 
     def callable_statements(self) -> PythonCallableStatementsContract: ...
+    def source_span_analysis(self) -> PythonCallableSourceSpanAnalysisContract: ...
     def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
+
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol: ...
     def module_constants(self) -> PythonModuleConstantSpansContract: ...
 
 
@@ -249,6 +273,8 @@ class PythonAstNodeIndexContract(Protocol):
     def children(self, node: ast.AST) -> list[ast.AST]: ...
     def parents(self, node: ast.AST) -> list[ast.AST]: ...
     def scopes(self, root: ast.AST) -> dict[ast.AST, str]: ...
+
+    def ast_module_adapter(self) -> PythonAstTraversalAdapterProtocol: ...
 
 
 class PythonAstParentMapIndexContract(Protocol):
@@ -339,16 +365,15 @@ class PythonFunctionOwnerContract(Protocol):
 class PythonCallableStatementsContract(Protocol):
     """Responsibilities: _callable statement operations contract_."""
 
-    def body_without_docstring(self, body: list[ast.stmt]) -> list[ast.stmt]: ...
-
     def statement_node(self, node: ast.stmt) -> JsonObject: ...
 
-    def string_statement(self, statement: ast.stmt) -> bool: ...
 
-    def collect_docstring_lines(
-        self,
-        root: ast.AST,
-    ) -> set[int]: ...
+class PythonCallableSourceSpanAnalysisContract(Protocol):
+    """Responsibilities: _callable source span analysis_."""
+
+    def body_without_docstring(self, body: list[ast.stmt]) -> list[ast.stmt]: ...
+
+    def string_statement(self, statement: ast.stmt) -> bool: ...
 
     def count_code_lines(
         self,
@@ -364,7 +389,7 @@ class PythonTestAssertionDataContract(Protocol):
     def collect(
         self,
         node: PythonCallableAstNode,
-        callable_statements: PythonCallableStatementsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
     ) -> JsonObject: ...
 
 
@@ -450,6 +475,12 @@ class PythonFunctionNodeContextContract(Protocol):
     def source_segments(self) -> PythonSourceSegmentsContract: ...
 
     @property
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol: ...
+
+    @property
+    def traversal(self) -> PythonAstTraversalAdapterProtocol: ...
+
+    @property
     def function_selector(self) -> PythonFunctionSelectorContract: ...
 
     @property
@@ -464,27 +495,5 @@ class PythonFunctionNodeContextContract(Protocol):
     @property
     def callable_statements(self) -> PythonCallableStatementsContract: ...
 
-
-class PythonClassNodeOptionsContract(Protocol):
-    """Responsibilities: _class normalization inputs_."""
-
     @property
-    def node(self) -> ast.ClassDef: ...
-
-    @property
-    def source(self) -> str: ...
-
-    @property
-    def node_index(self) -> PythonAstNodeIndexContract: ...
-
-    @property
-    def source_segments(self) -> PythonSourceSegmentsContract: ...
-
-    @property
-    def container_aliases(self) -> PythonContainerAliasesContract: ...
-
-    @property
-    def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
-
-    @property
-    def module_body(self) -> list[ast.stmt]: ...
+    def source_spans(self) -> PythonCallableSourceSpanAnalysisContract: ...

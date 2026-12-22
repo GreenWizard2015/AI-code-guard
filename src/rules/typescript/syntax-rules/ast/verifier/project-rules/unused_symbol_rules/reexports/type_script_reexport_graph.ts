@@ -5,11 +5,10 @@ import type {
 	TypeScriptReexportTarget,
 	TypeScriptReexportWalkerContract,
 } from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedSymbolDefinition } from "src/core/types";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { TypeScriptImportBindingIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_import_binding_index";
 import { TypeScriptReexportWalker } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_walker";
-import type { ProjectSourceScanContract } from "src/source_protocols";
-import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptReexportGraphOptions } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/types";
 
 /** Responsibilities: _TypeScript import binding resolution_, _re-export definition caching_. **/
 export class TypeScriptReexportGraph implements TypeScriptReexportGraphContract {
@@ -33,15 +32,31 @@ export class TypeScriptReexportGraph implements TypeScriptReexportGraphContract 
 	}
 
 	/** Responsibilities: _re-export graph initialization_. **/
-	public constructor(
-		scanner: ProjectSourceScanContract,
-		available_files: Set<string>,
-		sources_by_path: ReadonlyMap<string, LintSourceRecordData>,
-		definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>,
-	) {
-		const import_index = new TypeScriptImportBindingIndex(scanner, available_files, sources_by_path);
+	public constructor(options: TypeScriptReexportGraphOptions) {
+		const {
+			scanner,
+			available_files,
+			sources_by_path,
+			definitions_by_file,
+			module_binding_adapter,
+			expression_literal_adapter,
+		} = options;
+		const import_index = new TypeScriptImportBindingIndex(
+			scanner,
+			available_files,
+			sources_by_path,
+			module_binding_adapter,
+			expression_literal_adapter,
+		);
 		this._binding_index = import_index;
-		this._walker = new TypeScriptReexportWalker(scanner, available_files, sources_by_path, definitions_by_file);
+		this._walker = new TypeScriptReexportWalker({
+			scanner,
+			available_files,
+			sources_by_path,
+			definitions_by_file,
+			module_bindings: module_binding_adapter,
+			literals: expression_literal_adapter,
+		});
 		this._definitions_by_source = new Map();
 	}
 

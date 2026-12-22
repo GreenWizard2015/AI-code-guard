@@ -6,6 +6,7 @@ from implementation.rules.coding_issues.states.python_coding_issue_flow_state im
 from implementation.rules.coding_issues.states.python_coding_issue_test_state import (
     PythonCodingIssueTestState,
 )
+from implementation.rules.control_flow.types import PythonTestIssueStagesContract
 from implementation.rules.data_models import PythonCodingIssueStructureBundle
 from implementation.rules.protocols import (
     PythonCodingIssueComponentContextContract,
@@ -27,10 +28,11 @@ class PythonCodingIssueStructureState:
         self,
         context: PythonCodingIssueComponentContextContract,
         decorator_rules: PythonDecoratorRuleContract,
+        test_stages: PythonTestIssueStagesContract,
     ) -> None:
         """Responsibilities: _structure state initialization_."""
         flow = PythonCodingIssueFlowState(context)
-        tests = PythonCodingIssueTestState(context, decorator_rules)
+        tests = PythonCodingIssueTestState(context, decorator_rules, test_stages)
         self._flow: PythonCodingIssueFlowStateContract = flow
         self._tests: PythonCodingIssueTestStateContract = tests
         self._context: PythonCodingIssueComponentContextContract = context

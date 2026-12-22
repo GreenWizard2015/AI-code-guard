@@ -6,7 +6,7 @@ import type {
 	UnusedFieldOwnerRecord,
 	UnusedSymbolDefinition,
 	UnusedTypeFieldIndex,
-} from "src/core/types";
+} from "src/core/unused_symbol_types";
 
 /** Responsibilities: _unused field indexing_, _field owner resolution_. **/
 export class UnusedFieldOwnershipIndex implements UnusedFieldOwnershipIndexContract {

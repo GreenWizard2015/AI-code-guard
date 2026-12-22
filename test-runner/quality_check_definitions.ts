@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { delimiter, join } from "node:path";
 import {
 	DOCUMENTATION_VALIDATION_DIRECTORY,
 	IGNORE_DIRECTORY_OPTION,
@@ -7,7 +5,9 @@ import {
 	TEST_RUNNER_DIRECTORY,
 } from "src/constants";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
-import { SourceText } from "src/io/source_text";
+import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 import { IGNORED_DIRECTORIES } from "src/rules/constants";
 import type { QualityCheckCatalogContract } from "src/task_types";
 import {
@@ -33,6 +33,8 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 	private readonly _project_root: string;
 	private readonly _project_python_files: ProjectPythonSourceFilePaths;
 	private readonly _git_ignored_paths: GitIgnoredPaths;
+	private readonly _source_text: ProjectSourceIOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _mypy search path configuration_. **/
 	private configured_mypy_paths(): string[] {
@@ -40,22 +42,19 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 		if (configured_path === undefined) {
 			return [];
 		}
-		return configured_path.split(delimiter);
+		return configured_path.split(this._path_adapter.delimiter());
 	}
 
 	/** Responsibilities: _recursive Python files collection_. **/
 	private python_files_in(directory: string): string[] {
 		const files: string[] = [];
-		for (const entry of readdirSync(directory, { withFileTypes: true })) {
-			if (entry.isDirectory()) {
-				if (entry.name === CODEX_DIRECTORY || IGNORED_DIRECTORIES.has(entry.name)) {
-					continue;
-				}
-				files.push(...this.python_files_in(join(directory, entry.name)));
+		for (const path of this._source_text.source_paths(directory, IGNORED_DIRECTORIES)) {
+			const relative_path = this._path_adapter.relative(directory, path);
+			if (relative_path.split(/[\\/]/u).includes(CODEX_DIRECTORY)) {
 				continue;
 			}
-			if (entry.isFile() && entry.name.endsWith(".py")) {
-				files.push(join(directory, entry.name));
+			if (path.endsWith(".py")) {
+				files.push(path);
 			}
 		}
 		return files;
@@ -64,10 +63,10 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 	/** Responsibilities: _TypeScript quality-check files collection_. **/
 	private type_script_files(): string[] {
 		return [
-			join(this._project_root, DOCUMENTATION_VALIDATION_DIRECTORY),
-			join(this._project_root, TEST_RUNNER_DIRECTORY),
-			join(this._project_root, "src"),
-			join(this._project_root, TESTS_DIRECTORY),
+			this._path_adapter.join(this._project_root, DOCUMENTATION_VALIDATION_DIRECTORY),
+			this._path_adapter.join(this._project_root, TEST_RUNNER_DIRECTORY),
+			this._path_adapter.join(this._project_root, "src"),
+			this._path_adapter.join(this._project_root, TESTS_DIRECTORY),
 		];
 	}
 
@@ -106,12 +105,12 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 
 	/** Responsibilities: _define Python type checks_. **/
 	private python_type_check(): QualityCheck {
-		const bridge_directory = join(this._project_root, PYTHON_BRIDGE_DIRECTORY);
-		const test_support_directory = join(this._project_root, PYTHON_TEST_DIRECTORY);
+		const bridge_directory = this._path_adapter.join(this._project_root, PYTHON_BRIDGE_DIRECTORY);
+		const test_support_directory = this._path_adapter.join(this._project_root, PYTHON_TEST_DIRECTORY);
 		const configured_mypy_path = this.configured_mypy_paths();
 		const mypy_path_entries = configured_mypy_path.filter(Boolean);
 		mypy_path_entries.push(bridge_directory, test_support_directory);
-		const mypy_path = mypy_path_entries.join(delimiter);
+		const mypy_path = mypy_path_entries.join(this._path_adapter.delimiter());
 		return {
 			label: "Python type checking",
 			command: "python3",
@@ -171,10 +170,10 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 				"lint",
 				"--reporter=summary",
 				"--max-diagnostics=none",
-				join(this._project_root, DOCUMENTATION_VALIDATION_DIRECTORY),
-				join(this._project_root, TEST_RUNNER_DIRECTORY),
-				join(this._project_root, "src"),
-				join(this._project_root, "tests"),
+				this._path_adapter.join(this._project_root, DOCUMENTATION_VALIDATION_DIRECTORY),
+				this._path_adapter.join(this._project_root, TEST_RUNNER_DIRECTORY),
+				this._path_adapter.join(this._project_root, "src"),
+				this._path_adapter.join(this._project_root, "tests"),
 			],
 			environment: process.env,
 			supports_review_options: false,
@@ -207,9 +206,16 @@ export class QualityCheckDefinitions implements QualityCheckCatalogContract {
 	}
 
 	/** Responsibilities: _quality-check definitions initialization_. **/
-	public constructor(project_root: string) {
+	public constructor(
+		project_root: string,
+		source_text: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+		operating_system: NodeOperatingSystemAdapterProtocol,
+	) {
 		this._project_root = project_root;
-		this._git_ignored_paths = new GitIgnoredPaths(project_root, new SourceText());
+		this._source_text = source_text;
+		this._path_adapter = path_adapter;
+		this._git_ignored_paths = new GitIgnoredPaths(project_root, source_text, path_adapter, operating_system);
 		this._project_python_files = this._git_ignored_paths.filter(this.python_files_in(project_root)).sort();
 	}
 

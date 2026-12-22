@@ -1,13 +1,7 @@
-import type { CallableReferencesByNameContract, MethodReferenceIndexView, SharedCallableKind } from "src/metrics/types";
-import type { CallableDefinition, ParsedFile } from "src/metrics/types";
-import type {
-	AstCallableNode,
-	AstCallableReference,
-	AstClassNode,
-	AstReferenceAlias,
-	AstTypeMemberRecord,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference, AstClassNode, AstReferenceAlias, AstTypeMemberRecord, NormalizedAstFile } from "src/types";
+import type { CallableReferencesByNameContract, MethodReferenceIndexView, SharedCallableKind } from "src/analysis/metrics/types";
+import type { ParsedFile } from "src/analysis/metrics/types";
+import type { AstCallableNode } from "src/types";
 import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _per-file reference groups_, _mutable file catalog_. **/
@@ -107,8 +101,3 @@ export type CallableClassNamesByFile = ReadonlyMap<string, CallableClassNameSet>
 /** Responsibilities: _source reference aliases_. **/
 export type CallableReferenceAliases = AstReferenceAlias[];
 
-/** Responsibilities: _project callable definition collection_, _external base classification_. **/
-export interface CallableSourceProjectAnalysisContract {
-	mark_external_bases(): ParsedFile[];
-	callable_definitions(): CallableDefinition[];
-}

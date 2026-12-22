@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.alias_types import (
     ContainerItemMap,
 )
@@ -18,6 +19,8 @@ from implementation.rules.constants import PYTHON_BUILTINS_MODULE, PYTHON_DICT_A
 
 class PythonContainerItems:
     """Responsibilities: _static container entries_, _container item lookup_."""
+
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _dictionary_is_builtin(self, dictionary: ast.AST) -> bool:
         """Responsibilities: _builtin dictionary recognition_."""
@@ -57,10 +60,12 @@ class PythonContainerItems:
         self,
         state: PythonContainerAliasStateContract,
         keys: PythonContainerKeysContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _container item dependencies_."""
         self._state: PythonContainerAliasStateContract = state
         self._keys: PythonContainerKeysContract = keys
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = node_factory
         self._builtin_module_names: set[str] = {PYTHON_BUILTINS_MODULE}
         self._builtin_dictionary_names: set[str] = set()
 
@@ -84,7 +89,7 @@ class PythonContainerItems:
             case ast.Name(id=name):
                 self._state.scope().select_scope_node(container)
                 item = self._state.values(name).get(key)
-                fallback = ast.Name(id=key, ctx=ast.Load())
+                fallback = self._node_factory.name_expression(key)
             case _:
                 item = self.items(container).get(key)
         if item is None:
@@ -101,7 +106,7 @@ class PythonContainerItems:
             return PythonContainerLookup(found_value=False, expression=dictionary)
         if key == "":
             return PythonContainerLookup(found_value=False, expression=dictionary)
-        return PythonContainerLookup(found_value=True, expression=ast.Name(id=key, ctx=ast.Load()))
+        return PythonContainerLookup(found_value=True, expression=self._node_factory.name_expression(key))
 
     def reset(self) -> None:
         """Responsibilities: _builtin alias reset_."""

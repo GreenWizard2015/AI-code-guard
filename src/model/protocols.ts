@@ -1,11 +1,3 @@
-import type {
-	AstCallableNode,
-	AstCallableReference,
-	AstClassNode,
-	AstImportIssue,
-	CallableReferenceIdentity,
-	CallableReferenceKind,
-} from "src/model/ast/normalized_ast_types";
 import type { CallableTypeData, DestructuredAlias, DestructuredInstanceOptions, TypedArgument } from "src/model/types";
 import type { TypeScriptReferenceQueryKind } from "src/model/types";
 import type { TypeScriptInstanceLookup } from "src/model/types";
@@ -13,10 +5,31 @@ import type { ProjectRuleSnapshot } from "src/project_analysis_types";
 import type { ProjectRuleSnapshotFile } from "src/project_analysis_types";
 import type { RuleContract, ViolationContract } from "src/reporting_protocols";
 import type { AstCallableReferenceRecord } from "src/source_types";
-import type { CallableOptions, TypeScriptPropertyAddress, TypeScriptPropertySide } from "src/types";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
+import type {
+	AstCallableNode,
+	AstCallableReference,
+	AstClassNode,
+	AstImportIssue,
+	AstVisibility,
+	CallableReferenceIdentity,
+	CallableReferenceKind,
+} from "src/types";
+import type { TypeScriptPropertyAddress, TypeScriptPropertySide } from "src/types";
 import type { CallbackKind } from "src/types";
-import type { RuleParametersContract } from "src/types";
 import type ts from "typescript";
+
+/** Responsibilities: _Jest expression identity comparison_. **/
+export interface JestExpressionIdentityContract {
+	equal(left: ts.Node, right: ts.Node): boolean;
+}
+
+export type CallableOptions = {
+	name: string;
+	owner: string;
+	node: ts.SignatureDeclarationBase;
+	visibility: AstVisibility;
+};
 
 /** Responsibilities: _source file import context_. **/
 export type ImportedFunctionSource = {
@@ -37,7 +50,7 @@ export interface ProjectRuleSnapshotRecordContract {
 }
 
 /** Responsibilities: _snapshot record construction_, _file violation encoding_. **/
-export interface ProjectRuleSnapshotCaptureContract {
+export interface ProjectRuleSnapshotCaptureAdapterProtocol {
 	capture_file(file: string, violations: readonly ViolationContract[]): ProjectRuleSnapshotFile;
 	capture(grouped: ReadonlyMap<string, readonly ViolationContract[]>): ProjectRuleSnapshotRecordContract;
 }
@@ -79,6 +92,24 @@ export interface CallOwnerResolverContract {
 	resolve_reference(query: TypeScriptReferenceQuery): TypeScriptReferenceResolutionContract;
 }
 
+/** Responsibilities: _lexical instance binding records_. **/
+export type TypeScriptInstanceBinding = {
+	readonly start: number;
+	readonly owner: string;
+};
+
+/** Responsibilities: _instance binding storage_. **/
+export interface TypeScriptInstanceBindingsContract {
+	add(scope: ts.Node, name: string, declaration: ts.Node, owner: string): void;
+	bindings(scope: ts.Node, name: string): readonly TypeScriptInstanceBinding[];
+}
+
+/** Responsibilities: _instance binding name lookup_. **/
+export interface TypeScriptInstanceBindingNamesContract {
+	names(binding: ts.Node): readonly string[];
+	assignment_target(assignment: ts.Node): string;
+}
+
 /** Responsibilities: _TypeScript instance storage_. **/
 export interface TypeScriptInstanceStoreContract {
 	add(name: string, owner: string, ...nodes: ts.Node[]): void;
@@ -118,6 +149,18 @@ export interface TypeScriptInstanceFilesContract {
 	collect(tree_node: ts.Node, tree_owner: TypeScriptInstanceOwner, local_class_names: Set<string>): void;
 	instance_file(name: string, node: ts.Node): string;
 	instance_class(name: string, node: ts.Node): string;
+}
+
+/** Responsibilities: _instance file identity_. **/
+export interface TypeScriptInstanceFileIdentityContract {
+	file(file_query: ts.Node): string;
+	assignment_file(assignment: ts.BinaryExpression): string;
+}
+
+/** Responsibilities: _instance class identity_. **/
+export interface TypeScriptInstanceClassIdentityContract {
+	class_name(node: ts.Node): string;
+	assignment_class_name(node: ts.BinaryExpression): string;
 }
 
 /** Responsibilities: _reference file indexing_, _reference file resolution_. **/
@@ -205,6 +248,13 @@ export interface TypeScriptInstanceAliasCollectorContract {
 /** Responsibilities: _callable node construction_. **/
 export interface TypeScriptCallableDataContract {
 	callable_node(options: CallableOptions): AstCallableNode;
+}
+
+/** Responsibilities: _statement SLOC measurement_. **/
+export interface TypeScriptStatementSlocContract {
+	compound_statement(candidate: ts.Statement): boolean;
+	compound_sloc(compound: ts.Statement): number;
+	statement_sloc(statement: ts.Statement): number;
 }
 
 /** Responsibilities: _callable parameter data_, _callable type data_. **/

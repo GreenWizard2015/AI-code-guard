@@ -5,6 +5,18 @@ from collections import Counter
 from pathlib import Path
 from typing import Protocol
 
+from scripts.diagnostics_to_zero.types import JsonValue
+
+
+class DiagnosticRuntimeAdapterProtocol(Protocol):
+    """Responsibilities: _diagnostic runtime API boundary_."""
+
+    def normalize_message(self, message: str) -> str: ...
+    def digest(self, content: bytes) -> str: ...
+    def decode_json(self, content: str) -> JsonValue: ...
+    def write_stdout(self, content: str) -> None: ...
+    def write_stderr(self, content: str) -> None: ...
+
 
 class DiagnosticFindingContract(Protocol):
     """Responsibilities: _issue identity contract_, _source location contract_."""

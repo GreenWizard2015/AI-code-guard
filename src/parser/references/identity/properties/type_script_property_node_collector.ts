@@ -1,8 +1,14 @@
 import { INSTANCE_PROPERTY_SIDE, STATIC_PROPERTY_SIDE } from "src/constants";
 import type { CallOwnerResolverContract, TypeScriptPropertyContext } from "src/model/protocols";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
-import { ConstructorRules } from "src/parser/analysis/constructor_rules";
-import { DeclarationPredicates } from "src/parser/analysis/declaration_predicates";
+import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptPropertyNodeCollectorContract,
 	TypeScriptPropertyNodeCollectorOptions,
@@ -15,14 +21,19 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 	private readonly _properties: Map<string, string>;
 	private readonly _reference_binding: TypeScriptReferenceBindingContract;
 	private readonly _call_owner: CallOwnerResolverContract;
-	private readonly _declaration_predicates: DeclarationPredicates;
+	private readonly _declaration_predicates: DeclarationPredicatesContract;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _named: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _modifiers: TypeScriptAstModifierAdapterProtocol;
 
 	/** Responsibilities: _typed parameter property recording_. **/
 	private append_parameter(
 		parameter_node: ts.ParameterDeclaration,
 		parameter_context: TypeScriptPropertyContext,
 	): void {
-		if (!ts.isIdentifier(parameter_node.name)) {
+		if (parameter_node.name.kind !== ts.SyntaxKind.Identifier) {
 			return;
 		}
 		if (parameter_node.type !== undefined) {
@@ -33,7 +44,7 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _named property state_. **/
 	private append_named(name: ts.PropertyName, type: ts.TypeNode, named_context: TypeScriptPropertyContext): void {
-		if (!ts.isIdentifier(name)) {
+		if (name.kind !== ts.SyntaxKind.Identifier) {
 			return;
 		}
 		const type_name = this._reference_binding.resolved_reference_name(type);
@@ -44,17 +55,20 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _property initializer classification_. **/
 	private append_initialized(initialized_node: ts.Node, initializer_context: TypeScriptPropertyContext): void {
-		if (!ts.isPropertyDeclaration(initialized_node) && !ts.isParameter(initialized_node)) {
+		const is_property_declaration = this._members.is_property_declaration(initialized_node);
+		const is_parameter = this._members.is_parameter(initialized_node);
+		const has_initializable_declaration = is_property_declaration || is_parameter;
+		if (!has_initializable_declaration) {
 			return;
 		}
-		if (!initialized_node.initializer || !ts.isIdentifier(initialized_node.name)) {
+		if (!initialized_node.initializer || initialized_node.name.kind !== ts.SyntaxKind.Identifier) {
 			return;
 		}
-		if (ts.isCallExpression(initialized_node.initializer)) {
+		if (this._expressions.is_call_expression(initialized_node.initializer)) {
 			this.append_call_initializer(initialized_node.name.text, initialized_node.initializer, initializer_context);
 			return;
 		}
-		if (ts.isNewExpression(initialized_node.initializer)) {
+		if (this._expressions.is_new_expression(initialized_node.initializer)) {
 			this.append_new_initializer(initialized_node.name.text, initialized_node.initializer, initializer_context);
 		}
 	}
@@ -99,14 +113,14 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _property signature recording_. **/
 	private append_signature(signature_node: ts.Node, signature_context: TypeScriptPropertyContext): boolean {
-		if (ts.isGetAccessorDeclaration(signature_node)) {
+		if (this._callables.is_get_accessor(signature_node)) {
 			const getter_context = this.property_context(signature_node, signature_context);
 			if (signature_node.type !== undefined) {
 				this.append_named(signature_node.name, signature_node.type, getter_context);
 			}
 			return true;
 		}
-		if (!ts.isPropertySignature(signature_node)) {
+		if (!this._members.is_property_signature(signature_node)) {
 			return false;
 		}
 		if (signature_node.type !== undefined) {
@@ -119,14 +133,11 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 	}
 
 	/** Responsibilities: _property-side context creation_. **/
-	private property_context(node: ts.Node, base: TypeScriptPropertyContext): TypeScriptPropertyContext {
-		let is_static = false;
-		if (ts.canHaveModifiers(node)) {
-			const modifiers = ts.getModifiers(node);
-			if (modifiers !== undefined) {
-				is_static = modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword);
-			}
-		}
+	private property_context(
+		node: ts.Node,
+		base: TypeScriptPropertyContext,
+	): TypeScriptPropertyContext {
+		const is_static = this._modifiers.static_modifier_present(node);
 		let side = INSTANCE_PROPERTY_SIDE;
 		if (is_static) {
 			side = STATIC_PROPERTY_SIDE;
@@ -135,22 +146,36 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 	}
 
 	/** Responsibilities: _property node collector initialization_. **/
-	public constructor(options: TypeScriptPropertyNodeCollectorOptions) {
+	public constructor(
+		options: TypeScriptPropertyNodeCollectorOptions,
+		declaration_predicates: DeclarationPredicatesContract,
+	) {
 		this._properties = options.properties;
 		this._reference_binding = options.reference_binding;
 		this._call_owner = options.call_owner;
-		this._declaration_predicates = new DeclarationPredicates(new ConstructorRules());
+		this._declaration_predicates = declaration_predicates;
+		this._members = options.ast_adapters.declarations.members;
+		this._callables = options.ast_adapters.declarations.callables;
+		this._named = options.ast_adapters.declarations.named;
+		this._expressions = options.ast_adapters.expressions.shape;
+		this._modifiers = options.ast_adapters.compiler.modifiers;
 	}
 
 	/** Responsibilities: _property owner context_. **/
 	public owner_context(owner_node: ts.Node, inherited_context: TypeScriptPropertyContext): TypeScriptPropertyContext {
-		if (ts.isClassLike(owner_node)) {
+		if (
+			this._callables.is_class_declaration(owner_node) ||
+			this._callables.is_class_expression(owner_node)
+		) {
 			if (owner_node.name !== undefined) {
 				return { owner: owner_node.name.text, side: inherited_context.side };
 			}
 			return inherited_context;
 		}
-		if (ts.isInterfaceDeclaration(owner_node) || ts.isTypeAliasDeclaration(owner_node)) {
+		if (
+			this._named.is_interface_declaration(owner_node) ||
+			this._named.is_type_alias(owner_node)
+		) {
 			return { owner: owner_node.name.text, side: inherited_context.side };
 		}
 		return inherited_context;
@@ -158,14 +183,14 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _property node dispatch_. **/
 	public append_node(visited_node: ts.Node, append_context: TypeScriptPropertyContext): void {
-		if (ts.isPropertyDeclaration(visited_node)) {
+		if (this._members.is_property_declaration(visited_node)) {
 			this.append_property(visited_node, append_context);
 			return;
 		}
 		if (this.append_signature(visited_node, append_context)) {
 			return;
 		}
-		if (!ts.isParameter(visited_node)) {
+		if (!this._members.is_parameter(visited_node)) {
 			return;
 		}
 		if (this._declaration_predicates.parameter_property(visited_node)) {

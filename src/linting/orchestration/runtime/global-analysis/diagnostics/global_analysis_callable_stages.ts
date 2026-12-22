@@ -1,16 +1,19 @@
-import { CallableUsage } from "src/callable_usage";
+import { CallableUsage } from "src/analysis/callable_usage/callable_usage";
+import type { AnalyzedCallable, SharedParameterTypeSourcesContract } from "src/analysis/metrics/types";
+import { SharedParameterAdapter } from "src/analysis/shared_parameter/shared_parameter_adapter";
+import { SharedParameterAnalyzer } from "src/analysis/shared_parameter/shared_parameter_analyzer";
+import { SharedParameterNeighborIndex } from "src/analysis/shared_parameter/shared_parameter_neighbor_index";
+import { SharedParameterReporter } from "src/analysis/shared_parameter/shared_parameter_reporter";
 import { PYTHON_LANGUAGE } from "src/constants";
 import type {
 	GlobalAnalysisCallableGroups,
 	GlobalAnalysisCallableStagesOptions,
 } from "src/linting/orchestration/runtime/global-analysis/diagnostics/types";
-import { SharedParameterAdapter } from "src/metrics/shared_parameter/shared_parameter_adapter";
-import { SharedParameterAnalyzer } from "src/metrics/shared_parameter/shared_parameter_analyzer";
-import { SharedParameterReporter } from "src/metrics/shared_parameter/shared_parameter_reporter";
-import type { AnalyzedCallable, SharedParameterTypeSourcesContract } from "src/metrics/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 import { SharedParameterTypeSources } from "src/rules/shared_parameter_type_sources";
+import type { SharedParameterTypeSourcesOptions } from "src/rules/types";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { PythonProjectImportContext } from "src/source_types";
@@ -25,6 +28,7 @@ export class GlobalAnalysisCallableStages {
 	private readonly _project_source_scanner: ProjectSourceScanContract;
 	private readonly _import_context: PythonProjectImportContext;
 	private readonly _type_sources: SharedParameterTypeSourcesContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _language-specific callable groups_. **/
 	private group_callables(callables: AnalyzedCallable[]): GlobalAnalysisCallableGroups {
@@ -76,12 +80,17 @@ export class GlobalAnalysisCallableStages {
 		this._stage_timer = options.stage_timer;
 		this._project_source_scanner = options.project_source_scanner;
 		this._import_context = options.import_context;
-		this._type_sources = new SharedParameterTypeSources(
-			options.repo_root,
-			options.project_files,
-			options.context,
-			options.import_context,
-		);
+		this._path_adapter = options.path_adapter;
+		const type_source_options: SharedParameterTypeSourcesOptions = {
+			repo_root: options.repo_root,
+			project_files: options.project_files,
+			context: options.context,
+			python_import_context: options.import_context,
+			source_map_cache: options.source_map_cache,
+			path_adapter: options.path_adapter,
+			ast_adapters: options.typescript_ast_adapters,
+		};
+		this._type_sources = new SharedParameterTypeSources(type_source_options);
 	}
 
 	/** Responsibilities: _Python-only violations_. **/
@@ -107,6 +116,7 @@ export class GlobalAnalysisCallableStages {
 			source_asts: new Map(sources.map((source) => [source.absolute_path, source.normalized_ast] as const)),
 			sources,
 			stage_timer: this._stage_timer,
+			path_adapter: this._path_adapter,
 		});
 		return this._stage_timer.measure("global-analysis.callable-usage", () =>
 			this.python_violations(usage.collect_timed_usage()),
@@ -120,7 +130,7 @@ export class GlobalAnalysisCallableStages {
 			const candidates = groups
 				.filter((group) => group.every((callable) => callable.language === language))
 				.flatMap((callable_group) => {
-					const analyzer = new SharedParameterAnalyzer(callable_group);
+					const analyzer = new SharedParameterAnalyzer(callable_group, new SharedParameterNeighborIndex());
 					return analyzer.collect_candidates();
 				});
 			const reporter = new SharedParameterReporter(candidates);

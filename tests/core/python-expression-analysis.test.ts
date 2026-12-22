@@ -1,42 +1,47 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("cross-language expression diagnostics", () => {
 	test("reports module collections mutated by multiple callables", () => {
-		const fixture = new TestFixture();
-		const configuration = new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd()));
-		const violations = fixture.collect_fixture_violations_with(configuration, {
-			"shared-collection.ts": [
-				"const entries: string[] = [];",
-				"const nested = new Set<string>();",
-				"function append_first(): void { entries.push('first'); const deferred = () => nested.add('first'); function append_nested(): void { nested.delete('first'); } append_nested(); }",
-				"function append_second(): void { entries.push('second'); nested.clear(); }",
-			].join("\n"),
-			"shared-collection-alias.ts": [
-				"const pending_requests = new Map<string, string>();",
-				"const request_alias = pending_requests;",
-				"const shared_requests = request_alias;",
-				"function enqueue_request(key: string, value: string): void { shared_requests.set(key, value); }",
-				"function cancel_request(key: string): void { shared_requests.delete(key); }",
-			].join("\n"),
-			"shadowed-collection-alias.ts": [
-				"const shared_values = new Map<string, string>();",
-				"const value_alias = shared_values;",
-				"function append_local(value_alias: Map<string, string>, value: string): void { value_alias.set(value, value); }",
-				"function clear_local(value_alias: Map<string, string>, value: string): void { value_alias.delete(value); }",
-			].join("\n"),
-		});
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration: LintRunConfiguration = fixture.lint_configuration();
+		const violations = fixture.with_lint_request(
+			configuration,
+			{
+				"shared-collection.ts": [
+					"const entries: string[] = [];",
+					"const nested = new Set<string>();",
+					"function append_first(): void { entries.push('first'); const deferred = () => nested.add('first'); function append_nested(): void { nested.delete('first'); } append_nested(); }",
+					"function append_second(): void { entries.push('second'); nested.clear(); }",
+				].join("\n"),
+				"shared-collection-alias.ts": [
+					"const pending_requests = new Map<string, string>();",
+					"const request_alias = pending_requests;",
+					"const shared_requests = request_alias;",
+					"function enqueue_request(key: string, value: string): void { shared_requests.set(key, value); }",
+					"function cancel_request(key: string): void { shared_requests.delete(key); }",
+				].join("\n"),
+				"shadowed-collection-alias.ts": [
+					"const shared_values = new Map<string, string>();",
+					"const value_alias = shared_values;",
+					"function append_local(value_alias: Map<string, string>, value: string): void { value_alias.set(value, value); }",
+					"function clear_local(value_alias: Map<string, string>, value: string): void { value_alias.delete(value); }",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "hidden-global-state")).toHaveLength(3);
 	});
 
 	test("reports error handling defects with source locations", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"empty-handler.ts": "try { run(); } catch {}\ntry { run(); } catch (error) { report(error); }",
 				"empty-handler.py":
@@ -135,7 +140,7 @@ describe("cross-language expression diagnostics", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect({
 			empty_handlers: violations.filter((item) => item.rule_id() === "empty-error-handler").length,
@@ -170,9 +175,9 @@ describe("cross-language expression diagnostics", () => {
 	});
 
 	test("reports incomplete async, retry, cache, and boolean contracts", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"async-completion.ts": [
 					"async function load_result(): Promise<number> { return 1; }",
@@ -268,7 +273,7 @@ describe("cross-language expression diagnostics", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect({
 			async_completion: violations.filter((item) => item.rule_id() === "unasserted-async-completion").length,

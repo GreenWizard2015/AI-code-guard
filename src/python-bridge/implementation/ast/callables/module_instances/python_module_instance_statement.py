@@ -86,11 +86,9 @@ class PythonModuleInstanceStatement:
         """Responsibilities: _assignment value identification_."""
         node = self._node
         match node:
-            case ast.Assign():
+            case ast.Assign(value=value):
                 return node.value
-            case ast.AnnAssign():
-                if node.value is not None:
-                    return node.value
-                return ast.Constant(value=None)
+            case ast.AnnAssign(value=ast.expr() as value):
+                return value
             case _:
-                return ast.Constant(value=None)
+                raise ValueError("Module instance statement has no assignment value")

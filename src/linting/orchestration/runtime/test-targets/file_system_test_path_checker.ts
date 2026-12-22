@@ -1,9 +1,10 @@
-import { dirname, isAbsolute, join } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TestPathCheckerContract } from "src/testing_protocols";
 
 /** Responsibilities: _test path normalization_, _filesystem path checks_. **/
 export class FileSystemTestPathChecker implements TestPathCheckerContract {
 	private readonly _project_root: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _source_paths: ReadonlySet<string>;
 	private readonly _source_directories: Set<string>;
 	private readonly _index_state: Set<symbol>;
@@ -11,10 +12,10 @@ export class FileSystemTestPathChecker implements TestPathCheckerContract {
 
 	/** Responsibilities: _absolute filesystem path_. **/
 	private absolute_path(path: string): string {
-		if (isAbsolute(path)) {
+		if (this._path_adapter.absolute(path)) {
 			return path;
 		}
-		return join(this._project_root, path);
+		return this._path_adapter.join(this._project_root, path);
 	}
 
 	/** Responsibilities: _source directory index construction_. **/
@@ -23,19 +24,24 @@ export class FileSystemTestPathChecker implements TestPathCheckerContract {
 			return;
 		}
 		for (const source_path of this._source_paths) {
-			let directory = dirname(source_path);
-			while (directory !== dirname(directory)) {
+			let directory = this._path_adapter.dirname(source_path);
+			while (directory !== this._path_adapter.dirname(directory)) {
 				this._source_directories.add(directory);
-				directory = dirname(directory);
+				directory = this._path_adapter.dirname(directory);
 			}
 		}
 		this._index_state.add(this._directory_index_ready);
 	}
 
 	/** Responsibilities: _initialization filesystem path checker_. **/
-	public constructor(project_root: string, source_paths: readonly string[] = []) {
+	public constructor(
+		project_root: string,
+		path_adapter: NodePathAdapterProtocol,
+		source_paths: readonly string[] = [],
+	) {
 		this._directory_index_ready = Symbol("directory index ready");
 		this._project_root = project_root;
+		this._path_adapter = path_adapter;
 		this._source_paths = new Set(source_paths.map((path) => this.absolute_path(path)));
 		this._source_directories = new Set();
 		this._index_state = new Set();

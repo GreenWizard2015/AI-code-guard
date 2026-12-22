@@ -1,9 +1,13 @@
 import type { SourceTextOccurrence } from "src/model_types";
-import ts from "typescript";
+import type {
+	TypeScriptSourceTextToken,
+	TypeScriptSourceTokenScannerAdapterProtocol,
+	} from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _TypeScript source comments_, _TypeScript string literals_. **/
 export class TypeScriptSourceTextScanner {
 	private readonly _source_text: string;
+	private readonly _token_scanner: TypeScriptSourceTokenScannerAdapterProtocol;
 
 	/** Responsibilities: _source newline totals_. **/
 	private line_breaks(start: number, end: number): number {
@@ -16,68 +20,35 @@ export class TypeScriptSourceTextScanner {
 		return count;
 	}
 
-	/** Responsibilities: _token source positions_. **/
-	private append_scanned_token(
-		token: ts.SyntaxKind,
-		token_scanner: ts.Scanner,
-		position: number,
-		line: number,
-		occurrences: SourceTextOccurrence[],
-	): number {
-		const start = token_scanner.getTokenPos();
-		const end = token_scanner.getTextPos();
-		let next_line = line + this.line_breaks(position, start);
-		this.append_token(token, token_scanner, next_line, occurrences);
-		next_line += this.line_breaks(start, end);
-		return next_line;
-	}
-
-	/** Responsibilities: _TypeScript token traversal_. **/
-	private scan_tokens(scanner_state: ts.Scanner): SourceTextOccurrence[] {
+	/** Responsibilities: _source token traversal_, _source token positions_. **/
+	private scan_tokens(): SourceTextOccurrence[] {
 		const occurrences: SourceTextOccurrence[] = [];
-		let token = scanner_state.scan();
 		let line = 1;
 		let position = 0;
-		while (token !== ts.SyntaxKind.EndOfFileToken) {
-			line = this.append_scanned_token(token, scanner_state, position, line, occurrences);
-			position = scanner_state.getTextPos();
-			token = scanner_state.scan();
+		for (const token of this._token_scanner.tokens(this._source_text)) {
+			line += this.line_breaks(position, token.start);
+			this.append_token(token, line, occurrences);
+			line += this.line_breaks(token.start, token.end);
+			position = token.end;
 		}
 		return occurrences;
 	}
 
 	/** Responsibilities: _source token classification_. **/
 	private append_token(
-		token: ts.SyntaxKind,
-		token_scanner: ts.Scanner,
+		token: TypeScriptSourceTextToken,
 		line: number,
 		occurrences: SourceTextOccurrence[],
 	): void {
-		const start = token_scanner.getTokenPos();
-		const end = token_scanner.getTextPos();
+		const { start, end } = token;
 		const column = start - this._source_text.lastIndexOf("\n", start - 1) - 1;
-		switch (token) {
-			case ts.SyntaxKind.SingleLineCommentTrivia:
-			case ts.SyntaxKind.MultiLineCommentTrivia: {
-				occurrences.push({ line, text: this._source_text.slice(start, end), kind: "comment", column });
-				return;
-			}
-			case ts.SyntaxKind.StringLiteral:
-			case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
-			case ts.SyntaxKind.TemplateHead:
-			case ts.SyntaxKind.TemplateMiddle:
-			case ts.SyntaxKind.TemplateTail: {
-				occurrences.push({ line, text: this._source_text.slice(start, end), kind: "string", column });
-				return;
-			}
-			default:
-				return;
-		}
+		occurrences.push({ line, text: this._source_text.slice(start, end), kind: token.kind, column });
 	}
 
 	/** Responsibilities: _TypeScript scanner source ownership_. **/
-	public constructor(source_text: string) {
+	public constructor(source_text: string, token_scanner: TypeScriptSourceTokenScannerAdapterProtocol) {
 		this._source_text = source_text;
+		this._token_scanner = token_scanner;
 	}
 
 	/** Responsibilities: _TypeScript source token scanning_. **/
@@ -85,8 +56,7 @@ export class TypeScriptSourceTextScanner {
 		if (this._source_text.length === 0) {
 			return [];
 		}
-		const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, this._source_text);
-		const occurrences = this.scan_tokens(scanner);
+		const occurrences = this.scan_tokens();
 		occurrences.sort((left, right) => left.line - right.line);
 		return occurrences;
 	}

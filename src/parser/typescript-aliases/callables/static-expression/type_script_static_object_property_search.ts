@@ -1,11 +1,10 @@
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import type {
 	TypeScriptStaticObjectPropertySearchOptions,
 	TypeScriptStaticObjectValuesContract,
 } from "src/parser/types";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import type { CallableStaticObjectValueAppender } from "src/runtime_types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _static object property search_, _spread precedence resolution_. **/
@@ -16,16 +15,17 @@ export class TypeScriptStaticObjectPropertySearch {
 	private readonly _seen: Set<ts.ObjectLiteralExpression>;
 	private readonly _append_value: CallableStaticObjectValueAppender;
 	private readonly _expression_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _named property value resolution_. **/
 	private append_named_property(property: ts.ObjectLiteralElementLike): boolean {
-		if (ts.isPropertyAssignment(property)) {
+		if (property.kind === ts.SyntaxKind.PropertyAssignment) {
 			if (this._value_resolver.property_name(property.name) !== this._source_name) {
 				return false;
 			}
 			return this._append_value(property.initializer);
 		}
-		if (ts.isShorthandPropertyAssignment(property)) {
+		if (property.kind === ts.SyntaxKind.ShorthandPropertyAssignment) {
 			if (this._value_resolver.property_name(property.name) === this._source_name) {
 				return this._append_value(property.name);
 			}
@@ -38,29 +38,34 @@ export class TypeScriptStaticObjectPropertySearch {
 		if (this.append_named_property(property)) {
 			return true;
 		}
-		if (!ts.isSpreadAssignment(property)) {
+		if (property.kind !== ts.SyntaxKind.SpreadAssignment) {
 			return false;
 		}
 		return this.append_spread(property);
 	}
 
 	/** Responsibilities: _static object search initialization_. **/
-	public constructor(options: TypeScriptStaticObjectPropertySearchOptions) {
+	public constructor(
+		options: TypeScriptStaticObjectPropertySearchOptions,
+		expression_aliases: TypeScriptExpressionAliasesContract,
+		expression_shape: TypeScriptAstExpressionShapeAdapterProtocol,
+	) {
 		this._value_resolver = options.value_resolver;
 		this._objects = options.objects;
 		this._source_name = options.source_name;
 		this._seen = options.seen;
 		this._append_value = options.append_value;
-		this._expression_aliases = new TypeScriptExpressionAliases("", new TypeScriptObjectAliasDeclarationIndex());
+		this._expression_aliases = expression_aliases;
+		this._expression_shape = expression_shape;
 	}
 
 	/** Responsibilities: _spread property value resolution_. **/
 	public append_spread(property: ts.SpreadAssignment): boolean {
 		const current = this._expression_aliases.unwrapped(property.expression);
-		if (ts.isObjectLiteralExpression(current)) {
+		if (this._expression_shape.is_object_literal(current)) {
 			return this.append(current);
 		}
-		if (!ts.isIdentifier(current)) {
+		if (!this._expression_shape.is_identifier(current)) {
 			return false;
 		}
 		const object = this._objects.get(current.text);

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.references.protocols import (
     PythonContainerAssemblyContract,
     PythonReferenceAliasesContract,
@@ -15,6 +16,8 @@ from implementation.rules.constants import (
 
 class PythonTupleTypeNames:
     """Responsibilities: _tuple type alias tracking_, _tuple annotation matching_."""
+
+    _traversal_adapter: PythonAstTraversalAdapterProtocol
 
     def _configure_import(self, node: ast.ImportFrom) -> None:
         """Responsibilities: _tuple import alias collection_."""
@@ -88,10 +91,12 @@ class PythonTupleTypeNames:
         self,
         container_assembly: PythonContainerAssemblyContract,
         assignment_aliases: PythonReferenceAliasesContract,
+        traversal_adapter: PythonAstTraversalAdapterProtocol,
     ) -> None:
         """Responsibilities: _tuple alias initialization_."""
         self._container_assembly: PythonContainerAssemblyContract = container_assembly
         self._assignment_aliases: PythonReferenceAliasesContract = assignment_aliases
+        self._traversal_adapter = traversal_adapter
         self._aliases: set[str] = {"Tuple", "tuple"}
         self._module_aliases: dict[str, str] = {}
 
@@ -120,4 +125,4 @@ class PythonTupleTypeNames:
 
     def annotation(self, expression: ast.AST) -> bool:
         """Responsibilities: _tuple annotation classification_."""
-        return any(self._tuple_expression(node) for node in ast.walk(expression))
+        return any(self._tuple_expression(node) for node in self._traversal_adapter.walk(expression))

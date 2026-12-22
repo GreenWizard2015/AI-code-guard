@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import type { FileAnalysisCacheEntryContract } from "src/cache_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	FileAnalysisCacheEntryOptions,
 	FileAnalysisCacheRecordIdentity,
@@ -10,12 +11,13 @@ import type { ReportViolationOptions } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _file cache entry identity_, _diagnostic cache validation_. **/
-export class FileAnalysisCacheEntry {
+export class FileAnalysisCacheEntry implements FileAnalysisCacheEntryContract {
 	private readonly _cache_file: string;
 	private readonly _context_hash: string;
 	private readonly _source_file: string;
 	private readonly _source_hash: string;
 	private readonly _ignored: boolean;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _cache record identity matching_. **/
 	private identity_matches(identity: FileAnalysisCacheRecordIdentity): boolean {
@@ -28,7 +30,7 @@ export class FileAnalysisCacheEntry {
 		if (identity.ignored !== this._ignored) {
 			return false;
 		}
-		return resolve(identity.cache_file) === this._cache_file;
+		return this._path_adapter.resolve(identity.cache_file) === this._cache_file;
 	}
 
 	/** Responsibilities: _cache record identity validation_. **/
@@ -61,11 +63,13 @@ export class FileAnalysisCacheEntry {
 	}
 
 	/** Responsibilities: _entry identity initialization_. **/
-	public constructor(options: FileAnalysisCacheEntryOptions) {
-		const identity = `${FILE_ANALYSIS_CACHE_VERSION}\u0000${options.context_hash}\u0000${resolve(options.file)}\u0000${options.source_hash}\u0000${options.ignored}`;
-		this._cache_file = resolve(options.cache_directory, `${options.analysis_identity.content(identity)}.json`);
+	public constructor(options: FileAnalysisCacheEntryOptions, path_adapter: NodePathAdapterProtocol) {
+		const source_file = path_adapter.resolve(options.file);
+		const identity = `${FILE_ANALYSIS_CACHE_VERSION}\u0000${options.context_hash}\u0000${source_file}\u0000${options.source_hash}\u0000${options.ignored}`;
+		this._cache_file = path_adapter.resolve(options.cache_directory, `${options.analysis_identity.content(identity)}.json`);
+		this._path_adapter = path_adapter;
 		this._context_hash = options.context_hash;
-		this._source_file = resolve(options.file);
+		this._source_file = source_file;
 		this._source_hash = options.source_hash;
 		this._ignored = options.ignored;
 	}
@@ -89,7 +93,7 @@ export class FileAnalysisCacheEntry {
 				message: violation.message(),
 				hint: violation.hint(),
 				rule_id: violation.rule_id(),
-				priority: violation.priority(),
+				scope_category: violation.scope_category(),
 			})),
 		};
 	}

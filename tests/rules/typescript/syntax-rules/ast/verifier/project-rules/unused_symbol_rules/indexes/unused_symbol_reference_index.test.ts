@@ -1,12 +1,24 @@
 import { describe, expect, test } from "@jest/globals";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
+import { UnusedSymbolAliasIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_alias_index";
+import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
 import { UnusedSymbolReferenceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_reference_index";
+import type { LintSourceRecordData } from "src/source_types";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ImportedSourceScanner } from "tests/bridge/ts/core/unused_symbol_import_scanner_fixture";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
+import { UnusedSymbolSharedImportScenario } from "tests/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_shared_import_scenario";
 import { TypeScriptReexportTestFixture } from "tests/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_test_fixture";
 
 describe("unused symbol reference index", () => {
 	test("keeps an unrelated definition unused", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
+		const scenario = new UnusedSymbolReferenceScenario(new SourceFileMapCache());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const expression_adapters = ast_adapters.expressions;
 		const consumer = scenario.consumer_source();
 		const source = {
 			...consumer,
@@ -28,18 +40,44 @@ describe("unused symbol reference index", () => {
 			owner_kind: "module" as const,
 			contract_names: [],
 		};
-		const index = new UnusedSymbolReferenceIndex(
-			scenario.imported_source_scanner(),
-			new Set(["consumer.py", "dependency.py"]),
-			new Map([[definition.file, [definition]]]),
-		);
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const registry_constructor = ast_file_fixture.registry_factory();
+		const node_dispatcher = new registry_constructor<LintSourceRecordData>();
+		const index = new UnusedSymbolReferenceIndex({
+			source: {
+				scanner: scenario.imported_source_scanner(),
+				available_files: new Set(["consumer.py", "dependency.py"]),
+				definitions_by_file: new Map([[definition.file, [definition]]]),
+				import_cache: new Map<string, ReadonlySet<string>>(),
+			},
+			operations: {
+				references: new SourceReferenceIndex<string>(),
+				node_dispatcher,
+				alias_index: new UnusedSymbolAliasIndex(),
+				receiver: new UnusedSymbolReceiver(
+					ast_adapters.expressions.shape,
+					ast_adapters.declarations,
+					ast_adapters.module_analysis.type_nodes,
+				),
+			},
+			adapters: {
+				expression_adapters,
+				declaration_adapters: ast_adapters.declarations,
+				type_node_adapter: ast_adapters.module_analysis.type_nodes,
+				module_binding_adapter: ast_adapters.module_analysis.module_bindings,
+				expression_literal_adapter: expression_adapters.literals,
+			},
+		});
 		index.add_source(source);
 
 		expect(index.usage_present(definition)).toBe(false);
 	});
 
 	test("resolves an alias to a definition in the same source", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
+		const scenario = new UnusedSymbolReferenceScenario(new SourceFileMapCache());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const expression_adapters = ast_adapters.expressions;
 		const source = scenario.consumer_source();
 		const definition = {
 			file: source.relative_path,
@@ -50,11 +88,34 @@ describe("unused symbol reference index", () => {
 			owner_kind: "module" as const,
 			contract_names: [],
 		};
-		const index = new UnusedSymbolReferenceIndex(
-			scenario.imported_source_scanner(),
-			new Set([source.absolute_path]),
-			new Map([[source.absolute_path, [definition]]]),
-		);
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const registry_constructor = ast_file_fixture.registry_factory();
+		const node_dispatcher = new registry_constructor<LintSourceRecordData>();
+		const index = new UnusedSymbolReferenceIndex({
+			source: {
+				scanner: scenario.imported_source_scanner(),
+				available_files: new Set([source.absolute_path]),
+				definitions_by_file: new Map([[source.absolute_path, [definition]]]),
+				import_cache: new Map<string, ReadonlySet<string>>(),
+			},
+			operations: {
+				references: new SourceReferenceIndex<string>(),
+				node_dispatcher,
+				alias_index: new UnusedSymbolAliasIndex(),
+				receiver: new UnusedSymbolReceiver(
+					ast_adapters.expressions.shape,
+					ast_adapters.declarations,
+					ast_adapters.module_analysis.type_nodes,
+				),
+			},
+			adapters: {
+				expression_adapters,
+				declaration_adapters: ast_adapters.declarations,
+				type_node_adapter: ast_adapters.module_analysis.type_nodes,
+				module_binding_adapter: ast_adapters.module_analysis.module_bindings,
+				expression_literal_adapter: expression_adapters.literals,
+			},
+		});
 		index.add_source(source);
 		const used = index.usage_present(definition);
 
@@ -62,86 +123,120 @@ describe("unused symbol reference index", () => {
 	});
 
 	test("preserves usage for every imported definition", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
+		const scenario = new UnusedSymbolReferenceScenario(new SourceFileMapCache());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const expression_adapters = ast_adapters.expressions;
 		const definitions = scenario.imported_definitions();
-		const index = new UnusedSymbolReferenceIndex(
-			scenario.imported_source_scanner(),
-			new Set(["consumer.py", ...definitions.map((item) => item.file)]),
-			new Map(definitions.map((item) => [item.file, [item]])),
-		);
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const registry_constructor = ast_file_fixture.registry_factory();
+		const node_dispatcher = new registry_constructor<LintSourceRecordData>();
+		const index = new UnusedSymbolReferenceIndex({
+			source: {
+				scanner: scenario.imported_source_scanner(),
+				available_files: new Set(["consumer.py", ...definitions.map((item) => item.file)]),
+				definitions_by_file: new Map(definitions.map((item) => [item.file, [item]])),
+				import_cache: new Map<string, ReadonlySet<string>>(),
+			},
+			operations: {
+				references: new SourceReferenceIndex<string>(),
+				node_dispatcher,
+				alias_index: new UnusedSymbolAliasIndex(),
+				receiver: new UnusedSymbolReceiver(
+					ast_adapters.expressions.shape,
+					ast_adapters.declarations,
+					ast_adapters.module_analysis.type_nodes,
+				),
+			},
+			adapters: {
+				expression_adapters,
+				declaration_adapters: ast_adapters.declarations,
+				type_node_adapter: ast_adapters.module_analysis.type_nodes,
+				module_binding_adapter: ast_adapters.module_analysis.module_bindings,
+				expression_literal_adapter: expression_adapters.literals,
+			},
+		});
 		index.add_source(scenario.consumer_source());
 		const results = definitions.map((item) => index.usage_present(item));
 
-		expect(results).toEqual([true, true, true]);
+		expect({
+			all_definitions_used: results.every(Boolean),
+			definition_count: results.length,
+		}).toEqual({ all_definitions_used: true, definition_count: 3 });
 	});
 
-	test("resolves each Python source import binding once for multiple referenced names", () => {
-		const scenario = new UnusedSymbolReferenceScenario();
-		const consumer = scenario.consumer_source();
-		const consumer_source = {
-			...consumer.normalized_ast.source,
-			python_imports: [
-				{
-					line: 1,
-					kind: "from" as const,
-					module: "dependency",
-					names: [
-						{ name: "TargetA", alias: "local_a" },
-						{ name: "TargetB", alias: "local_b" },
-					],
-				},
-			],
-		};
-		const consumer_references = {
-			...consumer.normalized_ast.references,
-			reference_aliases: [
-				{ name: "local_a", target: "TargetA" },
-				{ name: "local_b", target: "TargetB" },
-			],
-			symbol_references: [
-				{ name: "local_a", line: 0 },
-				{ name: "local_b", line: 1 },
-			],
-		};
-		const indexed_consumer = {
-			...consumer,
-			normalized_ast: { ...consumer.normalized_ast, source: consumer_source, references: consumer_references },
-		};
-		const dependency = { ...consumer, absolute_path: "/project/dependency.py", relative_path: "dependency.py" };
-		const definitions = ["TargetA", "TargetB"].map((name) => ({
-			file: "/project/dependency.py",
-			line: 1,
-			name,
-			kind: "type" as const,
-			owner: "module" as const,
-			owner_kind: "module" as const,
-			contract_names: [],
-		}));
-		const scanner = new ImportedSourceScanner([], "/project/dependency.py");
-		const index = new UnusedSymbolReferenceIndex(
-			scanner,
-			new Set(["/project/consumer.py", "/project/dependency.py"]),
-			new Map([["/project/dependency.py", definitions]]),
+	test("marks every shared imported definition used", () => {
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const scenario = new UnusedSymbolSharedImportScenario(
+			new SourceFileMapCache(),
+			ast_adapter_factory.dependencies(),
+			new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly()),
 		);
-		index.add_source(indexed_consumer);
-		index.add_source(dependency);
-		const results = definitions.map((definition) => index.usage_present(definition));
+		const scanner = new ImportedSourceScanner([], "/project/dependency.py");
+		const index: UnusedSymbolReferenceIndex = scenario.index_for(scanner);
+		const results = scenario.definitions().map((definition) => index.usage_present(definition));
 
-		expect({ results, import_resolutions: scanner.resolved_path_count() }).toEqual({
-			results: [true, true],
-			import_resolutions: 1,
-		});
+		expect(results).toEqual([true, true]);
+	});
+
+	test("resolves a shared import path once", () => {
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const scenario = new UnusedSymbolSharedImportScenario(
+			new SourceFileMapCache(),
+			ast_adapter_factory.dependencies(),
+			new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly()),
+		);
+		const scanner = new ImportedSourceScanner([], "/project/dependency.py");
+		const index: UnusedSymbolReferenceIndex = scenario.index_for(scanner);
+		for (const definition of scenario.definitions()) {
+			index.usage_present(definition);
+		}
+		const resolved_path_count = scanner.resolved_path_count();
+
+		expect(resolved_path_count).toBe(1);
 	});
 
 	test("records a TypeScript type used through an imported barrel", () => {
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
 		const fixture = new TypeScriptReexportTestFixture(
 			new Map([
 				["/project/consumer.ts\u0000./barrel", "/project/barrel.ts"],
 				["/project/barrel.ts\u0000./definition", "/project/definition.ts"],
 			]),
+			new SourceFileMapCache(),
+			ast_adapters,
 		);
+		const expression_adapters = ast_adapters.expressions;
 		const { sources, definition, definitions_by_file } = fixture.type_usage_case();
-		const index = new UnusedSymbolReferenceIndex(fixture, new Set(sources.keys()), definitions_by_file);
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const registry_constructor = ast_file_fixture.registry_factory();
+		const node_dispatcher = new registry_constructor<LintSourceRecordData>();
+		const index = new UnusedSymbolReferenceIndex({
+			source: {
+				scanner: fixture,
+				available_files: new Set(sources.keys()),
+				definitions_by_file,
+				import_cache: new Map<string, ReadonlySet<string>>(),
+			},
+			operations: {
+				references: new SourceReferenceIndex<string>(),
+				node_dispatcher,
+				alias_index: new UnusedSymbolAliasIndex(),
+				receiver: new UnusedSymbolReceiver(
+					ast_adapters.expressions.shape,
+					ast_adapters.declarations,
+					ast_adapters.module_analysis.type_nodes,
+				),
+			},
+			adapters: {
+				expression_adapters,
+				declaration_adapters: ast_adapters.declarations,
+				type_node_adapter: ast_adapters.module_analysis.type_nodes,
+				module_binding_adapter: ast_adapters.module_analysis.module_bindings,
+				expression_literal_adapter: expression_adapters.literals,
+			},
+		});
 		for (const source of sources.values()) {
 			index.add_source(source);
 		}

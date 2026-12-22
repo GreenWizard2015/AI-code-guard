@@ -1,12 +1,17 @@
 import type { StringSetMap } from "src/analysis_types";
 import type { TypeScriptCallableTypeBindingsContract } from "src/linting/test-support/protocols";
 import type { TypeScriptTypedCallableBindingsContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
+import type {
+	TypeScriptCallableTypeBindingAstAdapters,
+	TypeScriptCallableTypeDeclarationAdapters,
+} from "src/linting/test-support/types";
 
 /** Responsibilities: _contract names_, _type associations_. **/
 export class TypeScriptCallableTypeBindings implements TypeScriptCallableTypeBindingsContract {
 	private readonly _interfaces: StringSetMap;
 	private readonly _bindings: TypeScriptTypedCallableBindingsContract;
+	private readonly _declarations: TypeScriptCallableTypeDeclarationAdapters;
 
 	/** Responsibilities: _type contract registration_. **/
 	private append_type(node: ts.TypeAliasDeclaration): boolean {
@@ -32,9 +37,14 @@ export class TypeScriptCallableTypeBindings implements TypeScriptCallableTypeBin
 	}
 
 	/** Responsibilities: _typed contract binding initialization_. **/
-	public constructor(interfaces: StringSetMap, bindings: TypeScriptTypedCallableBindingsContract) {
+	public constructor(
+		interfaces: StringSetMap,
+		bindings: TypeScriptTypedCallableBindingsContract,
+		ast_adapters: TypeScriptCallableTypeBindingAstAdapters,
+	) {
 		this._interfaces = interfaces;
 		this._bindings = bindings;
+		this._declarations = ast_adapters.declarations;
 	}
 
 	/** Responsibilities: _interface contract registration_. **/
@@ -49,13 +59,13 @@ export class TypeScriptCallableTypeBindings implements TypeScriptCallableTypeBin
 
 	/** Responsibilities: _typed callable contract registration_. **/
 	public append(node: ts.Node): boolean {
-		if (ts.isInterfaceDeclaration(node)) {
+		if (this._declarations.named.is_interface_declaration(node)) {
 			return this.append_interface(node);
 		}
-		if (ts.isTypeAliasDeclaration(node)) {
+		if (this._declarations.named.is_type_alias(node)) {
 			return this.append_type(node);
 		}
-		if (!ts.isClassDeclaration(node)) {
+		if (!this._declarations.callables.is_class_declaration(node)) {
 			return false;
 		}
 		return this.append_class(node);

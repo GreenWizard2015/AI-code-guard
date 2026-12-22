@@ -1,14 +1,14 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { TypeScriptNodeRuleContext } from "src/linting/orchestration/runtime/typescript/type_script_node_rule_context";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { RuleContextContract, RuleContextState, RuleNodeDiagnosticContextContract } from "src/linting/types";
+import type { TypeScriptRuleContextOptions } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type { NormalizedAstFile } from "src/types";
 import { TestPathKind } from "src/types";
-import type { RuleContextContract, RuleContextState, RuleNodeDiagnosticContextContract } from "src/types";
-import type { TypeScriptRuleContextOptions } from "src/types";
 import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
 import type { CallableTypeScriptRuleOperation } from "src/typescript_analysis_types";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";

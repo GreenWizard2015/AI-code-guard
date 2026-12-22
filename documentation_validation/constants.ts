@@ -1,4 +1,12 @@
 export const RULE_DOCUMENT_SUFFIX = ".md";
+export const DOCUMENTATION_ASSERTION_OPERATIONS = {
+	STRICT_EQUAL: "strict_equal",
+	DEEP_STRICT_EQUAL: "deep_strict_equal",
+	NOT_STRICT_EQUAL: "not_strict_equal",
+} as const;
+export const DOCUMENTATION_ASSERTION_VALIDATION_ERRORS = {
+	CONSOLE_SPY: "Expected a documentation console spy.",
+} as const;
 export const TYPESCRIPT_EXTENSION = ".ts";
 export const PYTHON_EXTENSION = ".py";
 export const TYPESCRIPT_TEST_SUFFIX = ".test.ts";
@@ -17,6 +25,10 @@ export const DOCUMENTATION_EXCLUDED_SIZE_RULES: ReadonlySet<string> = new Set([
 	"directory-max-source-subdirectories",
 	"directory-class-min-size",
 	"directory-class-max-size",
+]);
+export const DOCUMENTATION_STATIC_ANALYSIS_ONLY_RULE_IDS: ReadonlySet<string> = new Set([
+	"e2e-scope",
+	"e2e-without-integration-import",
 ]);
 export const RESPONSIBILITY_RULE_PREFIX = "responsibilities";
 export const DOCUMENTATION_EXAMPLE_OUTPUT_LIMIT = 64 * 1024;

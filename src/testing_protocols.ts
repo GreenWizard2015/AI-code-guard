@@ -1,9 +1,9 @@
-import type { AstPythonImport, JestSuite, TestTargetImport } from "src/model/ast/normalized_ast_types";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { CallableConsumer } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { AstPythonImport, JestSuite, TestTargetImport } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest test rule collection_. **/
@@ -99,9 +99,7 @@ export interface JestMatcherAccessContract {
 
 /** Responsibilities: _exception flag binding lookup_. **/
 export interface JestExceptionFlagBindingsContract {
-	index_declarations(): void;
 	exception_flags(callback: ts.ArrowFunction): ReadonlySet<ts.Node>;
-	exception_flag(identifier: ts.Identifier, flags: ReadonlySet<ts.Node>): boolean;
 	assertion_matches(node: ts.Node, flags: ReadonlySet<ts.Node>): boolean;
 }
 
@@ -132,6 +130,12 @@ export type TestTargetProject = {
 export interface TestPathCheckerContract {
 	directory(path: string): boolean;
 	file(path: string): boolean;
+}
+
+/** Responsibilities: _test path layout_. **/
+export interface TestPathLayoutContract {
+	route(category: string): string[];
+	resolve(path: string, category: string): string;
 }
 
 /** Responsibilities: _test target validation contract_. **/
@@ -185,4 +189,9 @@ export type TestPathSuffixes = {
 export interface JestExpressionMatchContract {
 	value_available(): boolean;
 	value(): ts.Expression;
+}
+
+/** Responsibilities: _test target declaration lookup_. **/
+export interface TestTargetImportDeclarationAdapterProtocol {
+	declaration_name(parent: ts.Node, identifier: ts.Identifier): boolean;
 }

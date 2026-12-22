@@ -9,19 +9,18 @@ import type {
 	UnusedSymbolUsageKey,
 	UnusedSymbolUsageStoreContract,
 } from "src/contracts/protocols/global_analysis_protocols";
-import { SourceReferenceIndex } from "src/core/source_reference_index";
 import type {
 	UnusedFieldUsageByFile,
 	UnusedFieldUsageByOwner,
 	UnusedSourceImportCache,
 	UnusedSymbolDefinition,
 	UnusedSymbolUsageByFile,
-} from "src/core/types";
+} from "src/core/unused_symbol_types";
+import type { UnusedSymbolReferenceIndexOptions } from "src/rules/unused_symbol_rule_types";
 import { UnusedSymbolImportIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_import_index";
 import { UnusedSymbolOwnership } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_ownership";
 import { UnusedSymbolPropertyUsageIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_property_usage_index";
 import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
-import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";
 
 /** Responsibilities: _source reference collection_, _symbol ownership resolution_, _usage presence lookup_. **/
@@ -55,20 +54,37 @@ export class UnusedSymbolReferenceIndex implements UnusedSymbolReferenceIndexCon
 	}
 
 	/** Responsibilities: _unused symbol index state_. **/
-	public constructor(
-		scanner: ProjectSourceScanContract,
-		available_files: Set<string>,
-		definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>,
-	) {
-		const import_cache: UnusedSourceImportCache = new Map<string, ReadonlySet<string>>();
-		this._references = new SourceReferenceIndex<string>();
+	public constructor(options: UnusedSymbolReferenceIndexOptions) {
+		const { source, operations, adapters } = options;
+		const import_cache: UnusedSourceImportCache = source.import_cache;
+		this._references = operations.references;
 		this._symbols_by_file = new Map<string, Set<string>>();
 		this._fields_by_file = new Map<string, UnusedFieldUsageByOwner>();
-		this._import_index = new UnusedSymbolImportIndex(scanner, available_files, definitions_by_file, import_cache);
-		const ownership = new UnusedSymbolOwnership(scanner, available_files, definitions_by_file, import_cache);
+		this._import_index = new UnusedSymbolImportIndex({
+			scanner: source.scanner,
+			available_files: source.available_files,
+			definitions_by_file: source.definitions_by_file,
+			import_cache,
+			alias_index: operations.alias_index,
+			module_binding_adapter: adapters.module_binding_adapter,
+			expression_literal_adapter: adapters.expression_literal_adapter,
+		});
+		const ownership = new UnusedSymbolOwnership({
+			scanner: source.scanner,
+			available_files: source.available_files,
+			definitions_by_file: source.definitions_by_file,
+			import_cache,
+			receiver: operations.receiver,
+			callable_declarations: adapters.declaration_adapters.callables,
+		});
 		this._ownership = ownership;
 		this._parameter_shadow = ownership;
-		this._property_usage_index = new UnusedSymbolPropertyUsageIndex(this, this._ownership);
+		this._property_usage_index = new UnusedSymbolPropertyUsageIndex(
+			this,
+			this._ownership,
+			operations.node_dispatcher,
+			adapters.expression_adapters,
+		);
 		this._pending_references = [];
 	}
 

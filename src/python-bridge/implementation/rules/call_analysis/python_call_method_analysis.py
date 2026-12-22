@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.rules.constants import PYTHON_CALL_METHOD, PYTHON_CALL_METHOD_RULE
 from implementation.types import JsonObject
@@ -10,6 +10,8 @@ from implementation.types import JsonObject
 
 class PythonCallMethodAnalysis:
     """Responsibilities: _call assignment analysis_, _method definition analysis_."""
+
+    _performance_counter: PythonTimeAdapterProtocol
 
     def _assignment_targets_call(self, target: ast.AST) -> bool:
         """Responsibilities: _call assignment target_."""
@@ -61,7 +63,7 @@ class PythonCallMethodAnalysis:
 
     def _record_elapsed(self, started: float) -> None:
         """Responsibilities: _call rule timing_."""
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         name = f"rule.{PYTHON_CALL_METHOD_RULE}"
         self._timings[name] = self._timings.get(name, 0.0) + elapsed_ms
 
@@ -69,10 +71,12 @@ class PythonCallMethodAnalysis:
         self,
         node_index: PythonAstNodeIndexContract,
         timings: dict[str, float],
+        performance_counter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _call method analysis setup_."""
         self._node_index: PythonAstNodeIndexContract = node_index
         self._timings: dict[str, float] = timings
+        self._performance_counter = performance_counter
 
     def method_definition_issues(
         self,
@@ -89,7 +93,7 @@ class PythonCallMethodAnalysis:
 
     def issues(self, callable_node: ast.AST) -> list[JsonObject]:
         """Responsibilities: _call method findings_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         try:
             match callable_node:
                 case ast.Assign() as assignment:

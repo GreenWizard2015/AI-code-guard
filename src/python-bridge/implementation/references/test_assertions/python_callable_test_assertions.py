@@ -4,7 +4,7 @@ import ast
 
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
-    PythonCallableStatementsContract,
+    PythonCallableSourceSpanAnalysisContract,
     PythonTestAssertionAliasesContract,
 )
 from implementation.rules.constants import PYTHON_ISINSTANCE_FUNCTION
@@ -102,10 +102,10 @@ class PythonCallableTestAssertions:
 
     def valid_assertion_ending(
         self,
-        callable_statements: PythonCallableStatementsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
     ) -> bool:
         """Responsibilities: _validation test callable ends_."""
-        body = callable_statements.body_without_docstring(self._node.body)
+        body = source_span_analysis.body_without_docstring(self._node.body)
         if not self.unittest_assertion_present():
             return True
         direct_ids = self._direct_assertion_ids()
@@ -115,10 +115,10 @@ class PythonCallableTestAssertions:
 
     def assertion_count(
         self,
-        callable_statements: PythonCallableStatementsContract,
+        source_span_analysis: PythonCallableSourceSpanAnalysisContract,
     ) -> int:
         """Responsibilities: _callable unittest assertion count_."""
-        body = callable_statements.body_without_docstring(self._node.body)
+        body = source_span_analysis.body_without_docstring(self._node.body)
         count = 0
         for statement in body:
             if self._is_unittest_assertion(statement):

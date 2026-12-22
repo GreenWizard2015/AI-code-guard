@@ -3,6 +3,7 @@ import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 
 
 class PythonAstNodeIndexTest(unittest.TestCase):
@@ -11,14 +12,14 @@ class PythonAstNodeIndexTest(unittest.TestCase):
     def test_keeps_breadth_first_source_node_order(self) -> None:
         """Responsibilities: _ordered AST traversal results_."""
         module = ast.parse("class Item:\n    value = left + right\n")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
 
         self.assertEqual(index.nodes(module), list(ast.walk(module)))
 
     def test_returns_the_same_cached_node_list_for_repeated_lookups(self) -> None:
         """Responsibilities: _Python AST node-list caching_."""
         module = ast.parse("value = left + right")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         first_nodes = index.nodes(module)
         second_nodes = index.nodes(module)
 
@@ -29,7 +30,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
         module = ast.parse(
             "import os\nvalue = 1\nempty: int\nfilled: int = 2\n",
         )
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         nodes = index.nodes(module)
         expected = [module.body[0], module.body[1], module.body[3]]
         events = index.alias_event_nodes(module, nodes)
@@ -40,7 +41,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
     def test_caches_alias_events_for_subtrees(self) -> None:
         """Responsibilities: _subtree alias event reuse_."""
         module = ast.parse("def run():\n    value = 1\n    empty: int\n")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         function_selector = PythonFunctionSelector(module, index)
         functions = function_selector.nodes()
         function = functions[0]
@@ -54,7 +55,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
     def test_filters_custom_node_lists_without_changing_their_scope(self) -> None:
         """Responsibilities: _custom alias event selection_."""
         module = ast.parse("first = 1\nsecond = 2\n")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         first_assignment = module.body[0]
         custom_nodes = [first_assignment]
 
@@ -62,7 +63,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
 
     def test_records_parent_chain_in_ast_order(self) -> None:
         """Responsibilities: _ordered parent relationship_."""
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         assignment = ast.Assign(
             targets=[ast.Name(id="value", ctx=ast.Store())],
             value=ast.BinOp(
@@ -85,7 +86,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
         first_expression = ast.Expr(value=shared_name)
         second_expression = ast.Expr(value=shared_name)
         module = ast.Module(body=[first_expression, second_expression], type_ignores=[])
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         index.nodes(module)
 
         shared_parents = index.parents(shared_name)
@@ -97,7 +98,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
     def test_reuses_cached_children_for_repeated_lookups(self) -> None:
         """Responsibilities: _cached direct child reuse_."""
         module = ast.parse("value = left + right")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         index.nodes(module)
         first_children = index.children(module)
         second_children = index.children(module)
@@ -107,7 +108,7 @@ class PythonAstNodeIndexTest(unittest.TestCase):
     def test_subtree_scope_keeps_the_original_module_owner(self) -> None:
         """Responsibilities: _subtree lexical scope ownership_."""
         module = ast.parse("def run():\n    value = left + right\n")
-        index = PythonAstNodeIndex()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         function_selector = PythonFunctionSelector(module, index)
         functions = function_selector.nodes()
         function = functions[0]

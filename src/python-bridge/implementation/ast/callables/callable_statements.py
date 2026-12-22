@@ -8,11 +8,10 @@ from implementation.ast.protocols import (
 from implementation.rules.constants import PYTHON_VALUE_NAME_KEY
 from implementation.types import JsonObject
 
-
 class CallableStatements:
-    """Responsibilities: _statement normalization_, _docstring line exclusion_."""
+    """Responsibilities: _statement normalization_, _assignment value identity collection_."""
 
-    _node_index: PythonAstNodeIndexContract
+    _assignment_kind: str = "assignment"
 
     def _assignment_value_name(self, value: ast.AST) -> str:
         """Responsibilities: _assigned alias name extraction_."""
@@ -38,7 +37,7 @@ class CallableStatements:
             case ast.Tuple() | ast.List():
                 destructured = True
         statement: JsonObject = {
-            "kind": "assignment",
+            "kind": self._assignment_kind,
             "line": source_statement.lineno - 1,
             "simple_alias": simple_alias,
             "destructured": destructured,
@@ -80,6 +79,19 @@ class CallableStatements:
             case _:
                 return {}
 
+    def _multiple_assignment_statement(self, statement: ast.Assign) -> JsonObject:
+        """Responsibilities: _chained assignment statement normalization_."""
+        value_name = self._assignment_value_name(statement.value)
+        record: JsonObject = {
+            "kind": self._assignment_kind,
+            "line": statement.lineno - 1,
+            "simple_alias": len(value_name) > 0,
+            "destructured": False,
+        }
+        if value_name:
+            record[PYTHON_VALUE_NAME_KEY] = value_name
+        return record
+
     def _return_statement(self, item: ast.Return) -> JsonObject:
         """Responsibilities: _normalization output statement_."""
         statement: JsonObject = {
@@ -90,42 +102,6 @@ class CallableStatements:
             case ast.Name(id=name):
                 statement["name"] = name
         return statement
-
-    def _docstring_body(self, owner_node: ast.AST) -> list[ast.stmt]:
-        """Responsibilities: _docstring owner body selection_."""
-        match owner_node:
-            case ast.Module():
-                return owner_node.body
-            case ast.ClassDef():
-                return owner_node.body
-            case ast.FunctionDef():
-                return owner_node.body
-            case ast.AsyncFunctionDef():
-                return owner_node.body
-            case _:
-                return []
-
-    def _docstring_lines_for(self, callable_node: ast.AST) -> set[int]:
-        """Responsibilities: _collection docstring lines nested_."""
-        body = self._docstring_body(callable_node)
-        if not body:
-            return set()
-        return self._docstring_statement_lines(body[0])
-
-    def _docstring_statement_lines(self, statement: ast.stmt) -> set[int]:
-        """Responsibilities: _docstring statement source span_."""
-        if not self.string_statement(statement):
-            return set()
-        match statement:
-            case ast.Expr(
-                value=ast.Constant(value=str(), lineno=line, end_lineno=end_line),
-            ):
-                pass
-            case _:
-                return set()
-        if end_line is None:
-            end_line = line
-        return set(range(line, end_line + 1))
 
     def _append_assignment_value(self, result: set[int], statement_node: ast.AST) -> None:
         """Responsibilities: _assignment value identity recording_."""
@@ -146,18 +122,19 @@ class CallableStatements:
             case _:
                 result.add(id(value))
 
+    _node_index: PythonAstNodeIndexContract
+
     def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
-        """Responsibilities: _per-file AST index ownership_."""
+        """Responsibilities: _statement normalization dependencies_."""
         self._node_index = node_index
 
     def statement_node(self, item: ast.stmt) -> JsonObject:
         """Responsibilities: _classification normalization Python statement_."""
         match item:
             case ast.Assign():
-                target: ast.expr = ast.Constant(value=None)
-                if len(item.targets) == 1:
-                    target = item.targets[0]
-                return self._assignment_statement(item, target)
+                if len(item.targets) != 1:
+                    return self._multiple_assignment_statement(item)
+                return self._assignment_statement(item, item.targets[0])
             case ast.AnnAssign():
                 return self._assignment_statement(item, item.target)
             case ast.Return():
@@ -166,52 +143,8 @@ class CallableStatements:
                 return {"kind": "other", "line": item.lineno - 1}
 
     def assignment_value_ids(self, tree: ast.AST) -> set[int]:
-        """Responsibilities: _collection names assigned statement_."""
+        """Responsibilities: _assignment value identity collection_."""
         result: set[int] = set()
         for node in self._node_index.nodes(tree):
             self._append_assignment_value(result, node)
         return result
-
-    def body_without_docstring(self, body: list[ast.stmt]) -> list[ast.stmt]:
-        """Responsibilities: _removal leading docstring callable_."""
-        if body:
-            if self.string_statement(body[0]):
-                return body[1:]
-        return body
-
-    def collect_docstring_lines(
-        self,
-        root: ast.AST,
-    ) -> set[int]:
-        """Responsibilities: _collection source lines occupied_."""
-        lines: set[int] = set()
-        for node in self._node_index.nodes(root):
-            lines.update(self._docstring_lines_for(node))
-        return lines
-
-    def count_code_lines(
-        self,
-        root: ast.AST,
-        first_line: int,
-        last_line: int,
-    ) -> int:
-        """Responsibilities: _source line span analysis_."""
-        span_length = last_line - first_line
-        span_length += 1
-        docstring_line_count = 0
-        for line in self.collect_docstring_lines(root):
-            if first_line <= line <= last_line:
-                docstring_line_count += 1
-        return span_length - docstring_line_count
-
-    def string_statement(self, statement: ast.stmt) -> bool:
-        """Responsibilities: _classification statement string literal_."""
-        match statement:
-            case ast.Expr():
-                match statement.value:
-                    case ast.Constant(value=str()):
-                        return True
-                    case _:
-                        return False
-            case _:
-                return False

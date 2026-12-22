@@ -1,6 +1,6 @@
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { SourceFileAstContract } from "src/source_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
 import type { ParseLanguage } from "src/types";

@@ -1,8 +1,12 @@
 import ast
 import unittest
 
-from data_models import PythonCallableConditionInputs
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.data_models import PythonAstAdapterSet
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.aliases.python_callable_condition_context import (
     PythonCallableConditionContext,
 )
@@ -18,38 +22,23 @@ from implementation.rules.python_syntax.python_primary_call_assembly import (
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 from python_reference_test_support import PythonReferenceTestSupport
 
-
 class PythonCallableConditionContextTest(unittest.TestCase):
     """Responsibilities: _live condition aliases_, _enclosing test classification_."""
-
-    def _context_inputs(
-        self,
-        tree: ast.Module,
-    ) -> PythonCallableConditionInputs:
-        """Responsibilities: _AST condition index preparation_."""
-        index = PythonAstNodeIndex()
-        nodes = index.nodes(tree)
-        scopes = index.scopes(tree)
-        parents = {id(child): parent for parent in nodes for child in ast.iter_child_nodes(parent)}
-        support = PythonReferenceTestSupport()
-        calls = support.call_nodes(tree)
-        return PythonCallableConditionInputs(tree, index, nodes, scopes, parents, calls)
-
-    def _call(self, tree: ast.Module, name: str) -> ast.Call:
-        """Responsibilities: _named call selection_."""
-        support = PythonReferenceTestSupport()
-        calls = support.call_nodes(tree)
-        return next(node for node in calls if ast.unparse(node).startswith(name + "("))
 
     def test_live_alias_in_condition_is_classified_from_ast(self) -> None:
         """Responsibilities: _live alias analysis result_."""
         tree = ast.parse(
             "def run(value):\n    enabled = callable(value)\n    if enabled:\n        perform()\n",
         )
-        inputs = self._context_inputs(tree)
-        context = PythonCallableConditionContext(inputs.nodes, inputs.scopes, inputs.parents)
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        nodes = index.nodes(tree)
+        scopes = index.scopes(tree)
+        parents = {id(child): parent for parent in nodes for child in ast.iter_child_nodes(parent)}
+        support = PythonReferenceTestSupport()
+        calls = support.call_nodes(tree)
+        context = PythonCallableConditionContext(nodes, scopes, parents, PythonAstTraversalAdapter())
 
-        call = self._call(tree, "callable")
+        call = next(node for node in calls if ast.unparse(node).startswith("callable("))
         result = context.contains_callable_condition(call)
         self.assertEqual(
             result,
@@ -65,10 +54,15 @@ class PythonCallableConditionContextTest(unittest.TestCase):
             "    if enabled:\n"
             "        perform()\n",
         )
-        inputs = self._context_inputs(tree)
-        context = PythonCallableConditionContext(inputs.nodes, inputs.scopes, inputs.parents)
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        nodes = index.nodes(tree)
+        scopes = index.scopes(tree)
+        parents = {id(child): parent for parent in nodes for child in ast.iter_child_nodes(parent)}
+        support = PythonReferenceTestSupport()
+        calls = support.call_nodes(tree)
+        context = PythonCallableConditionContext(nodes, scopes, parents, PythonAstTraversalAdapter())
 
-        call = self._call(tree, "callable")
+        call = next(node for node in calls if ast.unparse(node).startswith("callable("))
         result = context.contains_callable_condition(call)
         self.assertEqual(
             result,
@@ -80,8 +74,11 @@ class PythonCallableConditionContextTest(unittest.TestCase):
         tree = ast.parse(
             "def test_feature():\n    verify()\ndef helper():\n    verify()\n",
         )
-        inputs = self._context_inputs(tree)
-        context = PythonCallableConditionContext(inputs.nodes, inputs.scopes, inputs.parents)
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        nodes = index.nodes(tree)
+        scopes = index.scopes(tree)
+        parents = {id(child): parent for parent in nodes for child in ast.iter_child_nodes(parent)}
+        context = PythonCallableConditionContext(nodes, scopes, parents, PythonAstTraversalAdapter())
         support = PythonReferenceTestSupport()
         expression_statements = support.expression_statements(tree)
         test_statement, helper_statement = expression_statements
@@ -92,24 +89,44 @@ class PythonCallableConditionContextTest(unittest.TestCase):
             [True, False],
         )
 
-    def _cached_condition_setup(self) -> PythonCallableConditionInputs:
-        """Responsibilities: _cached context fixture assembly_."""
-        source = "def test_run():\n    if ready():\n        perform()\n"
-        tree = ast.parse(source)
-        return self._context_inputs(tree)
-
     def test_condition_context_reuses_cached_ast_children(self) -> None:
-        """Responsibilities: _cached AST child reuse_, _parent ownership preservation_."""
-        inputs = self._cached_condition_setup()
-        source = ast.unparse(inputs.tree)
+        """Responsibilities: _cached AST child reuse_."""
+        source_text = "def test_run():\n    if ready():\n        perform()\n"
+        tree = ast.parse(source_text)
         options_factory = PythonCollectorFixtureOptionsFactory()
-        options = options_factory.create(inputs.tree, source)
-        component_context = PythonCodingIssueComponentContext(options)
-        component_context.source().node_index.nodes(inputs.tree)
-        binding_index = PythonNameBindingIndex(inputs.tree, inputs.node_index)
+        options = options_factory.create(tree, ast.unparse(tree))
+        ast_adapters = PythonAstAdapterSet(
+            PythonAstTraversalAdapter(),
+            PythonAstSourceAdapter(),
+            PythonAstTraversalAdapter(),
+            PythonPerfCounterAdapter(),
+        )
+        component_context = PythonCodingIssueComponentContext(options, ast_adapters, PythonPerfCounterAdapter())
+        node_index = component_context.source().node_index
+        first_nodes = node_index.nodes(tree)
+        second_nodes = node_index.nodes(tree)
+
+        self.assertIs(first_nodes, second_nodes)
+
+    def test_assembled_condition_context_classifies_test_calls(self) -> None:
+        """Responsibilities: _test callable classification_."""
+        tree = ast.parse("def test_run():\n    if ready():\n        perform()\n")
+        options_factory = PythonCollectorFixtureOptionsFactory()
+        options = options_factory.create(tree, ast.unparse(tree))
+        ast_adapters = PythonAstAdapterSet(
+            PythonAstTraversalAdapter(),
+            PythonAstSourceAdapter(),
+            PythonAstTraversalAdapter(),
+            PythonPerfCounterAdapter(),
+        )
+        component_context = PythonCodingIssueComponentContext(options, ast_adapters, PythonPerfCounterAdapter())
+        node_index = component_context.source().node_index
+        binding_index = PythonNameBindingIndex(tree, node_index)
         assembly = PythonPrimaryCallAssembly(component_context, binding_index)
         condition_context = assembly.condition_context()
-        calls = inputs.calls
+        reference_support = PythonReferenceTestSupport()
+        calls = reference_support.call_nodes(tree)
+
         self.assertEqual(
             [condition_context.test_function(call) for call in calls],
             [True, True],

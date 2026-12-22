@@ -57,8 +57,8 @@ class PythonCodingIssueArrayState:
                 context.source().tree,
                 context.source().node_index,
                 PythonArrayTypeInspector(frozenset({"list", "List"})),
-                PythonReturnArrayAnalyzer(),
-                PythonReferenceAliases(PythonReferenceAliasState()),
+                PythonReturnArrayAnalyzer(context.source().node_index),
+                PythonReferenceAliases(PythonReferenceAliasState(), context.ast_adapters().source),
                 declarations,
             ),
         )

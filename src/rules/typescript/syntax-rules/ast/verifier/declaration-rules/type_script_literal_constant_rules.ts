@@ -1,5 +1,6 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
@@ -7,15 +8,16 @@ import type { ViolationContract } from "src/reporting_protocols";
 import { LiteralConstantReferenceIndex } from "src/rules/literal_constant_reference_index";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ProjectContextViolationsByScope, ProjectViolationsByFile } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _TypeScript project literal verification_, _source diagnostics_. **/
 export class TypeScriptLiteralConstantRules implements ASTSourceRuleContract {
 	private readonly _violations_by_project: ProjectContextViolationsByScope;
 	private readonly _constant_rule: DiagnosticRuleContract;
 	private readonly _repeated_rule: DiagnosticRuleContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _project file violation lookup_. **/
 	private violations_by_file(
@@ -39,7 +41,13 @@ export class TypeScriptLiteralConstantRules implements ASTSourceRuleContract {
 		const sources = project
 			.files()
 			.filter((source) => source.language === TYPESCRIPT_LANGUAGE && source.file_name.product());
-		const index = new LiteralConstantReferenceIndex(sources, this._constant_rule, this._repeated_rule, stage_timer);
+		const index = new LiteralConstantReferenceIndex(
+			sources,
+			this._constant_rule,
+			this._repeated_rule,
+			stage_timer,
+			new SourceReferenceIndex<string>(),
+		);
 		index.register_constants();
 		index.register_references();
 		const grouped = new Map<string, ViolationContract[]>();
@@ -51,28 +59,9 @@ export class TypeScriptLiteralConstantRules implements ASTSourceRuleContract {
 		return grouped;
 	}
 
-	/** Responsibilities: _project literal diagnostic publication_. **/
-	private append_project_violations(request: TypeScriptNodeVerificationRequest): void {
-		const { file } = request.context.state().source;
-		const { rule_scope } = request.context.state().project;
-		if (!rule_scope.project_scope()) {
-			return;
-		}
-		const violations_by_file = this.violations_by_file(
-			rule_scope.project_analysis().context(),
-			request.context.state().analysis.stage_timer,
-		);
-		const violations = violations_by_file.get(file);
-		if (violations === undefined) {
-			return;
-		}
-		for (const violation of violations) {
-			request.context.append_violation(violation);
-		}
-	}
-
 	/** Responsibilities: _literal constant rule initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._violations_by_project = new WeakMap();
 		this._constant_rule = new DiagnosticRule(RULE_IDS.literal_constant_reuse);
 		this._repeated_rule = new DiagnosticRule(RULE_IDS.repeated_literal);
@@ -85,9 +74,23 @@ export class TypeScriptLiteralConstantRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _project literal diagnostic publication_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isSourceFile(request.node)) {
-			return;
-		}
-		this.append_project_violations(request);
+		this._typescript.syntax.source_file(request.node).visit(() => {
+			const { file } = request.context.state().source;
+			const { rule_scope } = request.context.state().project;
+			if (!rule_scope.project_scope()) {
+				return;
+			}
+			const violations_by_file = this.violations_by_file(
+				rule_scope.project_analysis().context(),
+				request.context.state().analysis.stage_timer,
+			);
+			const violations = violations_by_file.get(file);
+			if (violations === undefined) {
+				return;
+			}
+			for (const violation of violations) {
+				request.context.append_violation(violation);
+			}
+		}, () => undefined);
 	}
 }

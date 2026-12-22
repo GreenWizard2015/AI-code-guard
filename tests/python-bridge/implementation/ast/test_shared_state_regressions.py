@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 
 
 class SharedStateRegressionTest(unittest.TestCase):
@@ -17,7 +19,7 @@ def test_state():
     shared.append(1)
     shared.append(2)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("test-order-dependency", issues)
@@ -33,7 +35,7 @@ def test_first():
 def test_second():
     shared.append(2)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("test-order-dependency", issues)
@@ -50,7 +52,7 @@ def test_second():
     shared = []
     shared.append(2)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("test-order-dependency", issues)
@@ -67,7 +69,7 @@ class Second:
     def run(self):
         return 2
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "python-static-method"]
 
         self.assertEqual([issue["line"] for issue in issues], [2])
@@ -88,7 +90,7 @@ class Outer:
         def run(self):
             return 2
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "python-static-method"]
 
         self.assertEqual(issues, [])

@@ -1,4 +1,8 @@
 import type { TypeScriptLexicalScopeContract } from "src/model/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _declaration scope resolution_, _assignment scope resolution_. **/
@@ -8,6 +12,9 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 	private readonly _lexical_scope_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _declarations: Map<string, { node: ts.Node; scope: ts.Node }[]>;
 	private readonly _indexed_sources: WeakSet<ts.SourceFile>;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
 
 	/** Responsibilities: _nearest function scope_. **/
 	private nearest_function_scope(function_scope_query: ts.Node): ts.Node {
@@ -25,7 +32,9 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 	private nearest_lexical_scope(lexical_scope_query: ts.Node): ts.Node {
 		let current: ts.Node | undefined = lexical_scope_query;
 		while (current !== undefined) {
-			if (this._lexical_scope_kinds.has(current.kind) || this._function_scope_kinds.has(current.kind)) {
+			const is_lexical_scope = this._lexical_scope_kinds.has(current.kind);
+			const is_function_scope = this._function_scope_kinds.has(current.kind);
+			if (is_lexical_scope || is_function_scope) {
 				return current;
 			}
 			current = current.parent;
@@ -35,11 +44,17 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 
 	/** Responsibilities: _binding declaration storage_. **/
 	private declaration_name(declaration: ts.Node): string {
-		if (ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name)) {
-			return declaration.name.text;
+		if (this._members.is_variable_declaration(declaration)) {
+			const name = declaration.name;
+			if (this._expression_shape.is_identifier(name)) {
+				return name.text;
+			}
 		}
-		if (ts.isParameter(declaration) && ts.isIdentifier(declaration.name)) {
-			return declaration.name.text;
+		if (this._members.is_parameter(declaration)) {
+			const name = declaration.name;
+			if (this._expression_shape.is_identifier(name)) {
+				return name.text;
+			}
 		}
 		return "";
 	}
@@ -83,7 +98,7 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 	}
 
 	/** Responsibilities: _scope resolver initialization_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(source_file: ts.SourceFile, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._function_scope_kinds = new Set([
 			ts.SyntaxKind.FunctionDeclaration,
 			ts.SyntaxKind.MethodDeclaration,
@@ -102,21 +117,24 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 			ts.SyntaxKind.SourceFile,
 		]);
 		this._source_file = source_file;
+		this._members = ast_adapters.declarations.members;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._control_statements = ast_adapters.statements.control;
 		this._declarations = new Map<string, { node: ts.Node; scope: ts.Node }[]>();
 		this._indexed_sources = new WeakSet<ts.SourceFile>();
 	}
 
 	/** Responsibilities: _declaration lexical scope_. **/
 	public declaration_scope(declaration: ts.Node): ts.Node {
-		if (ts.isParameter(declaration)) {
+		if (this._members.is_parameter(declaration)) {
 			return this.nearest_function_scope(declaration);
 		}
-		if (ts.isVariableDeclaration(declaration)) {
-			if (ts.isCatchClause(declaration.parent)) {
+		if (this._members.is_variable_declaration(declaration)) {
+			if (this._control_statements.is_catch_clause(declaration.parent)) {
 				return declaration.parent;
 			}
 			const declaration_list = declaration.parent;
-			if (ts.isVariableDeclarationList(declaration_list)) {
+			if (this._members.is_declaration_list(declaration_list)) {
 				if ((declaration_list.flags & ts.NodeFlags.BlockScoped) !== 0) {
 					return this.nearest_lexical_scope(declaration);
 				}
@@ -128,14 +146,15 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 	/** Responsibilities: _assignment binding scope_. **/
 	public assignment_scope(assignment: ts.Node): ts.Node {
 		this.ensure_declarations();
-		if (!ts.isBinaryExpression(assignment)) {
+		if (!this._expression_shape.is_binary_expression(assignment)) {
 			return this.declaration_scope(assignment);
 		}
-		if (!ts.isIdentifier(assignment.left)) {
+		const left = assignment.left;
+		if (!this._expression_shape.is_identifier(left)) {
 			return this.declaration_scope(assignment);
 		}
 		for (const scope of this.scope_chain(assignment)) {
-			if (this.has_prior_declaration(assignment.left.text, scope, assignment)) {
+			if (this.has_prior_declaration(left.text, scope, assignment)) {
 				return scope;
 			}
 		}
@@ -147,7 +166,9 @@ export class TypeScriptLexicalScope implements TypeScriptLexicalScopeContract {
 		const scopes: ts.Node[] = [];
 		let current: ts.Node | undefined = origin;
 		while (current !== undefined) {
-			if (this._lexical_scope_kinds.has(current.kind) || this._function_scope_kinds.has(current.kind)) {
+			const is_lexical_scope = this._lexical_scope_kinds.has(current.kind);
+			const is_function_scope = this._function_scope_kinds.has(current.kind);
+			if (is_lexical_scope || is_function_scope) {
 				scopes.push(current);
 			}
 			current = current.parent;

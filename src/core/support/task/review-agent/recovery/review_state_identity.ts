@@ -1,5 +1,5 @@
-import { type Hash, createHash } from "node:crypto";
-import { join, relative } from "node:path";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import type { ReviewStateIdentityContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
@@ -10,6 +10,8 @@ export class ReviewStateIdentity implements ReviewStateIdentityContract {
 	private readonly _ignored_directories: Set<string>;
 	private readonly _root: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _review source file discovery_. **/
 	private source_files(directory: string): string[] {
@@ -18,7 +20,7 @@ export class ReviewStateIdentity implements ReviewStateIdentityContract {
 			if (entry.is_directory && this._ignored_directories.has(entry.name)) {
 				continue;
 			}
-			const file = join(directory, entry.name);
+			const file = this._path_adapter.join(directory, entry.name);
 			if (entry.is_directory) {
 				files.push(...this.source_files(file));
 				continue;
@@ -31,31 +33,40 @@ export class ReviewStateIdentity implements ReviewStateIdentityContract {
 	}
 
 	/** Responsibilities: _file identity framing_. **/
-	private append_file_identity(digest: Hash, file: string): void {
-		const name = relative(this._root, file);
+	private append_file_identity(parts: Uint8Array[], file: string): void {
+		const name = this._path_adapter.relative(this._root, file);
+		const name_bytes = Buffer.from(name, "utf8");
 		const content = Buffer.from(this._file_io.file(file).file_text(), "utf8");
-		digest.update(`${Buffer.byteLength(name)}\0`);
-		digest.update(name);
-		digest.update(`${content.byteLength}\0`);
-		digest.update(content);
+		parts.push(
+			Buffer.from(`${name_bytes.byteLength}\0`, "utf8"),
+			name_bytes,
+			Buffer.from(`${content.byteLength}\0`, "utf8"),
+			content,
+		);
 	}
 
 	/** Responsibilities: _review input identity_. **/
-	public constructor(root: string, file_io: IOContract) {
+	public constructor(
+		root: string,
+		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+	) {
 		this._ignored_directories = IGNORED_DIRS;
 		this._root = root;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
+		this._crypto_adapter = crypto_adapter;
 	}
 
 	/** Responsibilities: _review input identity calculation_. **/
 	public value(): string {
-		const digest = createHash("sha256");
 		const files = this.source_files(this._root).sort();
-		digest.update(`${files.length}\0`);
+		const parts: Uint8Array[] = [Buffer.from(`${files.length}\0`, "utf8")];
 		for (const file of files) {
-			this.append_file_identity(digest, file);
+			this.append_file_identity(parts, file);
 		}
-		return digest.digest("hex");
+		return this._crypto_adapter.digest_bytes(parts);
 	}
 
 	/** Responsibilities: _review input identity matching_. **/

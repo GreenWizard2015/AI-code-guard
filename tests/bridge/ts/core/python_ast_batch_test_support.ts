@@ -1,8 +1,13 @@
+import type { PythonBatchAstOptions } from "src/core/python-ast/types";
 import { AstModel } from "src/core/ast_model";
 import { PythonAstWorkerBatch } from "src/core/python-ast/python_ast_worker_batch";
 import type { PythonAstBridgeOptions, PythonAstWorkerAsts, PythonAstWorkerResponse } from "src/core/python-ast/types";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { LintStageTimer } from "src/lint_stage_timer";
-import type { NormalizedAstFile, PythonBatchAstOptions } from "src/model/ast/normalized_ast_types";
+import type { ProjectContextAdapters } from "src/core/context/types";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type {
 	PythonAstWorkerBatchContract,
@@ -16,8 +21,12 @@ import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 export class PythonAstBatchScenario implements PythonAstWorkerContract, PythonAstWorkerBatchOwnerContract {
 	private _ast_model: AstModel;
 	private readonly _analysis_identity: ProjectAnalysisIdentity;
+	private readonly _default_stage_timer: LintStageTimer;
 	private readonly split_batch_enabled = true;
 	private readonly _file_io: InMemoryFileIO;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	private _omitted_name: string;
 	private _response_batch_id: string;
 	private _pending_sources: Map<string, string>;
@@ -43,10 +52,25 @@ export class PythonAstBatchScenario implements PythonAstWorkerContract, PythonAs
 	}
 
 	/** Responsibilities: _batch response scenario initialization_. **/
-	public constructor(omitted_name = "", response_batch_id = "") {
+	public constructor(
+		file_io: InMemoryFileIO,
+		default_stage_timer: LintStageTimer,
+		adapters: Pick<ProjectContextAdapters, "node_crypto_adapter" | "unique_token_adapter" | "node_path_adapter">,
+		omitted_name = "",
+		response_batch_id = "",
+	) {
 		this._ast_model = new AstModel("python");
-		this._file_io = new InMemoryFileIO();
-		this._analysis_identity = new ProjectAnalysisIdentity(this._file_io);
+		this._file_io = file_io;
+		this._default_stage_timer = default_stage_timer;
+		this._crypto_adapter = adapters.node_crypto_adapter;
+		this._unique_token_adapter = adapters.unique_token_adapter;
+		this._path_adapter = adapters.node_path_adapter;
+		this._analysis_identity = new ProjectAnalysisIdentity(
+			this._file_io,
+			this._crypto_adapter,
+			this._path_adapter,
+			PROJECT_ROOT,
+		);
 		this._omitted_name = omitted_name;
 		this._response_batch_id = response_batch_id;
 		this._pending_sources = new Map<string, string>();
@@ -127,9 +151,13 @@ export class PythonAstBatchScenario implements PythonAstWorkerContract, PythonAs
 		return {
 			worker: this,
 			analysis_identity: this._analysis_identity,
+			default_stage_timer: this._default_stage_timer,
 			split_batch_enabled: this.split_batch_enabled,
 			file_io: this._file_io,
 			cache_enabled: false,
+			path_adapter: this._path_adapter,
+			crypto_adapter: this._crypto_adapter,
+			unique_token_adapter: this._unique_token_adapter,
 		};
 	}
 

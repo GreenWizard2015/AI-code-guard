@@ -70,7 +70,7 @@ class PythonTemporalAccess:
         return any(
             self._receiver_store_classification(target_node)
             for target in self._assignment_targets(statement)
-            for target_node in ast.walk(target)
+            for target_node in self._node_index.nodes(target)
         )
 
     def _first_receiver_boundary(

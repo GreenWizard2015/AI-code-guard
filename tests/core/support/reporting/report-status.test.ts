@@ -5,61 +5,25 @@ import { ReportStatus } from "src/core/support/reporting/report_status";
 import { ViolationValue } from "src/model/violation_value";
 
 describe("report status", () => {
-	/** Responsibilities: _diagnostic fixture creation_. **/
-	const create_violation = (file: string, priority: number, message: string): ViolationValue =>
-		new ViolationValue({ file, line: 1, message, hint: "fix", rule_id: "parse-error", priority });
-
-	test("summarizes diagnostics", () => {
+	test("summarizes diagnostics and counts distinct files", () => {
 		const status = new ReportStatus([
-			create_violation("a.ts", 2, "priority 2"),
-			create_violation("b.ts", 1, "priority 1"),
+			new ViolationValue({ file: "a.ts", line: 1, message: "first", hint: "fix", rule_id: "parse-error", scope_category: "file" }),
+			new ViolationValue({ file: "a.ts", line: 2, message: "second", hint: "fix", rule_id: "parse-error", scope_category: "file" }),
+			new ViolationValue({ file: "b.ts", line: 1, message: "third", hint: "fix", rule_id: "parse-error", scope_category: "project" }),
 		]);
-		expect(status.summary()).toBe("Total issues: 2.\nTotal files: 2.");
-	});
-
-	test("priority 1 does not fail", () => {
-		const status = new ReportStatus([create_violation("a.ts", 1, "priority 1")]);
-		expect(status.warnings()).toBe(false);
-	});
-
-	test("priority 0 fails", () => {
-		const status = new ReportStatus([create_violation("a.ts", 0, "priority 0")]);
-		expect(status.warnings()).toBe(true);
-	});
-
-	test("priorities 2 and 3 fail", () => {
-		const priority_2_status = new ReportStatus([create_violation("a.ts", 2, "priority 2")]);
-		const priority_3_status = new ReportStatus([create_violation("a.ts", 3, "priority 3")]);
-		expect({ priority_2: priority_2_status.warnings(), priority_3: priority_3_status.warnings() }).toEqual({
-			priority_2: true,
-			priority_3: true,
+		expect({ summary: status.summary(), counts: status.counts(), failed: status.failed() }).toEqual({
+			summary: "Total issues: 3.\nTotal files: 2.",
+			counts: { total: 3, files: 2 },
+			failed: true,
 		});
 	});
 
-	test("summary counts diagnostics without classifying their priorities", () => {
-		const violations = Array.from({ length: 9 }, (_, priority) =>
-			create_violation(`priority-${priority}.ts`, priority, `priority ${priority}`),
-		);
-		const status = new ReportStatus(violations);
-		expect(status.summary()).toBe("Total issues: 9.\nTotal files: 9.");
-	});
-
-	test("empty status does not fail", () => {
+	test("empty status has zero counts and no failure state", () => {
 		const status = new ReportStatus([]);
-		expect({ summary: status.summary(), warnings: status.warnings() }).toEqual({
+		expect({ summary: status.summary(), counts: status.counts(), failed: status.failed() }).toEqual({
 			summary: "Total issues: 0.\nTotal files: 0.",
-			warnings: false,
-		});
-	});
-
-	test("functions files do not fail with no diagnostics", () => {
-		const status = new ReportStatus([]);
-		expect({
-			summary: status.summary(),
-			warnings: status.warnings(),
-		}).toEqual({
-			summary: "Total issues: 0.\nTotal files: 0.",
-			warnings: false,
+			counts: { total: 0, files: 0 },
+			failed: false,
 		});
 	});
 });

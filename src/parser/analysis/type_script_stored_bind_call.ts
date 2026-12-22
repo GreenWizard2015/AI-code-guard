@@ -5,6 +5,7 @@ import type {
 } from "src/parser/analysis/protocols";
 import type { CallableStaticValueResolver } from "src/runtime_types";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _bind invocation analysis_, _member classification_. **/
@@ -15,16 +16,15 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 	private readonly _member_aliases: TypeScriptMemberAliasesContract;
 	private readonly _node: ts.CallExpression;
 	private readonly _static_value: CallableStaticValueResolver;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _element member chain resolution_. **/
 	private element_member_chain(expression: ts.ElementAccessExpression): string[] {
 		const argument = expression.argumentExpression;
-		if (!ts.isStringLiteral(argument) && !ts.isNoSubstitutionTemplateLiteral(argument)) {
-			return [];
-		}
+		const string_like = this._expressions.literals.string_like({ node: argument });
 		const chain = this.static_member_chain(expression.expression);
-		chain.push(argument.text);
-		return chain;
+		const member_chain = string_like.map((node) => [...chain, node.text], () => []);
+		return member_chain;
 	}
 
 	/** Responsibilities: _named member chain resolution_. **/
@@ -36,13 +36,13 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 
 	/** Responsibilities: _static member chain resolution_. **/
 	private static_member_chain(expression: ts.Expression): string[] {
-		if (ts.isIdentifier(expression)) {
+		if (this._expressions.shape.is_identifier(expression)) {
 			return [expression.text];
 		}
-		if (ts.isPropertyAccessExpression(expression)) {
+		if (this._expressions.shape.is_property_access(expression)) {
 			return this.named_member_chain(expression);
 		}
-		if (!ts.isElementAccessExpression(expression)) {
+		if (!this._expressions.shape.is_element_access(expression)) {
 			return [];
 		}
 		return this.element_member_chain(expression);
@@ -51,7 +51,7 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 	/** Responsibilities: _Function bind invocation_. **/
 	private function_bind_call(): boolean {
 		const call_target = this._node.expression;
-		if (!ts.isPropertyAccessExpression(call_target)) {
+		if (!this._expressions.shape.is_property_access(call_target)) {
 			return false;
 		}
 		if (call_target.name.text !== "call") {
@@ -63,7 +63,7 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 	/** Responsibilities: _member alias forwarding_. **/
 	private stored_forwarding(): boolean {
 		const call_target = this._node.expression;
-		if (!ts.isPropertyAccessExpression(call_target)) {
+		if (!this._expressions.shape.is_property_access(call_target)) {
 			return false;
 		}
 		if (call_target.name.text !== "call" && call_target.name.text !== "apply") {
@@ -74,7 +74,7 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 
 	/** Responsibilities: _bind member classification_. **/
 	private bind_member(): boolean {
-		if (ts.isIdentifier(this._expression)) {
+		if (this._expressions.shape.is_identifier(this._expression)) {
 			return this._alias_declarations.member_alias_property(
 				this._expression,
 				this._node,
@@ -82,10 +82,10 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 				this._member_aliases,
 			);
 		}
-		if (ts.isPropertyAccessExpression(this._expression)) {
+		if (this._expressions.shape.is_property_access(this._expression)) {
 			return this._expression.name.text === this._bind_name;
 		}
-		if (!ts.isElementAccessExpression(this._expression)) {
+		if (!this._expressions.shape.is_element_access(this._expression)) {
 			return false;
 		}
 		if (this._expression.argumentExpression === undefined) {
@@ -102,14 +102,15 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 		this._member_aliases = options.member_aliases;
 		this._node = options.node;
 		this._static_value = options.static_value;
+		this._expressions = options.expressions;
 	}
 
 	/** Responsibilities: _bind member aliases_. **/
 	public stored_member(member: ts.Expression): boolean {
-		if (ts.isIdentifier(member)) {
+		if (this._expressions.shape.is_identifier(member)) {
 			return this._alias_declarations.member_alias_property(member, this._node, this._bind_name, this._member_aliases);
 		}
-		if (ts.isPropertyAccessExpression(member)) {
+		if (this._expressions.shape.is_property_access(member)) {
 			if (member.name.text !== this._bind_name) {
 				return this._alias_declarations.member_alias_property(
 					member.expression,
@@ -120,7 +121,7 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 			}
 			return true;
 		}
-		return ts.isElementAccessExpression(member);
+		return this._expressions.shape.is_element_access(member);
 	}
 
 	/** Responsibilities: _bind call classification_. **/

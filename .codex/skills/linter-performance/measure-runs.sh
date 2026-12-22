@@ -67,7 +67,7 @@ while (($# > 0)); do
 				exit 2
 			fi
 			case "$2" in
-				--root|--policy|--batch-size|--review-agent|--root=*|--policy=*|--batch-size=*|--review-agent=*)
+				--root|--batch-size|--review-agent|--root=*|--batch-size=*|--review-agent=*)
 					printf 'Cannot override required linter option: %s\n' "$2" >&2
 					exit 2
 					;;
@@ -131,7 +131,6 @@ run_guard() {
 	/usr/bin/time -f "${run_label}_WALL_TIME_SECONDS=%e" \
 		"$guard_command" \
 		--root "$target" \
-		--policy all \
 		--batch-size 10000 \
 		"${linter_arguments[@]}" \
 		>"$output_file" 2>&1

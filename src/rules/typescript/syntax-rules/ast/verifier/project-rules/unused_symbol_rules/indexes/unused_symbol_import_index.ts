@@ -16,14 +16,14 @@ import type {
 	UnusedImporterNameBuckets,
 	UnusedSourceImportCache,
 	UnusedSymbolDefinition,
-} from "src/core/types";
+} from "src/core/unused_symbol_types";
 import { UnusedSymbolDefinitionLookup } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_definition_lookup";
-import { UnusedSymbolAliasIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_alias_index";
 import { PythonReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_graph";
 import { PythonReexportTraversal } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_traversal";
 import { TypeScriptReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_graph";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";
+import type { UnusedSymbolImportIndexOptions } from "src/rules/unused_symbol_rule_types";
 
 /** Responsibilities: _imported definition indexing_, _language-specific re-export resolution_, _source registration invalidation_. **/
 export class UnusedSymbolImportIndex implements UnusedSymbolImportIndexContract {
@@ -107,19 +107,23 @@ export class UnusedSymbolImportIndex implements UnusedSymbolImportIndexContract 
 	}
 
 	/** Responsibilities: _import index initialization_. **/
-	public constructor(
-		scanner: ProjectSourceScanContract,
-		available_files: Set<string>,
-		definitions_by_file: ReadonlyMap<string, readonly UnusedSymbolDefinition[]>,
-		import_cache: UnusedSourceImportCache,
-	) {
+	public constructor(options: UnusedSymbolImportIndexOptions) {
+		const {
+			scanner,
+			available_files,
+			definitions_by_file,
+			import_cache,
+			alias_index,
+			module_binding_adapter,
+			expression_literal_adapter,
+		} = options;
 		this._scanner = scanner;
 		this._available_files = available_files;
 		this._definitions = new UnusedSymbolDefinitionLookup(definitions_by_file);
 		this._import_cache = import_cache;
 		this._imported_definition_cache = new Map<string, Map<string, UnusedDefinitionMatches>>();
 		this._definitions_by_importer = new Map();
-		this._alias_index = new UnusedSymbolAliasIndex();
+		this._alias_index = alias_index;
 		this._sources_by_path = new Map<string, LintSourceRecordData>();
 		this._exports_by_file = new Map<string, ReadonlySet<string>>();
 		const reexport_options: PythonReexportGraphOptions = {
@@ -131,12 +135,14 @@ export class UnusedSymbolImportIndex implements UnusedSymbolImportIndexContract 
 			exports_by_file: this._exports_by_file,
 		};
 		this._python_reexports = new PythonReexportGraph(reexport_options);
-		this._typescript_reexports = new TypeScriptReexportGraph(
+		this._typescript_reexports = new TypeScriptReexportGraph({
 			scanner,
 			available_files,
-			this._sources_by_path,
+			sources_by_path: this._sources_by_path,
 			definitions_by_file,
-		);
+			module_binding_adapter,
+			expression_literal_adapter,
+		});
 	}
 
 	/** Responsibilities: _source and export registration_. **/

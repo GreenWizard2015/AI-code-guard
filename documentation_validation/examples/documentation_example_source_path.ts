@@ -1,5 +1,3 @@
-import { isAbsolute, normalize, win32 } from "node:path";
-
 /** Responsibilities: _example source path validation_, _CLI file recognition_. **/
 export class DocumentationExampleSourcePath {
 	private readonly _value: string;
@@ -9,10 +7,24 @@ export class DocumentationExampleSourcePath {
 		if (this._value.length === 0 || this._value.includes("\\")) {
 			return false;
 		}
-		if (isAbsolute(this._value) || win32.isAbsolute(this._value)) {
+		if (this._value.startsWith("/") || /^[A-Za-z]:\//u.test(this._value)) {
 			return false;
 		}
 		return !this._value.split(/[\\/]/u).includes("..");
+	}
+
+	/** Responsibilities: _duplicate path normalization_. **/
+	private normalized_path(): string {
+		const trailing_separator = this._value.endsWith("/");
+		const segments = this._value.split("/").filter((segment) => segment.length > 0 && segment !== ".");
+		const normalized = segments.join("/");
+		if (trailing_separator && normalized.length > 0) {
+			return `${normalized}/`;
+		}
+		if (normalized.length > 0) {
+			return normalized;
+		}
+		return trailing_separator ? "./" : ".";
 	}
 
 	/** Responsibilities: _source path initialization_. **/
@@ -29,7 +41,7 @@ export class DocumentationExampleSourcePath {
 
 	/** Responsibilities: _source path issue collection_. **/
 	public append_issues(issues: string[], seen: Set<string>): void {
-		const normalized_path = normalize(this._value).replaceAll("\\", "/");
+		const normalized_path = this.normalized_path();
 		if (!this.valid()) {
 			issues.push(`${this._value} must be a relative path inside the example project`);
 			return;

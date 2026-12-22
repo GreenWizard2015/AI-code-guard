@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 
 describe("in-memory project source text", () => {
@@ -9,6 +10,7 @@ describe("in-memory project source text", () => {
 				[`${root}/windows.ts`, "first\r\nsecond\r\n"],
 				[`${root}/plain.ts`, "first\nsecond\n"],
 			]),
+			new NodePathAdapter(),
 		);
 		const text = {
 			windows: source.source_text(`${root}/windows.ts`),
@@ -19,7 +21,7 @@ describe("in-memory project source text", () => {
 	});
 
 	test("returns an empty string for a path outside the source snapshot", () => {
-		const source = new InMemoryProjectSourceIO(new Map());
+		const source = new InMemoryProjectSourceIO(new Map(), new NodePathAdapter());
 		const available = source.source_available("/virtual/missing.ts");
 		const text = source.source_text("/virtual/missing.ts");
 

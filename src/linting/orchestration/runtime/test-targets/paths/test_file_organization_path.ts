@@ -1,8 +1,10 @@
-import { join } from "node:path";
-import { DUNDER_TESTS_DIRECTORY_NAME } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { DUNDER_TESTS_DIRECTORY_NAME, LINTER_TEST_PATH_CATEGORY_LABELS } from "src/constants";
+import type { TestFileOrganizationPathContract } from "src/testing_protocols";
+import type { TestPathCheckerContract } from "src/testing_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
-import type { TestFileOrganizationPathContract, TestPathCheckerContract } from "src/testing_protocols";
 import { TestPathKind } from "src/types";
+import type { TestFileOrganizationPathOptions } from "src/linting/orchestration/runtime/test-targets/paths/types";
 
 /** Responsibilities: _test file structure_, _test module path derivation_. **/
 export class TestFileOrganizationPath implements TestFileOrganizationPathContract {
@@ -14,6 +16,8 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 	private readonly _root: string;
 	private readonly _test_path_syntax: TestPathSyntaxContract;
 	private readonly _test_scope_directories: ReadonlySet<string>;
+	private readonly _central_category: boolean;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _source module prefix_. **/
 	private module_prefix(start: number, end: number): boolean {
@@ -92,11 +96,11 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 		if (source_module_segments.length === 1 && source_module_segments[0] === "src") {
 			return false;
 		}
-		const root_path = join(this._project_root, ...source_module_segments);
+		const root_path = this._path_adapter.join(this._project_root, ...source_module_segments);
 		if (this._path_checker.directory(root_path)) {
 			return true;
 		}
-		const source_path = join(this._project_root, "src", ...source_module_segments);
+		const source_path = this._path_adapter.join(this._project_root, "src", ...source_module_segments);
 		if (this._path_checker.directory(source_path)) {
 			return true;
 		}
@@ -110,33 +114,39 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 
 	/** Responsibilities: _test file path initialization_. **/
 	public constructor(
-		project_root: string,
-		path_checker: TestPathCheckerContract,
-		file: string,
-		test_path_syntax: TestPathSyntaxContract,
-		test_scope_directories: ReadonlySet<string>,
+		options: TestFileOrganizationPathOptions,
 	) {
-		this._project_root = project_root;
-		this._path_checker = path_checker;
-		this._file = file;
-		this._file_segments = file
+		this._project_root = options.project_root;
+		this._path_checker = options.path_checker;
+		this._file = options.file;
+		this._file_segments = options.file
 			.replaceAll("\\", "/")
 			.split("/")
 			.filter((segment) => segment.length > 0);
-		this._module_segments = this._file_segments.slice(1, -1);
 		const root = this._file_segments[0];
 		this._root = "";
 		if (root !== undefined) {
 			this._root = root;
 		}
-		this._test_path_syntax = test_path_syntax;
-		this._test_scope_directories = test_scope_directories;
+		const category = options.test_path_syntax.category_for_path(options.file, LINTER_TEST_PATH_CATEGORY_LABELS);
+		this._central_category = this._root === "tests" && this._file_segments[1] === "e2e" && category.length > 0;
+		let module_segments = this._file_segments.slice(1, -1);
+		if (this._central_category) {
+			module_segments = this._file_segments.slice(this._file_segments.indexOf(category), -1);
+		}
+		this._module_segments = module_segments;
+		this._test_path_syntax = options.test_path_syntax;
+		this._test_scope_directories = options.test_scope_directories;
+		this._path_adapter = options.path_adapter;
 	}
 
 	/** Responsibilities: _test module path candidates_. **/
 	public module_paths(): string[][] {
 		if (this._file_segments.length < 3) {
 			return [[]];
+		}
+		if (this._central_category) {
+			return [this._module_segments];
 		}
 		const leading_length = this.leading_scope_length();
 		const trailing_length = this.trailing_scope_length();
@@ -155,6 +165,9 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 		}
 		if (!this.valid_structure()) {
 			return false;
+		}
+		if (this._central_category) {
+			return this.module_prefix(0, this._module_segments.length);
 		}
 		if (this.module_prefix(0, this._module_segments.length)) {
 			return true;

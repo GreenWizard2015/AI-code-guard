@@ -1,6 +1,6 @@
-import { basename, dirname, join } from "node:path";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { FileEntry, IOContract } from "src/io/protocols";
 import type { DirectoryFileSet } from "src/project_analysis_types";
 import { MODULE_DECLARATION_FILES } from "src/rules/constants";
@@ -11,6 +11,7 @@ export class DirectoryFileCatalog {
 	private readonly _directory_files: DirectoryFileSet;
 	private readonly _ignored_directories: ReadonlySet<string>;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	public readonly _special_file_names: ReadonlySet<string>;
 
 	/** Responsibilities: _virtual file count_. **/
@@ -19,8 +20,8 @@ export class DirectoryFileCatalog {
 			return 0;
 		}
 		return this._directory_files.files
-			.filter((file) => dirname(file) === virtual_directory)
-			.filter((file) => this.countable_file(basename(file))).length;
+			.filter((file) => this._path_adapter.dirname(file) === virtual_directory)
+			.filter((file) => this.countable_file(this._path_adapter.basename(file))).length;
 	}
 
 	/** Responsibilities: _disk file count_. **/
@@ -38,7 +39,7 @@ export class DirectoryFileCatalog {
 			if (!entry.is_directory || this._ignored_directories.has(entry.name)) {
 				continue;
 			}
-			if (this._file_io.list_entries(join(parent_directory, entry.name)).length > 0) {
+			if (this._file_io.list_entries(this._path_adapter.join(parent_directory, entry.name)).length > 0) {
 				return true;
 			}
 		}
@@ -56,16 +57,21 @@ export class DirectoryFileCatalog {
 	/** Responsibilities: _virtual child file detection_. **/
 	private virtual_child_files(parent_directory: string): boolean {
 		return this._directory_files.files.some((file) => {
-			const relation = new ProjectPathRelation(parent_directory, dirname(file));
+			const relation = new ProjectPathRelation(parent_directory, this._path_adapter.dirname(file), this._path_adapter);
 			return relation.strictly_nested();
 		});
 	}
 
 	/** Responsibilities: _file inventory initialization_. **/
-	public constructor(directory_files: DirectoryFileSet, file_io: IOContract) {
+	public constructor(
+		directory_files: DirectoryFileSet,
+		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._directory_files = directory_files;
 		this._ignored_directories = IGNORED_DIRECTORIES;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 		this._special_file_names = new Set(MODULE_DECLARATION_FILES);
 	}
 
@@ -87,7 +93,7 @@ export class DirectoryFileCatalog {
 			if (!entry.is_directory || this._ignored_directories.has(entry.name)) {
 				return false;
 			}
-			return this._file_io.list_entries(join(directory, entry.name)).length > 0;
+			return this._file_io.list_entries(this._path_adapter.join(directory, entry.name)).length > 0;
 		});
 	}
 }

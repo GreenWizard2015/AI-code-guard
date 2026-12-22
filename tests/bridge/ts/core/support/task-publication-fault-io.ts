@@ -13,8 +13,8 @@ export class TaskPublicationFaultIO implements IOContract {
 	private _fail_transaction_allocation: boolean;
 
 	/** Responsibilities: _fault fixture initialization_. **/
-	public constructor() {
-		this._memory = new InMemoryFileIO();
+	public constructor(memory: InMemoryFileIO) {
+		this._memory = memory;
 		this._allocated_transactions = [];
 		this._latest_transaction = "";
 		this._fail_journal_initialization = false;

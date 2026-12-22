@@ -2,7 +2,7 @@ import type {
 	UnusedSymbolDefinitionLookupContract,
 	UnusedSymbolFileNameBucketsContract,
 } from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedSymbolDefinition } from "src/core/types";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { UnusedSymbolFileNameBuckets } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_file_name_buckets";
 
 /** Responsibilities: _file definition catalog_, _lazy name bucket cache_. **/

@@ -7,11 +7,13 @@ import { TSX_IMPORT_WORKER_SOURCE } from "tests/core/constants";
 export class OutsideRootModuleImportScenario {
 	private readonly _module_path: string;
 	private readonly _tsx_api_path: string;
+	private readonly _tsconfig_path: string;
 
 	/** Responsibilities: _outside-root module import setup_. **/
-	public constructor(module_path: string, tsx_api_path: string) {
+	public constructor(module_path: string, tsx_api_path: string, tsconfig_path: string) {
 		this._module_path = module_path;
 		this._tsx_api_path = tsx_api_path;
+		this._tsconfig_path = tsconfig_path;
 	}
 
 	/** Responsibilities: _outside-root module resolution_. **/
@@ -24,6 +26,7 @@ export class OutsideRootModuleImportScenario {
 				module_path: this._module_path,
 				parent_url: pathToFileURL(join(outside_directory, parent_module_name)).href,
 				tsx_api_path: this._tsx_api_path,
+				tsconfig_path: this._tsconfig_path,
 			},
 		});
 		try {

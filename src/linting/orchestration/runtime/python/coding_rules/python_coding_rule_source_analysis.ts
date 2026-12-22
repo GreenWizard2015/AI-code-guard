@@ -1,55 +1,36 @@
+import type { AstCodingIssue, NormalizedAstFile } from "src/types";
 import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
 import {
+	JEST_TEAR_DOWN_NAME,
 	MAX_FUNCTION_LINES,
 	PYTHON_ONLY_REFLECTIONS,
 	PYTHON_REFLECTION_CALLS,
 	PYTHON_TYPE_CALL,
-	RULE_DATA_BY_ID,
 } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
 import { PythonCodingLineRules } from "src/linting/orchestration/runtime/python/coding_rules/python_coding_line_rules";
-import type { AstCallableNode, AstCodingIssue, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import { PythonCodingIssueDiagnostics } from "src/linting/orchestration/runtime/python/coding_rules/python_coding_issue_diagnostics";
+import type { AstCallableNode } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { Syntax } from "src/parser/analysis/syntax";
+import { TypeScriptAstTypeNodeAdapter } from "src/type_script_ast_type_node_adapter";
+import { RuleParameters } from "src/rule_parameters";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
-import { TestPathKind } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
 
 /** Responsibilities: _Python source analysis_, _test issue classification_. **/
 export class PythonCodingRuleSourceAnalysis {
 	private readonly _source: CodingRuleSourceData;
+	private readonly _rule_ids: ReadonlySet<string>;
 	private readonly _duplicate_type_shapes: DuplicateTypeShapesContract;
-	private readonly _test_path_syntax: TestPathSyntaxContract;
-	private readonly _python_test_skips: ReadonlySet<string>;
-	private readonly _test_only_kinds: ReadonlySet<string>;
 	private readonly _fixture_names: ReadonlySet<string>;
 	private readonly _stage_timer: LintStageTimerContract;
-
-	/** Responsibilities: _AST coding issue materialization_. **/
-	private append_ast_issue(violations: ViolationContract[], ast_issue: AstCodingIssue): void {
-		if (this.skip_issue(ast_issue)) {
-			return;
-		}
-		if (!RULE_DATA_BY_ID.has(ast_issue.kind)) {
-			return;
-		}
-		const rule = new DiagnosticRule(ast_issue.kind);
-		if (ast_issue.kind === RULE_IDS.test_order_dependency) {
-			violations.push(
-				rule.parameterized_violation(
-					this._source.file,
-					ast_issue.line + 1,
-					new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Name, ast_issue.name]])),
-				),
-			);
-			return;
-		}
-		violations.push(rule.violation(this._source.file, ast_issue.line + 1));
-	}
+	private readonly _issue_diagnostics: PythonCodingIssueDiagnostics;
 
 	/** Responsibilities: _fixture method diagnostics_. **/
 	private fixture_method_issue(rule: RuleContract, method: AstCallableNode): ViolationContract[] {
@@ -62,24 +43,6 @@ export class PythonCodingRuleSourceAnalysis {
 		return [rule.violation(this._source.file, method.identity.start + 1)];
 	}
 
-	/** Responsibilities: _Python test issue suppression_. **/
-	private test_issue_suppressed(issue: AstCodingIssue, python_test: boolean): boolean {
-		if (issue.kind === "assertion-in-test-function") {
-			return true;
-		}
-		if (this._python_test_skips.has(issue.kind)) {
-			return python_test;
-		}
-		if (issue.kind === RULE_IDS.exception_raising) {
-			const source_path = this._test_path_syntax.classify(this._source.file);
-			return !source_path.has(TestPathKind.TestFileName);
-		}
-		if (issue.kind === RULE_IDS.inline_generic_type) {
-			return python_test;
-		}
-		return false;
-	}
-
 	/** Responsibilities: _Python source analysis initialization_. **/
 	public constructor(
 		source: CodingRuleSourceData,
@@ -88,10 +51,10 @@ export class PythonCodingRuleSourceAnalysis {
 		stage_timer: LintStageTimerContract,
 	) {
 		this._source = source;
+		this._rule_ids = new Set(RULE_DATA_BY_ID.keys());
 		this._duplicate_type_shapes = duplicate_type_shapes;
-		this._test_path_syntax = test_path_syntax;
 		this._stage_timer = stage_timer;
-		this._python_test_skips = new Set([
+		const python_test_skips = new Set([
 			RULE_IDS.repeated_literal,
 			RULE_IDS.callable_branch_count,
 			RULE_IDS.hidden_global_state,
@@ -99,20 +62,34 @@ export class PythonCodingRuleSourceAnalysis {
 			RULE_IDS.duplicate_error_translation,
 			RULE_IDS.retry_without_ownership,
 		]);
-		this._test_only_kinds = new Set([
+		const test_only_kinds = new Set([
 			RULE_IDS.python_test_assertion,
 			RULE_IDS.exception_raising,
 			RULE_IDS.python_test_subtest,
 			RULE_IDS.test_order_dependency,
 			RULE_IDS.test_type_check,
 		]);
-		this._fixture_names = new Set(["setUp", "asyncSetUp", "tearDown", "asyncTearDown", "setUpClass", "tearDownClass"]);
+		this._fixture_names = new Set([
+			"setUp",
+			"asyncSetUp",
+			JEST_TEAR_DOWN_NAME,
+			"asyncTearDown",
+			"setUpClass",
+			"tearDownClass",
+		]);
+		this._issue_diagnostics = new PythonCodingIssueDiagnostics(
+			source.file,
+			test_path_syntax,
+			python_test_skips,
+			test_only_kinds,
+			stage_timer,
+		);
 	}
 
 	/** Responsibilities: _Python source line diagnostics_. **/
 	public coding_issues(): ViolationContract[] {
 		const violations: ViolationContract[] = [];
-		const syntax = new Syntax();
+		const syntax = new Syntax(new TypeScriptAstTypeNodeAdapter());
 		const coding_line_rules = new PythonCodingLineRules(
 			PYTHON_REFLECTION_CALLS,
 			PYTHON_ONLY_REFLECTIONS,
@@ -121,7 +98,7 @@ export class PythonCodingRuleSourceAnalysis {
 		);
 		for (const [line, text] of syntax.split_lines(this._source.text).entries()) {
 			for (const kind of coding_line_rules.invalid_line_kinds(text)) {
-				if (!RULE_DATA_BY_ID.has(kind)) {
+				if (!this._rule_ids.has(kind)) {
 					continue;
 				}
 				const rule = new DiagnosticRule(kind);
@@ -144,17 +121,6 @@ export class PythonCodingRuleSourceAnalysis {
 						new Map<RuleParameterName, string>([[RuleParameterName.Names, duplicate.names.join(", ")]]),
 					),
 				),
-			);
-		}
-		return violations;
-	}
-
-	/** Responsibilities: _AST coding issue diagnostics_. **/
-	public ast_issues(issues: readonly AstCodingIssue[]): ViolationContract[] {
-		const violations: ViolationContract[] = [];
-		for (const coding_issue of issues) {
-			this._stage_timer.measure(`rule.${coding_issue.kind}.python.postprocess`, () =>
-				this.append_ast_issue(violations, coding_issue),
 			);
 		}
 		return violations;
@@ -186,23 +152,11 @@ export class PythonCodingRuleSourceAnalysis {
 		if (ast.source.coding_issues !== undefined) {
 			coding_issues = ast.source.coding_issues;
 		}
-		const syntax = this.ast_issues(coding_issues);
+		const syntax = this._issue_diagnostics.ast_issue_diagnostics(coding_issues);
 		const parsed: ViolationContract[] = [];
 		if (ast.source.parse_issues.length > 0) {
 			parsed.push(...this.coding_issues());
 		}
 		return [...fixtures, ...shapes, ...syntax, ...parsed];
-	}
-
-	/** Responsibilities: _test path issue filtering_. **/
-	public skip_issue(issue: AstCodingIssue): boolean {
-		const python_test = this._test_path_syntax.classify(this._source.file).has(TestPathKind.TestFile);
-		if (this.test_issue_suppressed(issue, python_test)) {
-			return true;
-		}
-		if (issue.kind === RULE_IDS.assertion_outside_test) {
-			return !python_test;
-		}
-		return this._test_only_kinds.has(issue.kind) && !python_test;
 	}
 }

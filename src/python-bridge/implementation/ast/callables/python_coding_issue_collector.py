@@ -2,18 +2,13 @@ from __future__ import annotations
 
 import ast
 from functools import cached_property
-from time import perf_counter
 
-from implementation.ast.callables.coding_issue_protocols import (
-    PythonCodingIssueNodeContract,
-    PythonRuleNodeDispatchContract,
-    PythonRuleNodeDispatchIndex,
-)
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+from coding_issue_types import PythonRuleNodeDispatchIndex
+from protocols import PythonCodingIssueNodeContract, PythonRuleNodeDispatchContract
 from implementation.ast.callables.constants import PYTHON_RULE_STAGE_NAMES
 from implementation.ast.callables.python_coding_issue_node import PythonCodingIssueNode
-from implementation.ast.callables.python_coding_issue_timing import (
-    PythonCodingIssueTiming,
-)
+from implementation.ast.callables.python_coding_issue_timing import PythonCodingIssueTiming
 from implementation.ast.callables.types import PythonRuleNodeDispatch
 from implementation.ast.protocols import PythonCodingIssueTimingContract
 from implementation.data_models import PythonRuleStageEntry
@@ -34,6 +29,8 @@ from implementation.types import (
 class PythonCodingIssueCollector:
     """Responsibilities: _rule stage coordination_, _AST issue aggregation_."""
 
+    _performance_counter: PythonTimeAdapterProtocol
+
     def _stage_name(self, stage: CallablePythonRuleStage) -> str:
         """Responsibilities: _rule timing identity resolution_."""
         rule_id = PYTHON_RULE_STAGE_NAMES.get(stage.__name__)
@@ -43,16 +40,16 @@ class PythonCodingIssueCollector:
 
     def _collect_analysis_issues(self) -> list[JsonObject]:
         """Responsibilities: _coding issue analysis stages_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         self._components.prepare()
-        self._timing.add_duration("prepare", (perf_counter() - started) * 1000)
+        self._timing.add_duration("prepare", self._performance_counter.elapsed_milliseconds(started))
         proxy_issues: list[JsonObject] = []
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         issues: list[JsonObject] = self._components.global_issues()
-        self._timing.add_duration("global-issues", (perf_counter() - started) * 1000)
-        started = perf_counter()
+        self._timing.add_duration("global-issues", self._performance_counter.elapsed_milliseconds(started))
+        started = self._performance_counter.perf_counter()
         nodes = self._execution_plan.source_nodes
-        self._timing.add_duration("source-nodes", (perf_counter() - started) * 1000)
+        self._timing.add_duration("source-nodes", self._performance_counter.elapsed_milliseconds(started))
         self._timing.collect(nodes, proxy_issues, issues)
         for name, duration_ms in self._components.phase_timings().items():
             self._timing.add_duration(name, duration_ms)
@@ -81,19 +78,23 @@ class PythonCodingIssueCollector:
         self,
         components: PythonCodingIssueComponentsContract,
         execution_plan: PythonCodingIssueExecutionPlanContract,
+        performance_counter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization Python issue collection_."""
         self._components: PythonCodingIssueComponentsContract = components
         self._execution_plan: PythonCodingIssueExecutionPlanContract = execution_plan
+        self._performance_counter = performance_counter
         self._stages: list[CallablePythonRuleStage] = execution_plan.rule_stages
         self._timing: PythonCodingIssueTimingContract = PythonCodingIssueTiming(
             execution_plan.proxy_analyzer.analyze,
             self.collect_node,
             self._node_analysis_index,
+            performance_counter,
         )
         self._node_context: PythonCodingIssueNodeContract = PythonCodingIssueNode(
             components,
             self._timing,
+            performance_counter,
         )
 
     @cached_property

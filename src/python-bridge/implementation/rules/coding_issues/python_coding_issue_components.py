@@ -3,15 +3,9 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
-from time import perf_counter
 
-from implementation.ast.protocols import (
-    PythonSubtestAliasesContract,
-    PythonTestOrderDependencyContract,
-)
-from implementation.ast.python_export_declaration_rules import (
-    PythonExportDeclarationRules,
-)
+from implementation.ast.protocols import PythonSubtestAliasesContract
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.protocols import PythonProxyCallableAnalyzerContract
 from implementation.references.aliases.python_container_alias_batch import (
     PythonContainerAliasBatch,
@@ -19,15 +13,14 @@ from implementation.references.aliases.python_container_alias_batch import (
 from implementation.rules.coding_issues.primary_rule_protocols import (
     PythonPrimaryRulesContract,
 )
-from implementation.rules.coding_issues.python_default_parameter_issues import (
-    PythonDefaultParameterIssues,
-)
-from implementation.rules.coding_issues.python_global_issue_collector import (
-    PythonGlobalIssueCollector,
-)
 from implementation.rules.coding_issues.states.python_coding_issue_assembly import (
     PythonCodingIssueAssembly,
 )
+from implementation.rules.coding_issues.python_global_coding_issue_components import (
+    PythonGlobalCodingIssueComponents,
+)
+from implementation.rules.coding_issues.data_models import PythonGlobalCodingIssueOptions
+from implementation.rules.coding_issues.types import CallablePythonGlobalRuleCollection
 from implementation.rules.data_models import PythonCodingIssueExecutionPlan
 from implementation.rules.protocols import (
     PythonCallRulesContract,
@@ -36,13 +29,11 @@ from implementation.rules.protocols import (
     PythonCodingIssueStagesContract,
     PythonControlFlowIssuesContract,
     PythonFieldMutationCollectorContract,
-    PythonGlobalIssueCollectorContract,
     PythonNameBindingIndexContract,
     PythonOperatorPrecedenceContract,
 )
 from implementation.rules.type_rule_protocols import (
     PythonSingleItemArrayStateRulesContract,
-    PythonUnboundedTypeRulesContract,
     PythonUnionRulesContract,
     PythonUnnecessaryUndefinedCheckContract,
 )
@@ -63,53 +54,25 @@ class PythonCodingIssueComponents:
     _subtest_aliases: PythonSubtestAliasesContract
     _unnecessary_undefined_check: PythonUnnecessaryUndefinedCheckContract
     _array_state_rules: PythonSingleItemArrayStateRulesContract
-    _unbounded_type_rules: PythonUnboundedTypeRulesContract
     _control_flow: PythonControlFlowIssuesContract
     _python_operator_precedence: PythonOperatorPrecedenceContract
     _simple_stages: PythonCodingIssueStagesContract
     _source_nodes: list[ast.AST]
-    _test_order_dependency: PythonTestOrderDependencyContract
     _primary_rules: PythonPrimaryRulesContract
-    _global_issue_collector: PythonGlobalIssueCollectorContract
+    _module_types: CallablePythonRuleStage
+    _global_issues: CallablePythonGlobalRuleCollection
     _phase_timings: dict[str, float]
     _execution_plan: PythonCodingIssueExecutionPlanContract
-
-    def _module_type_issues(self) -> list[JsonObject]:
-        """Responsibilities: _module type diagnostics_."""
-        tree = self._context.source().tree
-        match tree:
-            case ast.Module():
-                pass
-            case _:
-                raise TypeError("Module rule analysis requires a module tree")
-        with self._measure_phase("rule.unbounded-type"):
-            issues = self._unbounded_type_rules.issues()
-        issues.extend(self._module_declaration_issues(tree))
-        return issues
+    _performance_counter: PythonTimeAdapterProtocol
 
     @contextmanager
     def _measure_phase(self, name: str) -> Iterator[None]:
         """Responsibilities: _rule analysis stage timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         try:
             yield
         finally:
-            self._phase_timings.update({name: (perf_counter() - started) * 1000})
-
-    def _module_declaration_issues(self, tree: ast.Module) -> list[JsonObject]:
-        """Responsibilities: _module scopes_, _module declarations_."""
-        issues: list[JsonObject] = []
-        default_parameter = PythonDefaultParameterIssues(tree, self._context.source().node_index)
-        with self._measure_phase("rule.complex-default-parameter"):
-            issues.extend(default_parameter.issues())
-        with self._measure_phase("rule.test-order-dependency"):
-            issues.extend(self._test_order_dependency.issues())
-        with self._measure_phase("rule.callable-branch-count"):
-            issues.extend(self._primary_branch_count(tree))
-        export_rules = PythonExportDeclarationRules(tree, self._context.source().node_index)
-        with self._measure_phase("rule.python-all-list-assignment"):
-            issues.extend(export_rules.issues())
-        return issues
+            self._phase_timings.update({name: self._performance_counter.elapsed_milliseconds(started)})
 
     def _prepare_container_aliases(self, nodes: list[ast.AST]) -> None:
         """Responsibilities: _container alias state preparation_."""
@@ -122,21 +85,6 @@ class PythonCodingIssueComponents:
             ],
         )
         container_alias_batch.observe_all(nodes, self._context.source().tree)
-
-    def _global_rule_issues(self) -> list[JsonObject]:
-        """Responsibilities: _global rule aggregation_."""
-        issues: list[JsonObject] = []
-        with self._measure_phase("global-issues.collections"):
-            issues.extend(self._global_issue_collector.collection_issues())
-        with self._measure_phase("global-issues.state"):
-            issues.extend(self._global_issue_collector.state_issues())
-        for name, duration_ms in self._global_issue_collector.timings_data().items():
-            if name.startswith("rule."):
-                timing_name = name
-            else:
-                timing_name = f"global-issues.{name}"
-            self._phase_timings.update({timing_name: duration_ms})
-        return issues
 
     def __init__(
         self,
@@ -159,23 +107,26 @@ class PythonCodingIssueComponents:
             boundary_state.unnecessary_undefined_check
         )
         self._array_state_rules: PythonSingleItemArrayStateRulesContract = bundle.array_state_rules
-        self._unbounded_type_rules: PythonUnboundedTypeRulesContract = type_state.unbounded_type_rules
         self._control_flow: PythonControlFlowIssuesContract = structure_state.control_flow
         self._python_operator_precedence: PythonOperatorPrecedenceContract = structure_state.python_operator_precedence
         self._simple_stages: PythonCodingIssueStagesContract = structure_state.simple_stages
         self._context: PythonCodingIssueComponentContextContract = context
-        self._test_order_dependency: PythonTestOrderDependencyContract = structure_state.test_order_dependency
+        self._performance_counter = context.performance_counter()
         self._primary_rules = primary
         self._primary_field_stage: CallablePythonRuleStage = primary_rules.constructor_rules.field_constructor_issues
         self._primary_dynamic_stage: CallablePythonRuleStage = primary_rules.dynamic_type_rules.issues
-        self._primary_branch_count: CallablePythonRuleStage = primary.branch_count_issues
         self._primary_prepare: CallablePythonPrepare = primary.prepare
         self._call_rules: PythonCallRulesContract = primary_rules.call_rules
-        self._global_issue_collector: PythonGlobalIssueCollectorContract = PythonGlobalIssueCollector(
-            context,
-            binding_index,
-        )
         self._phase_timings = {}
+        global_options = PythonGlobalCodingIssueOptions(
+            binding_index=binding_index,
+            test_order_dependency=structure_state.test_order_dependency,
+            unbounded_type_rules=type_state.unbounded_type_rules,
+            phase_timings=self._phase_timings,
+        )
+        global_components = PythonGlobalCodingIssueComponents(context, primary, global_options)
+        self._module_types = global_components.module_type_issues
+        self._global_issues = global_components.global_rule_issues
         self._execution_plan = PythonCodingIssueExecutionPlan(
             structure_state.source_nodes,
             [
@@ -221,14 +172,15 @@ class PythonCodingIssueComponents:
 
     def global_issues(self) -> list[JsonObject]:
         """Responsibilities: _global Python rule analysis_."""
-        match self._context.source().tree:
+        tree = self._context.source().tree
+        match tree:
             case ast.Module():
                 pass
             case _:
                 raise TypeError("Python issue collection requires a module tree")
         with self._measure_phase("global-issues.module-types"):
-            issues = self._module_type_issues()
-        issues.extend(self._global_rule_issues())
+            issues = self._module_types(tree)
+        issues.extend(self._global_issues())
         return issues
 
     def precedence_issues(self, node: ast.AST) -> list[JsonObject]:

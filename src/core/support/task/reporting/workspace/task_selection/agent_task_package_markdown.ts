@@ -1,19 +1,10 @@
-import { createHash } from "node:crypto";
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { AgentTaskPackageFindingRows } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_finding_rows";
+import { AgentTaskPackageDocumentSections } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_document_sections";
 import {
-	AGENT_PACKAGE_EMPTY_PATH_LIST_ROW,
-	AGENT_PACKAGE_FINDINGS_HEADING,
-	AGENT_PACKAGE_FOCUSED_CHECKS,
-	AGENT_PACKAGE_NO_FINDINGS_MESSAGE,
-	AGENT_PACKAGE_OWNED_PATHS_HEADING,
-	AGENT_PACKAGE_PRODUCTION_PATHS_HEADING,
-	AGENT_PACKAGE_PROJECT_CHECKS,
-	AGENT_PACKAGE_REQUIRED_CHECKS_HEADING,
-	AGENT_PACKAGE_SUMMARY_HEADING,
-	AGENT_PACKAGE_TEST_PATHS_HEADING,
-	AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING,
-} from "src/core/support/task/reporting/workspace/task_selection/constants";
+	AGENT_PACKAGE_EMPTY_PATH_LIST_ROW, AGENT_PACKAGE_FINDINGS_HEADING, AGENT_PACKAGE_FOCUSED_CHECKS, AGENT_PACKAGE_OWNED_PATHS_HEADING, AGENT_PACKAGE_PRODUCTION_PATHS_HEADING, AGENT_PACKAGE_PROJECT_CHECKS, AGENT_PACKAGE_REQUIRED_CHECKS_HEADING, AGENT_PACKAGE_SUMMARY_HEADING, AGENT_PACKAGE_TEST_PATHS_HEADING, AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING, } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -21,18 +12,10 @@ import type { IOContract } from "src/io/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type {
-	AgentPackageSummaryRequest,
-	AgentTaskPackageMarkdownContract,
-	AgentWorkPackage,
-} from "src/task_selection_types";
+	AgentPackageSummaryRequest, AgentTaskPackageMarkdownContract, AgentWorkPackage, } from "src/task_selection_types";
 import type {
-	AgentPackageDetailRequest,
-	AgentPackageDocumentContext,
-	AgentPackageSummaryCountsRequest,
-	TestTargetLink,
-} from "src/task_types";
+	AgentPackageDetailRequest, AgentPackageDocumentContext, AgentPackageSummaryCountsRequest, TestTargetLink, } from "src/task_types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import { TestPathKind } from "src/types";
 
 /** Responsibilities: _task document rendering_, _snapshot identity_. **/
 export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContract {
@@ -42,6 +25,9 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 	private readonly _documents: TaskWorkspace;
 	private readonly _boundary_failures: BoundaryFailureClassifier;
 	private readonly _finding_rows: AgentTaskPackageFindingRows;
+	private readonly _document_sections: AgentTaskPackageDocumentSections;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _path row formatting_. **/
 	private path_rows(paths: readonly string[]): string[] {
@@ -97,28 +83,6 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 			"",
 			...this.path_rows(test_paths),
 		];
-	}
-
-	/** Responsibilities: _package summary table_. **/
-	private package_summary_rows(packages: readonly AgentWorkPackage[]): string[] {
-		if (packages.length === 0) {
-			return [AGENT_PACKAGE_NO_FINDINGS_MESSAGE];
-		}
-		const rows = [
-			"| Package | Findings | Files counted | Production findings | Test findings | Production files | Test files |",
-			"| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-		];
-		for (const agent_package of packages) {
-			const production_findings = agent_package.violations.filter((violation) => {
-				return !this._test_path_syntax.classify(violation.file()).has(TestPathKind.TestFile);
-			}).length;
-			const test_findings = agent_package.violations.length - production_findings;
-			const package_name = `agent-${String(agent_package.number).padStart(2, "0")}.md`;
-			rows.push(
-				`| [${package_name}](${package_name}) | ${agent_package.violations.length} | ${agent_package.files.length} | ${production_findings} | ${test_findings} | ${agent_package.production_paths.length} | ${agent_package.test_paths.length} |`,
-			);
-		}
-		return rows;
 	}
 
 	/** Responsibilities: _package summary heading_. **/
@@ -185,17 +149,28 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 	}
 
 	/** Responsibilities: _Markdown renderer setup_. **/
-	public constructor(root: string, file_io: IOContract) {
+	public constructor(
+		root: string,
+		file_io: IOContract,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._file_io = file_io;
-		this._documents = new TaskWorkspace(root, file_io);
+		this._crypto_adapter = crypto_adapter;
+		this._path_adapter = path_adapter;
+		this._documents = new TaskWorkspace(root, file_io, path_adapter);
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
+		this._document_sections = new AgentTaskPackageDocumentSections(
+			this._test_path_syntax,
+		);
 		this._finding_rows = new AgentTaskPackageFindingRows({
 			root: this._root,
 			documents: this._documents,
 			file_io: this._file_io,
 			boundary_failures: this._boundary_failures,
+			path_adapter: this._path_adapter,
 		});
 	}
 
@@ -216,11 +191,11 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 				violation.file().replaceAll("\\", "/"),
 				violation.line(),
 				violation.rule_id(),
-				violation.priority(),
+				violation.scope_category(),
 				violation.message(),
 			])
 			.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
-		return createHash("sha256").update(JSON.stringify(records)).digest("hex").slice(0, 16);
+		return this._crypto_adapter.digest_text([JSON.stringify(records)]).slice(0, 16);
 	}
 
 	/** Responsibilities: _summary document rendering_. **/
@@ -238,7 +213,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 				unresolved_count: plan.unresolved_partition_constraints,
 			}),
 			"",
-			...this.package_summary_rows(plan.packages),
+			...this._document_sections.package_summary_rows(plan.packages),
 		];
 		return `${lines.join("\n")}\n`;
 	}

@@ -1,5 +1,4 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { ModulePathResolverContract } from "src/module-resolution/types";
 import { RestUnionSourceAliases } from "src/rules/typescript/syntax-rules/types/rest_union/rest_union_source_aliases";
 import type {
 	RestUnionAliasDeclarations,
@@ -7,12 +6,15 @@ import type {
 	RestUnionResolverAliasCache,
 	RestUnionSourceAliasCache,
 } from "src/rules/typescript/syntax-rules/types/types";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { ModulePathResolverContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _imported type alias resolution_, _rest-union declaration indexing_. **/
 export class RestUnionImportedAliases {
 	private readonly _alias_cache: RestUnionSourceAliasCache;
 	private readonly _prepared_aliases: RestUnionPreparedAliasCache;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _nested alias collection_. **/
 	private collect_aliases(
@@ -20,17 +22,17 @@ export class RestUnionImportedAliases {
 		namespace: readonly string[],
 		aliases: Map<string, ts.TypeAliasDeclaration>,
 	): void {
-		if (ts.isModuleDeclaration(node)) {
-			if (node.body !== undefined) {
-				this.collect_aliases(node.body, [...namespace, node.name.getText()], aliases);
-			}
-			return;
-		}
-		if (ts.isTypeAliasDeclaration(node)) {
-			const qualified_name_parts = [...namespace, node.name.text];
-			aliases.set(qualified_name_parts.join("."), node);
-		}
-		node.forEachChild((child) => this.collect_aliases(child, namespace, aliases));
+		this._typescript.declaration_structure.module_declaration(node).visit((module_declaration) => {
+				if (module_declaration.body !== undefined) {
+					this.collect_aliases(module_declaration.body, [...namespace, module_declaration.name.getText()], aliases);
+				}
+			}, () => {
+				this._typescript.member_declaration.type_alias_declaration(node).visit((alias) => {
+						const qualified_name_parts = [...namespace, alias.name.text];
+						aliases.set(qualified_name_parts.join("."), alias);
+					}, () => undefined);
+				this._typescript.traversal.for_each_child(node, (child) => this.collect_aliases(child, namespace, aliases));
+			});
 	}
 
 	/** Responsibilities: _resolver cache selection_. **/
@@ -52,7 +54,8 @@ export class RestUnionImportedAliases {
 	}
 
 	/** Responsibilities: _field initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._alias_cache = new WeakMap<ts.SourceFile, RestUnionAliasDeclarations>();
 		this._prepared_aliases = new WeakMap();
 	}
@@ -76,6 +79,7 @@ export class RestUnionImportedAliases {
 			source_resolver,
 			alias_cache: this._alias_cache,
 			local_aliases,
+			typescript: this._typescript,
 		});
 		const aliases = source_aliases.aliases();
 		cache.set(source_resolver, aliases);

@@ -2,15 +2,20 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.rules.protocols import PythonAssignmentEffectsContract
 
 
 class PythonAssignmentEffects(PythonAssignmentEffectsContract):
     """Responsibilities: _assignment expression state_, _assignment target ownership_, _annotation state_."""
 
-    def __init__(self, node: ast.AST) -> None:
+    _node: ast.AST
+    _ast_adapter: PythonAstTraversalAdapterProtocol
+
+    def __init__(self, node: ast.AST, ast_adapter: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _assignment syntax ownership_."""
         self._node: ast.AST = node
+        self._ast_adapter = ast_adapter
 
     def assignment_targets(self) -> list[ast.AST]:
         """Responsibilities: _assignment target access_."""
@@ -30,7 +35,7 @@ class PythonAssignmentEffects(PythonAssignmentEffectsContract):
             case ast.AnnAssign(value=value) | ast.NamedExpr(value=value) if value is not None:
                 return value
             case _:
-                return ast.Constant(value=None)
+                return self._ast_adapter.none_constant()
 
     def declared_annotation(self) -> ast.expr:
         """Responsibilities: _declared annotation access_."""
@@ -38,13 +43,13 @@ class PythonAssignmentEffects(PythonAssignmentEffectsContract):
             case ast.AnnAssign(annotation=annotation):
                 return annotation
             case _:
-                return ast.Constant(value=None)
+                return self._ast_adapter.none_constant()
 
     def target_names(self) -> set[str]:
         """Responsibilities: _assignment binding names_."""
         names: set[str] = set()
         for target in self.assignment_targets():
-            for node in ast.walk(target):
+            for node in self._ast_adapter.walk(target):
                 match node:
                     case ast.Name(ctx=ast.Store(), id=name):
                         names.add(name)

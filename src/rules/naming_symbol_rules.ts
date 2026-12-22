@@ -1,10 +1,12 @@
+import type { NamedLine, NamedSymbol } from "src/types";
 import type { NamingValidationContract } from "src/analysis_protocols";
 import { TYPE_FIELD_SYMBOL_KIND } from "src/constants";
-import { METRIC_KIND_FUNCTION } from "src/metrics/constants";
-import type { AstClassNode, NamedLine, NamedSymbol } from "src/model/ast/normalized_ast_types";
+import { METRIC_KIND_FUNCTION } from "src/constants";
+import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _symbol naming policy_, _type declaration naming_. **/
 export class NamingSymbolRules {

@@ -1,19 +1,42 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { DynamicRuntimeUsage } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/dynamic_runtime_usage";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("dynamic runtime alias analysis", () => {
 	test("activates only for source forms handled by the rule", () => {
-		const rule = new DynamicRuntimeUsage(new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rule = new DynamicRuntimeUsage(
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			new TypeScriptStaticExpressionScopeIndex(ast_adapters.typescript),
+			ast_adapters,
+		);
 		const samples = [
 			{ source: "const value = 1;", active: false },
 			{ source: "Reflect.get(target, key);", active: true },
+			{ source: "Reflec\\u0074.get(target, key);", active: true },
 			{ source: "new Proxy(target, handler);", active: true },
+			{ source: "new Pr\\u006fxy(target, handler);", active: true },
 			{ source: "Object.hasOwn(target, key);", active: true },
+			{ source: "Obje\\u0063t.hasOwn(target, key);", active: true },
 			{ source: "function read(key: string) { return target[key]; }", active: true },
 			{ source: "const ReflectiveWrapper = 1;", active: false },
 			{ source: "const ProxyFactory = 1;", active: false },
@@ -23,11 +46,61 @@ describe("dynamic runtime alias analysis", () => {
 		expect(results).toEqual(samples.map(({ active }) => active));
 	});
 
+	test("detects escaped runtime global names in production lint", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const violations = fixture.with_lint_request(
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
+			{
+				"escaped-reflect.ts": 'Reflec\\u0074.get(target, "reflect");',
+				"escaped-proxy.ts": "new Pr\\u006fxy(target, handler);",
+				"escaped-object.ts": 'Obje\\u0063t.hasOwn(target, "object");',
+			},
+			(production_lint_configuration, options, mode) =>
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
+		const findings = violations.filter((item) => item.rule_id() === "typescript-dynamic-runtime-usage");
+
+		expect({
+			reflect: findings.some((item) => item.file() === "escaped-reflect.ts"),
+			proxy: findings.some((item) => item.file() === "escaped-proxy.ts"),
+			object: findings.some((item) => item.file() === "escaped-object.ts"),
+			count: findings.length,
+		}).toEqual({ reflect: true, proxy: true, object: true, count: 3 });
+	});
+
 	test("detects runtime APIs through saved and spread object aliases", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const count = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				new LintRunConfiguration({
+					source_io: new SourceText(),
+					file_io: new NodeFileIO(process.cwd()),
+					ts_source_cache: new TypeScriptSourceFileCache(),
+					python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+					worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+					project_context_adapters: project_context_adapters_1,
+					reporting_root: PROJECT_ROOT,
+				}),
 				{
 					"spread.ts": [
 						"const reflect_source = { Reflect };",
@@ -60,10 +133,24 @@ describe("dynamic runtime alias analysis", () => {
 	});
 
 	test("detects dynamic runtime APIs through members, arrays, objects, and typed keys", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const count = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				new LintRunConfiguration({
+					source_io: new SourceText(),
+					file_io: new NodeFileIO(process.cwd()),
+					ts_source_cache: new TypeScriptSourceFileCache(),
+					python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+					worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+					project_context_adapters: project_context_adapters_1,
+					reporting_root: PROJECT_ROOT,
+				}),
 				{
 					"members.ts": [
 						"const reflect_holder = { Reflect };",
@@ -98,10 +185,24 @@ describe("dynamic runtime alias analysis", () => {
 	});
 
 	test("resolves runtime aliases from enclosing lexical scopes", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const count = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				new LintRunConfiguration({
+					source_io: new SourceText(),
+					file_io: new NodeFileIO(process.cwd()),
+					ts_source_cache: new TypeScriptSourceFileCache(),
+					python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+					worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+					project_context_adapters: project_context_adapters_1,
+					reporting_root: PROJECT_ROOT,
+				}),
 				{
 					"nested-scope.ts": [
 						"function outer() {",
@@ -120,9 +221,23 @@ describe("dynamic runtime alias analysis", () => {
 	});
 
 	test("detects runtime APIs through array aliases", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const all_violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"runtime-arrays.ts": [
 					"const reflect_methods = [Reflect];",

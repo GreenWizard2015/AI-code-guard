@@ -1,13 +1,14 @@
 import { resolve } from "node:path";
+import type { ProjectContextAdapters } from "src/core/context/types";
 import type { LintRunConfiguration } from "src/core/lint_run_configuration";
-import type { LintReportOptions } from "src/core/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import type { LintReportOptions } from "src/lint_execution_types";
 import { LintStageTimer } from "src/lint_stage_timer";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _virtual lint source inventory_, _in-memory report options_. **/
-export class InMemoryLintProject<Files extends { [Path in keyof Files]: string }> {
+export class InMemoryLintProject<Files extends { [Path in keyof Files]: string } = {}> {
 	public readonly root = "/virtual/lint-run-project";
 	private readonly _files: Files;
 	private readonly _source_text_store: Map<string, string>;
@@ -26,12 +27,12 @@ export class InMemoryLintProject<Files extends { [Path in keyof Files]: string }
 	}
 
 	/** Responsibilities: _virtual source snapshot construction_. **/
-	public constructor(files: Files, file_io: InMemoryFileIO) {
+	public constructor(files: Files, file_io: InMemoryFileIO, project_context_adapters: ProjectContextAdapters) {
 		this._files = files;
 		const source_text_store = new Map<string, string>();
 		this._source_text_store = source_text_store;
 		this._source_texts = source_text_store;
-		this._source_io = new InMemoryProjectSourceIO(source_text_store);
+		this._source_io = new InMemoryProjectSourceIO(source_text_store, project_context_adapters.node_path_adapter);
 		this._file_io = file_io;
 	}
 
@@ -64,6 +65,11 @@ export class InMemoryLintProject<Files extends { [Path in keyof Files]: string }
 			configuration_snapshot_complete: false,
 			entry_files,
 			project_analysis_enabled: false,
+			cache_miss_usage: 101,
+			source_filters: {
+				check_source_filters: false,
+				apply_source_filters: true,
+			},
 		};
 	}
 }

@@ -4,7 +4,8 @@ import type { ClassDefinition } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { CLASS_REFERENCE_INFO, CLASS_REFERENCE_WARNING } from "src/rules/constants";
 import type { LintStageTimerContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _reference metrics_, _threshold diagnostics_. **/
 export class ClassReferenceMetricEvaluation {

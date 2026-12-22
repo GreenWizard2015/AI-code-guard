@@ -29,17 +29,8 @@ export class ResponsibilityDocumentation {
 		return this._lines.some((line) => line.startsWith(RESPONSIBILITIES_PREFIX));
 	}
 
-	/** Responsibilities: _responsibilities line count_. **/
-	public line_count(): number {
-		return this._lines.filter((line) => line.startsWith(RESPONSIBILITIES_PREFIX)).length;
-	}
-
-	/** Responsibilities: _responsibilities line access_. **/
-	public line(): string {
-		const line = this._lines.find((item) => item.startsWith(RESPONSIBILITIES_PREFIX));
-		if (line === undefined) {
-			return "";
-		}
-		return line;
+	/** Responsibilities: _responsibilities line collection_. **/
+	public responsibility_lines(): readonly string[] {
+		return this._lines.filter((line) => line.startsWith(RESPONSIBILITIES_PREFIX));
 	}
 }

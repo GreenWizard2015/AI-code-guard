@@ -1,20 +1,25 @@
 import "src/core/project-context/lint_project_context_creator";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
+import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("coding-lint task reporting totals", () => {
-	test("reports all diagnostics while selecting task files by project priority", () => {
-		const scenario = new TaskReportingScenario();
+	test("reports all diagnostics while selecting task files by category", () => {
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(scenario.reporting_violations(), {
 			batch_size: 1,
-			policy: "top-category",
 			skip_review: false,
 		});
 		expect({
@@ -23,16 +28,19 @@ describe("coding-lint task reporting totals", () => {
 		}).toEqual({ all_issues: true, all_files: true });
 	});
 
-	test("includes every problem in the selected file", () => {
-		const scenario = new TaskReportingScenario();
+	test("includes every category for the selected file", () => {
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(scenario.reporting_violations(), {
 			batch_size: 1,
-			policy: "top-category",
 			skip_review: false,
 		});
 		const result = scenario.documents(fixture, output);
@@ -60,13 +68,17 @@ describe("coding-lint task reporting totals", () => {
 	});
 
 	test("skips the architecture review gate when requested", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(new Map<string, string>());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const output = reporting.format([], { batch_size: 10, policy: "top-category", skip_review: true });
+		const output = reporting.format([], { batch_size: 10, skip_review: true });
 		expect({
 			counts: output.includes("Total issues: 0.\nTotal files: 0."),
 			instruction: !output.includes("architecture-review-prompt.md"),

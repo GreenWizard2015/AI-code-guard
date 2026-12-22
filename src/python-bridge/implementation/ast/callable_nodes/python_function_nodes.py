@@ -10,7 +10,8 @@ from implementation.ast.callable_nodes.python_function_node_context import (
 from implementation.ast.callable_nodes.python_function_node_record import (
     PythonFunctionNodeRecord,
 )
-from implementation.ast.callables.callable_metrics import CallableMetrics
+from implementation.ast.callables.callable_analysis.callable_metrics import CallableMetrics
+from implementation.ast.callables.callable_analysis.callable_source_span_analysis import CallableSourceSpanAnalysis
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
 from implementation.ast.protocols import (
@@ -42,11 +43,14 @@ class PythonFunctionNodes:
         self._function_selector: PythonFunctionSelectorContract = options.function_selector
         self._context: PythonFunctionNodeContext = PythonFunctionNodeContext(
             options.source_segments,
+            options.source_adapter,
             options.function_selector,
             options.test_assertion_data,
-            CallableArguments(self._node_index, options.type_aliases),
+            CallableArguments(self._node_index, options.type_aliases, options.source_adapter),
             CallableMetrics(self._node_index),
+            CallableSourceSpanAnalysis(self._node_index),
             CallableStatements(self._node_index),
+            options.traversal,
         )
 
     def nodes(self) -> list[JsonObject]:

@@ -1,4 +1,4 @@
-import type { AstClassNode, AstPythonImport, AstReferenceAlias } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode, AstPythonImport, AstReferenceAlias } from "src/types";
 
 export type AliasNameQuery = { readonly name: string; readonly references: readonly AstReferenceAlias[] };
 export type AbstractBaseQuery = {

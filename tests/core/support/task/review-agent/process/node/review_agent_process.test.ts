@@ -1,30 +1,36 @@
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PassThrough } from "node:stream";
 import { Readable } from "node:stream";
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { describe, expect, jest, test } from "@jest/globals";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { ReviewAgentProcessLifecycle } from "src/core/support/task/review-agent/process/node/review_agent_process_lifecycle";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
-import { FakeReviewAgentProcess } from "tests/bridge/ts/core/review-agent/fake_review_agent_process";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
 import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
+import { FakeReviewAgentProcess } from "tests/e2e/core/review-agent/fake_review_agent_process";
 
 describe("review agent process lifecycle", () => {
-	afterEach(() => {
-		jest.useRealTimers();
-	});
-
 	test("reports a failed completion after timeout escalation", async () => {
 		jest.useFakeTimers();
 		const review_process = new FakeReviewAgentProcess(
 			new ReviewAgentChildProcess(4242, Readable.from([]), Readable.from([])),
+			new InMemoryFileIO(),
 		);
 		const child = review_process.child_process();
 		const file_io = review_process.file_io();
 		const process_signal = new NodeProcessSignal(globalThis.process, file_io, globalThis.process.platform);
-		const process = new ReviewAgentProcess(file_io, review_process, globalThis.process.platform, process_signal);
+		const process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: globalThis.process.platform,
+			process_signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const completion = process.run_async({
 			command: "review-agent",
 			arguments_list: [],
@@ -33,6 +39,7 @@ describe("review agent process lifecycle", () => {
 		jest.advanceTimersByTime(10 * 60 * 1000);
 		child.emit("close", { received: false, code: 1 });
 		jest.advanceTimersByTime(1_000);
+		jest.useRealTimers();
 		const result = await completion;
 		expect(result.exit_code).toBe(1);
 	});
@@ -54,6 +61,7 @@ describe("review agent process lifecycle", () => {
 			cleanup_events: lifecycle_fixture.cleanup_events(),
 		};
 		jest.advanceTimersByTime(1_000);
+		jest.useRealTimers();
 
 		expect({
 			exit_code: result.exit_code,
@@ -95,11 +103,19 @@ describe("review agent process lifecycle", () => {
 	test("accepts a child that exits successfully before timeout", async () => {
 		const review_process = new FakeReviewAgentProcess(
 			new ReviewAgentChildProcess(4242, Readable.from([]), Readable.from([])),
+			new InMemoryFileIO(),
 		);
 		const child = review_process.child_process();
 		const file_io = review_process.file_io();
 		const process_signal = new NodeProcessSignal(globalThis.process, file_io, globalThis.process.platform);
-		const process = new ReviewAgentProcess(file_io, review_process, globalThis.process.platform, process_signal);
+		const process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: globalThis.process.platform,
+			process_signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const completion = process.run_async({
 			command: "review-agent",
 			arguments_list: [],
@@ -114,11 +130,21 @@ describe("review agent process lifecycle", () => {
 	test("collects output from both child streams", async () => {
 		const stdout = new PassThrough();
 		const stderr = new PassThrough();
-		const review_process = new FakeReviewAgentProcess(new ReviewAgentChildProcess(4242, stdout, stderr));
+		const review_process = new FakeReviewAgentProcess(
+			new ReviewAgentChildProcess(4242, stdout, stderr),
+			new InMemoryFileIO(),
+		);
 		const child = review_process.child_process();
 		const file_io = review_process.file_io();
 		const process_signal = new NodeProcessSignal(globalThis.process, file_io, globalThis.process.platform);
-		const process = new ReviewAgentProcess(file_io, review_process, globalThis.process.platform, process_signal);
+		const process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: globalThis.process.platform,
+			process_signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const completion = process.run_async({
 			command: "review-agent",
 			arguments_list: [],
@@ -135,11 +161,19 @@ describe("review agent process lifecycle", () => {
 	test("configures detached process groups on supported systems", async () => {
 		const review_process = new FakeReviewAgentProcess(
 			new ReviewAgentChildProcess(4242, Readable.from([]), Readable.from([])),
+			new InMemoryFileIO(),
 		);
 		const child = review_process.child_process();
 		const file_io = review_process.file_io();
 		const process_signal = new NodeProcessSignal(globalThis.process, file_io, globalThis.process.platform);
-		const process = new ReviewAgentProcess(file_io, review_process, globalThis.process.platform, process_signal);
+		const process = new ReviewAgentProcess({
+			file_io,
+			spawner: review_process,
+			platform: globalThis.process.platform,
+			process_signal,
+			path_adapter: new NodePathAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const completion = process.run_async({
 			command: "review-agent",
 			arguments_list: [],
@@ -172,6 +206,7 @@ describe("review agent process lifecycle", () => {
 			available: false,
 			file_io,
 			ownership_token: "",
+			path_adapter: new NodePathAdapter(),
 		});
 		const valid_identity = identity_factory.from_process({ value: 4242 }).serialized();
 		const malformed_identity = identity_factory.from_process({ value: 4243 }).serialized();

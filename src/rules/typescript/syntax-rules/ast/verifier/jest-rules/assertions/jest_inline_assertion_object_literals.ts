@@ -1,11 +1,17 @@
-import type { JestSuite } from "src/model/ast/normalized_ast_types";
+import type { JestSuite } from "src/types";
+import { JEST_SHAPES } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { JestSuiteCollectorContract } from "src/testing_protocols";
 import type { JestInlineAssertionObjectLiteralsContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { JestAssertionAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import { JestInlineAssertionAliasAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_inline_assertion_alias_analysis";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _assertion operand analysis_, _object literal ownership_. **/
 export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObjectLiteralsContract {
@@ -14,87 +20,23 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 	private readonly _suite_collector: JestSuiteCollectorContract;
 	private readonly _expect_aliases: TypeScriptExpressionAliasesContract;
 	private readonly _rule: DiagnosticRuleContract;
-	private readonly _alias_declarations: Map<string, ts.VariableDeclaration>;
-	private readonly _reference_counts: Map<string, number>;
-
-	/** Responsibilities: _temporary object declarations_. **/
-	private object_literal_aliases(suite_body: ts.Block): Map<string, ts.VariableDeclaration> {
-		const aliases = new Map<string, ts.VariableDeclaration>();
-		for (const statement of suite_body.statements) {
-			if (!ts.isVariableStatement(statement)) {
-				continue;
-			}
-			for (const declaration of statement.declarationList.declarations) {
-				if (!ts.isIdentifier(declaration.name)) {
-					continue;
-				}
-				const initializer = declaration.initializer;
-				if (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) {
-					aliases.set(declaration.name.text, declaration);
-				}
-			}
-		}
-		return aliases;
-	}
-
-	/** Responsibilities: _temporary alias reference names_. **/
-	private reference_name(node: ts.Node): string {
-		if (!ts.isIdentifier(node) || !this._alias_declarations.has(node.text)) {
-			return "";
-		}
-		if (this.is_declaration_name(node)) {
-			return "";
-		}
-		return node.text;
-	}
-
-	/** Responsibilities: _non-reference identifier locations_. **/
-	private is_declaration_name(node: ts.Identifier): boolean {
-		const parent = node.parent;
-		if (ts.isVariableDeclaration(parent) && parent.name === node) {
-			return true;
-		}
-		if (ts.isPropertyAccessExpression(parent) && parent.name === node) {
-			return true;
-		}
-		if (ts.isPropertyAssignment(parent) && parent.name === node) {
-			return true;
-		}
-		if (ts.isMethodDeclaration(parent) && parent.name === node) {
-			return true;
-		}
-		if (ts.isPropertyDeclaration(parent) && parent.name === node) {
-			return true;
-		}
-		return false;
-	}
-
-	/** Responsibilities: _temporary alias reference counts_. **/
-	private reference_counts(reference_scope: ts.Block): Map<string, number> {
-		const counts = new Map<string, number>();
-		const visit = (node: ts.Node): void => {
-			const name = this.reference_name(node);
-			if (name.length > 0) {
-				counts.set(name, (counts.get(name) ?? 0) + 1);
-			}
-			ts.forEachChild(node, visit);
-		};
-		visit(reference_scope);
-		return counts;
-	}
+	private readonly _alias_analysis: JestInlineAssertionAliasAnalysis;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _statements: TypeScriptAstStatementAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _Jest equality operands_. **/
 	private equality_operands(call: ts.CallExpression): ReadonlyMap<string, ts.Identifier> {
 		const operands = new Map<string, ts.Identifier>();
-		if (!ts.isPropertyAccessExpression(call.expression)) {
+		if (!this._expressions.shape.is_property_access(call.expression)) {
 			return operands;
 		}
 		const matcher = call.expression.name.text;
-		if (matcher !== "toEqual" && matcher !== "toStrictEqual") {
+		if (!JEST_SHAPES.has(matcher)) {
 			return operands;
 		}
 		const expectation = call.expression.expression;
-		if (!ts.isCallExpression(expectation)) {
+		if (!this._expressions.shape.is_call_expression(expectation)) {
 			return operands;
 		}
 		this.append_equality_arguments(call, expectation, operands);
@@ -108,7 +50,7 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 		operands: Map<string, ts.Identifier>,
 	): void {
 		const expect_name = expectation.expression;
-		if (!ts.isIdentifier(expect_name)) {
+		if (!this._expressions.shape.is_identifier(expect_name)) {
 			return;
 		}
 		if (!this._expect_aliases.receiver({ expression: expect_name, node: call })) {
@@ -128,7 +70,10 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 		if (actual === undefined || expected === undefined) {
 			return;
 		}
-		if (!ts.isIdentifier(actual) || !ts.isIdentifier(expected)) {
+		if (!this._expressions.shape.is_identifier(actual)) {
+			return;
+		}
+		if (!this._expressions.shape.is_identifier(expected)) {
 			return;
 		}
 		operands.set(actual.text, actual);
@@ -136,14 +81,19 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 	}
 
 	/** Responsibilities: _temporary operands before assertion_. **/
-	private has_temporary_operand(operands: ReadonlyMap<string, ts.Identifier>, assertion_start: number): boolean {
+	private has_temporary_operand(
+		operands: ReadonlyMap<string, ts.Identifier>,
+		assertion_start: number,
+		alias_declarations: ReadonlyMap<string, ts.VariableDeclaration>,
+		reference_counts: ReadonlyMap<string, number>,
+	): boolean {
 		for (const name of operands.keys()) {
-			const declaration = this._alias_declarations.get(name);
+			const declaration = alias_declarations.get(name);
 			if (declaration === undefined) {
 				continue;
 			}
 			const declared_before = declaration.getStart(this._source_file) < assertion_start;
-			const used_only_here = this._reference_counts.get(name) === 1;
+			const used_only_here = reference_counts.get(name) === 1;
 			if (declared_before && used_only_here) {
 				return true;
 			}
@@ -152,21 +102,25 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 	}
 
 	/** Responsibilities: _first invalid equality line_. **/
-	private invalid_assertion_line(assertion_scope: ts.Block): number {
+	private invalid_assertion_line(
+		assertion_scope: ts.Block,
+		alias_declarations: ReadonlyMap<string, ts.VariableDeclaration>,
+		reference_counts: ReadonlyMap<string, number>,
+	): number {
 		let line = 0;
 		const visit = (node: ts.Node): void => {
 			if (line > 0) {
 				return;
 			}
-			if (ts.isCallExpression(node)) {
+			if (this._expressions.shape.is_call_expression(node)) {
 				const operands = this.equality_operands(node);
 				const assertion_start = node.getStart(this._source_file);
-				if (this.has_temporary_operand(operands, assertion_start)) {
+				if (this.has_temporary_operand(operands, assertion_start, alias_declarations, reference_counts)) {
 					line = this._source_file.getLineAndCharacterOfPosition(assertion_start).line + 1;
 					return;
 				}
 			}
-			ts.forEachChild(node, visit);
+			this._traversal.for_each_child(node, visit);
 		};
 		visit(assertion_scope);
 		return line;
@@ -178,14 +132,17 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 		source_file: ts.SourceFile,
 		suite_collector: JestSuiteCollectorContract,
 		expect_aliases: TypeScriptExpressionAliasesContract,
+		ast_adapters: JestAssertionAstAdapterDependencies,
 	) {
 		this._file = file;
 		this._source_file = source_file;
 		this._suite_collector = suite_collector;
 		this._expect_aliases = expect_aliases;
 		this._rule = new DiagnosticRule("inline-assertion-object-literals");
-		this._alias_declarations = new Map();
-		this._reference_counts = new Map();
+		this._alias_analysis = new JestInlineAssertionAliasAnalysis(ast_adapters);
+		this._expressions = ast_adapters.expressions;
+		this._statements = ast_adapters.statements;
+		this._traversal = ast_adapters.traversal;
 	}
 
 	/** Responsibilities: _suite assertion diagnostics_. **/
@@ -201,21 +158,15 @@ export class JestInlineAssertionObjectLiterals implements JestInlineAssertionObj
 	public append(test: ts.CallExpression): ViolationContract[] {
 		const violations: ViolationContract[] = [];
 		this._suite_collector.with_callback(test, (callback) => {
-			if (callback.body === undefined || !ts.isBlock(callback.body)) {
+			if (callback.body === undefined || !this._statements.loops.is_block(callback.body)) {
 				return;
 			}
-			this._alias_declarations.clear();
-			for (const [name, declaration] of this.object_literal_aliases(callback.body)) {
-				this._alias_declarations.set(name, declaration);
-			}
-			if (this._alias_declarations.size === 0) {
+			const alias_declarations = this._alias_analysis.object_literal_aliases(callback.body);
+			if (alias_declarations.size === 0) {
 				return;
 			}
-			this._reference_counts.clear();
-			for (const [name, count] of this.reference_counts(callback.body)) {
-				this._reference_counts.set(name, count);
-			}
-			const line = this.invalid_assertion_line(callback.body);
+			const reference_counts = this._alias_analysis.reference_counts(callback.body, alias_declarations);
+			const line = this.invalid_assertion_line(callback.body, alias_declarations, reference_counts);
 			if (line > 0) {
 				violations.push(this._rule.violation(this._file, line));
 			}

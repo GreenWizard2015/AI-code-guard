@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import builtins
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.aliases.python_container_lookup import (
     PythonContainerLookup,
 )
@@ -16,6 +17,7 @@ class PythonCallAliasState:
 
     _aliases: dict[str, PythonCallAliasEntries]
     _names: dict[str, ast.AST]
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _key(self, value: ast.AST) -> str:
         """Responsibilities: _static key resolution_."""
@@ -94,13 +96,14 @@ class PythonCallAliasState:
         key = self._builtin_dictionary_key(node.value)
         if not key:
             return False
-        self._names.update({target.id: ast.Name(id=key, ctx=ast.Load())})
+        self._names.update({target.id: self._node_factory.name_expression(key)})
         return True
 
-    def __init__(self) -> None:
+    def __init__(self, node_factory: PythonAstNodeFactoryAdapterProtocol) -> None:
         """Responsibilities: _call alias state initialization_."""
         self._aliases = {}
         self._names = {}
+        self._node_factory = node_factory
 
     def observe(self, node: ast.AST) -> None:
         """Responsibilities: _node observation_."""
@@ -129,5 +132,5 @@ class PythonCallAliasState:
         """Responsibilities: _named alias resolution_."""
         value = self._names.get(name)
         if value is None:
-            return PythonContainerLookup(found_value=False, expression=ast.Name(id=name))
+            return PythonContainerLookup(found_value=False, expression=self._node_factory.name_expression(name))
         return PythonContainerLookup(found_value=True, expression=value)

@@ -67,13 +67,18 @@ class PythonPrimaryCallAssembly:
         nodes = source.node_index.nodes(source.tree)
         scopes = source.node_index.scopes(source.tree)
         parents = {id(child): node for node in nodes for child in source.node_index.children(node)}
-        return PythonCallableConditionContext(nodes, scopes, parents)
+        return PythonCallableConditionContext(
+            nodes,
+            scopes,
+            parents,
+            context.ast_adapters().traversal,
+        )
 
     def call_state(self) -> PythonPrimaryCallBundleContract:
         """Responsibilities: _invocation dependency state_."""
         source = self._context.source()
         decorator_container_aliases = self._context.rules().aliases.containers.decorator_container_aliases
-        aliases = PythonCallAliasState()
+        aliases = PythonCallAliasState(self._context.ast_adapters().node_factory)
         call_rules_assembly = PythonCallRulesAssembly(
             self._context,
             self._binding_index,
@@ -83,7 +88,7 @@ class PythonPrimaryCallAssembly:
         call_rules = call_rules_assembly.assemble()
         decorator_aliases = PythonDecoratorAliasState(
             decorator_container_aliases,
-            PythonReferenceAliases(PythonReferenceAliasState()),
+            PythonReferenceAliases(PythonReferenceAliasState(), self._context.ast_adapters().source),
             source.node_index,
         )
         decorator_rules = self._decorator_rules(

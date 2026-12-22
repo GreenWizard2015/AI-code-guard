@@ -1,15 +1,14 @@
 import { TaskIssueSourceFile } from "src/core/support/task/reporting/workspace/issues/task_issue_source_file";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
-	TaskIssueRuleSectionContract,
-	TaskIssueRuleSectionOptions,
-	TaskIssueSourceFileContract,
-} from "src/task_protocols";
+	TaskIssueRuleSectionContract, TaskIssueRuleSectionOptions, TaskIssueSourceFileContract, } from "src/task_protocols";
 import type { TaskIssueFileViolationDetails } from "src/types";
 
 /** Responsibilities: _one rule issue section_, _source-specific diagnostics_. **/
 export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 	private readonly _options: TaskIssueRuleSectionOptions;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _source file violation groups_. **/
 	private grouped_files(): Map<string, ViolationContract[]> {
@@ -20,6 +19,7 @@ export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 				violation.file(),
 				this._options.file_io,
 				this._options.boundary_failures,
+				this._path_adapter,
 			);
 			const path = source_file.absolute_path();
 			let group = groups.get(path);
@@ -59,6 +59,7 @@ export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 			file,
 			this._options.file_io,
 			this._options.boundary_failures,
+			this._path_adapter,
 		);
 		const rendered_lines: string[] = [];
 		for (const violation of file_violations.sort((left, right) => left.line() - right.line())) {
@@ -99,6 +100,7 @@ export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 				violation.file(),
 				this._options.file_io,
 				this._options.boundary_failures,
+				this._path_adapter,
 			);
 			lines.push(`Hint: ${violation.hint()}`, `## ${source_file.absolute_path()}`, `Problem: ${violation.message()}`);
 		}
@@ -120,8 +122,9 @@ export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 	}
 
 	/** Responsibilities: _task issue section initialization_. **/
-	public constructor(options: TaskIssueRuleSectionOptions) {
+	public constructor(options: TaskIssueRuleSectionOptions, path_adapter: NodePathAdapterProtocol) {
 		this._options = options;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _rule issue formatting_. **/
@@ -131,6 +134,7 @@ export class TaskIssueRuleSection implements TaskIssueRuleSectionContract {
 			this._options.first.file(),
 			this._options.file_io,
 			this._options.boundary_failures,
+			this._path_adapter,
 		);
 		if (source_file.directory()) {
 			return this.directory_section();

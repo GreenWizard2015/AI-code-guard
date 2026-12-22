@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstSourceAdapterProtocol
 from implementation.references.constants import UNBOUNDED_TYPE_NAMES
 from implementation.references.protocols import PythonScopedTypeAliasesContract
 from implementation.types import JsonObject
@@ -10,6 +11,8 @@ from implementation.types import JsonObject
 
 class PythonUnboundedTypeRules:
     """Responsibilities: _unbounded type detection_, _annotation issue reporting_."""
+
+    _source_adapter: PythonAstSourceAdapterProtocol
 
     def _is_unbounded_name(self, name: str, context: ast.expr) -> bool:
         """Responsibilities: _unbounded name classification_."""
@@ -26,7 +29,7 @@ class PythonUnboundedTypeRules:
             case ast.Name(id=name):
                 return self._is_unbounded_name(name, context)
             case ast.Attribute():
-                return self._is_unbounded_name(ast.unparse(item), context)
+                return self._is_unbounded_name(self._source_adapter.unparse(item), context)
             case _:
                 return False
 
@@ -130,11 +133,13 @@ class PythonUnboundedTypeRules:
         tree: ast.AST,
         node_index: PythonAstNodeIndexContract,
         type_aliases: PythonScopedTypeAliasesContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization Python tree reusable_."""
         self._tree: ast.AST = tree
         self._node_index: PythonAstNodeIndexContract = node_index
         self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
 
     def annotation_issues(self, annotation: ast.AST) -> list[JsonObject]:
         """Responsibilities: _reporting unbounded nodes contained_."""

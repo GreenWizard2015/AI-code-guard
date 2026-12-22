@@ -1,12 +1,25 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { ALIAS_RULE_FILES, ALIAS_TEST_FILES } from "tests/core/constants/alias_analysis/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("architecture and alias analysis", () => {
 	test("detects wrapped runtime keys and reports reference thresholds excluding test files", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const five_references = Object.fromEntries(
 			Array.from({ length: 5 }, (_, index) => [
 				`five-${index}.ts`,
@@ -19,9 +32,9 @@ describe("architecture and alias analysis", () => {
 				`class ConsumerFifteen${index} { constructor(dependency: BaseFifteen) {} }`,
 			]),
 		);
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				"wrapped-dynamic-runtime.ts": [
 					"declare const target: object;",
@@ -49,22 +62,24 @@ describe("architecture and alias analysis", () => {
 				.map((item) => item.message()),
 			fifteen_reference: violations
 				.filter((item) => item.rule_id() === "class-reference-warning")
-				.map((item) => [item.message(), item.priority()]),
+				.map((item) => [item.message(), item.scope_category()]),
 		}).toEqual({
 			dynamic_runtime: 4,
 			five_reference: expect.arrayContaining([
 				'class "BaseFive" is referenced from 5 files outside its definition file',
 			]),
 			fifteen_reference: expect.arrayContaining([
-				['class "BaseFifteen" is referenced from 15 files outside its definition file', 3],
+				['class "BaseFifteen" is referenced from 15 files outside its definition file', "project"],
 			]),
 		});
 	});
 
 	test("detects invalid reexports, inline types, and aliases in both languages", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			{
 				...ALIAS_RULE_FILES,
 				...ALIAS_TEST_FILES,

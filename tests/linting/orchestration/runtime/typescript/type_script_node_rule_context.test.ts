@@ -3,7 +3,8 @@ import { LintStageTimer } from "src/lint_stage_timer";
 import { TypeScriptNodeRuleContext } from "src/linting/orchestration/runtime/typescript/type_script_node_rule_context";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 import ts from "typescript";
 
 describe("TypeScript node rule context", () => {
@@ -53,8 +54,18 @@ describe("TypeScript node rule context", () => {
 			);
 		}
 
-		expect(violations.map((violation) => [violation.rule_id(), violation.line(), violation.message()])).toEqual([
-			["typescript-module-variable", 2, 'module-level variable "second" is not allowed'],
+		expect(
+			violations.map((violation) => ({
+				rule_id: violation.rule_id(),
+				line: violation.line(),
+				message: violation.message(),
+			})),
+		).toEqual([
+			{
+				rule_id: "typescript-module-variable",
+				line: 2,
+				message: 'module-level variable "second" is not allowed',
+			},
 		]);
 	});
 

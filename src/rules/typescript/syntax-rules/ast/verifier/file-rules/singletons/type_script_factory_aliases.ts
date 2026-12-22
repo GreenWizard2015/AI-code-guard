@@ -1,14 +1,17 @@
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptFactoryAliasLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_alias_lookup";
+import { TypeScriptFactoryArrayAliases } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_array_aliases";
 import { TypeScriptFactoryObjectAliases } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_object_aliases";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
-import { TypeScriptFactoryArrayAliases } from "src/type_script_factory_array_aliases";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptFactoryAliasesContract,
 	TypeScriptFactoryArrayAliasesContract,
 	TypeScriptFactoryObjectAliasesContract,
 } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _factory source indexing_, _callable body lookup_. **/
 export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContract {
@@ -16,22 +19,29 @@ export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContrac
 	private readonly _source_file: ts.SourceFile;
 	private readonly _object_aliases: TypeScriptFactoryObjectAliasesContract;
 	private readonly _array_aliases: TypeScriptFactoryArrayAliasesContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _module variable collection_. **/
 	private variable_declarations(): readonly ts.VariableDeclaration[] {
 		const declarations: ts.VariableDeclaration[] = [];
 		const visit = (node: ts.Node): void => {
-			if (ts.isFunctionLike(node)) {
+			const function_boundary = this._typescript.callable_declaration.function_like(node).visit(() => true, () => false);
+			if (function_boundary) {
 				return;
 			}
-			if (ts.isClassLike(node)) {
+			const class_boundary = this._typescript.declaration_structure.class_like(node).visit(() => true, () => false);
+			if (class_boundary) {
 				return;
 			}
-			if (ts.isVariableDeclaration(node)) {
-				declarations.push(node);
+			const variable_declaration = this._typescript.member_declaration.variable_declaration(node).visit(
+				(declaration) => declaration,
+				() => undefined,
+			);
+			if (variable_declaration !== undefined) {
+				declarations.push(variable_declaration);
 				return;
 			}
-			ts.forEachChild(node, visit);
+			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(this._source_file);
 		return declarations;
@@ -40,38 +50,51 @@ export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContrac
 	/** Responsibilities: _collection direct factory names_. **/
 	private append_direct_names(names: Set<string>): void {
 		for (const declaration of this.variable_declarations()) {
-			if (!ts.isIdentifier(declaration.name)) {
-				continue;
-			}
-			const lookup = new TypeScriptFactoryAliasLookup({
-				name: declaration.name.text,
-				expression_names: this._expression_names,
-				object_aliases: this._object_aliases,
-				array_aliases: this._array_aliases,
-			});
-			if (lookup.source(declaration) !== "") {
-				names.add(declaration.name.text);
-			}
+			this._typescript.syntax.identifier(declaration.name).visit(
+				(name) => {
+					const lookup = new TypeScriptFactoryAliasLookup({
+						name: name.text,
+						expression_names: this._expression_names,
+						object_aliases: this._object_aliases,
+						array_aliases: this._array_aliases,
+						typescript: this._typescript,
+					});
+					if (lookup.source(declaration) !== "") {
+						names.add(name.text);
+					}
+				},
+				() => undefined,
+			);
 		}
 	}
 
 	/** Responsibilities: _collection declared factory names_. **/
 	private append_function_names(names: Set<string>): void {
 		const visit = (node: ts.Node): void => {
-			if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
-				names.add(node.name.text);
-			}
-			ts.forEachChild(node, visit);
+			this._typescript.callable_declaration.function_declaration(node).visit(
+				(declaration) => {
+					if (declaration.name !== undefined) {
+						names.add(declaration.name.text);
+					}
+				},
+				() => undefined,
+			);
+			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(this._source_file);
 	}
 
 	/** Responsibilities: _initialization TypeScript factory aliases_. **/
-	public constructor(source_file: ts.SourceFile) {
-		this._expression_names = new TypeScriptExpressionNames();
+	public constructor(
+		source_file: ts.SourceFile,
+		expression_names: ExpressionNamesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
+		this._expression_names = expression_names;
 		this._source_file = source_file;
-		this._object_aliases = new TypeScriptFactoryObjectAliases(source_file);
-		this._array_aliases = new TypeScriptFactoryArrayAliases(source_file);
+		this._typescript = ast_adapters.typescript;
+		this._object_aliases = new TypeScriptFactoryObjectAliases(source_file, this._expression_names, ast_adapters);
+		this._array_aliases = new TypeScriptFactoryArrayAliases(source_file, this._expression_names, ast_adapters);
 	}
 
 	/** Responsibilities: _collection factory alias names_. **/
@@ -96,6 +119,7 @@ export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContrac
 			expression_names: this._expression_names,
 			object_aliases: this._object_aliases,
 			array_aliases: this._array_aliases,
+			typescript: this._typescript,
 		});
 		for (const declaration of this.variable_declarations()) {
 			const source = lookup.source(declaration);
@@ -114,6 +138,7 @@ export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContrac
 			expression_names: this._expression_names,
 			object_aliases: this._object_aliases,
 			array_aliases: this._array_aliases,
+			typescript: this._typescript,
 		});
 		for (const declaration of this.variable_declarations()) {
 			lookup.append_body(declaration, bodies);

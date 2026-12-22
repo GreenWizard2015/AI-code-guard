@@ -1,18 +1,26 @@
 import type { ReadonlyStringSetMap } from "src/analysis_types";
-import type {
-	AstClassNode,
-	AstLanguage,
-	AstPythonImport,
-	NamedLine,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { SourceFileResolverContract } from "src/core/project-source/types";
 import type { UnresolvedSpecifierInput, UnusedSourceOptions } from "src/model_types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { PythonImportRootIndexContract } from "src/python_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { TextFileDiscoveryContract } from "src/runtime_protocols";
+import type { ExpressionNamesContract, TextFileDiscoveryContract } from "src/runtime_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstExpressionAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptModuleExportsContract,
+	TypeScriptPropertyModuleResolverContract,
+} from "src/type_script_module_protocols";
+import type { AstLanguage, AstPythonImport, NamedLine, NormalizedAstFile } from "src/types";
+import type { AstClassNode } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _AST property binding resolution_. **/
@@ -31,6 +39,21 @@ export interface AstPropertySourceIndexContract extends AstPropertyBindingResolv
 	declarations_for(source: ts.SourceFile): ReadonlyMap<string, ts.Declaration>;
 }
 
+export type AstPropertyTypeAdapters = {
+	readonly expressions: TypeScriptAstExpressionAdapterDependencies;
+	readonly module_bindings: ModuleBindingAdapterProtocol;
+	readonly type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+};
+
+export type AstPropertyTypeOptions = {
+	readonly source_file: ts.SourceFile;
+	readonly source_resolver: SourceFileResolverContract;
+	readonly module_exports: TypeScriptPropertyModuleResolverContract;
+	readonly source_index: AstPropertySourceIndexContract;
+	readonly expression_names: ExpressionNamesContract;
+	readonly ast_adapters: AstPropertyTypeAdapters;
+};
+
 /** Responsibilities: _lint input file selection_, _explicit target handling_. **/
 export interface LintInputFileSelectorContract {
 	ignored_directories(repo_root: string, configured: readonly string[]): ReadonlySet<string>;
@@ -44,6 +67,8 @@ export type LintInputFileDiscoveryOptions = {
 	readonly ignored_directories: ReadonlySet<string>;
 	readonly text_files: TextFileDiscoveryContract;
 	readonly source_io: ProjectSourceIOContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly operating_system: NodeOperatingSystemAdapterProtocol;
 };
 
 /** Responsibilities: _complete-cache input discovery_. **/
@@ -64,6 +89,12 @@ export interface ProjectSourcePathCatalogContract {
 
 /** Responsibilities: _source snapshot ownership_. **/
 export interface ProjectSourceIOContract extends ProjectSourceContentIOContract, ProjectSourcePathCatalogContract {}
+
+/** Responsibilities: _source overlay operations_. **/
+export interface ProjectSourceOverlayIOContract extends ProjectSourceIOContract {
+	apply_source_overrides(overrides: ReadonlyMap<string, string>): void;
+	clear_source_overrides(): void;
+}
 
 /** Responsibilities: _project source snapshot construction_. **/
 export interface ProjectSourceSnapshotContract {
@@ -90,6 +121,7 @@ export interface AstModelContract {
 /** Responsibilities: _persistent AST cache operations_. **/
 export interface AstDiskCacheContract {
 	clean_unused_records(): void;
+	clean_to_snapshot(source_texts: ReadonlyMap<string, string>): void;
 	content(source_file: string, source_text: string): AstCacheEntryContract;
 	write(source_file: string, source_text: string, ast: NormalizedAstFile): void;
 }
@@ -181,6 +213,7 @@ export type ProjectSourceContextImportResolutionOptions = {
 	module_file: string;
 	resolved_path: string;
 	path_alias_configured: boolean;
+	ast_adapters: TypeScriptAstAdapterDependencies;
 };
 
 /** Responsibilities: _project source entry classification_. **/
@@ -199,6 +232,13 @@ export interface ProjectSourceEntryContract {
 	project_path(absolute_path: string): ProjectSourcePath;
 	classification(source: ProjectSourcePath): ProjectSourceClassification;
 	configured_entries(source_files: readonly string[]): string[];
+}
+
+/** Responsibilities: _Python source import resolution_. **/
+export interface PythonImportFileIndexContract {
+	relative_module_path(importer: string, specifier: string): string;
+	directories(files: ReadonlySet<string>): Map<string, string[]>;
+	for_root(root: string, files: ReadonlySet<string>): PythonImportRootIndexContract;
 }
 
 /** Responsibilities: _Python source import resolution_. **/

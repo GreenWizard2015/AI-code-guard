@@ -1,50 +1,21 @@
 import type { DictionaryAliasExpansion } from "src/rules/typescript/syntax-rules/types/types";
+import { DictionaryTypeQuery } from "src/rules/typescript/syntax-rules/types/dictionary_type_query";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _dictionary type indexing_, _dictionary alias closure_. **/
 export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 	private readonly _names_by_source: DictionaryNameIndex;
 	private readonly _aliases_by_source: WeakMap<ts.SourceFile, readonly ts.TypeAliasDeclaration[]>;
-
-	/** Responsibilities: _dictionary type literal classification_. **/
-	private dictionary_literal(type: ts.TypeNode): boolean {
-		if (!ts.isTypeLiteralNode(type)) {
-			return false;
-		}
-		return type.members.some((member) => ts.isMethodSignature(member) || ts.isCallSignatureDeclaration(member));
-	}
-
-	/** Responsibilities: _rightmost imported type name_. **/
-	private rightmost_type_name(name: ts.EntityName): string {
-		if (ts.isIdentifier(name)) {
-			return name.text;
-		}
-		return name.right.text;
-	}
-
-	/** Responsibilities: _dictionary type reference resolution_. **/
-	private type_reference_dictionary(type: ts.TypeReferenceNode, names: ReadonlySet<string>): boolean {
-		const name = this.rightmost_type_name(type.typeName);
-		if (names.has(name)) {
-			return true;
-		}
-		if (type.typeArguments === undefined) {
-			return false;
-		}
-		for (const argument of type.typeArguments) {
-			if (this.contains_dictionary_type(argument, names)) {
-				return true;
-			}
-		}
-		return false;
-	}
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _initial dictionary alias names_. **/
 	private initial_dictionary_names(aliases: readonly ts.TypeAliasDeclaration[]): Set<string> {
 		const names = new Set<string>();
+		const query = new DictionaryTypeQuery(this._typescript, names);
 		for (const alias of aliases) {
-			if (this.dictionary_literal(alias.type)) {
+			if (query.dictionary_literal(alias.type)) {
 				names.add(alias.name.text);
 			}
 		}
@@ -68,9 +39,10 @@ export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 	}
 
 	/** Responsibilities: _dictionary index state_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._names_by_source = new WeakMap();
 		this._aliases_by_source = new WeakMap();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _type alias declaration lookup_. **/
@@ -88,22 +60,8 @@ export class DictionaryTypeIndex implements DictionaryTypeIndexContract {
 
 	/** Responsibilities: _nested dictionary type detection_. **/
 	public contains_dictionary_type(type: ts.TypeNode, names: ReadonlySet<string>): boolean {
-		if (this.dictionary_literal(type)) {
-			return true;
-		}
-		if (ts.isTypeReferenceNode(type)) {
-			return this.type_reference_dictionary(type, names);
-		}
-		if (ts.isArrayTypeNode(type)) {
-			return this.contains_dictionary_type(type.elementType, names);
-		}
-		if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
-			return type.types.some((item) => this.contains_dictionary_type(item, names));
-		}
-		if (ts.isTypeOperatorNode(type) || ts.isParenthesizedTypeNode(type)) {
-			return this.contains_dictionary_type(type.type, names);
-		}
-		return false;
+		const query = new DictionaryTypeQuery(this._typescript, names);
+		return query.contains(type);
 	}
 
 	/** Responsibilities: _per-file dictionary type index_. **/

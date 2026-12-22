@@ -1,15 +1,18 @@
 import { TypeScriptDirectClassState } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_direct_class_state";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	InheritedStateDeclaration,
 	InheritedStateNodes,
 	InheritedStateTraversal,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _inherited state declaration graph_, _stateful class ancestry_. **/
 export class InheritedStateProjectGraph {
 	private readonly _declarations: readonly InheritedStateDeclaration[];
 	private readonly _collection_mutators: ReadonlySet<string>;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
 
 	/** Responsibilities: _inherited state dependency indexing_. **/
 	private dependents(): Map<string, string[]> {
@@ -40,22 +43,29 @@ export class InheritedStateProjectGraph {
 	}
 
 	/** Responsibilities: _project state graph setup_. **/
-	public constructor(declarations: readonly InheritedStateDeclaration[], collection_mutators: ReadonlySet<string>) {
+	public constructor(
+		declarations: readonly InheritedStateDeclaration[],
+		collection_mutators: ReadonlySet<string>,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._declarations = declarations;
 		this._collection_mutators = collection_mutators;
+		this._ast_adapters = ast_adapters;
+		this._callables = ast_adapters.declarations.callables;
 	}
 
 	/** Responsibilities: _direct stateful project names_. **/
 	public direct_stateful_names(): Set<string> {
 		const names = new Set<string>();
 		for (const declaration of this._declarations) {
-			if (!ts.isClassLike(declaration.syntax_node)) {
+			if (!this._callables.is_class_like(declaration.syntax_node)) {
 				continue;
 			}
 			const analysis = new TypeScriptDirectClassState(
 				declaration.node,
 				declaration.syntax_node,
 				this._collection_mutators,
+				this._ast_adapters,
 			);
 			if (analysis.stateful_instance()) {
 				names.add(declaration.symbol_id);

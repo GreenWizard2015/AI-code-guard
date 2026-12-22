@@ -43,7 +43,7 @@ class PythonTestOrderDependency:
         bindings: MutableMapping[str, ast.AST],
     ) -> None:
         """Responsibilities: _mutable binding replacement_."""
-        effects = PythonAssignmentEffects(node)
+        effects = PythonAssignmentEffects(node, self._node_index.ast_module_adapter())
         if not effects.runtime_value_present():
             return
         value = effects.assigned_value()

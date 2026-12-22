@@ -1,3 +1,4 @@
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptNumericExpressionEvaluatorContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -5,25 +6,30 @@ import ts from "typescript";
 export class TypeScriptNumericExpressionEvaluator implements TypeScriptNumericExpressionEvaluatorContract {
 	private readonly _unwrapped_expressions: WeakMap<ts.Expression, ts.Expression>;
 	private readonly _numeric_values: WeakMap<ts.Expression, number>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _transparent expression unwrapping_. **/
 	private transparent_expression(wrapper_expression: ts.Expression): ts.Expression {
-		if (ts.isParenthesizedExpression(wrapper_expression)) {
-			return wrapper_expression.expression;
-		}
-		if (ts.isNonNullExpression(wrapper_expression)) {
-			return wrapper_expression.expression;
-		}
-		if (ts.isAsExpression(wrapper_expression)) {
-			return wrapper_expression.expression;
-		}
-		if (ts.isTypeAssertionExpression(wrapper_expression)) {
-			return wrapper_expression.expression;
-		}
-		if (ts.isSatisfiesExpression(wrapper_expression)) {
-			return wrapper_expression.expression;
-		}
-		return wrapper_expression;
+		return this._typescript.expression_shape.parenthesized_expression(wrapper_expression).visit(
+			(expression) => expression.expression,
+			() =>
+				this._typescript.expression_shape.non_null_expression(wrapper_expression).visit(
+					(expression) => expression.expression,
+					() =>
+						this._typescript.expression_construction.as_expression(wrapper_expression).visit(
+							(expression) => expression.expression,
+							() =>
+								this._typescript.expression_shape.type_assertion_expression(wrapper_expression).visit(
+									(expression) => expression.expression,
+									() =>
+										this._typescript.expression_construction.satisfies_expression(wrapper_expression).visit(
+											(expression) => expression.expression,
+											() => wrapper_expression,
+										),
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _prefix numeric operation_. **/
@@ -72,22 +78,29 @@ export class TypeScriptNumericExpressionEvaluator implements TypeScriptNumericEx
 
 	/** Responsibilities: _numeric expression evaluation_. **/
 	private evaluate(numeric_candidate: ts.Expression): number {
-		if (ts.isNumericLiteral(numeric_candidate)) {
-			return Number(numeric_candidate.text.replaceAll("_", ""));
-		}
-		if (ts.isPrefixUnaryExpression(numeric_candidate)) {
-			return this.prefix_value(numeric_candidate);
-		}
-		if (ts.isBinaryExpression(numeric_candidate)) {
-			return this.binary_value(numeric_candidate);
-		}
-		return Number.NaN;
+		return this._typescript.syntax.numeric_literal(numeric_candidate).visit(
+			 (literal) => Number(literal.text.replaceAll("_", "")),
+			 () => this.evaluate_non_literal(numeric_candidate),
+		);
+	}
+
+	/** Responsibilities: _nonliteral numeric evaluation_. **/
+	private evaluate_non_literal(numeric_candidate: ts.Expression): number {
+		return this._typescript.syntax.prefix_unary_expression(numeric_candidate).visit(
+			 (prefix_expression) => this.prefix_value(prefix_expression),
+			 () =>
+				this._typescript.expression_construction.binary_expression(numeric_candidate).visit(
+					 (binary_expression) => this.binary_value(binary_expression),
+					 () => Number.NaN,
+				),
+		);
 	}
 
 	/** Responsibilities: _numeric expression cache initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._unwrapped_expressions = new WeakMap<ts.Expression, ts.Expression>();
 		this._numeric_values = new WeakMap<ts.Expression, number>();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _unwrapped expression resolution_. **/

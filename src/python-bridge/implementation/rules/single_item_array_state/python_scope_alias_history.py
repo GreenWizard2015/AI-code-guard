@@ -1,6 +1,5 @@
 import ast
 import builtins
-from bisect import bisect_right
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.references.protocols import PythonAssignmentAliasContract
@@ -29,6 +28,27 @@ class PythonScopeAliasHistory:
                     scopes.append(parent)
             current = parent
 
+    def _timeline_entries(self, timeline: list[JsonObject]) -> list[JsonObject]:
+        """Responsibilities: _alias timeline validation_."""
+        entries: list[JsonObject] = []
+        for entry in timeline:
+            match entry["line"]:
+                case builtins.int():
+                    entries.append(entry)
+        return entries
+
+    def _latest_entry_index(self, lines: list[int], use_line: int) -> int:
+        """Responsibilities: _alias timeline position lookup_."""
+        lower_bound = 0
+        upper_bound = len(lines)
+        while lower_bound < upper_bound:
+            middle = (lower_bound + upper_bound) // 2
+            if lines[middle] <= use_line:
+                lower_bound = middle + 1
+            else:
+                upper_bound = middle
+        return lower_bound - 1
+
     def _lookup(
         self,
         history: PythonScopeAliasHistoryData,
@@ -39,15 +59,13 @@ class PythonScopeAliasHistory:
         timeline = history.get(alias_name)
         if timeline is None:
             return {"found": False, "target": alias_name}
+        valid_entries = self._timeline_entries(timeline)
         lines: list[int] = []
-        valid_entries: list[JsonObject] = []
-        for entry in timeline:
-            line = entry["line"]
-            match line:
-                case builtins.int() as line_number:
-                    lines.append(line_number)
-                    valid_entries.append(entry)
-        index = bisect_right(lines, use_line) - 1
+        for entry in valid_entries:
+            match entry["line"]:
+                case builtins.int() as line:
+                    lines.append(line)
+        index = self._latest_entry_index(lines, use_line)
         if index < 0:
             return {"found": False, "target": alias_name}
         return {"found": True, "target": valid_entries[index]["target"]}

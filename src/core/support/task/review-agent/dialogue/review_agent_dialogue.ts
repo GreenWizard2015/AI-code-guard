@@ -89,7 +89,7 @@ export class ReviewAgentDialogue implements ReviewAgentDialogueContract {
 			agent_catalog: this._agent_catalog,
 			hooks: options.collaborators.hooks,
 		});
-		this._request_plan = new ReviewAgentDialoguePlan(options);
+		this._request_plan = new ReviewAgentDialoguePlan(options, options.path_adapter);
 	}
 
 	/** Responsibilities: _single initial review dialogue_. **/

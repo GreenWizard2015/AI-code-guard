@@ -1,10 +1,14 @@
 import { COLLECTION_TYPE_NAMES } from "src/constants";
-import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/metrics/constants";
+import { READONLY_BUILTIN_TYPES, TYPESCRIPT_ARRAY_TYPE_NAME } from "src/constants";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _AST type classification_, _collection type classification_. **/
 export class TypeScriptAstTypeShape {
 	private readonly _type: ts.TypeNode;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _primitive type classification_. **/
 	private primitive_type(node: ts.TypeNode): boolean {
@@ -19,12 +23,12 @@ export class TypeScriptAstTypeShape {
 		if (primitive_kinds.includes(node.kind)) {
 			return true;
 		}
-		return ts.isLiteralTypeNode(node);
+		return this._type_nodes.is_literal_type(node);
 	}
 
 	/** Responsibilities: _collection reference classification_. **/
 	private collection_type_reference(type_reference: ts.TypeReferenceNode): boolean {
-		if (!ts.isIdentifier(type_reference.typeName)) {
+		if (!this._expressions.is_identifier(type_reference.typeName)) {
 			return false;
 		}
 		const name = type_reference.typeName.text;
@@ -39,7 +43,7 @@ export class TypeScriptAstTypeShape {
 
 	/** Responsibilities: _named primitive reference classification_. **/
 	private builtin_data_reference(type_reference: ts.TypeReferenceNode): boolean {
-		if (!ts.isIdentifier(type_reference.typeName)) {
+		if (!this._expressions.is_identifier(type_reference.typeName)) {
 			return false;
 		}
 		return ["Boolean", "Number", "String"].includes(type_reference.typeName.text);
@@ -47,11 +51,11 @@ export class TypeScriptAstTypeShape {
 
 	/** Responsibilities: _composite type expansion_. **/
 	private expand_composite(node: ts.TypeNode, pending: ts.TypeNode[]): boolean {
-		if (ts.isUnionTypeNode(node)) {
+		if (this._type_nodes.is_union_type(node)) {
 			pending.push(...node.types);
 			return true;
 		}
-		if (ts.isParenthesizedTypeNode(node)) {
+		if (this._type_nodes.is_parenthesized_type(node)) {
 			pending.push(node.type);
 			return true;
 		}
@@ -63,10 +67,10 @@ export class TypeScriptAstTypeShape {
 		if (this.primitive_type(type_node)) {
 			return true;
 		}
-		if (ts.isArrayTypeNode(type_node) || ts.isTupleTypeNode(type_node)) {
+		if (this._type_nodes.is_array_type(type_node) || type_node.kind === ts.SyntaxKind.TupleType) {
 			return true;
 		}
-		if (!ts.isTypeReferenceNode(type_node)) {
+		if (!this._type_nodes.is_type_reference(type_node)) {
 			return false;
 		}
 		return this.collection_type_reference(type_node) || this.builtin_data_reference(type_node);
@@ -77,12 +81,18 @@ export class TypeScriptAstTypeShape {
 		if (this.primitive_type(scalar_node)) {
 			return true;
 		}
-		return ts.isTypeReferenceNode(scalar_node) && this.builtin_data_reference(scalar_node);
+		return this._type_nodes.is_type_reference(scalar_node) && this.builtin_data_reference(scalar_node);
 	}
 
 	/** Responsibilities: _type shape initialization_. **/
-	public constructor(type: ts.TypeNode) {
+	public constructor(
+		type: ts.TypeNode,
+		type_nodes: TypeScriptAstTypeNodeAdapterProtocol,
+		expressions: TypeScriptAstExpressionShapeAdapterProtocol,
+	) {
 		this._type = type;
+		this._type_nodes = type_nodes;
+		this._expressions = expressions;
 	}
 
 	/** Responsibilities: _recursive data type classification_. **/
@@ -123,12 +133,12 @@ export class TypeScriptAstTypeShape {
 
 	/** Responsibilities: _collection type classification_. **/
 	public collection_type(): boolean {
-		if (ts.isArrayTypeNode(this._type)) {
+		if (this._type_nodes.is_array_type(this._type)) {
 			return true;
 		}
-		if (ts.isTupleTypeNode(this._type)) {
+		if (this._type.kind === ts.SyntaxKind.TupleType) {
 			return true;
 		}
-		return ts.isTypeReferenceNode(this._type) && this.collection_type_reference(this._type);
+		return this._type_nodes.is_type_reference(this._type) && this.collection_type_reference(this._type);
 	}
 }

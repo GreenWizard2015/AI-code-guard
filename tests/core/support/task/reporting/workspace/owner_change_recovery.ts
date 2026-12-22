@@ -3,7 +3,7 @@ import type {
 	TaskPublicationOwnerContract,
 	TaskPublicationRecoveryContract,
 	TaskPublicationRollbackContract,
-} from "src/core/support/task/types";
+} from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import type { TaskWorkspaceDocument } from "src/task_types";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";

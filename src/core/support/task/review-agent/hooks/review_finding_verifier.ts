@@ -1,12 +1,8 @@
-import { basename, join, resolve } from "node:path";
 import { MAX_REVIEW_LINES, MIN_REVIEW_LINES } from "src/constants";
 import {
 	AI_CODE_GUARD_DIRECTORY,
-	APPLY_PATCH_TOOL_NAME,
 	HOOK_AGENT_START,
 	HOOK_STOP,
-	PATCH_ADD_FILE_PREFIX,
-	PATCH_UPDATE_FILE_PREFIX,
 	REVIEW_COMPLETION_FILE,
 	REVIEW_DIRECTORY,
 	REVIEW_FAILURE_FILE,
@@ -15,6 +11,8 @@ import { ReviewPathPolicy } from "src/core/support/task/review-agent/policy/path
 import type { ReviewStopSequenceContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewStopSequence } from "src/core/support/task/review-agent/recovery/review_stop_sequence";
 import { ReviewFindingDocument } from "src/core/support/task/review-agent/review_finding_document";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	HookReviewProgressContext,
 	HookReviewWriteContext,
@@ -26,6 +24,8 @@ import type { FileEntry } from "src/io/protocols";
 /** Responsibilities: _Markdown document_, _document status_. **/
 export class ReviewFindingVerifier {
 	private readonly _io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _document size limits_. **/
 	private size_feedback(text: string): string {
@@ -89,32 +89,10 @@ export class ReviewFindingVerifier {
 		return messages.join("\n");
 	}
 
-	/** Responsibilities: _patch file paths_. **/
-	private patch_paths(patch: string): string[] {
-		const paths: string[] = [];
-		for (const line of patch.split("\n")) {
-			if (line.startsWith(PATCH_ADD_FILE_PREFIX)) {
-				paths.push(line.slice(PATCH_ADD_FILE_PREFIX.length).trim());
-			}
-			if (line.startsWith(PATCH_UPDATE_FILE_PREFIX)) {
-				paths.push(line.slice(PATCH_UPDATE_FILE_PREFIX.length).trim());
-			}
-		}
-		return paths;
-	}
-
-	/** Responsibilities: _tool input paths_. **/
-	private write_paths(request: HookReviewWriteContext): string[] {
-		if (request.tool_name !== APPLY_PATCH_TOOL_NAME) {
-			return [request.file_path || request.path];
-		}
-		return this.patch_paths(request.patch || request.command);
-	}
-
 	/** Responsibilities: _changed file feedback_. **/
 	private changed_file_feedback(candidate_path: string, project_directory: string): string {
-		const absolute_file = resolve(project_directory, candidate_path);
-		const path_policy = new ReviewPathPolicy(this._io, project_directory);
+		const absolute_file = this._path_adapter.resolve(project_directory, candidate_path);
+		const path_policy = new ReviewPathPolicy(this._io, project_directory, this._path_adapter);
 		const allowed_path = path_policy.allows_file(candidate_path);
 		if (!allowed_path) {
 			return "";
@@ -150,21 +128,23 @@ export class ReviewFindingVerifier {
 	}
 
 	/** Responsibilities: _verifier initialization_. **/
-	public constructor(io: IOContract) {
+	public constructor(io: IOContract, path_adapter: NodePathAdapterProtocol, crypto_adapter: NodeCryptoAdapterProtocol) {
 		this._io = io;
+		this._path_adapter = path_adapter;
+		this._crypto_adapter = crypto_adapter;
 	}
 
 	/** Responsibilities: _agent review lifecycle feedback_. **/
 	public review_feedback(context: ReviewStopContext): string {
 		if (context.event === HOOK_AGENT_START) {
-			const start_sequence = new ReviewStopSequence(this._io, context);
+			const start_sequence = new ReviewStopSequence(this._io, context, this._path_adapter, this._crypto_adapter);
 			start_sequence.begin();
 			return "";
 		}
 		if (context.event !== HOOK_STOP) {
 			return "";
 		}
-		const stop_sequence = new ReviewStopSequence(this._io, context);
+		const stop_sequence = new ReviewStopSequence(this._io, context, this._path_adapter, this._crypto_adapter);
 		return this.stop_feedback(stop_sequence, {
 			cwd: context.cwd,
 			review_prefix: context.review_prefix,
@@ -174,7 +154,7 @@ export class ReviewFindingVerifier {
 
 	/** Responsibilities: _stage file paths_. **/
 	public paths(root: string, prefix: string, review_start_ms: number): string[] {
-		const review_root = join(root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
+		const review_root = this._path_adapter.join(root, AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY);
 		if (!this._io.file(review_root).path_exists()) {
 			return [];
 		}
@@ -182,18 +162,18 @@ export class ReviewFindingVerifier {
 			.list_entries(review_root)
 			.filter((entry) => this.is_finding(entry, prefix))
 			.filter((entry) => {
-				const file = this._io.file(join(review_root, entry.name));
+				const file = this._io.file(this._path_adapter.join(review_root, entry.name));
 				return file.metadata().mtime_ms > review_start_ms;
 			})
-			.map((entry) => join(review_root, entry.name));
+			.map((entry) => this._path_adapter.join(review_root, entry.name));
 	}
 
 	/** Responsibilities: _post-write guidance_. **/
 	public write_feedback(request: HookReviewWriteContext): string {
 		const feedback: string[] = [];
-		for (const candidate_path of this.write_paths(request)) {
-			const absolute_file = resolve(request.cwd, candidate_path);
-			if (!basename(absolute_file).startsWith(request.review_prefix)) {
+		for (const candidate_path of [request.file_path || request.path]) {
+			const absolute_file = this._path_adapter.resolve(request.cwd, candidate_path);
+			if (!this._path_adapter.basename(absolute_file).startsWith(request.review_prefix)) {
 				continue;
 			}
 			const message = this.changed_file_feedback(candidate_path, request.cwd);

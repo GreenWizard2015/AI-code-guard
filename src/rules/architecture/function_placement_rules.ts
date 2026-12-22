@@ -1,17 +1,16 @@
-import { extname } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { FunctionPlacementRulesContract } from "src/contracts/protocols/lint_runtime_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
-	FunctionPlacementRuleName,
-	ModulePlacementContext,
-	PlacementFunctionNode,
-} from "src/rules/architecture/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+	FunctionPlacementRuleName, ModulePlacementContext, PlacementFunctionNode, } from "src/rules/architecture/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _free function placement_, _domain class placement_, _entry point function count_. **/
 export class FunctionPlacementRules implements FunctionPlacementRulesContract {
 	private readonly _domain_file_names: ReadonlySet<string>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _module function violations_. **/
 	private append_reportable_functions(
@@ -30,7 +29,7 @@ export class FunctionPlacementRules implements FunctionPlacementRulesContract {
 					file,
 					node.identity.start + 1,
 					new RuleParameters(
-						new Map<RuleParameterName, string>([[RuleParameterName.Extension, extname(file).slice(1)]]),
+						new Map<RuleParameterName, string>([[RuleParameterName.Extension, this._path_adapter.extname(file).slice(1)]]),
 					),
 				),
 			);
@@ -54,8 +53,9 @@ export class FunctionPlacementRules implements FunctionPlacementRulesContract {
 	}
 
 	/** Responsibilities: _domain filename policy initialization_. **/
-	public constructor(domain_file_names: ReadonlySet<string>) {
+	public constructor(domain_file_names: ReadonlySet<string>, path_adapter: NodePathAdapterProtocol) {
 		this._domain_file_names = domain_file_names;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _file free function diagnostics_. **/

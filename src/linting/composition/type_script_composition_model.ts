@@ -3,9 +3,14 @@ import type { TypeScriptConstructorDependenciesContract } from "src/contracts/pr
 import type { LocalImport } from "src/contracts/types/composition_types";
 import { TypeScriptCompositionNameCollector } from "src/linting/composition/type_script_composition_name_collector";
 import { TypeScriptConstructorDependencies } from "src/linting/composition/type_script_constructor_dependencies";
+import type { TypeScriptCompositionModelOptions } from "src/linting/composition/types";
 import type { CodeClass, ImportedSymbol } from "src/model_types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import ts from "typescript";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _class dependency extraction_, _imported class resolution_. **/
 export class TypeScriptCompositionModel {
@@ -13,33 +18,47 @@ export class TypeScriptCompositionModel {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _export_resolver: TypeScriptModuleExportsContract;
 	private readonly _dependency_collector: TypeScriptConstructorDependenciesContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript_adapters: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _collection classes statement_. **/
 	private classes_from_statement(statement: ts.Statement): CodeClass[] {
-		if (ts.isClassDeclaration(statement)) {
-			return [this.create_class(statement, ANONYMOUS_CLASS_NAME)];
-		}
-		if (!ts.isVariableStatement(statement)) {
-			return [];
-		}
-		return statement.declarationList.declarations.flatMap((declaration) => this.class_from_declaration(declaration));
+		return this._typescript_adapters.declaration_structure.class_declaration(statement).visit(
+			(declaration) => [this.create_class(declaration, ANONYMOUS_CLASS_NAME)],
+			() =>
+				this._typescript_adapters.member_declaration.variable_statement(statement).visit(
+					(variable_statement) =>
+						variable_statement.declarationList.declarations.flatMap((declaration) =>
+							this.class_from_declaration(declaration),
+						),
+					() => [],
+				),
+		);
 	}
 
 	/** Responsibilities: _collection class variable declaration_. **/
 	private class_from_declaration(declaration: ts.VariableDeclaration): CodeClass[] {
 		const initializer = declaration.initializer;
-		if (!initializer || !ts.isClassExpression(initializer)) {
+		if (initializer === undefined) {
 			return [];
 		}
-		return [this.create_class(initializer, declaration.name.getText(this._source_file))];
+		return this._typescript_adapters.declaration_structure.class_expression(initializer).visit(
+			(class_expression) => [this.create_class(class_expression, declaration.name.getText(this._source_file))],
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _construction class composition record_. **/
 	private create_class(node: ts.ClassLikeDeclaration, fallback_name: string): CodeClass {
 		let name = fallback_name;
-		if (ts.isClassDeclaration(node) && node.name !== undefined) {
-			name = node.name.text;
-		}
+		this._typescript_adapters.declaration_structure.class_declaration(node).visit(
+			(declaration) => {
+				if (declaration.name !== undefined) {
+					name = declaration.name.text;
+				}
+			},
+			() => undefined,
+		);
 		return {
 			key: `${this._file}:${name}`,
 			file: this._file,
@@ -54,9 +73,14 @@ export class TypeScriptCompositionModel {
 	private property_dependencies(node: ts.ClassLikeDeclaration): string[] {
 		const dependencies: string[] = [];
 		for (const member of node.members) {
-			if (ts.isPropertyDeclaration(member) && member.initializer) {
-				dependencies.push(...this._dependency_collector.collect_new_expressions(member.initializer));
-			}
+			this._typescript_adapters.member_declaration.property_declaration(member).visit(
+				(property) => {
+					if (property.initializer) {
+						dependencies.push(...this._dependency_collector.collect_new_expressions(property.initializer));
+					}
+				},
+				() => undefined,
+			);
 		}
 		dependencies.push(...this._dependency_collector.constructor_dependencies(node));
 		return dependencies;
@@ -77,14 +101,10 @@ export class TypeScriptCompositionModel {
 
 	/** Responsibilities: _resolution local import file_. **/
 	private local_import_file(node: ts.ImportDeclaration): string {
-		if (!ts.isStringLiteral(node.moduleSpecifier)) {
-			return "";
-		}
-		const file = this._export_resolver.module_symbol(this._file, node.moduleSpecifier.text);
-		if (file.length === 0) {
-			return "";
-		}
-		return file;
+		return this._typescript_adapters.syntax.string_literal(node.moduleSpecifier).visit(
+			(specifier) => this._export_resolver.module_symbol(this._file, specifier.text),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _import addition resolution_. **/
@@ -113,41 +133,53 @@ export class TypeScriptCompositionModel {
 		imported_file: string,
 		imports: Map<string, ImportedSymbol>,
 	): void {
-		if (clause.namedBindings === undefined) {
+		const named_bindings = clause.namedBindings;
+		if (named_bindings === undefined) {
 			return;
 		}
-		if (!ts.isNamedImports(clause.namedBindings)) {
-			if (ts.isNamespaceImport(clause.namedBindings)) {
-				imports.set(clause.namedBindings.name.text, { file: imported_file, name: "" });
-			}
-			return;
-		}
-		for (const item of clause.namedBindings.elements) {
-			let imported_name = item.name.text;
-			if (item.propertyName !== undefined) {
-				imported_name = item.propertyName.text;
-			}
-			imports.set(item.name.text, this.imported_symbol(imported_file, imported_name));
-		}
+		this._typescript_adapters.module_import.named_imports(named_bindings).visit(
+			(named_imports) => {
+				for (const item of named_imports.elements) {
+					let imported_name = item.name.text;
+					if (item.propertyName !== undefined) {
+						imported_name = item.propertyName.text;
+					}
+					imports.set(item.name.text, this.imported_symbol(imported_file, imported_name));
+				}
+				return imports;
+			},
+			() =>
+				this._typescript_adapters.module_import.namespace_import(named_bindings).visit(
+					(namespace_import) =>
+						imports.set(namespace_import.name.text, { file: imported_file, name: "" }),
+					() => undefined,
+				),
+		);
 	}
 
 	/** Responsibilities: _composition model state initialization_. **/
-	public constructor(file: string, source_file: ts.SourceFile, export_resolver: TypeScriptModuleExportsContract) {
-		this._file = file;
-		this._source_file = source_file;
-		this._export_resolver = export_resolver;
-		const name_collector = new TypeScriptCompositionNameCollector(source_file);
-		name_collector.collect();
-		this._dependency_collector = new TypeScriptConstructorDependencies(name_collector.class_names());
+	public constructor(options: TypeScriptCompositionModelOptions) {
+		this._file = options.file;
+		this._source_file = options.source_file;
+		this._export_resolver = options.export_resolver;
+		this._ast_adapters = options.ast_adapters;
+		this._typescript_adapters = options.ast_adapters.typescript;
+		const name_collector = new TypeScriptCompositionNameCollector(this._source_file, this._ast_adapters);
+		const class_names = new Set([...name_collector.local_class_names(), ...name_collector.imported_names()]);
+		this._dependency_collector = new TypeScriptConstructorDependencies(
+			class_names,
+			this._ast_adapters,
+		);
 	}
 
 	/** Responsibilities: _local imports collection_. **/
 	public imports(): Map<string, ImportedSymbol> {
 		const imports = new Map<string, ImportedSymbol>();
 		for (const statement of this._source_file.statements) {
-			if (ts.isImportDeclaration(statement)) {
-				this.add_import(statement, imports);
-			}
+			this._typescript_adapters.module_import.import_declaration(statement).visit(
+				(declaration) => this.add_import(declaration, imports),
+				() => undefined,
+			);
 		}
 		return imports;
 	}

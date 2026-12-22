@@ -1,14 +1,17 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
 import { GlobalAnalysisCache } from "src/core/cache/global_analysis_cache";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CacheFixtureBuilder } from "tests/bridge/ts/runner/orchestration/runtime/cache_fixture_builder";
 
 describe("GlobalAnalysisCache validity", () => {
-	const fixtures = new CacheFixtureBuilder();
-
 	test("invalidates diagnostics when file selection changes", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const initial_options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const initial_cache = new GlobalAnalysisCache(initial_options);
 		initial_cache.write([fixture._violation]);
@@ -19,7 +22,10 @@ describe("GlobalAnalysisCache validity", () => {
 	});
 
 	test("invalidates diagnostics when entry files change", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const initial_options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const initial_cache = new GlobalAnalysisCache(initial_options);
 		initial_cache.write([fixture._violation]);
@@ -30,7 +36,10 @@ describe("GlobalAnalysisCache validity", () => {
 	});
 
 	test("invalidates diagnostics when module resolution changes", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const initial_options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const initial_cache = new GlobalAnalysisCache(initial_options);
 		initial_cache.write([fixture._violation]);
@@ -42,7 +51,10 @@ describe("GlobalAnalysisCache validity", () => {
 	});
 
 	test("invalidates diagnostics when Python entry-point metadata changes", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const original_options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const original_cache = new GlobalAnalysisCache(original_options);
 		original_cache.write([fixture._violation]);
@@ -57,7 +69,10 @@ describe("GlobalAnalysisCache validity", () => {
 	});
 
 	test("rejects malformed global cache diagnostics", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const cache = new GlobalAnalysisCache(options);
 		cache.write([fixture._violation]);
@@ -67,7 +82,10 @@ describe("GlobalAnalysisCache validity", () => {
 	});
 
 	test("treats null global diagnostics as a cache miss", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const typescript_ast_adapters = adapter_factory.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), typescript_ast_adapters.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const options = fixture.global_cache_options(new Set([fixture._file]), new Set(), []);
 		const cache = new GlobalAnalysisCache(options);
 		cache.write([fixture._violation]);

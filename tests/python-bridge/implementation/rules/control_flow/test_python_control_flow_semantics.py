@@ -1,43 +1,18 @@
 import ast
 import unittest
 
+from implementation.rules.coding_issues.python_default_parameter_issues import PythonDefaultParameterIssues
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
-from implementation.rules.control_flow.protocols import (
-    PythonControlFlowIssuesContract,
-    PythonControlFlowOptionsContract,
-)
 from implementation.rules.control_flow.python_control_flow_issues import PythonControlFlowIssues
 from implementation.rules.control_flow.python_terminal_branch_rules import PythonTerminalBranchRules
-from implementation.rules.control_flow.types import PythonControlFlowOptions
-from implementation.types import JsonObject
+from implementation.rules.control_flow.data_models import PythonControlFlowOptions
 
 
 class PythonControlFlowSemanticsTest(unittest.TestCase):
-    """Responsibilities: _conditional expression diagnostics_, _logical expression diagnostics_."""
-
-    def _options(self, source: str) -> PythonControlFlowOptionsContract:
-        """Responsibilities: _conditional source analysis_."""
-        tree = ast.parse(source)
-        return PythonControlFlowOptions(
-            tree,
-            source.splitlines(),
-            set(),
-            PythonAstNodeIndex(),
-            PythonTerminalBranchRules(),
-            SourceSegments(source),
-        )
-
-    def _issues(self, source: str, control: PythonControlFlowIssuesContract) -> list[JsonObject]:
-        """Responsibilities: _conditional issue collection_."""
-        tree = ast.parse(source)
-        return [issue for node in ast.walk(tree) for issue in control.conditional_issues(node)]
-
-    def _elif_issues(self, source: str) -> list[JsonObject]:
-        """Responsibilities: _elif branch diagnostics_."""
-        tree = ast.parse(source)
-        control = PythonControlFlowIssues(self._options(source))
-        return [issue for node in ast.walk(tree) for issue in control.elif_issues(node)]
+    """Responsibilities: _conditional expression diagnostics_, _logical expression diagnostics_, _default parameter diagnostics_."""
 
     def test_reports_elif_without_whitespace_before_parenthesis(self) -> None:
         """Responsibilities: _elif token boundary detection_."""
@@ -49,12 +24,19 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "        return 2\n"
             "    return 0\n"
         )
-        tree = ast.parse(source)
-        control = PythonControlFlowIssues(self._options(source))
-        self.assertEqual(
-            [issue["kind"] for node in ast.walk(tree) for issue in control.elif_issues(node)],
-            ["python-elif"],
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
         )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.elif_issues(node)]
+        self.assertEqual([issue["kind"] for issue in issues], ["python-elif"])
 
     def test_rejects_boolean_identity_return_hacks(self) -> None:
         """Responsibilities: _boolean identity diagnostics_."""
@@ -65,12 +47,20 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "    if value is False:\n"
             "        return\n"
         )
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.conditional_issues(node)]
         self.assertEqual(
-            [
-                issue["kind"]
-                for issue in self._issues(source, PythonControlFlowIssues(self._options(source)))
-                if issue["kind"] == "pointless-boolean-operation"
-            ],
+            [issue["kind"] for issue in issues if issue["kind"] == "pointless-boolean-operation"],
             ["pointless-boolean-operation", "pointless-boolean-operation"],
         )
 
@@ -82,25 +72,55 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "        return True\n"
             "    return False\n"
         )
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.conditional_issues(node)]
         self.assertEqual(
-            [
-                issue
-                for issue in self._issues(source, PythonControlFlowIssues(self._options(source)))
-                if issue["kind"] == "pointless-boolean-operation"
-            ],
+            [issue for issue in issues if issue["kind"] == "pointless-boolean-operation"],
             [],
         )
 
     def test_reports_long_single_line_logical_chain(self) -> None:
         """Responsibilities: _logical chain diagnostics_."""
         source = "def check(a, b, c, d):\n    return a and b and c and d\n"
-        issues = self._issues(source, PythonControlFlowIssues(self._options(source)))
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.conditional_issues(node)]
         self.assertEqual([issue["kind"] for issue in issues], ["logical-chain-size"])
 
     def test_reports_ternary_expression(self) -> None:
         """Responsibilities: _ternary diagnostics_."""
         source = "def choose(flag, first, second):\n    return first if flag else second\n"
-        issues = self._issues(source, PythonControlFlowIssues(self._options(source)))
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.conditional_issues(node)]
         self.assertEqual([issue["kind"] for issue in issues], ["ternary-expression"])
 
     def test_reports_unknown_calls_without_name_based_exceptions(self) -> None:
@@ -117,11 +137,50 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "def compute(ready):\n"
             "    return ready and _compute_value()\n"
         )
+        traversal_tree = ast.parse(source)
+        options_tree = ast.parse(source)
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        issues = [issue for node in ast.walk(traversal_tree) for issue in control.conditional_issues(node)]
         self.assertEqual(
-            [
-                issue["kind"]
-                for issue in self._issues(source, PythonControlFlowIssues(self._options(source)))
-                if issue["kind"] == "conditional-execution"
-            ],
+            [issue["kind"] for issue in issues if issue["kind"] == "conditional-execution"],
             ["conditional-execution"] * 4,
         )
+
+    def test_reports_walrus_assignment_expressions(self) -> None:
+        """Responsibilities: _assignment-expression diagnostics_."""
+        source = "(value := 1)"
+        options_tree = ast.parse(source, mode="eval")
+        options = PythonControlFlowOptions(
+            options_tree,
+            source.splitlines(),
+            set(),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+            PythonTerminalBranchRules(),
+            SourceSegments(source, PythonAstTraversalAdapter()),
+        )
+        control = PythonControlFlowIssues(options, PythonAstTraversalAdapter())
+        walrus = options_tree.body
+        issues = control.walrus_issues(walrus)
+
+        self.assertEqual([issue["kind"] for issue in issues], ["python-assignment-expression"])
+
+    def test_distinguishes_empty_and_mutable_default_values(self) -> None:
+        """Responsibilities: _default parameter diagnostics_."""
+        tree = ast.parse("def empty(value=[], options={}): pass\ndef mutable(value=[1]): pass")
+        default_parameters = PythonDefaultParameterIssues(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        empty_function = tree.body[0]
+        mutable_function = tree.body[1]
+        actual = {
+            "empty_default_issues": len(default_parameters.complex_default_issues(empty_function)),
+            "mutable_default_issues": len(default_parameters.complex_default_issues(mutable_function)),
+        }
+
+        self.assertEqual(actual, {"empty_default_issues": 0, "mutable_default_issues": 1})

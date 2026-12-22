@@ -1,7 +1,10 @@
+import { SourceReferenceIndex } from "src/core/source_reference_index";
+import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
+import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { CallableReferenceMatcher } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_matcher";
-import type { ParsedFile } from "src/metrics/types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { ParsedFile } from "src/analysis/metrics/types";
+import type { NormalizedAstFile } from "src/types";
 import { CallableReferenceScanMap } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_scan_map";
 
 /** Responsibilities: _callable usage scenario_, _reference scan measurement_. **/
@@ -17,7 +20,11 @@ export class CallableReferenceMatcherScenario {
 			ast: normalized,
 			reference_aliases: [],
 		};
-		const references = new CallableUsageReferences();
+		const references = new CallableUsageReferences(
+			new SourceReferenceIndex<string>(),
+			new OwnerReferenceIndex(),
+			new MethodFileIndex(),
+		);
 		references.append_file(file);
 		const snapshot = references.snapshot(new Set());
 		const source_references = snapshot.references_by_file.get(file.file);

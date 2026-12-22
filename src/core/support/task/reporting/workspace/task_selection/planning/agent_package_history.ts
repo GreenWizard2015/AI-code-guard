@@ -1,10 +1,11 @@
-import { relative, resolve } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { AgentPackageHistoryContract, AgentPackagePreviousAssignment } from "src/task_selection_types";
 
 /** Responsibilities: _previous file ownership_, _folder scope matching_. **/
 export class AgentPackageHistory implements AgentPackageHistoryContract {
 	private readonly _root: string;
 	private readonly _assignments: readonly AgentPackagePreviousAssignment[];
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _best folder owner_. **/
 	private best_scope_number(candidate_path: string): number {
@@ -27,14 +28,23 @@ export class AgentPackageHistory implements AgentPackageHistoryContract {
 	}
 
 	/** Responsibilities: _previous ownership initialization_. **/
-	public constructor(root: string, assignments: readonly AgentPackagePreviousAssignment[]) {
-		this._root = resolve(root);
+	public constructor(
+		root: string,
+		assignments: readonly AgentPackagePreviousAssignment[],
+		path_adapter: NodePathAdapterProtocol,
+	) {
+		this._path_adapter = path_adapter;
+		this._root = path_adapter.resolve(root);
 		this._assignments = assignments;
 	}
 
 	/** Responsibilities: _workspace path normalization_. **/
 	public normalized_path(path: string): string {
-		return relative(this._root, resolve(this._root, path)).replaceAll("\\", "/");
+		const absolute_path = this._path_adapter.resolve(this._root, path);
+		const relative_path = this._path_adapter.relative(this._root, absolute_path);
+		const path_segments = relative_path.split(/[\\/]/u);
+		const normalized_segments = path_segments.filter((segment) => segment.length > 0 && segment !== ".");
+		return normalized_segments.join("/");
 	}
 
 	/** Responsibilities: _previous file lookup_. **/

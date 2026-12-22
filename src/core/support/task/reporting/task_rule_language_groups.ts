@@ -1,6 +1,6 @@
-import { RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import { RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _rule language labels_, _diagnostic grouping_. **/
@@ -34,10 +34,8 @@ export class TaskRuleLanguageGroups {
 	public rule_label(violation: ViolationContract): string {
 		let language_qualified = this._mixed_language_rules.has(violation.rule_id());
 		if (!language_qualified) {
-			const language_documents = RULE_DOCUMENT_PATHS_BY_ID.get(violation.rule_id());
-			if (language_documents !== undefined) {
-				language_qualified = language_documents.length > 1;
-			}
+			const language_documents = RULE_DOCUMENT_PATHS_BY_ID.get(violation.rule_id()) ?? [];
+			language_qualified = language_documents.length > 1;
 		}
 		if (language_qualified) {
 			const file_name = new LintFileName(violation.file());

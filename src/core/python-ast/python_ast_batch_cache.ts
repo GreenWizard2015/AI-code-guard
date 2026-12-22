@@ -1,22 +1,23 @@
+import type {
+	PythonAstCacheBatch,
+	PythonAstCacheReadOptions,
+	PythonAstBatchCacheOptions,
+	PythonAstCacheWriteOptions,
+	PythonBatchAstOptions,
+} from "src/core/python-ast/types";
 import { AstCacheHit } from "src/core/cache/ast-disk-cache/ast_cache_hit";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
 import {
-	PYTHON_AST_INCOMPLETE_CACHE_BATCH_MESSAGE,
-	PYTHON_AST_MISSING_BATCH_RESULT_MESSAGE,
-	PYTHON_AST_MISSING_BATCH_SOURCE_MESSAGE,
-} from "src/core/python-ast/constants";
+	PYTHON_AST_INCOMPLETE_CACHE_BATCH_MESSAGE, PYTHON_AST_MISSING_BATCH_RESULT_MESSAGE, PYTHON_AST_MISSING_BATCH_SOURCE_MESSAGE, } from "src/core/python-ast/constants";
 import type { IOContract } from "src/io/protocols";
-import type {
-	NormalizedAstFile,
-	PythonAstCacheBatch,
-	PythonAstCacheReadOptions,
-	PythonAstCacheWriteOptions,
-	PythonBatchAstOptions,
-} from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import type { PythonAstBatchCacheContract } from "src/python_protocols";
 import type { CallablePythonAstBatchParser } from "src/python_types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { AstCacheEntryContract, AstDiskCacheContract } from "src/source_protocols";
 
 /** Responsibilities: _in-memory AST lookup_, _persistent batch cache coordination_. **/
@@ -25,6 +26,9 @@ export class PythonAstBatchCache implements PythonAstBatchCacheContract {
 	private readonly _disk_cache_enabled: boolean;
 	private readonly _analysis_identity: ProjectAnalysisIdentityContract;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _persistent AST cache retrieval_. **/
 	private read_disk_results(options: PythonAstCacheReadOptions): void {
@@ -32,7 +36,16 @@ export class PythonAstBatchCache implements PythonAstBatchCacheContract {
 		if (!this._disk_cache_enabled || empty_repo_root) {
 			return;
 		}
-		const disk_cache = new AstDiskCache(options.repo_root, "", this._analysis_identity, "python", this._file_io);
+		const disk_cache = new AstDiskCache({
+			repo_root: options.repo_root,
+			project_identity: "",
+			analysis_identity: this._analysis_identity,
+			cache_owner: "python",
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+			crypto_adapter: this._crypto_adapter,
+			unique_token_adapter: this._unique_token_adapter,
+		});
 		disk_cache.clean_unused_records();
 		options.stage_timer.measure(`${options.stage_prefix}.disk-cache-read`, () => {
 			for (const [index, file] of options.files.entries()) {
@@ -92,7 +105,16 @@ export class PythonAstBatchCache implements PythonAstBatchCacheContract {
 		if (!this._disk_cache_enabled || empty_repo_root) {
 			return;
 		}
-		const disk_cache = new AstDiskCache(options.repo_root, "", this._analysis_identity, "python", this._file_io);
+		const disk_cache = new AstDiskCache({
+			repo_root: options.repo_root,
+			project_identity: "",
+			analysis_identity: this._analysis_identity,
+			cache_owner: "python",
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+			crypto_adapter: this._crypto_adapter,
+			unique_token_adapter: this._unique_token_adapter,
+		});
 		options.stage_timer.measure(`${options.stage_prefix}.disk-cache-write`, () => {
 			for (const [index, text_index] of options.indexes.entries()) {
 				this.write_disk_result(options, disk_cache, index, text_index);
@@ -154,16 +176,14 @@ export class PythonAstBatchCache implements PythonAstBatchCacheContract {
 	}
 
 	/** Responsibilities: _batch cache setup_. **/
-	public constructor(
-		parsed_ast_cache: Map<string, NormalizedAstFile>,
-		disk_cache_enabled: boolean,
-		analysis_identity: ProjectAnalysisIdentityContract,
-		file_io: IOContract,
-	) {
-		this._parsed_ast_cache = parsed_ast_cache;
-		this._disk_cache_enabled = disk_cache_enabled;
-		this._analysis_identity = analysis_identity;
-		this._file_io = file_io;
+	public constructor(options: PythonAstBatchCacheOptions) {
+		this._parsed_ast_cache = options.parsed_ast_cache;
+		this._disk_cache_enabled = options.disk_cache_enabled;
+		this._analysis_identity = options.analysis_identity;
+		this._file_io = options.file_io;
+		this._path_adapter = options.path_adapter;
+		this._crypto_adapter = options.crypto_adapter;
+		this._unique_token_adapter = options.unique_token_adapter;
 	}
 
 	/** Responsibilities: _memory AST cache state_. **/

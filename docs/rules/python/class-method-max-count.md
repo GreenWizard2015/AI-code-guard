@@ -4,6 +4,8 @@ Description: An implementation class must not expose more than fifteen public or
 methods. Refactor excess operations into focused domain collaborators; do not
 retain unrelated operations in a namespace-like class.
 
+Classes implementing an `*AdapterProtocol` are subject to the same method limit.
+
 ## Bad
 
 

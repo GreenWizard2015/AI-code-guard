@@ -5,6 +5,9 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
 from implementation.references.alias_types import CallablePythonReferenceOperation
+from implementation.references.python_instance_write_protocols import (
+    PythonInstanceWriteLookupContract,
+)
 from implementation.references.reference_alias_protocols import (
     PythonAssignmentAliasContract,
     PythonContainerAliasesContract,
@@ -50,6 +53,7 @@ __all__ = [
     "PythonProxyScopeAliasIndexContract",
     "PythonReferenceAliasStateContract",
     "PythonReferenceAliasesContract",
+    "PythonReferenceStateContract",
     "PythonReferenceLocationContract",
     "PythonScopeAliasHistoryContract",
     "PythonTestAssertionAliasOptionsContract",
@@ -58,6 +62,20 @@ __all__ = [
 
 if TYPE_CHECKING:
     from implementation.ast.protocols import PythonAstNodeIndexContract
+
+
+class PythonReferenceStateContract(Protocol):
+    """Responsibilities: _reference collection state_."""
+
+    def references(self) -> list[JsonObject]: ...
+
+    def append_reference(self, reference: JsonObject) -> None: ...
+
+    def clear_references(self) -> None: ...
+
+    def current_owner(self) -> str: ...
+
+    def assign_owner(self, owner: str) -> None: ...
 
 
 class PythonSubtestAliasesOptionsContract(Protocol):
@@ -163,6 +181,24 @@ class PythonReferenceContextContract(Protocol):
     def attribute_owner(self, value: ast.AST, current_owner: str) -> str: ...
 
     def collection_element_owner(self, value: ast.AST, current_owner: str) -> str: ...
+
+class PythonReferenceCollectorOptionsContract(Protocol):
+    """Responsibilities: _reference collection dependencies_."""
+
+    @property
+    def tree(self) -> ast.Module: ...
+
+    @property
+    def call_returns(self) -> PythonCallReturnsContract: ...
+
+    @property
+    def node_index(self) -> PythonAstNodeIndexContract: ...
+
+    @property
+    def call_return_state(self) -> PythonCallReturnStateContract: ...
+
+    @property
+    def state(self) -> PythonReferenceStateContract: ...
 
 
 class PythonReferenceSourceContract(Protocol):
@@ -378,39 +414,6 @@ class PythonLexicalScopeContract(Protocol):
     def scope_chain(self, node: ast.AST) -> list[str]: ...
 
     def recording_scope(self, node: ast.AST) -> str: ...
-
-
-class PythonPositionedWriteContract(Protocol):
-    """Responsibilities: _source positions_, _owner visibility_."""
-
-    def line_number(self) -> int: ...
-
-    def column_offset(self) -> int: ...
-
-    def owner_name(self) -> str: ...
-
-    def visible_at(self, node: ast.AST) -> bool: ...
-
-    def at_or_after(self, line_number: int, column_offset: int) -> bool: ...
-
-
-PythonPositionedWrites: TypeAlias = list[PythonPositionedWriteContract]
-PythonPositionedWriteMap: TypeAlias = dict[str, PythonPositionedWrites]
-PythonScopedOwnerMap: TypeAlias = dict[str, str]
-
-
-class PythonInstanceWriteLookupContract(Protocol):
-    """Responsibilities: _owner candidate state_, _source position ordering_."""
-
-    def with_candidate(
-        self,
-        write: PythonPositionedWriteContract,
-        node: ast.AST,
-    ) -> PythonInstanceWriteLookupContract: ...
-
-    def present(self) -> bool: ...
-
-    def owner_name(self) -> str: ...
 
 
 class PythonCallReturnStateContract(Protocol):

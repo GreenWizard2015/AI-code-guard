@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_import_nodes import PythonImportNodes
 from implementation.ast.imports.source_segments import SourceSegments
 from implementation.ast.protocols import (
@@ -23,15 +22,22 @@ class PythonAstCoreDependencies:
     _source_segments: PythonSourceSegmentsContract
     _structure_issues: PythonStructureIssuesContract
 
-    def __init__(self, source: str, syntax_tree: ast.Module) -> None:
+    def __init__(
+        self,
+        source: str,
+        syntax_tree: ast.Module,
+        node_index: PythonAstNodeIndexContract,
+    ) -> None:
         """Responsibilities: _core AST dependency initialization_."""
         self._tree: ast.Module = syntax_tree
-        self._node_index: PythonAstNodeIndexContract = PythonAstNodeIndex()
+        self._node_index = node_index
         self._import_nodes: PythonImportNodesContract = PythonImportNodes(
             self._tree,
             self._node_index,
         )
-        self._source_segments: PythonSourceSegmentsContract = SourceSegments(source)
+        self._source_segments: PythonSourceSegmentsContract = SourceSegments(
+            source, self._node_index.ast_module_adapter()
+        )
         self._structure_issues: PythonStructureIssuesContract = StructureIssues(
             self._node_index,
         )

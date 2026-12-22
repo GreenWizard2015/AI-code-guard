@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ast
-from collections import deque
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.rules.call_analysis.options_protocols import PythonCallableScopeOptionsContract
@@ -142,9 +141,11 @@ class PythonCallableScope:
 
     def _collect_nodes(self) -> None:
         """Responsibilities: _callable-owned AST node collection_."""
-        pending: deque[ast.AST] = deque(self._node_index.children(self._definition))
-        while pending:
-            candidate = pending.popleft()
+        pending = list(self._node_index.children(self._definition))
+        pending_index = 0
+        while pending_index < len(pending):
+            candidate = pending[pending_index]
+            pending_index += 1
             self._nodes.append(candidate)
             match candidate:
                 case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():

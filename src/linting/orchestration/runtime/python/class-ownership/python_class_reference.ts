@@ -1,6 +1,7 @@
+import type { NormalizedAstFile } from "src/types";
 import type { PythonExportedSymbolResolverContract } from "src/contracts/protocols/composition_protocols";
-import type { PythonClassOwnershipStateContract } from "src/linting/orchestration/runtime/python/protocols";
-import type { AstPythonImport, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { PythonClassOwnershipStateContract } from "src/python_protocols";
+import type { AstPythonImport } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 import type { PythonImportSessionContract } from "src/source_protocols";
 

@@ -1,16 +1,25 @@
-import type { DocumentationExampleSourceFile } from "documentation_validation/types";
-import ts from "typescript";
+import type {
+	DocumentationExampleSourceFile,
+} from "documentation_validation/types";
+import type { TypeScriptExampleModuleRequestContext } from "documentation_validation/sandbox/typescript/execution/modules/types";
+import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
+import type ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCompilerDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 
 /** Responsibilities: _documentation test syntax adaptation_, _virtual module transpilation_. **/
-export class TypeScriptExampleModuleCompiler {
+class TypeScriptExampleModuleCompiler {
 	private readonly _matcher_names: ReadonlyMap<string, string>;
+	private readonly _compiler_adapters: TypeScriptAstCompilerDependencies;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _expectation call identification_. **/
 	private expectation_call(expression: ts.Expression): boolean {
-		if (!ts.isCallExpression(expression)) {
+		if (!this._expression_shape.is_call_expression(expression)) {
 			return false;
 		}
-		if (!ts.isIdentifier(expression.expression)) {
+		if (!this._expression_shape.is_identifier(expression.expression)) {
 			return false;
 		}
 		return expression.expression.text === "expect";
@@ -18,7 +27,11 @@ export class TypeScriptExampleModuleCompiler {
 
 	/** Responsibilities: _Jest API member adaptation_. **/
 	private api_member(receiver: ts.Expression, member: string): string {
-		if (member === "spyOn" && ts.isIdentifier(receiver) && receiver.text === "jest") {
+		if (
+			member === "spyOn" &&
+			this._expression_shape.is_identifier(receiver) &&
+			receiver.text === "jest"
+		) {
 			return "spy_on";
 		}
 		if (this.expectation_call(receiver)) {
@@ -32,31 +45,30 @@ export class TypeScriptExampleModuleCompiler {
 
 	/** Responsibilities: _documentation test syntax adaptation_. **/
 	private test_source_transformer(): ts.TransformerFactory<ts.SourceFile> {
-		return (context) => (root) => {
+		return (context) => {
 			const visit: ts.Visitor = (node) => {
-				if (ts.isPropertyAccessExpression(node)) {
+				if (this._expression_shape.is_property_access(node)) {
 					const replacement = this.api_member(node.expression, node.name.text);
 					if (replacement.length > 0) {
-						return ts.factory.updatePropertyAccessExpression(
-							node,
-							node.expression,
-							ts.factory.createIdentifier(replacement),
-						);
+						return this._compiler_adapters.factories.update_property_access(node, replacement);
 					}
 				}
-				return ts.visitEachChild(node, visit, context);
+				return this._compiler_adapters.traversal.visit_each_child(node, visit, context);
 			};
-			return ts.visitEachChild(root, visit, context);
+			return (root) => this._compiler_adapters.traversal.visit_each_child(root, visit, context);
 		};
 	}
 
 	/** Responsibilities: _test source formatting_. **/
 	private print_test_source(source: ts.SourceFile): string {
-		const transformed = ts.transform(source, [this.test_source_transformer()]);
+		const transformed = this._compiler_adapters.source_transforms.transformation_result(
+			source,
+			[this.test_source_transformer()],
+		);
 		let output = source.text;
 		try {
 			for (const transformed_source of transformed.transformed) {
-				output = ts.createPrinter().printFile(transformed_source);
+				output = this._compiler_adapters.source_transforms.print_file(transformed_source);
 			}
 		} finally {
 			transformed.dispose();
@@ -64,50 +76,77 @@ export class TypeScriptExampleModuleCompiler {
 		return output;
 	}
 
+	/** Responsibilities: _virtual module request construction_. **/
+	private module_request(
+		specifier: ts.Expression,
+		visit: ts.Visitor,
+		request_context: TypeScriptExampleModuleRequestContext,
+	): ts.ObjectLiteralExpression {
+		const transformed_specifier = this._compiler_adapters.traversal.visit_expression(specifier, visit);
+		const request_specifier = transformed_specifier ?? specifier;
+		const parent_path_literal = this._compiler_adapters.factories.string_literal(request_context.parent_path);
+		const properties = [
+			this._compiler_adapters.factories.property_assignment("specifier", request_specifier),
+			this._compiler_adapters.factories.property_assignment("parent_path", parent_path_literal),
+		];
+		return this._compiler_adapters.factories.object_literal(properties);
+	}
+
+	/** Responsibilities: _virtual module record access_. **/
+	private module_exports(request: ts.ObjectLiteralExpression): ts.Expression {
+		const module_record = this._compiler_adapters.factories.call_expression(
+			this._compiler_adapters.factories.property_access_expression(
+				this._compiler_adapters.factories.identifier("require"),
+				"module_record",
+			),
+			[request],
+		);
+		return this._compiler_adapters.factories.property_access_expression(module_record, "exports");
+	}
+
 	/** Responsibilities: _nested require argument transformation_. **/
 	private exported_module_call(
 		node: ts.CallExpression,
 		visit: ts.Visitor,
-		module_source: DocumentationExampleSourceFile,
+		request_context: TypeScriptExampleModuleRequestContext,
 	): ts.Expression {
 		for (const specifier of node.arguments) {
-			let visited_specifier = specifier;
-			const transformed_specifier = ts.visitNode(specifier, visit, ts.isExpression);
-			if (transformed_specifier !== undefined) {
-				visited_specifier = transformed_specifier;
-			}
-			const request = ts.factory.createObjectLiteralExpression([
-				ts.factory.createPropertyAssignment("specifier", visited_specifier),
-				ts.factory.createPropertyAssignment("parent_path", ts.factory.createStringLiteral(module_source.path)),
-			]);
-			const module_record = ts.factory.createCallExpression(
-				ts.factory.createPropertyAccessExpression(ts.factory.createIdentifier("require"), "module_record"),
-				undefined,
-				[request],
-			);
-			return ts.factory.createPropertyAccessExpression(module_record, "exports");
+			return this.module_exports(this.module_request(specifier, visit, request_context));
 		}
 		return node;
 	}
 
+	/** Responsibilities: _require call classification_. **/
+	private module_require_call(node: ts.CallExpression): boolean {
+		if (!this._expression_shape.is_identifier(node.expression)) {
+			return false;
+		}
+		return node.expression.text === "require";
+	}
+
 	/** Responsibilities: _virtual module require transformation_. **/
 	private module_require_transformer(
-		module_source: DocumentationExampleSourceFile,
+		parent_path: string,
 	): ts.TransformerFactory<ts.SourceFile> {
+		const request_context: TypeScriptExampleModuleRequestContext = { parent_path };
 		return (context) => {
 			const visit: ts.Visitor = (node) => {
-				if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require") {
-					return this.exported_module_call(node, visit, module_source);
+				if (this._expression_shape.is_call_expression(node)) {
+					if (this.module_require_call(node)) {
+						return this.exported_module_call(node, visit, request_context);
+					}
 				}
-				return ts.visitEachChild(node, visit, context);
+				return this._compiler_adapters.traversal.visit_each_child(node, visit, context);
 			};
-			return (root) => ts.visitEachChild(root, visit, context);
+			return (root) => this._compiler_adapters.traversal.visit_each_child(root, visit, context);
 		};
 	}
 
 	/** Responsibilities: _compiler matcher configuration_. **/
-	public constructor(matcher_names: ReadonlyMap<string, string>) {
+	public constructor(matcher_names: ReadonlyMap<string, string>, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._matcher_names = matcher_names;
+		this._compiler_adapters = ast_adapters.compiler;
+		this._expression_shape = ast_adapters.expressions.shape;
 	}
 
 	/** Responsibilities: _documentation test source adaptation_. **/
@@ -116,12 +155,11 @@ export class TypeScriptExampleModuleCompiler {
 		if (!path_segments.includes("tests")) {
 			return source_file.text;
 		}
-		const source = ts.createSourceFile(
+		const source = this._compiler_adapters.source_files.source_file(
 			source_file.path,
 			source_file.text,
-			ts.ScriptTarget.Latest,
 			true,
-			ts.ScriptKind.TS,
+			TYPESCRIPT_CACHE_OWNER,
 		);
 		return this.print_test_source(source);
 	}
@@ -129,11 +167,13 @@ export class TypeScriptExampleModuleCompiler {
 	/** Responsibilities: _module transpilation_. **/
 	public emitted_source(source_file: DocumentationExampleSourceFile): string {
 		const adapted_text = this.adapted_test_source(source_file);
-		const emitted = ts.transpileModule(adapted_text, {
-			compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-			fileName: source_file.path,
-			transformers: { after: [this.module_require_transformer(source_file)] },
-		}).outputText;
+		const emitted = this._compiler_adapters.source_transforms.transpile_module(
+			adapted_text,
+			source_file.path,
+			[this.module_require_transformer(source_file.path)],
+		);
 		return emitted.replace(/^#![^\r\n]*(?:\r?\n|$)/u, "");
 	}
 }
+
+export { TypeScriptExampleModuleCompiler };

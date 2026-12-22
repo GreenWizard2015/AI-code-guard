@@ -3,15 +3,27 @@ import { describe, expect, test } from "@jest/globals";
 import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_execution_cache_context";
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
 import { LintExecutionCachePreparer } from "src/core/cache/lint_execution/lint_execution_cache_preparer";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { LintInputFiles } from "src/project_analysis_types";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheFixture } from "tests/bridge/ts/core/complete-cache-fixture";
 
 describe("complete cache diagnostic results", () => {
 	test("round-trips cached file and folder diagnostic details", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		const cache = context.lint_cache();
 		const violation = new ViolationValue({
@@ -20,7 +32,7 @@ describe("complete cache diagnostic results", () => {
 			message: "blocking diagnostic",
 			hint: "fix the diagnostic",
 			rule_id: "test-rule",
-			priority: 1,
+			scope_category: "file",
 		});
 		const folder_violation = new ViolationValue({
 			file: "src/module",
@@ -28,7 +40,7 @@ describe("complete cache diagnostic results", () => {
 			message: "folder diagnostic",
 			hint: "reorganize the folder",
 			rule_id: "directory-file-count-minimum",
-			priority: 2,
+			scope_category: "file",
 		});
 		const test_target_links = [{ test_file: "tests/module.test.ts", production_files: ["src/module.ts"] }];
 		cache.write_execution({ files: [fixture._file], violations: [violation, folder_violation] }, test_target_links);
@@ -40,7 +52,7 @@ describe("complete cache diagnostic results", () => {
 			message: item.message(),
 			hint: item.hint(),
 			rule_id: item.rule_id(),
-			priority: item.priority(),
+			scope_category: item.scope_category(),
 		}));
 		expect({ available: result.available, details, test_target_links: execution.value.test_target_links }).toEqual({
 			available: true,
@@ -52,7 +64,7 @@ describe("complete cache diagnostic results", () => {
 					message: "blocking diagnostic",
 					hint: "fix the diagnostic",
 					rule_id: "test-rule",
-					priority: 1,
+					scope_category: "file",
 				},
 				{
 					file: "src/module",
@@ -60,14 +72,23 @@ describe("complete cache diagnostic results", () => {
 					message: "folder diagnostic",
 					hint: "reorganize the folder",
 					rule_id: "directory-file-count-minimum",
-					priority: 2,
+					scope_category: "file",
 				},
 			],
 		});
 	});
 
 	test("preserves a cached result after a transient root entry is removed", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		context.lint_cache().write({ files: [fixture._file], violations: [] });
 		const temporary_file = join(fixture.root, "temporary-publication-entry");
@@ -82,7 +103,16 @@ describe("complete cache diagnostic results", () => {
 	});
 
 	test("does not prepare source text when the complete result is reusable", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map([[fixture._file, fixture.initial_source]]), fixture._analysis_identity),
 		);
@@ -100,6 +130,10 @@ describe("complete cache diagnostic results", () => {
 			file_io: fixture._file_io,
 			source_io: fixture._source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+			typescript: fixture._typescript,
 		});
 		const prepared = preparer.complete_cache();
 		const result = prepared.cache.cached_result();
@@ -108,7 +142,16 @@ describe("complete cache diagnostic results", () => {
 	});
 
 	test("loads changed source text after the complete result misses", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(
 			fixture.cache_context_options(new Map([[fixture._file, fixture.initial_source]]), fixture._analysis_identity),
 		);
@@ -121,6 +164,10 @@ describe("complete cache diagnostic results", () => {
 			file_io: fixture._file_io,
 			source_io: fixture._source_io,
 			analysis_identity: fixture._analysis_identity,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: fixture._crypto_adapter,
+			unique_token_adapter: fixture._crypto_adapter,
+			typescript: fixture._typescript,
 		});
 		const prepared = preparer.complete_cache();
 		const result = prepared.cache.cached_result();
@@ -132,17 +179,40 @@ describe("complete cache diagnostic results", () => {
 	});
 
 	test("treats malformed cache records as misses", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const cache_directory = join(fixture.root, ".ai-code-guard", "cache", "lint-execution");
 		fixture._file_io.create_directory(cache_directory);
 		fixture._file_io.file(join(cache_directory, "lint-result.json")).write_text("null");
-		const lookup = new LintExecutionCacheLookup(fixture.root, fixture._file_io);
+		const lookup = new LintExecutionCacheLookup(
+			fixture.root,
+			fixture._file_io,
+			fixture._path_adapter,
+			fixture._crypto_adapter,
+		);
 		const result = lookup.reusable_inputs(fixture._options);
 		expect(result.available).toBe(false);
 	});
 
 	test("treats non-string serialized text fields as a cache miss", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		const cache = context.lint_cache();
 		cache.write({ files: [fixture._file], violations: [] });
@@ -157,20 +227,39 @@ describe("complete cache diagnostic results", () => {
 		};
 		fixture._file_io.file(cache_file).write_text(JSON.stringify(malformed_record));
 
-		const lookup = new LintExecutionCacheLookup(fixture.root, fixture._file_io);
+		const lookup = new LintExecutionCacheLookup(
+			fixture.root,
+			fixture._file_io,
+			fixture._path_adapter,
+			fixture._crypto_adapter,
+		);
 		expect(() => lookup.reusable_inputs(fixture._options)).not.toThrow();
 		expect(lookup.reusable_inputs(fixture._options).available).toBe(false);
 	});
 
 	test("treats malformed cached fingerprints as misses", () => {
-		const fixture = new CompleteCacheFixture(new InMemoryFileIO());
+		const fixture = new CompleteCacheFixture(
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			(() => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const dependencies = adapter_factory.dependencies();
+				return dependencies.typescript;
+			})(),
+		);
 		const context = new LintExecutionCacheContext(fixture.cache_context_options(new Map(), fixture._analysis_identity));
 		const cache = context.lint_cache();
 		cache.write({ files: [fixture._file], violations: [] });
 		const cache_file = join(fixture.root, ".ai-code-guard", "cache", "lint-execution", "lint-result.json");
 		const record = fixture._file_io.file(cache_file).file_text();
 		fixture._file_io.file(cache_file).write_text(record.replace(/"fingerprints":\[[^\]]*\]/, '"fingerprints":[null]'));
-		const lookup = new LintExecutionCacheLookup(fixture.root, fixture._file_io);
+		const lookup = new LintExecutionCacheLookup(
+			fixture.root,
+			fixture._file_io,
+			fixture._path_adapter,
+			fixture._crypto_adapter,
+		);
 		const result = lookup.reusable_inputs(fixture._options);
 		expect(result.available).toBe(false);
 	});

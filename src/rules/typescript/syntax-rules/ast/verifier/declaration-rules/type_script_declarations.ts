@@ -1,25 +1,29 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
 import type { NamedDeclaration } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
-import type { RuleParametersContract } from "src/types";
-import ts from "typescript";
+import { RuleParameterName } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _named declaration extraction_, _prefix group diagnostics_. **/
 export class TypeScriptDeclarations {
 	private readonly _file: string;
 	private readonly _source_file: ts.SourceFile;
 	private readonly _declaration_candidates: readonly ts.Node[];
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 	private readonly prefix_separator = "_";
 	private readonly private_prefix = "_";
 
 	/** Responsibilities: _extraction function-valued variable declaration_. **/
 	private variable_declaration(item: ts.VariableDeclaration): NamedDeclaration[] {
 		const initializer = item.initializer;
-		if (!initializer || (!ts.isArrowFunction(initializer) && !ts.isFunctionExpression(initializer))) {
+		if (!initializer) {
 			return [];
 		}
-		return [this.declaration(item.name.getText(this._source_file), item, initializer.parameters)];
+		return this._typescript.expression_construction.arrow_function(initializer).visit((arrow) => [this.declaration(item.name.getText(this._source_file), item, arrow.parameters)], () =>
+				this._typescript.callable_declaration.function_expression(initializer).visit((expression) => [this.declaration(item.name.getText(this._source_file), item, expression.parameters)], () => []));
 	}
 
 	/** Responsibilities: _extraction private named import_. **/
@@ -53,24 +57,25 @@ export class TypeScriptDeclarations {
 			return [];
 		}
 		const bindings = import_clause.namedBindings;
-		if (!bindings || !ts.isNamedImports(bindings)) {
+		if (!bindings) {
 			return [];
 		}
-		return bindings.elements.flatMap((element) => this.imported_declaration(element));
+		return this._typescript.module_import.named_imports(bindings).visit((named_imports) =>
+				named_imports.elements.flatMap((element) => this.imported_declaration(element)), () => []);
 	}
 
 	/** Responsibilities: _top-level named declaration extraction_. **/
 	private declarations_for(statement: ts.Node): NamedDeclaration[] {
-		if (ts.isFunctionDeclaration(statement)) {
-			return this.top_function_declarations(statement);
-		}
-		if (ts.isVariableStatement(statement)) {
-			return statement.declarationList.declarations.flatMap((item) => this.variable_declaration(item));
-		}
-		if (ts.isImportDeclaration(statement)) {
-			return this.named_imports(statement);
-		}
-		return [];
+		return this._typescript.callable_declaration.function_declaration(statement).visit(
+			(function_declaration) => this.top_function_declarations(function_declaration),
+			() => this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) => variable_statement.declarationList.declarations.flatMap((item) => this.variable_declaration(item)),
+				() => this._typescript.module_import.import_declaration(statement).visit(
+					(import_declaration) => this.named_imports(import_declaration),
+					() => [],
+				),
+			),
+		);
 	}
 
 	/** Responsibilities: _derivation class-like private prefix_. **/
@@ -135,10 +140,16 @@ export class TypeScriptDeclarations {
 	}
 
 	/** Responsibilities: _collection indexed declarations_. **/
-	public constructor(file: string, source_file: ts.SourceFile, declaration_candidates: readonly ts.Node[]) {
+	public constructor(
+		file: string,
+		source_file: ts.SourceFile,
+		declaration_candidates: readonly ts.Node[],
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._file = file;
 		this._source_file = source_file;
 		this._declaration_candidates = declaration_candidates;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _indexed declaration violations_. **/

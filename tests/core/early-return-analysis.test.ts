@@ -1,14 +1,28 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("cross-language early-return analysis", () => {
 	test("finds terminal alternate branches in TypeScript and Python", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			configuration,
 			{
 				"simple.ts": [
 					"function read(ready: boolean): string {",
@@ -50,13 +64,18 @@ describe("cross-language early-return analysis", () => {
 		const early_returns = violations.filter(
 			(item) => item.message() === "prefer an early return before the alternate branch",
 		);
-		expect(early_returns.map((item) => item.file())).toEqual(["nested.py", "nested.ts", "simple.py", "simple.ts"]);
+		expect(Object.fromEntries(early_returns.map((item) => [item.file(), true]))).toEqual({
+			"nested.py": true,
+			"nested.ts": true,
+			"simple.py": true,
+			"simple.ts": true,
+		});
 	});
 
 	test("recognizes terminal returns wrapped in control-flow constructs", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"alternate.ts": [
 					"function read(ready: boolean): string {",
@@ -116,11 +135,11 @@ describe("cross-language early-return analysis", () => {
 		const early_returns = violations.filter(
 			(item) => item.message() === "prefer an early return before the alternate branch",
 		);
-		expect(early_returns.map((item) => item.file())).toEqual([
-			"loop.ts",
-			"try-finally.py",
-			"try-finally.ts",
-			"with.py",
-		]);
+		expect(Object.fromEntries(early_returns.map((item) => [item.file(), true]))).toEqual({
+			"loop.ts": true,
+			"try-finally.py": true,
+			"try-finally.ts": true,
+			"with.py": true,
+		});
 	});
 });

@@ -2,7 +2,9 @@ import { describe, expect, test } from "@jest/globals";
 import { LintStageTimer } from "src/lint_stage_timer";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestBindingIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_binding_index";
-import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rules";
+import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TestModuleResolver } from "tests/rules/typescript/syntax-rules/test-module-resolver";
 import ts from "typescript";
 
@@ -12,14 +14,19 @@ describe("AST-detectable implementation hacks", () => {
 			"tests/jest-test-ending.test.ts",
 			[
 				"describe('test ending', () => {",
-				"  test('bad order', () => {",
+				"  test('non-assertion after the final assertion', () => {",
 				"    expect(true).toBe(true);",
 				"    const trailing_value = true;",
-				"    expect(trailing_value).toBe(true);",
 				"  });",
 				"  test('good order', () => {",
 				"    const value = true;",
 				"    expect(value).toBe(true);",
+				"  });",
+				"  test('allows setup and cleanup before the final assertion', async () => {",
+				"    expect(true).toBe(true);",
+				"    const setup_value = true;",
+				"    await cleanup();",
+				"    expect(setup_value).toBe(true);",
 				"  });",
 				"});",
 			].join("\n"),
@@ -28,12 +35,16 @@ describe("AST-detectable implementation hacks", () => {
 			ts.ScriptKind.TS,
 		);
 		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new JestTestRules({
+			file: source_file.fileName,
 			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
 		rules.append_violations(violations, new TestModuleResolver());
 
 		expect(violations.filter((violation) => violation.rule_id() === "typescript-jest-test-ending")).toHaveLength(1);
@@ -53,12 +64,16 @@ describe("AST-detectable implementation hacks", () => {
 			ts.ScriptKind.TS,
 		);
 		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new JestTestRules({
+			file: source_file.fileName,
 			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
 		rules.append_violations(violations, new TestModuleResolver());
 
 		expect({
@@ -81,12 +96,16 @@ describe("AST-detectable implementation hacks", () => {
 			ts.ScriptKind.TS,
 		);
 		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new JestTestRules({
+			file: source_file.fileName,
 			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
 		rules.append_violations(violations, new TestModuleResolver());
 		const lambda_lines = violations
 			.filter((violation) => violation.rule_id() === "typescript-jest-test-lambda")
@@ -108,12 +127,16 @@ describe("AST-detectable implementation hacks", () => {
 			ts.ScriptKind.TS,
 		);
 		const violations: ViolationContract[] = [];
-		const rules = new JestTestRules(
-			source_file.fileName,
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new JestTestRules({
+			file: source_file.fileName,
 			source_file,
-			new JestBindingIndex(source_file),
-			new LintStageTimer(),
-		);
+			bindings: new JestBindingIndex(source_file, ast_adapters),
+			stage_timer: new LintStageTimer(),
+			ast_adapters,
+			expression_names: new TypeScriptExpressionNames(),
+		});
 		rules.append_violations(violations, new TestModuleResolver());
 		expect({
 			lambda: violations

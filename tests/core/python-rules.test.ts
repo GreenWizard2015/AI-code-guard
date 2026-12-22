@@ -1,29 +1,31 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("Python-specific coding rules", () => {
 	test("rejects object construction in class fields", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration = fixture.lint_configuration();
+		
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"field-construction.py": ["class CacheOwner:", "    values = Map()", "    helper: object = CacheHelper()"].join(
 					"\n",
 				),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "field-in-constructor")).toHaveLength(2);
 	});
 
 	test("rejects object construction in conditional class fields", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"conditional-field.py": [
 					"import platform",
@@ -38,29 +40,29 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 
 		expect(violations.filter((item) => item.rule_id() === "field-in-constructor")).toHaveLength(1);
 	});
 
 	test("allows immutable Final class marker factories", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"marker.py": ["from typing import Final", "class Marker:", "    marker: Final = HookFactory()"].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "field-in-constructor")).toHaveLength(0);
 	});
 
 	test("keeps dataclasses free of logic methods", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"data-class.py": [
 					"from dataclasses import dataclass",
@@ -88,15 +90,15 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "python-data-class-method")).toHaveLength(4);
 	});
 
 	test("reports repeated type identity checks in production Python logic", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"value-reader.py": [
 					"from builtins import type as runtime_type",
@@ -118,16 +120,16 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 
 		expect(violations.filter((item) => item.rule_id() === "python-isinstance")).toHaveLength(4);
 	});
 
 	test("replaces ABCs with Protocols, including aliases", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"abstract.py": [
 					"from abc import ABC, abstractmethod",
@@ -151,15 +153,15 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "python-abstract-class")).toHaveLength(3);
 	});
 
 	test("requires Python test functions to be class methods", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"tests/free_test.py": [
 					"def test_free_function():",
@@ -171,7 +173,7 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const messages = violations.map((item) => item.message());
 		expect(messages).toContain("python tests must be class methods");
@@ -179,9 +181,9 @@ describe("Python-specific coding rules", () => {
 	});
 
 	test("requires Python test classes to inherit from unittest.TestCase", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"tests/pytest_test.py": [
 					"import unittest",
@@ -206,18 +208,18 @@ describe("Python-specific coding rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "python-test-class-inheritance")).toHaveLength(2);
 	});
 
 	test("limits attribute chains to four levels in Python and TypeScript", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{ "chain.py": "value = a.b.c.d.e\n", "chain.ts": "const value = a.b.c.d.e;\n" },
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const depth_violations = violations.filter((item) =>
 			item.message().includes("attribute access is too deep (found 5 levels)"),
@@ -236,12 +238,12 @@ describe("Python-specific coding rules", () => {
 	});
 
 	test("does not duplicate TypeScript attribute findings after repeated AST normalization", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{ "chain.ts": "const value = a.b.c.d.e;\n" },
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(
 			violations.filter((item) => item.message() === "attribute access is too deep (found 5 levels)"),
@@ -249,13 +251,13 @@ describe("Python-specific coding rules", () => {
 	});
 
 	test("allows four-level attribute chains", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const messages = fixture
 			.with_lint_request(
-				new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+				fixture.lint_configuration(),
 				{ "chain.py": "value = a.b.c.d\n", "chain.ts": "const value = a.b.c.d;\n" },
 				(production_lint_configuration, options, mode) =>
-					production_lint_configuration.lint_report(options, mode).report.violations,
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 			)
 			.map((item) => item.message());
 		expect(messages).not.toContain("attribute access is too deep (found 5 levels)");

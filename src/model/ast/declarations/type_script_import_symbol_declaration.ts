@@ -1,39 +1,43 @@
 import { MODULE_VARIABLE_KIND } from "src/constants";
-import type { AstVisibility, NamedSymbol } from "src/model/ast/normalized_ast_types";
-import ts from "typescript";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { NamedSymbol } from "src/types";
+import type { AstVisibility } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _import declaration classification_, _import binding symbol extraction_. **/
 export class TypeScriptImportSymbolDeclaration {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _imported_kind: typeof MODULE_VARIABLE_KIND;
 	private readonly _imported_visibility: AstVisibility;
+	private readonly _module_binding_adapter: ModuleBindingAdapterProtocol;
 	/** Responsibilities: _import binding node identification_. **/
 	private import_binding(binding: ts.Node): boolean {
-		if (ts.isImportSpecifier(binding)) {
+		if (this._module_binding_adapter.is_import_specifier(binding)) {
 			return true;
 		}
-		if (ts.isNamespaceImport(binding)) {
+		if (this._module_binding_adapter.is_namespace_import(binding)) {
 			return true;
 		}
-		return ts.isImportClause(binding);
+		return this._module_binding_adapter.is_import_clause(binding);
 	}
 
 	/** Responsibilities: _import declaration initialization_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(source_file: ts.SourceFile, module_binding_adapter: ModuleBindingAdapterProtocol) {
 		this._source_file = source_file;
 		this._imported_kind = MODULE_VARIABLE_KIND;
 		this._imported_visibility = "public";
+		this._module_binding_adapter = module_binding_adapter;
 	}
 
 	/** Responsibilities: _imported binding name resolution_. **/
 	public imported_name(specifier: ts.Node): string {
-		if (ts.isImportSpecifier(specifier)) {
+		if (this._module_binding_adapter.is_import_specifier(specifier)) {
 			return specifier.name.text;
 		}
-		if (ts.isNamespaceImport(specifier)) {
+		if (this._module_binding_adapter.is_namespace_import(specifier)) {
 			return specifier.name.text;
 		}
-		if (!ts.isImportClause(specifier)) {
+		if (!this._module_binding_adapter.is_import_clause(specifier)) {
 			return "";
 		}
 		if (specifier.name === undefined) {

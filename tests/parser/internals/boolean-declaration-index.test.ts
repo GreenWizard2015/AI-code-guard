@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptVariableDeclarationIndex } from "src/linting/type_script_variable_declaration_index";
 import { TypeScriptBooleanExpression } from "src/parser/internals/type_script_boolean_expression";
 import ts from "typescript";
@@ -11,7 +12,9 @@ describe("TypeScript boolean declaration index", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex(ast_adapters), ast_adapters);
 		const expressions: ts.PropertyAccessExpression[] = [];
 		/** Responsibilities: _boolean property access collection_. **/
 		const visit = (node: ts.Node): void => {
@@ -33,7 +36,9 @@ describe("TypeScript boolean declaration index", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex(ast_adapters), ast_adapters);
 		const calls: ts.CallExpression[] = [];
 		/** Responsibilities: _boolean callable collection_. **/
 		const visit = (node: ts.Node): void => {
@@ -51,7 +56,9 @@ describe("TypeScript boolean declaration index", () => {
 	test("resolves a direct boolean literal without project declarations", () => {
 		const source = ts.createSourceFile("literal.ts", "true;", ts.ScriptTarget.Latest, true);
 		const statement = source.statements.find(ts.isExpressionStatement);
-		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex());
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const resolver = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex(ast_adapters), ast_adapters);
 		let result = false;
 		if (statement !== undefined) {
 			result = resolver.boolean_expression(statement.expression, source);

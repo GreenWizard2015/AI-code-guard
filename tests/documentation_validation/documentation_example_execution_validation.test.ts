@@ -8,6 +8,7 @@ import type {
 	DocumentationExampleLintContract,
 } from "documentation_validation/types";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import {
 	DOCUMENTATION_EXAMPLE_FALLBACK,
 	DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
@@ -20,8 +21,8 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
-		fixture.initialize_sources();
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
+		fixture.initialize_sources(new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -35,7 +36,7 @@ describe("documentation example execution validation", () => {
 			with_worker: async (operation) => await operation(),
 		};
 
-		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor);
+		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor, new NodePathAdapter());
 		const result = evaluation.language_result();
 
 		expect({ passed: result.passed, errors: result.structural_errors, executions: executor.calls() }).toEqual({
@@ -49,8 +50,8 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
-		fixture.initialize_sources();
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
+		fixture.initialize_sources(new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -63,7 +64,7 @@ describe("documentation example execution validation", () => {
 			lint: () => [],
 			with_worker: async (operation) => await operation(),
 		};
-		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor);
+		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor, new NodePathAdapter());
 		const result = evaluation.language_result();
 
 		expect(result.structural_errors).toEqual(["cli.ts produced no output"]);
@@ -73,8 +74,8 @@ describe("documentation example execution validation", () => {
 		const fixture = new DocumentationProjectFixture("/virtual/example-output", {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
-		fixture.initialize_sources();
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io);
+		fixture.initialize_sources(new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -87,7 +88,7 @@ describe("documentation example execution validation", () => {
 			lint: () => [],
 			with_worker: async (operation) => await operation(),
 		};
-		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor);
+		const evaluation = new DocumentationExampleEvaluation(example, lint_runner, executor, new NodePathAdapter());
 		const result = evaluation.language_result();
 
 		expect(result.structural_errors).toEqual(["cli.ts exited with code 2", "different\n"]);
@@ -135,6 +136,7 @@ describe("documentation example execution validation", () => {
 					].join("\n"),
 				}),
 			),
+			new NodePathAdapter(),
 		);
 		const executor = new DocumentationExampleExecutorProbe({ stdout: "ready\n", exit_code: 0 });
 		const lint_runner: DocumentationExampleLintContract = {
@@ -145,27 +147,34 @@ describe("documentation example execution validation", () => {
 					message: "file too small",
 					hint: "add required content",
 					rule_id: "file-min-size",
-					priority: 1,
+					scope_category: "file",
 				}),
 			],
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
 		const validator = new CliDocumentationValidation(
-			project._root,
-			["file-min-size"],
-			lint_runner,
-			executor,
-			project._source_io,
+			{
+				root: project._root,
+				rule_ids: ["file-min-size"],
+				lint_runner,
+				executor,
+				source_io: project._source_io,
+				path_adapter: new NodePathAdapter(),
+			},
 		);
-		const results = validator
-			.validate([])
-			.results.map(({ example, passed }) => [example.kind, example.language, passed]);
+		const validation_results = validator.validate([]).results;
+		const results = Object.fromEntries(
+			validation_results.map(({ example, passed }) => [`${example.kind}:${example.language}`, passed]),
+		);
 
-		expect(results).toEqual([
-			[ExampleKind.BAD, "ts", true],
-			[ExampleKind.GOOD, "ts", true],
-			[ExampleKind.BAD, "py", true],
-			[ExampleKind.GOOD, "py", true],
-		]);
+		expect({ count: validation_results.length, results }).toEqual({
+			count: 4,
+			results: {
+				[`${ExampleKind.BAD}:ts`]: true,
+				[`${ExampleKind.GOOD}:ts`]: true,
+				[`${ExampleKind.BAD}:py`]: true,
+				[`${ExampleKind.GOOD}:py`]: true,
+			},
+		});
 	});
 });

@@ -1,5 +1,5 @@
-import { basename, resolve } from "node:path";
-import { APPLY_PATCH_TOOL_NAME, WRITE_TOOL_NAME } from "src/core/support/task/review-agent/constants";
+import { WRITE_TOOL_NAME } from "src/core/support/task/review-agent/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewPathPolicyContract,
 	ReviewStageMutationScopeContract,
@@ -13,6 +13,7 @@ export class ReviewStageMutationScope implements ReviewStageMutationScopeContrac
 	private readonly _file_io: IOContract;
 	private readonly _payload: HookPayload;
 	private readonly _tool_input: HookToolInput;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _outer shell quote removal_. **/
 	private quoted_body(body: string): string {
@@ -58,18 +59,7 @@ export class ReviewStageMutationScope implements ReviewStageMutationScopeContrac
 			if (word.startsWith("-")) {
 				continue;
 			}
-			paths.push(resolve(command_cwd, word));
-		}
-		return paths;
-	}
-
-	/** Responsibilities: _patch mutation paths_. **/
-	private patch_paths(patch: string): string[] {
-		const paths: string[] = [];
-		for (const line of patch.split("\n")) {
-			if (line.startsWith("*** ") && line.includes("File: ")) {
-				paths.push(line.slice(line.indexOf("File: ") + "File: ".length).trim());
-			}
+			paths.push(this._path_adapter.resolve(command_cwd, word));
 		}
 		return paths;
 	}
@@ -82,7 +72,7 @@ export class ReviewStageMutationScope implements ReviewStageMutationScopeContrac
 		}
 		let command_cwd = this._payload.cwd;
 		if (workdir.length > 0) {
-			command_cwd = resolve(this._payload.cwd, workdir);
+			command_cwd = this._path_adapter.resolve(this._payload.cwd, workdir);
 		}
 		return this.command_paths(this.command_body(this._tool_input.command), command_cwd);
 	}
@@ -97,7 +87,7 @@ export class ReviewStageMutationScope implements ReviewStageMutationScopeContrac
 
 	/** Responsibilities: _review file creation time_. **/
 	private created_during_review(path: string): boolean {
-		const file = this._file_io.file(resolve(this._payload.cwd, path));
+		const file = this._file_io.file(this._path_adapter.resolve(this._payload.cwd, path));
 		if (!file.path_exists()) {
 			return true;
 		}
@@ -112,26 +102,27 @@ export class ReviewStageMutationScope implements ReviewStageMutationScopeContrac
 		if (!this.created_during_review(path)) {
 			return false;
 		}
-		return basename(resolve(this._payload.cwd, path)).startsWith(this._payload.review_prefix);
+		return this._path_adapter
+			.basename(this._path_adapter.resolve(this._payload.cwd, path))
+			.startsWith(this._payload.review_prefix);
 	}
 
 	/** Responsibilities: _mutation scope initialization_. **/
-	public constructor(paths_policy: ReviewPathPolicyContract, payload: HookPayload, file_io: IOContract) {
+	public constructor(
+		paths_policy: ReviewPathPolicyContract,
+		payload: HookPayload,
+		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._paths_policy = paths_policy;
 		this._payload = payload;
 		this._tool_input = payload.tool_input;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _tool mutation path extraction_. **/
 	public paths(): string[] {
-		if (this._payload.tool_name === APPLY_PATCH_TOOL_NAME) {
-			let patch = this._tool_input.patch;
-			if (patch.length === 0) {
-				patch = this._tool_input.command;
-			}
-			return this.patch_paths(patch);
-		}
 		if (this._payload.tool_name === "Bash") {
 			return this.bash_paths();
 		}

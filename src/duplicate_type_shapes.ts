@@ -1,19 +1,20 @@
-import { createHash } from "node:crypto";
+import type { DuplicateTypeShape, NamedLine, NamedShape } from "src/types";
 import type ts from "typescript";
 
 import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
-import type { AstClassNode, DuplicateTypeShape, NamedLine, NamedShape } from "src/model/ast/normalized_ast_types";
+import type { TypeScriptIndexedShapeCollection, TypeScriptShapeCollection } from "src/linting/types";
 import { TypeScriptTypeShapeCollector } from "src/rules/typescript/syntax-rules/types/shapes/type_script_type_shape_collector";
-import type { TypeScriptIndexedShapeCollection, TypeScriptShapeCollection } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _type shape normalization_, _cross-language duplicate grouping_. **/
 export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
-	private readonly hash_algorithm = "sha256";
 	private readonly _typescript_cache: WeakMap<ts.SourceFile, readonly DuplicateTypeShape[]>;
 	private readonly _python_cache: WeakMap<readonly AstClassNode[], readonly DuplicateTypeShape[]>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _creation stable hash fields_. **/
-	private shape_hash(fields: readonly string[], base_names: readonly string[]): string {
+	/** Responsibilities: _duplicate shape identity_. **/
+	private shape_key(fields: readonly string[], base_names: readonly string[]): string {
 		const sorted_fields = [...fields];
 		sorted_fields.sort((left, right) => left.localeCompare(right));
 		const sorted_base_names = [...base_names];
@@ -21,7 +22,7 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 		const serialized_base_names = sorted_base_names.map((base) => `base:${base}`);
 		const serialized_parts = [...serialized_base_names, ...sorted_fields];
 		const serialized = serialized_parts.join("\n");
-		return createHash(this.hash_algorithm).update(serialized).digest("hex");
+		return serialized;
 	}
 
 	/** Responsibilities: _named shape its addition_. **/
@@ -29,11 +30,11 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 		if (shape.fields.length === 0) {
 			return;
 		}
-		const hash = this.shape_hash(shape.fields, shape.base_names);
-		let matches = groups.get(hash);
+		const shape_key = this.shape_key(shape.fields, shape.base_names);
+		let matches = groups.get(shape_key);
 		if (matches === undefined) {
 			matches = [];
-			groups.set(hash, matches);
+			groups.set(shape_key, matches);
 		}
 		matches.push({ name: shape.name, line: shape.line });
 	}
@@ -82,9 +83,10 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 	}
 
 	/** Responsibilities: _shape analysis cache initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._typescript_cache = new WeakMap<ts.SourceFile, readonly DuplicateTypeShape[]>();
 		this._python_cache = new WeakMap<readonly AstClassNode[], readonly DuplicateTypeShape[]>();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _reporting duplicate TypeScript type_. **/
@@ -93,7 +95,7 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const collector = new TypeScriptTypeShapeCollector(source_file);
+		const collector = new TypeScriptTypeShapeCollector(source_file, this._typescript);
 		return this.typescript_shapes({ source_file, shapes: collector.collect() });
 	}
 
@@ -103,10 +105,14 @@ export class DuplicateTypeShapes implements DuplicateTypeShapesContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const collector = new TypeScriptTypeShapeCollector(input.source_file);
+		const collector = new TypeScriptTypeShapeCollector(input.source_file, this._typescript);
+		const shapes: NamedShape[] = [];
+		for (const shape_node of input.shape_nodes) {
+			shapes.push(...collector.collect_type(shape_node));
+		}
 		return this.typescript_shapes({
 			source_file: input.source_file,
-			shapes: collector.collect_indexed(input.shape_nodes),
+			shapes,
 		});
 	}
 

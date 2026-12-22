@@ -1,30 +1,42 @@
 import type { StaticExpressionScopeValues, StaticExpressionValueMap } from "src/model_types";
-import { TypeScriptStaticExpressionBindings } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_expression_bindings";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_expression_scope_index";
+import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
 import type {
 	TypeScriptStaticExpressionScopeCollection,
 	TypeScriptStaticExpressionScopesCollection,
 	TypeScriptStaticExpressionTraversal,
 	TypeScriptStaticExpressionValueCollection,
-} from "src/parser/typescript-aliases/callables/types";
-import type { StaticExpressionOperationsContract, StaticExpressionValuesContract } from "src/shared_services_protocols";
+} from "src/parser/static_expression_types";
+import type { TypeScriptStaticExpressionOperationsAdapterProtocol } from "src/parser/typescript-aliases/protocols";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type {
+	TypeScriptExpressionAliasesContract,
+	TypeScriptObjectAliasDeclarationIndexContract,
+} from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _scoped expression value resolution_, _shadow binding resolution_. **/
 export class TypeScriptStaticExpressionValues implements StaticExpressionValuesContract {
-	private readonly _operations: StaticExpressionOperationsContract;
+	private readonly _operations: TypeScriptStaticExpressionOperationsAdapterProtocol;
+	private readonly _expression_names: ExpressionNamesContract;
+	private readonly _expression_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _declaration_index: TypeScriptObjectAliasDeclarationIndexContract;
 	private readonly _resolved_scope_values: WeakMap<ts.Node, StaticExpressionValueMap>;
-	private readonly _scope_index: TypeScriptStaticExpressionScopeIndex;
+	private readonly _scope_index: TypeScriptStaticExpressionScopeIndexContract;
 
 	/** Responsibilities: _variable initializer value collection_. **/
 	private append_variable_value(context: TypeScriptStaticExpressionValueCollection<ts.VariableDeclaration>): boolean {
 		const { values, node, bindings } = context;
 		const changed = bindings.append(values, node);
-		if (node.initializer === undefined || !ts.isIdentifier(node.name)) {
+		if (node.initializer === undefined) {
 			return changed;
 		}
-		const value_added = this._operations.append(values, node.name.text, node.initializer);
-		if (value_added) {
+		const initializer = node.initializer;
+		const appended = this._operations.identifier(node.name).visit(
+			(identifier) => this._operations.append(values, identifier.text, initializer),
+			() => changed,
+		);
+		if (appended) {
 			return true;
 		}
 		return changed;
@@ -34,11 +46,14 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 	private append_assignment_value(context: TypeScriptStaticExpressionValueCollection<ts.BinaryExpression>): boolean {
 		const { values, node, bindings } = context;
 		const changed = bindings.append_assignment(node);
-		if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken || !ts.isIdentifier(node.left)) {
+		if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return changed;
 		}
-		const value_added = this._operations.append(values, node.left.text, node.right);
-		if (value_added) {
+		const appended = this._operations.identifier(node.left).visit(
+			(identifier) => this._operations.append(values, identifier.text, node.right),
+			() => changed,
+		);
+		if (appended) {
 			return true;
 		}
 		return changed;
@@ -47,20 +62,23 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 	/** Responsibilities: _scope binding value collection_. **/
 	private append_binding_value(context: TypeScriptStaticExpressionValueCollection): boolean {
 		const { values, node, bindings } = context;
-		if (ts.isVariableDeclaration(node)) {
-			return this.append_variable_value({ values, node, bindings });
-		}
-		if (ts.isBinaryExpression(node)) {
-			return this.append_assignment_value({ values, node, bindings });
-		}
-		return false;
+		return this._operations.variable_declaration(node).visit(
+			(declaration) => this.append_variable_value({ values, node: declaration, bindings }),
+			() => this._operations.binary_expression(node).visit(
+				(expression) => this.append_assignment_value({ values, node: expression, bindings }),
+				() => false,
+			),
+		);
 	}
 
 	/** Responsibilities: _static scope value traversal_. **/
 	private append_node(context: TypeScriptStaticExpressionTraversal): boolean {
 		const { values, node, root, bindings } = context;
-		if (node !== root && ts.isFunctionLike(node)) {
-			return false;
+		if (node !== root) {
+			const is_function_like = this._operations.function_like(node).visit(() => true, () => false);
+			if (is_function_like) {
+				return false;
+			}
 		}
 		let changed = this.append_binding_value({ values, node, bindings });
 		node.forEachChild((child) => {
@@ -128,10 +146,19 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 	}
 
 	/** Responsibilities: _static expression value dependencies_. **/
-	public constructor(operations: StaticExpressionOperationsContract) {
+	public constructor(
+		operations: TypeScriptStaticExpressionOperationsAdapterProtocol,
+		scope_index: TypeScriptStaticExpressionScopeIndexContract,
+		expression_names: ExpressionNamesContract,
+		expression_aliases: TypeScriptExpressionAliasesContract,
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+	) {
 		this._operations = operations;
+		this._expression_names = expression_names;
+		this._expression_aliases = expression_aliases;
+		this._declaration_index = declaration_index;
 		this._resolved_scope_values = new WeakMap<ts.Node, StaticExpressionValueMap>();
-		this._scope_index = new TypeScriptStaticExpressionScopeIndex();
+		this._scope_index = scope_index;
 	}
 
 	/** Responsibilities: _static value map resolution_. **/
@@ -142,8 +169,10 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 		if (cached !== undefined) {
 			return cached;
 		}
-		const bindings = new TypeScriptStaticExpressionBindings((target, name, initializer) =>
-			this._operations.append(target, name, initializer),
+		const bindings = this._operations.expression_bindings(
+			(target, name, initializer) => this._operations.append(target, name, initializer),
+			this._expression_aliases,
+			this._declaration_index,
 		);
 		const scopes = scope_path.scopes;
 		const values = this.visible_values(scopes, this.values_by_scope({ scopes, bindings }));
@@ -159,13 +188,12 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 			return literal;
 		}
 		const current = this._operations.unwrapped(expression);
-		if (!ts.isIdentifier(current)) {
-			return "";
-		}
-		const value = values.get(current.text);
-		if (value === undefined) {
-			return "";
-		}
-		return value;
+		return this._operations.identifier(current).visit((identifier) => {
+			const value = values.get(this._expression_names.static_property_name(identifier));
+			if (value === undefined) {
+				return "";
+			}
+			return value;
+		}, () => "");
 	}
 }

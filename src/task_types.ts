@@ -1,32 +1,205 @@
 import type { IOContract } from "src/io/protocols";
+import type { ProcessLivenessContract } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskFileSelection } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { TaskReportDocumentContract, TaskRuleDocumentationContract } from "src/task_protocols";
+import type {
+	TaskBatchReplacementContract,
+	TaskReportDocumentContract,
+	TaskRuleDocumentationContract,
+	TaskWorkspaceDocumentsContract,
+} from "src/task_protocols";
 import type { ReviewAgentSelection } from "src/task_review_types";
 import type { QualityCheckRunOptions, TestRunnerRequest } from "test-runner/types";
 
 export type TaskWorkspaceDocument = "report";
+export type TaskSourceText = {
+	available: boolean;
+	lines: readonly string[];
+};
+
+export type TaskPublicationJournalState = {
+	committed: boolean;
+	rules_existed: boolean;
+	existing_documents: readonly TaskWorkspaceDocument[];
+	valid_rules_line: boolean;
+	valid_documents: boolean;
+};
+export type TaskPublicationJournalDocumentState = {
+	existing_documents: TaskWorkspaceDocument[];
+	valid_documents: boolean;
+};
+export type TaskPublicationJournalPhase = { name: string; index: number };
+
+/** Responsibilities: _publication rollback snapshot_. **/
+export interface TaskBatchReplacementStateContract {
+	transaction(): string;
+	rules_existed(): boolean;
+	existing_documents(): readonly TaskWorkspaceDocument[];
+	recovery_documents(): ReadonlySet<TaskWorkspaceDocument>;
+	rollback_failed(): boolean;
+	restore(recovery: TaskPublicationRecoveryContract, lock: TaskPublicationLockContract): void;
+	restore_failure(message: string, recovery: TaskPublicationRecoveryContract, lock: TaskPublicationLockContract): never;
+}
+
+/** Responsibilities: _publication owner_. **/
+export interface TaskPublicationOwnerContract {
+	abandoned_transaction(): string;
+	owns_token(token: string): boolean;
+	same_token(owner: TaskPublicationOwnerContract): boolean;
+	valid(): boolean;
+	live(): boolean;
+}
+
+/** Responsibilities: _publication journal_. **/
+export interface TaskPublicationJournalContract {
+	committed(): boolean;
+	rules_to_restore(): boolean;
+	valid(): boolean;
+	prior_documents(): readonly TaskWorkspaceDocument[];
+}
+
+/** Responsibilities: _publication recovery_. **/
+export interface TaskPublicationRecoveryContract {
+	for_transaction(transaction: string): TaskPublicationRollbackContract;
+	existing_documents(): ReadonlySet<TaskWorkspaceDocument>;
+	recover_abandoned_transaction(owner: TaskPublicationOwnerContract): void;
+}
+
+/** Responsibilities: _transaction backup restoration_. **/
+export interface TaskPublicationRollbackContract {
+	restore(rules_existed: boolean, existing_documents: ReadonlySet<TaskWorkspaceDocument>): void;
+}
+
+/** Responsibilities: _publication lock_. **/
+export interface TaskPublicationLockContract {
+	acquire(): void;
+	transaction(path: string): TaskPublicationTransactionContract;
+	release(): void;
+}
+
+/** Responsibilities: _publication transaction operations_. **/
+export interface TaskPublicationTransactionContract {
+	begin(): void;
+	write_journal(rules_existed: boolean, documents: ReadonlySet<TaskWorkspaceDocument>): void;
+	commit(): void;
+}
+
+/** Responsibilities: _transaction path access_, _path ownership validation_. **/
+export interface TaskPublicationTransactionPathContract {
+	value(): string;
+	validate(): void;
+}
+
+export type TaskPublicationTransactionOptions = {
+	lock_path: string;
+	owner_token: string;
+	process_identity: string;
+	path: TaskPublicationTransactionPathContract;
+	file_io: IOContract;
+};
 export type TaskBatchReplacementOptions = {
 	staged_rules: string;
 	rule_ids: readonly string[];
 	documents: ReadonlyMap<TaskWorkspaceDocument, string>;
+};
+export type TaskPublicationOwnerOptions = {
+	pid: number;
+	transaction: string;
+	token: string;
+	process_identity: string;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+};
+export type TaskPublicationRecoveryClaimOptions = {
+	lock_path: string;
+	claim_path: string;
+	owner_token: string;
+	file_io: IOContract;
+	process_liveness: ProcessLivenessContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+export type TaskPublicationLockOptions = {
+	workspace_root: string;
+	recovery: TaskPublicationRecoveryContract;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+export type TaskBatchReplacementDependencies = {
+	documents: TaskWorkspaceDocumentsContract;
+	workspace_root: string;
+	rules_root: string;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+export type TaskIssueDocumentOptions = {
+	root: string;
+	documents: TaskWorkspaceDocumentsContract;
+	batch: TaskBatchReplacementContract;
+	documentation: TaskRuleDocumentationContract;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+};
+export type TaskReportingReviewStateOptions = {
+	root: string;
+	reporting_root: string;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+export type TaskReviewOptions = {
+	root: string;
+	file_io: IOContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
 };
 export type StaleClaimOwnerSnapshot = {
 	readonly owner_path: string;
 	readonly exists: boolean;
 	readonly text: string;
 };
-export type CliOptions = {
+
+/** Responsibilities: _CLI project selection_. **/
+export type CliProjectOptions = {
 	ignored_directories: string[];
 	entry_files: string[];
 	root: string;
+};
+
+/** Responsibilities: _CLI review control_. **/
+export type CliReviewOptions = {
 	skip_review: boolean;
 	force_review: boolean;
 	review_agent: ReviewAgentSelection;
 	review_stages: string[];
+};
+
+/** Responsibilities: _CLI lint task settings_. **/
+export type CliTaskOptions = {
 	batch_size: number;
 	agent_mode: AgentPackageMode;
-	policy: LintTaskPolicy;
+	cache_miss_usage: number;
+};
+
+/** Responsibilities: _CLI source filter diagnostics_. **/
+export type CliSourceFilterOptions = {
+	check_source_filters: boolean;
+};
+
+/** Responsibilities: _CLI option groups_. **/
+export type CliOptions = {
+	project: CliProjectOptions;
+	review: CliReviewOptions;
+	task: CliTaskOptions;
+	source_filter: CliSourceFilterOptions;
 };
 /** Responsibilities: _CLI option validation_, _validation error reporting_. **/
 export interface CliValidationContract {
@@ -44,9 +217,9 @@ export type ReviewStatus = {
 	completed: boolean;
 	failed: boolean;
 };
-export type LintExitStatus = { lint_failed: boolean; review_failed: boolean };
-export type LintTaskPolicy = "top-category" | "all";
-export const ALL_POLICY: LintTaskPolicy = "all";
+export type LintTerminationKind = "normal" | "process-exit";
+export type LintTermination = { readonly kind: LintTerminationKind; readonly code: number };
+export type LintExitStatus = { lint_failed: boolean; review_failed: boolean; termination: LintTermination };
 export type TestTargetLink = { readonly test_file: string; readonly production_files: readonly string[] };
 /** Responsibilities: _package document input_, _snapshot identity_. **/
 export type AgentPackageDocumentContext<TPackage> = {
@@ -82,14 +255,12 @@ export type TaskReportingReviewPreparation = {
 /** Responsibilities: _task report options_. **/
 export type TaskReportingOptions = {
 	batch_size: number;
-	policy: LintTaskPolicy;
 	skip_review: boolean;
 };
 
 /** Responsibilities: _agent package task report options_. **/
 export type AgentPackageTaskReportingOptions = {
 	batch_size: number;
-	policy: LintTaskPolicy;
 	skip_review: boolean;
 	agent_mode: AgentPackageMode;
 };
@@ -146,4 +317,8 @@ export interface QualityCheckRunnerContract {
 export type TaskReportingDependencies = {
 	file_io: IOContract;
 	documentation: TaskRuleDocumentationContract;
+	path_adapter: NodePathAdapterProtocol;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	reporting_root: string;
 };

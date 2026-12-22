@@ -1,5 +1,7 @@
 import type { SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
 import type { DocumentationExampleExpectationContract } from "documentation_validation/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 
 export enum DocumentationLanguage {
@@ -149,6 +151,16 @@ export type DocumentationValidation = {
 	unknown_rules: readonly string[];
 	invalid_entries: readonly string[];
 	missing_documents: readonly string[];
+};
+
+/** Responsibilities: _documentation validation dependencies_. **/
+export type CliDocumentationValidationOptions = {
+	readonly root: string;
+	readonly rule_ids: readonly string[];
+	readonly lint_runner: DocumentationExampleLintContract;
+	readonly executor: DocumentationExampleExecutorContract;
+	readonly source_io: ProjectSourceIOContract;
+	readonly path_adapter: NodePathAdapterProtocol;
 };
 
 export type DocumentationExampleValidationBatch = {

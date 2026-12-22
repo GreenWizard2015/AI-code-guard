@@ -8,6 +8,7 @@ import type {
 	QualityCheck,
 	QualityCheckArgument,
 	QualityCheckRunOptions,
+	QualityCheckProcessOptions,
 	TestRunnerOutput,
 	TestRunnerRequest,
 } from "test-runner/types";
@@ -51,12 +52,17 @@ export class QualityCheckProcess implements QualityCheckRunnerContract {
 	}
 
 	/** Responsibilities: _initialization project root quality_. **/
-	public constructor(project_root: string, command_runner: CommandRunnerContract, output: TestRunnerOutput) {
-		this._project_root = project_root;
-		this._definitions = new QualityCheckDefinitions(project_root);
+	public constructor(options: QualityCheckProcessOptions) {
+		this._project_root = options.project_root;
+		this._definitions = new QualityCheckDefinitions(
+			options.project_root,
+			options.source_text,
+			options.path_adapter,
+			options.operating_system,
+		);
 		this._check_items = this._definitions.all_checks();
-		this._command_runner = command_runner;
-		this._output = output;
+		this._command_runner = options.command_runner;
+		this._output = options.output;
 	}
 
 	/** Responsibilities: _execution available quality checks_. **/

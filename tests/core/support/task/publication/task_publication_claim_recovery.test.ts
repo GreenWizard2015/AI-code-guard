@@ -4,6 +4,8 @@ import { describe, expect, test } from "@jest/globals";
 import type { ProcessLivenessContract } from "src/analysis_protocols";
 import "src/core/project-context/lint_project_context_creator";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskPublicationOwner } from "src/core/support/task/publication/task_publication_owner";
 import { TaskPublicationRecoveryClaim } from "src/core/support/task/publication/task_publication_recovery_claim";
 import "src/lint_stage_timer";
@@ -16,20 +18,26 @@ describe("task publication claim recovery", () => {
 		const io = new InterleavingFileIO(claim_path);
 		io.create_directory("/virtual/task-publication");
 		const process_liveness = new NodeProcessSignal(process, io, process.platform);
-		const first = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"first",
-			io,
-			process_liveness,
-		);
-		const second = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"second",
-			io,
-			process_liveness,
-		);
+		const first = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "first",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
+		const second = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "second",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		io.set_interleave(() => second.claim());
 		throws(() => first.claim(), "Task publication recovery claim failed");
 
@@ -69,20 +77,26 @@ describe("task publication claim recovery", () => {
 				return node_signal.pid_exists(process_id);
 			},
 		};
-		const first = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"first",
-			io,
-			process_liveness,
-		);
-		const replacement = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"replacement",
-			io,
-			process_liveness,
-		);
+		const first = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "first",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
+		const replacement = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "replacement",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const owner_resource = io.file(join(claim_path, "owner"));
 		expect(() => first.claim()).toThrow(
 			"Task publication lock recovery is already in progress: /virtual/task-publication/lock",
@@ -102,20 +116,26 @@ describe("task publication claim recovery", () => {
 		const process_liveness: ProcessLivenessContract = {
 			pid_exists: (process_id) => process_id.value === process.pid,
 		};
-		const contender_a = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"contender-a",
-			io,
-			process_liveness,
-		);
-		const contender_b = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"contender-b",
-			io,
-			process_liveness,
-		);
+		const contender_a = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "contender-a",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
+		const contender_b = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "contender-b",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		let owner_after_a_claim = "";
 		io.set_move_interleave(() => {
 			contender_a.claim();
@@ -147,13 +167,16 @@ describe("task publication claim recovery", () => {
 		io.create_directory("/virtual/task-publication");
 		io.create_directory(claim_path);
 		const process_liveness: ProcessLivenessContract = { pid_exists: () => false };
-		const contender = new TaskPublicationRecoveryClaim(
-			"/virtual/task-publication/lock",
-			claim_path,
-			"contender",
-			io,
-			process_liveness,
-		);
+		const contender = new TaskPublicationRecoveryClaim({
+			lock_path: "/virtual/task-publication/lock",
+			claim_path: claim_path,
+			owner_token: "contender",
+			file_io: io,
+			process_liveness: process_liveness,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		let move_boundary_reached = false;
 		io.set_move_interleave(() => {
 			move_boundary_reached = true;
@@ -176,7 +199,14 @@ describe("task publication claim recovery", () => {
 				["/proc/sys/kernel/random/boot_id", `${boot_id}\n`],
 			]),
 		);
-		const owner = new TaskPublicationOwner(pid, "", "token", `${pid}\nold-start\n${boot_id}\n`, file_io);
+		const owner = new TaskPublicationOwner({
+			pid: pid,
+			transaction: "",
+			token: "token",
+			process_identity: `${pid}\nold-start\n${boot_id}\n`,
+			file_io: file_io,
+			path_adapter: new NodePathAdapter(),
+		});
 
 		expect(owner.live()).toBe(false);
 	});

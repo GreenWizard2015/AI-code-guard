@@ -1,11 +1,27 @@
 import type { ViolationContract } from "src/reporting_protocols";
-import type { RuleContextContract } from "src/types";
+import type { RuleContextContract } from "src/linting/types";
 import type {
 	CallableTypeScriptNodeVerifier,
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
 import type ts from "typescript";
+
+/** Responsibilities: _node verification request lifecycle_. **/
+export interface TypeScriptNodeVerificationRequestPoolContract {
+	begin(node: ts.Node, context: RuleContextContract): TypeScriptNodeVerificationRequest;
+	finish(): void;
+}
+
+/** Responsibilities: _nested request slot activation_. **/
+export interface TypeScriptNodeVerificationRequestSlotContract {
+	activate(node: ts.Node, context: RuleContextContract): TypeScriptNodeVerificationRequest;
+}
+
+export type MutableTypeScriptNodeVerificationRequest = {
+	node: ts.Node;
+	context: RuleContextContract;
+};
 
 /** Responsibilities: _project AST rule analysis_, _project rule violations_. **/
 export interface TypeScriptProjectAnalysisContract {
@@ -70,8 +86,12 @@ export interface ASTVerifierRegistrationContract {
 export interface ASTVerifierRegistryContract extends ASTVerifierRegistrationContract {
 	initialize(): void;
 	initialize_ignored_source(): void;
-	build(source_code: string): ASTVerifierContract;
+	build(source: ASTVerifierSourceCode): ASTVerifierContract;
+	unfiltered_verifier(): ASTVerifierContract;
 }
+
+/** Responsibilities: _AST verifier source text contract_. **/
+export type ASTVerifierSourceCode = string;
 
 /** Responsibilities: _AST verifier operation lookup_. **/
 export interface TypeScriptNodeVerifierLookupContract {

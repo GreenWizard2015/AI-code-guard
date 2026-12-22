@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ast
-from collections import deque
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.protocols import PythonTypeFactoryNamesContract
@@ -38,9 +37,11 @@ class PythonTypeFactoryIssues:
 
     def _contains_factory_call(self, expression: ast.expr) -> bool:
         """Responsibilities: _nested type factory detection_."""
-        pending: deque[ast.AST] = deque([expression])
-        while pending:
-            node = pending.popleft()
+        pending: list[ast.AST] = [expression]
+        current_index = 0
+        while current_index < len(pending):
+            node = pending[current_index]
+            current_index += 1
             match node:
                 case ast.Call(func=function) if self._type_factory_names.matches(
                     function,

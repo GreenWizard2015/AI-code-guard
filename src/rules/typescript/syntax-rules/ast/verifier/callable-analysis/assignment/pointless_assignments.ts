@@ -1,9 +1,10 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { TYPE_SCRIPT_CALLABLE_BODY_KINDS } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptCallableBody } from "src/parser/typescript-aliases/callables/type_script_callable_body";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { Assignment } from "src/types";
-import type { RuleContextContract } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAssignmentAnalysisContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
@@ -12,18 +13,31 @@ import ts from "typescript";
 export class PointlessAssignments implements ASTSourceRuleContract {
 	private readonly _assignment_analysis: TypeScriptAssignmentAnalysisContract;
 	private readonly _callable_body: TypeScriptCallableBody;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _assignment source node resolution_. **/
 	private assignment_node(candidate: Assignment): ts.Node {
 		let node: ts.Node = candidate.initializer;
-		while (node.parent !== undefined && !ts.isVariableStatement(node.parent)) {
+		while (this.has_var_parent(node)) {
 			node = node.parent;
 		}
 		const parent = node.parent;
-		if (parent !== undefined && ts.isVariableStatement(parent)) {
-			return parent;
+		if (parent !== undefined) {
+			return this._typescript.member_declaration.variable_statement(parent).visit(
+				(statement) => statement,
+				() => node,
+			);
 		}
 		return node;
+	}
+
+	/** Responsibilities: _assignment ancestor boundary_. **/
+	private has_var_parent(node: ts.Node): boolean {
+		const parent = node.parent;
+		if (parent === undefined) {
+			return false;
+		}
+		return !this._typescript.member_declaration.variable_statement(parent).visit(() => true, () => false);
 	}
 
 	/** Responsibilities: _return-linked assignment reporting_. **/
@@ -60,17 +74,22 @@ export class PointlessAssignments implements ASTSourceRuleContract {
 				}
 				continue;
 			}
-			if (ts.isReturnStatement(statement)) {
-				this.append_returned_assignment(statement, candidates, context);
-			}
+			this._typescript.statement.return_statement(statement).visit(
+				(return_statement) => this.append_returned_assignment(return_statement, candidates, context),
+				() => {},
+			);
 			candidates = [];
 		}
 	}
 
 	/** Responsibilities: _pointless assignment verifier initialization_. **/
-	public constructor(assignment_analysis: TypeScriptAssignmentAnalysisContract) {
+	public constructor(
+		assignment_analysis: TypeScriptAssignmentAnalysisContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._assignment_analysis = assignment_analysis;
-		this._callable_body = new TypeScriptCallableBody(TYPE_SCRIPT_CALLABLE_BODY_KINDS);
+		this._typescript = typescript;
+		this._callable_body = new TypeScriptCallableBody(TYPE_SCRIPT_CALLABLE_BODY_KINDS, typescript);
 	}
 
 	/** Responsibilities: _pointless assignment source activation_. **/
@@ -81,11 +100,13 @@ export class PointlessAssignments implements ASTSourceRuleContract {
 	/** Responsibilities: _pointless assignment AST dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		this._callable_body.resolve(request.node, false, (body) => {
-			if (!ts.isBlock(body)) {
-				return false;
-			}
-			this.scan_callable_assignments(body, request.context);
-			return true;
+			return this._typescript.statement.block(body).visit(
+				(block) => {
+					this.scan_callable_assignments(block, request.context);
+					return true;
+				},
+				() => false,
+			);
 		});
 	}
 }

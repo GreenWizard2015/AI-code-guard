@@ -1,6 +1,6 @@
 import { PYTHON_ASSIGNMENT_KIND } from "src/linting/orchestration/runtime/python/constants";
 import type { PythonCollaboratorUseOptions } from "src/linting/orchestration/runtime/python/python_collaborator_types";
-import type { AstCallableReference } from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference } from "src/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 
 /** Responsibilities: _typed collaborator matching_, _construction reference scoping_. **/

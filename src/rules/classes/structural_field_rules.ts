@@ -1,10 +1,11 @@
 import { CONTRACT_FIELDS_RULE_ID, MODULE_INTERFACE_KIND } from "src/constants";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
-import type { AstClassField } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
+import type { AstClassField } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { StructuralDeclarationKind } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _contract fields identification_, _contract-field violations addition_. **/
 export class StructuralFieldRules {

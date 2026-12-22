@@ -1,29 +1,11 @@
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptTerminalBranchesContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _terminal statement analysis_, _early exit branch classification_. **/
 export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesContract {
 	private readonly _terminal_statement_kinds: ReadonlySet<ts.SyntaxKind>;
-
-	/** Responsibilities: _terminal loop classification_. **/
-	private terminal_loop(loop_candidate: ts.Statement): boolean {
-		if (ts.isWhileStatement(loop_candidate)) {
-			if (loop_candidate.expression.kind !== ts.SyntaxKind.TrueKeyword) {
-				return false;
-			}
-			return this.terminal_statement(loop_candidate.statement);
-		}
-		if (ts.isDoStatement(loop_candidate)) {
-			return this.terminal_statement(loop_candidate.statement);
-		}
-		if (!ts.isForStatement(loop_candidate)) {
-			return false;
-		}
-		if (loop_candidate.condition !== undefined) {
-			return false;
-		}
-		return this.terminal_statement(loop_candidate.statement);
-	}
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _terminal try classification_. **/
 	private terminal_try(statement: ts.TryStatement): boolean {
@@ -47,32 +29,30 @@ export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesCon
 		return this.terminal_statement(statement.elseStatement);
 	}
 
+	/** Responsibilities: _terminal loop child_. **/
+	private terminal_loop_child(child: ts.Statement): boolean {
+		return this._typescript.statement.while_statement(child).visit(
+			(loop) => loop.expression.kind === ts.SyntaxKind.TrueKeyword && this.terminal_statement(loop.statement),
+			() =>
+				this._typescript.statement.post_condition_loop(child).visit(
+					(loop) => this.terminal_statement(loop.statement),
+					() =>
+						this._typescript.statement.for_statement(child).visit(
+							(loop) => loop.condition === undefined && this.terminal_statement(loop.statement),
+							() => false,
+						),
+				),
+		);
+	}
+
 	/** Responsibilities: _terminal child classification_. **/
 	private terminal_child(child: ts.Statement): boolean {
 		if (this._terminal_statement_kinds.has(child.kind)) {
 			return true;
 		}
-		if (ts.isIfStatement(child)) {
-			return this.terminal_if(child);
-		}
-		if (ts.isIterationStatement(child, true)) {
-			return this.terminal_loop(child);
-		}
-		if (ts.isTryStatement(child)) {
-			return this.terminal_try(child);
-		}
-		return false;
-	}
-
-	/** Responsibilities: _terminal fallthrough classification_. **/
-	private terminal_fallthrough(if_candidate: ts.Statement): boolean {
-		if (!ts.isIfStatement(if_candidate)) {
-			return false;
-		}
-		if (if_candidate.elseStatement !== undefined) {
-			return false;
-		}
-		return this.terminal_statement(if_candidate.thenStatement);
+		return this._typescript.statement.if_statement(child).visit((statement) => this.terminal_if(statement), () =>
+				this.terminal_loop_child(child) ||
+				this._typescript.statement.try_statement(child).visit((statement) => this.terminal_try(statement), () => false));
 	}
 
 	/** Responsibilities: _terminal block classification_. **/
@@ -85,7 +65,11 @@ export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesCon
 			return false;
 		}
 		for (const current of statement.statements.slice(0, -1)) {
-			if (!this.terminal_fallthrough(current)) {
+			const falls_through = this._typescript.statement.if_statement(current).visit(
+				(candidate) => candidate.elseStatement === undefined && this.terminal_statement(candidate.thenStatement),
+				() => false,
+			);
+			if (!falls_through) {
 				return false;
 			}
 		}
@@ -93,15 +77,16 @@ export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesCon
 	}
 
 	/** Responsibilities: _terminal statement policy ownership_. **/
-	public constructor(terminal_statement_kinds: ReadonlySet<ts.SyntaxKind>) {
+	public constructor(
+		terminal_statement_kinds: ReadonlySet<ts.SyntaxKind>,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._terminal_statement_kinds = terminal_statement_kinds;
+		this._typescript = typescript;
 	}
 	/** Responsibilities: _public operation_. **/
 	public terminal_statement(statement: ts.Statement): boolean {
-		if (!ts.isBlock(statement)) {
-			return false;
-		}
-		return this.terminal_block(statement);
+		return this._typescript.statement.block(statement).visit((block) => this.terminal_block(block), () => false);
 	}
 
 	/** Responsibilities: _early exit branch_. **/

@@ -1,33 +1,24 @@
-import ts from "typescript";
+import type { TypeScriptSourceTokenScannerAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
+import type { JestExpressionIdentityContract } from "src/model/protocols";
 
 /** Responsibilities: _expression tokenization_, _structural equality comparison_. **/
-export class TypeScriptExpressionIdentity {
+export class TypeScriptExpressionIdentity implements JestExpressionIdentityContract {
 	private readonly _values: WeakMap<ts.Node, string>;
+	private readonly _source_text_scanner: TypeScriptSourceTokenScannerAdapterProtocol;
 
 	/** Responsibilities: _expression token scanning_. **/
 	private tokens(node: ts.Node): string[] {
 		const source_file = node.getSourceFile();
-		const scanner = ts.createScanner(
-			ts.ScriptTarget.Latest,
-			true,
-			ts.LanguageVariant.Standard,
-			source_file.text,
-			undefined,
-			node.getStart(source_file),
-			node.end - node.getStart(source_file),
-		);
-		const values: string[] = [];
-		let token = scanner.scan();
-		while (token !== ts.SyntaxKind.EndOfFileToken) {
-			values.push(`${token}:${scanner.getTokenText()}`);
-			token = scanner.scan();
-		}
-		return values;
+		return this._source_text_scanner
+			.expression_tokens(node.getText(source_file))
+			.map((token) => `${token.kind}:${token.text}`);
 	}
 
 	/** Responsibilities: _identity cache initialization_. **/
-	public constructor() {
+	public constructor(source_text_scanner: TypeScriptSourceTokenScannerAdapterProtocol) {
 		this._values = new WeakMap<ts.Node, string>();
+		this._source_text_scanner = source_text_scanner;
 	}
 
 	/** Responsibilities: _expression token identity_. **/

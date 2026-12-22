@@ -1,18 +1,31 @@
 import type { SpawnOptions } from "node:child_process";
-import type { PythonAstWorkerResponse } from "src/core/python-ast/types";
+import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
+import type { PythonExportedSymbolResolverContract } from "src/contracts/protocols/composition_protocols";
 import type {
-	AstCallableNode,
-	AstPythonImport,
-	ImportedFunction,
-	NormalizedAstFile,
+	PythonAstSpawnRequest,
+	PythonAstSpawnSyncRequest,
 	PythonBatchAstOptions,
 	PythonSourceAstBatch,
-} from "src/model/ast/normalized_ast_types";
-import type { CallablePythonAstBatchParser, PythonImportRootIndexContract } from "src/python_types";
+} from "src/core/python-ast/types";
+import type { PythonAstWorkerResponse } from "src/core/python-ast/types";
+import type { CallablePythonAstBatchParser } from "src/python_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { ArchitectureInput } from "src/rules/architecture/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstCacheEntryContract } from "src/source_protocols";
+import type {
+	ProjectSourcePythonContract,
+	PythonImportSessionContract,
+} from "src/source_protocols";
+import type { LintSourceRecordData } from "src/source_types";
+import type { AstPythonImport, AstPythonImportName, ImportedFunction, NormalizedAstFile } from "src/types";
+import type { AstCallableNode } from "src/types";
+
+/** Responsibilities: _Python process launch contract_. **/
+export interface PythonAstProcessLauncherContract {
+	spawn(request: PythonAstSpawnRequest): ChildProcess;
+	spawn_sync(request: PythonAstSpawnSyncRequest): SpawnSyncReturns<Buffer>;
+}
 
 /** Responsibilities: _Python worker response_, _bridge timing_. **/
 export type PythonAstBatchResultOptions = {
@@ -22,12 +35,6 @@ export type PythonAstBatchResultOptions = {
 	readonly stage_timer: LintStageTimerContract;
 	readonly stage_prefix: string;
 };
-
-/** Responsibilities: _Python import file index_. **/
-export interface PythonImportFileIndexContract {
-	directories(files: ReadonlySet<string>): Map<string, string[]>;
-	for_root(root: string, files: ReadonlySet<string>): PythonImportRootIndexContract;
-}
 
 /** Responsibilities: _Python class singleton collection_. **/
 export interface PythonClassVariableSingletonsContract {
@@ -48,6 +55,35 @@ export interface PythonHacksContract {
 export interface PythonTypeRuleCollectorContract {
 	append_type_rules(): void;
 	append_type_information(): void;
+}
+
+/** Responsibilities: _class names_, _protocol names_. **/
+export type PythonClassDeclarations = {
+	readonly class_names: ReadonlySet<string>;
+	readonly protocol_names: ReadonlySet<string>;
+};
+
+/** Responsibilities: _production class declaration index_. **/
+export interface PythonClassDeclarationsIndexContract {
+	populate(sources: readonly LintSourceRecordData[]): void;
+	values(): ReadonlyMap<string, PythonClassDeclarations>;
+	files(): readonly string[];
+	source_count(): number;
+}
+
+/** Responsibilities: _Python ownership dependencies_. **/
+export type PythonClassOwnershipOptions = {
+	readonly export_symbols: PythonExportedSymbolResolverContract;
+	readonly project_imports: ProjectSourcePythonContract;
+	readonly sources: readonly LintSourceRecordData[];
+};
+
+/** Responsibilities: _Python class ownership_, _project import access_, _export resolution_. **/
+export interface PythonClassOwnershipStateContract {
+	declarations(file: string): PythonClassDeclarations;
+	import_session(): PythonImportSessionContract;
+	exported_symbols(): PythonExportedSymbolResolverContract;
+	project_sources_available(): boolean;
 }
 
 /** Responsibilities: _Python import source resolution_. **/
@@ -82,6 +118,17 @@ export interface PythonTestRuleCollectorContract {
 	append_shape(): void;
 	append_assertions(): void;
 }
+
+/** Responsibilities: _Python test framework identity_. **/
+export interface PythonTestFrameworkIdentityContract {
+	resolve(name: string): string;
+}
+
+export type PythonFrameworkImportNameQuery = {
+	readonly name: string;
+	readonly imported: AstPythonImport;
+	readonly imported_name: AstPythonImportName;
+};
 
 /** Responsibilities: _Python AST batch caching_. **/
 export interface PythonAstBatchCacheContract {

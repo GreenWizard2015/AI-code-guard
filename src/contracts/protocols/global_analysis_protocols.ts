@@ -2,18 +2,60 @@ import type {
 	UnusedFieldOwnershipIndexContract,
 	UnusedSymbolReceiverContract,
 } from "src/contracts/protocols/lint_runtime_protocols";
-import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/types";
-import type { UnusedFieldOwner } from "src/core/types";
-import type { UnusedSourceImportCache } from "src/core/types";
-import type { AstPythonImportName } from "src/model/ast/normalized_ast_types";
+import type {
+	CallableMethodFiles,
+	CallableUsageDefinition,
+	CallableUsageFile,
+	CallableUsageReferenceSnapshot,
+	MatcherClassIndexes,
+	MethodFileIndexSnapshot,
+} from "src/contracts/types/callable_usage_types";
+import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/unused_symbol_types";
+import type { UnusedFieldOwner } from "src/core/unused_symbol_types";
+import type { UnusedSourceImportCache } from "src/core/unused_symbol_types";
+import type { MethodReferencesByName } from "src/analysis/metrics/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { AstPythonImportName } from "src/types";
+import type { AstClassNode, AstTypeMemberRecord } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _global analysis diagnostics_. **/
 export interface GlobalAnalysisStagesContract {
 	collect(): ViolationContract[];
+}
+
+/** Responsibilities: _callable declaration lookup_. **/
+export interface CallableUsageDeclarationsContract extends CallableUsageDeclarationIndexesContract {
+	append(file: CallableUsageFile): void;
+}
+
+/** Responsibilities: _callable declaration indexes_. **/
+export interface CallableUsageDeclarationIndexesContract {
+	project_types(): Map<string, AstTypeMemberRecord>;
+	class_nodes(): Map<string, AstClassNode>;
+	matcher_classes(): MatcherClassIndexes;
+}
+
+/** Responsibilities: _callable reference indexing_. **/
+export interface CallableUsageReferencesContract {
+	append_file(file: CallableUsageFile): void;
+	append_implementations(definitions: readonly CallableUsageDefinition[]): void;
+	snapshot(contract_owner_names: ReadonlySet<string>): CallableUsageReferenceSnapshot;
+}
+
+/** Responsibilities: _protocol method candidate lookup_, _candidate cache invalidation_. **/
+export interface MethodFileIndexContract {
+	candidates(snapshot: MethodFileIndexSnapshot): CallableMethodFiles;
+	clear(): void;
+}
+
+/** Responsibilities: _method owner reference replacement_, _reference lookup_. **/
+export interface OwnerReferenceIndexContract {
+	replace_file(file: CallableUsageFile): void;
+	references(): MethodReferencesByName;
 }
 
 /** Responsibilities: _source ownership analysis options_. **/
@@ -24,6 +66,7 @@ export type UnusedSymbolSourceOwnershipOptions = {
 	import_cache: UnusedSourceImportCache;
 	receiver: UnusedSymbolReceiverContract;
 	fields: UnusedFieldOwnershipIndexContract;
+	callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
 };
 
 /** Responsibilities: _unused-symbol reference index_. **/

@@ -1,8 +1,11 @@
 import { resolve } from "node:path";
-import type { LintReportOptions } from "src/core/types";
+import type { ProjectContextAdapters } from "src/core/context/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import type { LintReportOptions } from "src/lint_execution_types";
 import { LintStageTimer } from "src/lint_stage_timer";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 /** Responsibilities: _snapshot input preparation_, _cache state observation_. **/
 export class GlobalAnalysisSnapshotScenario {
@@ -15,9 +18,15 @@ export class GlobalAnalysisSnapshotScenario {
 	private readonly _source_texts: Map<string, string>;
 	private readonly _source_io: InMemoryProjectSourceIO;
 	private readonly _cache_io: InMemoryFileIO;
+	private readonly _adapter_fixture: ProjectContextAdapterFixture;
 
 	/** Responsibilities: _snapshot scenario initialization_. **/
-	public constructor() {
+	public constructor(
+		cache_io: InMemoryFileIO,
+		path_adapter: NodePathAdapterProtocol,
+		adapter_fixture: ProjectContextAdapterFixture,
+	) {
+		this._adapter_fixture = adapter_fixture;
 		this._root = "/virtual/global-analysis-snapshot";
 		this._plugin_file = resolve(this._root, "tools/webmcp_project/plugin.py");
 		this._configuration_file = resolve(this._root, "pyproject.toml");
@@ -31,8 +40,13 @@ export class GlobalAnalysisSnapshotScenario {
 			[this._plugin_file, this._plugin_text],
 			[this._configuration_file, this._configuration_a],
 		]);
-		this._source_io = new InMemoryProjectSourceIO(this._source_texts);
-		this._cache_io = new InMemoryFileIO();
+		this._source_io = new InMemoryProjectSourceIO(this._source_texts, path_adapter);
+		this._cache_io = cache_io;
+	}
+
+	/** Responsibilities: _project context dependency access_. **/
+	public project_context_adapters(): ProjectContextAdapters {
+		return this._adapter_fixture.adapters();
 	}
 
 	/** Responsibilities: _source snapshot access_. **/
@@ -87,6 +101,11 @@ export class GlobalAnalysisSnapshotScenario {
 			configuration_snapshot_complete: false,
 			entry_files: [],
 			project_analysis_enabled: false,
+			cache_miss_usage: 101,
+			source_filters: {
+				check_source_filters: false,
+				apply_source_filters: true,
+			},
 		};
 	}
 }

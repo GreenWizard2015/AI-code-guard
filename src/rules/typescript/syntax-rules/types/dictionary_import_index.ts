@@ -1,5 +1,5 @@
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { RuleContextContract, RuleScopeTraversalMap, TypeScriptRuleScopeContract } from "src/linting/types";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type {
 	ImportDeclarationCollection,
@@ -7,16 +7,18 @@ import type {
 	ImportedBindingCollection,
 	ImportedDictionaryLookup,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract, RuleScopeTraversalMap, TypeScriptRuleScopeContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/typescript_analysis_types";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _dictionary imports_, _alias lookup_. **/
 export class DictionaryImportIndex {
 	private readonly _names_by_source: DictionaryNameIndex;
 	private readonly _dictionary_types: DictionaryTypeIndexContract;
 	private readonly _traversals_by_scope: RuleScopeTraversalMap;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _source traversal cache_. **/
 	private traversal_for(
@@ -35,7 +37,7 @@ export class DictionaryImportIndex {
 		if (traversal !== undefined) {
 			return traversal;
 		}
-		const fallback_traversal = new TypeScriptAstTraversal(source_file);
+		const fallback_traversal = new TypeScriptAstTraversal(source_file, this._typescript);
 		traversals.set(source_file, fallback_traversal);
 		return fallback_traversal;
 	}
@@ -100,10 +102,11 @@ export class DictionaryImportIndex {
 		statement: ts.Statement,
 		module_resolver: TypeScriptModuleExportsContract,
 	): string {
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-			return "";
-		}
-		return module_resolver.module_symbol(source_file.fileName, statement.moduleSpecifier.text);
+		return this._typescript.module_analysis.string_specifier_import(statement).visit(
+			 (import_data) =>
+				module_resolver.module_symbol(source_file.fileName, import_data.module_specifier().text),
+			 () => "",
+		);
 	}
 
 	/** Responsibilities: _dictionary import registration_. **/
@@ -129,8 +132,9 @@ export class DictionaryImportIndex {
 	}
 
 	/** Responsibilities: _dictionary import indexing_. **/
-	public constructor(dictionary_types: DictionaryTypeIndexContract) {
+	public constructor(dictionary_types: DictionaryTypeIndexContract, typescript: TypeScriptModuleAdapterDependencies) {
 		this._dictionary_types = dictionary_types;
+		this._typescript = typescript;
 		this._names_by_source = new WeakMap();
 		this._traversals_by_scope = new WeakMap();
 	}
@@ -138,18 +142,23 @@ export class DictionaryImportIndex {
 	/** Responsibilities: _named import indexing_. **/
 	public append_import_declaration(collection: ImportDeclarationCollection): void {
 		const statement = collection.statement;
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-			return;
-		}
-		const import_clause = statement.importClause;
-		if (import_clause === undefined) {
-			return;
-		}
-		const named_bindings = import_clause.namedBindings;
-		if (named_bindings === undefined || !ts.isNamedImports(named_bindings)) {
-			return;
-		}
-		this.append_resolved_bindings(collection, named_bindings);
+		this._typescript.module_analysis.string_specifier_import(statement).visit(
+			 (import_data) => {
+				const import_clause = import_data.declaration().importClause;
+				if (import_clause === undefined) {
+					return;
+				}
+				const named_bindings = import_clause.namedBindings;
+				if (named_bindings === undefined) {
+					return;
+				}
+				this._typescript.module_import.named_imports(named_bindings).visit(
+					 (bindings) => this.append_resolved_bindings(collection, bindings),
+					 () => undefined,
+				);
+			},
+			 () => undefined,
+		);
 	}
 
 	/** Responsibilities: _per-file imported dictionary types_. **/

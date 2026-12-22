@@ -6,12 +6,16 @@ export interface FileResourceContract {
 	real_path(): string;
 	metadata(): FileMetadata;
 	file_text(): string;
+	file_bytes?(): Uint8Array;
 	write_text(text: string): void;
 	append_text(text: string): void;
 	copy_to(destination: FileResourceContract): void;
 	move_to(destination: FileResourceContract): void;
 	remove_file(): void;
 }
+
+/** Responsibilities: _Node-bound file resource adaptation_. **/
+export interface NodeFileResourceAdapterProtocol extends FileResourceContract {}
 
 /** Responsibilities: _directory inspection_. **/
 export interface DirectoryEntriesContract {
@@ -35,6 +39,11 @@ export interface IOContract extends DirectoryEntriesContract, DirectoryOperation
 	file(path: string): FileResourceContract;
 }
 
+/** Responsibilities: _Node filesystem access_. **/
+export interface NodeFileIOAdapterProtocol extends IOContract {
+	child_path(parent: string, entry_name: string): string;
+}
+
 /** Responsibilities: _directory entry type_. **/
 export type FileEntry = {
 	readonly name: string;
@@ -47,4 +56,5 @@ export type FileMetadata = {
 	readonly size: number;
 	readonly mtime_ms: number;
 	readonly ctime_ms: number;
+	readonly link_count: number;
 };

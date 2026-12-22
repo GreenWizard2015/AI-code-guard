@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeIndexContract
 
 class PythonReturnArrayAnalyzer:
     """Responsibilities: _collection output expressions_, _single-item arrays identification_."""
+
+    _node_index: PythonAstNodeIndexContract
 
     def _visit(self, statement: ast.AST, expressions: list[ast.expr]) -> None:
         """Responsibilities: _output nodes AST traversal_."""
@@ -15,7 +18,7 @@ class PythonReturnArrayAnalyzer:
             case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
                 return
             case _:
-                for child in ast.iter_child_nodes(statement):
+                for child in self._node_index.children(statement):
                     self._visit(child, expressions)
 
     def _single_item_list(self, expression: ast.expr) -> bool:
@@ -26,9 +29,10 @@ class PythonReturnArrayAnalyzer:
             case _:
                 return False
 
-    def __init__(self) -> None:
+    def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
         """Responsibilities: _array cardinality policy_."""
         self._maximum_single_item_count: int = 1
+        self._node_index = node_index
 
     def returned_expressions(self, callable_node: ast.AST) -> list[ast.expr]:
         """Responsibilities: _collection expressions output node_."""

@@ -4,6 +4,7 @@ import ast
 from collections.abc import Iterator, Mapping
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.testing.python_test_order_dependency import (
     PythonTestOrderDependency,
 )
@@ -14,7 +15,7 @@ class CountedBindings(PythonTestOrderDependency, Mapping[str, ast.AST]):
 
     def __init__(self, bindings: dict[str, ast.AST], tree: ast.Module) -> None:
         """Responsibilities: _binding fixture initialization_."""
-        super().__init__(tree, PythonAstNodeIndex())
+        super().__init__(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self._bindings: Mapping[str, ast.AST] = bindings
         self._iterated_entries: int = 0
 

@@ -4,15 +4,18 @@ import { describe, expect, test } from "@jest/globals";
 import { HOOK_AGENT_START, HOOK_STOP } from "src/core/support/task/review-agent/constants";
 import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
 import { ReviewFindingVerifier } from "src/core/support/task/review-agent/hooks/review_finding_verifier";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import type { ReviewStopContext } from "src/core/support/task/review-agent/types";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewHookFilePolicyFixture } from "tests/bridge/ts/core/support/task/review-agent/review-hook-file-policy-fixture";
 import { HOOK_TOOL_CONTEXT } from "tests/core/constants";
 
 describe("review finding stop validation", () => {
 	test("starts the review sequence before returning first-stop guidance", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-start-before-stop");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-start-before-stop", new InMemoryFileIO());
 		fixture.initialize(new Map());
-		const verifier = new ReviewFindingVerifier(fixture._io);
+const verifier = new ReviewFindingVerifier(fixture._io, new NodePathAdapter(), new NodeCryptoAdapter());
 		const context: ReviewStopContext = {
 			event: HOOK_AGENT_START,
 			cwd: fixture._root,
@@ -33,16 +36,15 @@ describe("review finding stop validation", () => {
 	});
 
 	test("blocks the first stop and requests a deeper review", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-empty");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-empty", new InMemoryFileIO());
 		fixture.initialize(new Map());
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -66,16 +68,15 @@ describe("review finding stop validation", () => {
 	});
 
 	test("blocks two empty stops for deeper analysis and allows the third", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-three-attempts");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-three-attempts", new InMemoryFileIO());
 		fixture.initialize(new Map());
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -98,16 +99,15 @@ describe("review finding stop validation", () => {
 	});
 
 	test("checks every selected-stage review only on the third stop", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-with-finding");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-with-finding", new InMemoryFileIO());
 		fixture.initialize(new Map([["review-boundaries-finding.md", fixture.review_document()]]));
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -125,16 +125,15 @@ describe("review finding stop validation", () => {
 	});
 
 	test("keeps blocking Stop while a finding is missing required fields", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-invalid-format");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-invalid-format", new InMemoryFileIO());
 		fixture.initialize(new Map([["review-boundaries-finding.md", "# Incomplete finding\nStatus: Open\n"]]));
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -151,19 +150,18 @@ describe("review finding stop validation", () => {
 	});
 
 	test("keeps blocking Stop when a required finding section is present but empty", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-empty-evidence");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-empty-evidence", new InMemoryFileIO());
 		const finding = fixture
 			.review_document()
 			.replace("Evidence:\n- The caller replaces the defining file with a same-named import.", "Evidence:\n\n");
 		fixture.initialize(new Map([["review-boundaries-finding.md", finding]]));
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -179,7 +177,7 @@ describe("review finding stop validation", () => {
 	});
 
 	test("blocks a structurally valid finding below the minimum line count", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-short-finding");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-stop-short-finding", new InMemoryFileIO());
 		const finding = [
 			"# Finding",
 			"Severity: Major",
@@ -196,14 +194,13 @@ describe("review finding stop validation", () => {
 			"- Preserve source identity.",
 		].join("\n");
 		fixture.initialize(new Map([["review-boundaries-short.md", finding]]));
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+		const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = {
 			...fixture.payload(fixture._root, "", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: "",
 				path: "",
-				patch: "",
 			}),
 			event: "Stop",
 			hook_event_name: "Stop",
@@ -219,10 +216,10 @@ describe("review finding stop validation", () => {
 	});
 
 	test("reports missing review fields after writing a finding", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-post-write-format");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-post-write-format", new InMemoryFileIO());
 		fixture.initialize(new Map());
 		const { _root, _io } = fixture;
-		const application = new AgentHookApplication(_io, _root);
+const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const finding_path = join(fixture.review_root(), "review-boundaries-finding.md");
 		_io.file(finding_path).write_text("# Incomplete finding\n");
 		const response = application.response({
@@ -232,7 +229,6 @@ describe("review finding stop validation", () => {
 					command: "",
 					file_path: finding_path,
 					path: "",
-					patch: "",
 				}),
 				event: "PostToolUse",
 				hook_event_name: "PostToolUse",
@@ -246,18 +242,17 @@ describe("review finding stop validation", () => {
 	});
 
 	test("excludes old findings from progress and blocks edits to them", () => {
-		const fixture = new ReviewHookFilePolicyFixture("review-hook-old-finding");
+		const fixture = new ReviewHookFilePolicyFixture("review-hook-old-finding", new InMemoryFileIO());
 		const old_path = join(fixture.review_root(), "review-boundaries-old.md");
 		fixture.initialize(new Map([["review-boundaries-old.md", fixture.review_document()]]));
 		const review_start_ms = fixture._io.file(old_path).metadata().mtime_ms;
-		const application = new AgentHookApplication(fixture._io, fixture._root);
+const application = new AgentHookApplication(fixture._io, fixture._root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const old_write = application.decision({
 			...fixture.payload(fixture._root, "Write", {
 				...HOOK_TOOL_CONTEXT,
 				command: "",
 				file_path: old_path,
 				path: "",
-				patch: "",
 			}),
 			review_start_ms,
 		});
@@ -267,7 +262,6 @@ describe("review finding stop validation", () => {
 				command: "",
 				file_path: old_path,
 				path: "",
-				patch: "",
 			}),
 			review_start_ms,
 		});
@@ -279,7 +273,6 @@ describe("review finding stop validation", () => {
 				command: "",
 				file_path: current_path,
 				path: "",
-				patch: "",
 			}),
 			event: "PostToolUse",
 			hook_event_name: "PostToolUse",

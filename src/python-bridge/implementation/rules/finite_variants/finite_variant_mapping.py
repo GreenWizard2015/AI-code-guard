@@ -12,6 +12,9 @@ from implementation.rules.finite_variants.python_finite_variant_function_types i
 from implementation.rules.finite_variants.python_finite_variant_index import (
     PythonFiniteVariantIndex,
 )
+from implementation.rules.finite_variants.python_finite_variant_mapping_protocols import (
+    PythonMatchContract,
+)
 from implementation.rules.finite_variants.python_finite_variant_pattern_analysis import (
     PythonFiniteVariantPatternAnalysis,
 )
@@ -28,8 +31,13 @@ class FiniteVariantMapping:
     _function_types: PythonFiniteVariantFunctionTypes
     _node_index: PythonAstNodeIndexContract
 
-    def _wildcard_fallback(self, fallback_match: ast.Match) -> ast.AST:
-        """Responsibilities: _wildcard fallback expression selection_."""
+    def _wildcard_is_lossy(
+        self,
+        fallback_match: PythonMatchContract,
+        target_name: str,
+        discriminant: str,
+    ) -> bool:
+        """Responsibilities: _wildcard fallback loss detection_."""
         for case in fallback_match.cases:
             match case.pattern:
                 case ast.MatchAs(name=None):
@@ -37,25 +45,38 @@ class FiniteVariantMapping:
                 case _:
                     continue
             match case.body:
-                case [ast.Return(value=ast.AST() as fallback)]:
-                    return fallback
+                case [ast.Return(value=fallback)]:
+                    return self._expression_is_lossy(
+                        fallback,
+                        fallback_match.subject,
+                        target_name,
+                        discriminant,
+                    )
                 case _:
-                    return fallback_match
-        return fallback_match
+                    return False
+        return False
 
-    def _lossy_fallback(self, match_node: ast.Match, target_name: str, discriminant: str) -> bool:
-        """Responsibilities: _fallback loss detection_."""
-        fallback = self._wildcard_fallback(match_node)
-        if fallback is match_node:
-            return False
-        match fallback, match_node.subject:
+    def _expression_is_lossy(
+        self,
+        fallback: ast.AST,
+        subject: ast.AST,
+        target_name: str,
+        discriminant: str,
+    ) -> bool:
+        """Responsibilities: _fallback expression loss classification_."""
+        match fallback:
+            case ast.Dict() | ast.Attribute() | ast.Constant() | ast.Name():
+                pass
+            case _:
+                return False
+        match fallback, subject:
             case ast.Name(id=fallback_name), ast.Name(id=subject_name) if fallback_name == subject_name:
                 return False
         return self._patterns.target_variant(fallback, target_name, discriminant)
 
     def _mapped_cases(
         self,
-        cases_match: ast.Match,
+        cases_match: PythonMatchContract,
         source_variant_name: str,
         source_discriminant: str,
     ) -> set[str]:
@@ -85,7 +106,7 @@ class FiniteVariantMapping:
 
     def _has_unmapped_source(
         self,
-        coverage_match: ast.Match,
+        coverage_match: PythonMatchContract,
         source_variant_name: str,
     ) -> bool:
         """Responsibilities: _source variant coverage validation_."""
@@ -104,7 +125,7 @@ class FiniteVariantMapping:
 
     def _incomplete_mapping(
         self,
-        candidate_match: ast.Match,
+        candidate_match: PythonMatchContract,
         result_variant_name: str,
     ) -> bool:
         """Responsibilities: _finite mapping completeness_."""
@@ -114,7 +135,7 @@ class FiniteVariantMapping:
         target_discriminant = self._type_index.variant(
             result_variant_name,
         ).discriminant()
-        if not self._lossy_fallback(
+        if not self._wildcard_is_lossy(
             candidate_match,
             result_variant_name,
             target_discriminant,
@@ -124,7 +145,7 @@ class FiniteVariantMapping:
 
     def _append_match(
         self,
-        reported_match: ast.Match,
+        reported_match: PythonMatchContract,
         issues: list[JsonObject],
     ) -> None:
         """Responsibilities: _lossy finite mapping diagnostics_."""

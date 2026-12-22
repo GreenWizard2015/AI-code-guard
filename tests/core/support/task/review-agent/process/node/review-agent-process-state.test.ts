@@ -1,13 +1,8 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { describe, expect, jest, test } from "@jest/globals";
 import { ReviewAgentOutputBuffer } from "src/core/support/task/review-agent/process/node/review_agent_output_buffer";
 import { ReviewAgentProcessState } from "src/core/support/task/review-agent/process/node/review_agent_process_state";
 
 describe("review agent process state", () => {
-	afterEach(() => {
-		jest.restoreAllMocks();
-		jest.useRealTimers();
-	});
-
 	test("keeps escalation active after a timed-out leader closes", () => {
 		jest.useFakeTimers();
 		let descendants_killed = false;
@@ -30,6 +25,7 @@ describe("review agent process state", () => {
 		const output = new ReviewAgentOutputBuffer();
 		state.complete(0, output.snapshot());
 		jest.advanceTimersByTime(1_000);
+		jest.useRealTimers();
 
 		expect({ descendants_killed, result_exit_code }).toEqual({ descendants_killed: true, result_exit_code: 1 });
 	});
@@ -49,6 +45,7 @@ describe("review agent process state", () => {
 		const output = new ReviewAgentOutputBuffer();
 		state.complete(0, output.snapshot());
 		jest.advanceTimersByTime(1_000);
+		jest.useRealTimers();
 
 		expect(descendants_killed).toBe(false);
 	});

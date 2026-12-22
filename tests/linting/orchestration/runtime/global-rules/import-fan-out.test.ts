@@ -4,19 +4,21 @@ import { LintFileName } from "src/core/context/lint_file_name";
 import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { ImportFanOut } from "src/linting/orchestration/runtime/global-rules/import_fan_out";
-import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("Python import fan-out", () => {
-	const source_file_map_cache = new SourceFileMapCache();
 	test("reports more than twenty unique module paths", () => {
+		const source_file_map_cache = new SourceFileMapCache();
 		const ast_model = new AstModel("python");
 		const empty_ast = ast_model.empty_ast_file();
-		const ast_file = new TypeScriptAstFile("fanout.py", "");
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const ast_file = ast_file_fixture.create("fanout.py", "");
 		const source_file = ast_file.source_file_node();
 		const normalized_ast = {
 			...empty_ast,
@@ -37,9 +39,9 @@ describe("Python import fan-out", () => {
 			text: "",
 			normalized_ast,
 			language: "python" as const,
-			typescript_ast: new TypeScriptAstFile("/project/fanout.py", ""),
+			typescript_ast: ast_file_fixture.create("/project/fanout.py", ""),
 			source_resolver: source_file_map_cache.for_map(new Map()),
-			traversal: new TypeScriptAstTraversal(source_file),
+			traversal: new TypeScriptAstTraversal(source_file, ast_file_fixture.module_dependencies()),
 			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
 				TypeScriptPrecomputedRuleResultsMode.Replay,
 				new Map(),
@@ -54,9 +56,11 @@ describe("Python import fan-out", () => {
 	});
 
 	test("allows twenty unique module paths", () => {
+		const source_file_map_cache = new SourceFileMapCache();
 		const ast_model = new AstModel("python");
 		const empty_ast = ast_model.empty_ast_file();
-		const ast_file = new TypeScriptAstFile("fanout.py", "");
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const ast_file = ast_file_fixture.create("fanout.py", "");
 		const source_file = ast_file.source_file_node();
 		const normalized_ast = {
 			...empty_ast,
@@ -79,7 +83,7 @@ describe("Python import fan-out", () => {
 			language: "python" as const,
 			typescript_ast: ast_file,
 			source_resolver: source_file_map_cache.for_map(new Map()),
-			traversal: new TypeScriptAstTraversal(source_file),
+			traversal: new TypeScriptAstTraversal(source_file, ast_file_fixture.module_dependencies()),
 			precomputed_rule_results: new TypeScriptPrecomputedRuleResults(
 				TypeScriptPrecomputedRuleResultsMode.Replay,
 				new Map(),

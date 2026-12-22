@@ -10,8 +10,6 @@ from implementation.ast.sys_path_protocols import (
     PythonSysPathAttributeAliasesContract,
     PythonSysPathImportAliasesContract,
 )
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerKeysContract,
@@ -145,15 +143,14 @@ class PythonSysPathAliases:
         container_aliases: PythonContainerAliasesContract,
         node_index: PythonAstNodeIndexContract,
         import_aliases: PythonSysPathImportAliasesContract,
+        reference_aliases: PythonReferenceAliasesContract,
     ) -> None:
         """Responsibilities: _sys.path alias setup_."""
         self._path_mutator_names: set[str] = set()
         self._import_aliases: PythonSysPathImportAliasesContract = import_aliases
         self._attribute_aliases: PythonSysPathAttributeAliasesContract = PythonSysPathAttributeAliases(node_index)
         self._path_mutating_names: frozenset[str] = SYS_PATH_MUTATING
-        self._reference_aliases: PythonReferenceAliasesContract = PythonReferenceAliases(
-            PythonReferenceAliasState(),
-        )
+        self._reference_aliases: PythonReferenceAliasesContract = reference_aliases
         self._container_aliases: PythonContainerAliasesContract = container_aliases
         self._container_values: PythonContainerValuesContract = self._container_aliases.container_values()
         self._container_keys: PythonContainerKeysContract = self._container_aliases.container_keys()

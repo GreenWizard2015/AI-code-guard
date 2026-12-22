@@ -1,14 +1,7 @@
 import type { StaticArraySourceAppenderContract, StaticExpressionArrayContract } from "src/analysis_protocols";
 import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { StringSetMap } from "src/analysis_types";
-import type {
-	AstCallableNode,
-	AstClassField,
-	AstClassNode,
-	AstResponsibilityTarget,
-	CallableReferenceIdentity,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { RuleContextContract } from "src/linting/types";
 import type {
 	TypeScriptCallReferenceCollectorContract,
 	TypeScriptReferenceQuery,
@@ -20,7 +13,18 @@ import type { DynamicRuntimeUsageContract } from "src/runtime_protocols";
 import type { CallableSourceLineResolver } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData, TypeScriptTreeMetadata } from "src/source_types";
-import type { CallableRuleAppender, CallbackCounts, RuleContextContract, TypeScriptPropertySide } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	AstClassField,
+	AstClassNode,
+	AstResponsibilityTarget,
+	CallableReferenceIdentity,
+	NormalizedAstFile,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
+import type { CallbackCounts } from "src/types";
+import type { CallableRuleAppender, TypeScriptPropertySide } from "src/types";
 import type { CallableCallReferenceVisitor, CallableTypeScriptRuleOperation } from "src/typescript_analysis_types";
 import type {
 	TypeScriptAstTraversalContract,
@@ -97,6 +101,8 @@ export interface PlatformSourceImportScopeContract {
 /** Responsibilities: _platform detector dependencies_. **/
 export type PlatformApiDetectorDependencies = {
 	readonly module_namespace_imports: ModuleNamespaceImportsContract;
+	readonly expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	readonly typescript: TypeScriptModuleAdapterDependencies;
 };
 
 /** Responsibilities: _platform API calls_, _module namespace imports_. **/
@@ -143,6 +149,10 @@ export interface TypeScriptTemporalCouplingContract {
 /** Responsibilities: _class field normalization_. **/
 export interface TypeScriptClassMembersContract {
 	callback_counts(node: ts.ClassLikeDeclaration): CallbackCounts;
+}
+
+/** Responsibilities: _class-like declaration field metadata_. **/
+export interface TypeScriptClassFieldMetadataContract {
 	class_fields(node: ts.ClassLikeDeclaration): AstClassField[];
 	interface_fields(node: ts.InterfaceDeclaration): AstClassField[];
 	type_alias_fields(node: ts.TypeAliasDeclaration): AstClassField[];
@@ -279,9 +289,14 @@ export type TypeScriptMemberAliasTarget = {
 };
 
 /** Responsibilities: _member variable aliases_. **/
+export type VariableAliasContext = {
+	readonly aliases: StringSetMap;
+	readonly node: ts.VariableDeclaration;
+};
+
+/** Responsibilities: _member variable aliases_. **/
 export interface TypeScriptMemberVariableAliasesContract {
-	append_member(aliases: StringSetMap, node: ts.VariableDeclaration): boolean;
-	append(aliases: StringSetMap, node: ts.VariableDeclaration): boolean;
+	append(query: VariableAliasContext): boolean;
 }
 
 /** Responsibilities: _static array values_. **/

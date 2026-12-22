@@ -16,13 +16,66 @@ if TYPE_CHECKING:
     )
     from implementation.types import (
         JsonObject,
+        JsonValue,
+        JsonValueList,
     )
+
+
+class JsonValueViewContract(Protocol):
+    """Responsibilities: _JSON value reader contract_."""
+
+    def read(self, raw_value: JsonValue) -> None: ...
+
+    def object(self) -> JsonObject: ...
+
+    def array(self) -> JsonValueList: ...
+
+    def text(self) -> str: ...
+
+    def integer(self) -> int: ...
+
+    def boolean(self) -> bool: ...
+
+
+class PythonJsonAdapterProtocol(Protocol):
+    """Responsibilities: _JSON decoding_, _JSON encoding_."""
+
+    def loads_text(self, payload: str) -> JsonValue: ...
+
+    def loads_bytes(self, payload: bytes) -> JsonValue: ...
+
+    def dumps(self, value: JsonValue, item_separator: str, key_separator: str) -> str: ...
 
 
 class PythonProxyCallableAnalyzerContract(Protocol):
     """Responsibilities: _proxy callable analysis_."""
 
     def analyze(self, node: ast.AST) -> list[JsonObject]: ...
+
+
+class PythonProxyCallableScopeIndexContract(Protocol):
+    """Responsibilities: _proxy scope indexing_."""
+
+    def callable_binding_shadows(
+        self,
+        call: ast.Call,
+        definition: PythonProxyCallableDefinitionContract,
+        name: str,
+    ) -> bool: ...
+
+
+class PythonProxyCallableModuleApiIndexContract(Protocol):
+    """Responsibilities: _module API indexing_."""
+
+    def index(self, tree: ast.Module) -> None: ...
+
+    def module_api_issues(
+        self,
+        definition: PythonProxyCallableDefinitionContract,
+        scope_index: PythonProxyCallableScopeIndexContract,
+    ) -> list[JsonObject]: ...
+
+    def adapter_implementation(self) -> bool: ...
 
 
 class PythonProxyCallableSyntaxContract(Protocol):

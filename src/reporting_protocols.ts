@@ -1,6 +1,8 @@
-import type { LineDepth } from "src/model/ast/normalized_ast_types";
+import type { RuleScopeCategory } from "src/model/types";
 import type { ViolationCounts } from "src/model_types";
-import type { MetricViolationKind, RuleParametersContract } from "src/types";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
+import type { LineDepth } from "src/types";
+import type { MetricViolationKind } from "src/types";
 
 /** Responsibilities: _violation record data_. **/
 export interface ViolationContract {
@@ -14,8 +16,8 @@ export interface ViolationContract {
 	hint(): string;
 	/** Responsibilities: _rule identifier access_. **/
 	rule_id(): string;
-	/** Responsibilities: _diagnostic priority access_. **/
-	priority(): number;
+	/** Responsibilities: _rule scope category access_. **/
+	scope_category(): RuleScopeCategory;
 }
 
 /** Responsibilities: _report path comparison_. **/
@@ -33,10 +35,10 @@ export type ReportViolationOptions = {
 	readonly message: string;
 	readonly hint: string;
 	readonly rule_id: string;
-	readonly priority: number;
+	readonly scope_category: RuleScopeCategory;
 };
 
-/** Responsibilities: _violation priority aggregation_. **/
+/** Responsibilities: _violation aggregation_. **/
 export interface ViolationSummaryContract {
 	counts(): ViolationCounts;
 	failures(): boolean;

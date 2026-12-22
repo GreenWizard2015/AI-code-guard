@@ -1,5 +1,5 @@
-import { join } from "node:path";
-import { REPORTING_PROJECT_ROOT, REVIEW_STAGES } from "src/constants";
+import { REVIEW_STAGES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_FINDING_DOCUMENT,
@@ -30,6 +30,8 @@ import type {
 export class ReviewAgentCatalog implements ReviewAgentCatalogContract {
 	private readonly _agents: readonly ReviewAgentContract[];
 	private readonly _io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _reporting_root: string;
 	private readonly _allowed_operations: string;
 	private readonly _finding_rules: string;
 	private readonly _review_preamble: string;
@@ -85,7 +87,8 @@ export class ReviewAgentCatalog implements ReviewAgentCatalogContract {
 	/** Responsibilities: _review prompt template reading_, _prompt value substitution_. **/
 	private prompt_from_documents(request: ReviewAgentPromptRequest, documents: readonly string[]): string {
 		const templates = documents.map(
-			(document) => new MarkdownTemplate(join(REPORTING_PROJECT_ROOT, "docs", "agent", document), this._io),
+			(document) =>
+				new MarkdownTemplate(this._path_adapter.join(this._reporting_root, "docs", "agent", document), this._io),
 		);
 		const template_texts = templates.map((template) => template.render_all(new Map()));
 		const template = template_texts.join("\n\n");
@@ -162,19 +165,26 @@ export class ReviewAgentCatalog implements ReviewAgentCatalogContract {
 	}
 
 	/** Responsibilities: _review-agent provider initialization_. **/
-	public constructor(agents: readonly ReviewAgentContract[], io: IOContract) {
+	public constructor(
+		agents: readonly ReviewAgentContract[],
+		io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+		reporting_root: string,
+	) {
 		this._agents = agents;
 		this._io = io;
+		this._path_adapter = path_adapter;
+		this._reporting_root = reporting_root;
 		this._common_template = new MarkdownTemplate(
-			join(REPORTING_PROJECT_ROOT, "docs", "agent", REVIEW_COMMON_DOCUMENT),
+			this._path_adapter.join(this._reporting_root, "docs", "agent", REVIEW_COMMON_DOCUMENT),
 			this._io,
 		);
 		this._finding_template = new MarkdownTemplate(
-			join(REPORTING_PROJECT_ROOT, "docs", "agent", REVIEW_FINDING_DOCUMENT),
+			this._path_adapter.join(this._reporting_root, "docs", "agent", REVIEW_FINDING_DOCUMENT),
 			this._io,
 		);
 		const preamble_template = new MarkdownTemplate(
-			join(REPORTING_PROJECT_ROOT, "docs", "agent", REVIEW_PREAMBLE_DOCUMENT),
+			this._path_adapter.join(this._reporting_root, "docs", "agent", REVIEW_PREAMBLE_DOCUMENT),
 			this._io,
 		);
 		this._allowed_operations = this._common_template.render_all(new Map());

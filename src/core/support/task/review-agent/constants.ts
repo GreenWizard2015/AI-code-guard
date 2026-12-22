@@ -33,12 +33,7 @@ export const REVIEW_REQUIRED_FIELD_LABELS: readonly string[] = [
 ];
 export const ON_REVIEW_DOCUMENT = "on_review.md";
 export const AGENT_DOCUMENT_DIRECTORY = "agent";
-export const PATCH_ADD_FILE_PREFIX = "*** Add File: ";
-export const PATCH_UPDATE_FILE_PREFIX = "*** Update File: ";
-export const PATCH_DELETE_FILE_PREFIX = "*** Delete File: ";
-export const PATCH_MOVE_FILE_PREFIX = "*** Move to: ";
 export const WRITE_TOOL_NAME = "Write";
-export const APPLY_PATCH_TOOL_NAME = "apply_patch";
 export const HOOK_PRE_TOOL_USE = "PreToolUse";
 export const HOOK_POST_TOOL_USE = "PostToolUse";
 export const HOOK_SESSION_START = "SessionStart";
@@ -79,8 +74,6 @@ export const REVIEW_STAGE_MUTATION_REASON =
 	"Review mutations must stay within the active stage and cannot modify findings from before this review started.";
 export const REVIEW_DELETION_DENIAL_REASON =
 	"Only an oversized open review file may be removed after its findings are split.";
-export const REVIEW_PATCH_DENIAL_REASON =
-	"Patches may change only open Markdown findings in .ai-code-guard/review/. Split oversized findings before removing the original.";
 export const REVIEW_COMPLETION_TEXT = "Architecture review completed. No confirmed major architectural defects remain.";
 export const REVIEW_SOURCE_IDENTITY_PREFIX = "Source identity: ";
 export const REVIEW_NO_AGENT_MESSAGE = "No review agent was selected.";

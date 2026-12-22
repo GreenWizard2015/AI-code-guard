@@ -1,30 +1,26 @@
-import type { StringSetMap } from "src/analysis_types";
+import type { ASTVerifierRegistryContract } from "src/ast_verifier_protocols";
 import type { AstCacheAst } from "src/cache_types";
-import type { LintFileNameContract } from "src/core/support/protocols";
+import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import type { IOContract } from "src/io/protocols";
-import type {
-	AstClassNode,
-	AstLanguage,
-	AstSourceSpan,
-	NamedLine,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
-import type { AstStatementNode } from "src/model/ast/normalized_ast_types";
-import type { ImportedFunction } from "src/model/ast/normalized_ast_types";
 import type { TaskReportDiagnosticScope } from "src/model/types";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectNames } from "src/project_analysis_types";
-import type { PythonImportResolutionContract } from "src/python_protocols";
+import type { LintFileNameContract } from "src/project_protocols";
+import type { PythonClassDeclarationsIndexContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
-import type { LintStageDuration } from "src/runtime_types";
-import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
+import type { CacheStatistic, LintStageDuration } from "src/runtime_types";
+import type { LintProjectContextContract, LintStageTimerContract, SyntaxContract } from "src/shared_services_protocols";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { ProjectSourcePythonContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { RuleParametersContract } from "src/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { RuleParametersContract } from "src/type_script_reference_protocols";
+import type { AstLanguage, AstSourceSpan, NamedLine, NormalizedAstFile } from "src/types";
+import type { AstClassNode } from "src/types";
+import type { AstStatementNode } from "src/types";
 import type { TypeScriptAstFileContract, TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
-
 export type NamedDeclaration = { name: string; line: number; has_self: boolean };
 export type LineViolation = { line: number };
 export type SimpleViolationGroup = { items: LineViolation[]; rule_id: string };
@@ -48,15 +44,29 @@ export type PythonProjectNames = {
 export type PythonTestFramework = "pytest" | "unittest";
 export type TestFrameworkFile = { source: LintSourceRecordData; framework: PythonTestFramework };
 
-export type FileLinterOptions = {
+export type FileLinterProjectOptions = {
 	repo_root: string;
-	stage_timer: LintStageTimerContract;
+	path_adapter: NodePathAdapterProtocol;
 	project_names: ProjectNames;
 	context: LintProjectContextContract;
-	ignored_files: ReadonlySet<string>;
-	analysis_identity: ProjectAnalysisIdentityContract;
+	stage_timer: LintStageTimerContract;
 	cache_enabled: boolean;
 	file_io: IOContract;
+	syntax: SyntaxContract;
+	python_class_index: PythonClassDeclarationsIndexContract;
+	python_import_index: PythonImportFileIndexContract;
+};
+
+export type FileLinterScannerOptions = {
+	apply_source_filters: boolean;
+	ignored_source_registry: ASTVerifierRegistryContract;
+	source_map_cache: SourceFileMapResolverCacheContract;
+	typescript_ast_adapters: TypeScriptAstAdapterDependencies;
+};
+
+export type FileLinterOptions = {
+	project: FileLinterProjectOptions;
+	scanner: FileLinterScannerOptions;
 };
 export type RemainingViolationOptions = {
 	violations: ViolationContract[];
@@ -109,25 +119,7 @@ export type PerformanceReportOptions = {
 	root: string;
 	files: readonly string[];
 	durations: readonly LintStageDuration[];
-};
-export type PythonClassFieldCollectionOptions = {
-	file: string;
-	ast: NormalizedAstFile;
-	repo_root: string;
-	function_by_file: StringSetMap;
-	files: ReadonlySet<string>;
-	python_import_resolution: PythonImportResolutionContract;
-};
-export type PythonProjectFieldContext = {
-	readonly repo_root: string;
-	readonly function_by_file: StringSetMap;
-	readonly files: ReadonlySet<string>;
-	readonly python_import_resolution: PythonImportResolutionContract;
-};
-export type PythonProjectFieldSource = {
-	readonly file: string;
-	readonly ast: NormalizedAstFile;
-	readonly project: PythonProjectFieldContext;
+	cache_statistics: readonly CacheStatistic[];
 };
 
 /** Responsibilities: _responsibility documentation values_. **/
@@ -207,7 +199,7 @@ export type TaskFileSelection = {
 
 export type TaskFileFixPlanRow = {
 	path: string;
-	max_priority: string;
+	scope_category: string;
 	in_batch_rules: string;
 	deferred_rules: string;
 	suppressed_diagnostics: string;
@@ -229,7 +221,6 @@ export type HookToolInput = {
 	command: string;
 	file_path: string;
 	path: string;
-	patch: string;
 	workdir: string;
 	shell: string;
 	login: boolean;
@@ -290,19 +281,6 @@ export type ReadonlySourceDirectoryChildNames = ReadonlySet<string>;
 export type ReadonlySourceDirectoryChildren = ReadonlyMap<string, ReadonlySourceDirectoryChildNames>;
 export type ClassField = { line: number; name: string; value_name: string };
 export type PythonClassFieldReference = { class_node: AstClassNode; field: ClassField };
-export type FieldContext = {
-	repo_root: string;
-	imports: Map<string, ImportedFunction>;
-	function_by_file: StringSetMap;
-};
-export type ClassSummaryOptions = {
-	violations: ViolationContract[];
-	file: string;
-	lines: string[];
-	python: boolean;
-	parsed_indexes: number[];
-	has_module_functions: boolean;
-};
 export type PythonClassSummaryOptions = {
 	violations: ViolationContract[];
 	file: string;
@@ -358,8 +336,11 @@ export type UnresolvedSpecifierInput = {
 };
 export type ProjectContextState = { available: boolean; value: LintProjectContextContract };
 export type ProjectSourceOptions = {
+	reporting_root: string;
 	context_state: ProjectContextState;
 	entry_files: readonly string[];
+	path_adapter: NodePathAdapterProtocol;
+	typescript_ast_adapters: TypeScriptAstAdapterDependencies;
 };
 export type UnusedSourceOptions = {
 	root: string;

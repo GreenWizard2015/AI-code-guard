@@ -1,10 +1,25 @@
+import { AstReferenceAlias } from "src/types";
 import { PYTHON_TESTCASE_BASE, PYTHON_UNITTEST_FRAMEWORK } from "src/constants";
-import type { AstPythonImport, AstReferenceAlias } from "src/model/ast/normalized_ast_types";
+import type { AstPythonImport } from "src/types";
+import type { PythonFrameworkImportNameQuery, PythonTestFrameworkIdentityContract } from "src/python_protocols";
 
 /** Responsibilities: _Python framework import resolution_, _unittest base identification_. **/
-export class PythonTestFrameworkIdentity {
+export class PythonTestFrameworkIdentity implements PythonTestFrameworkIdentityContract {
 	private readonly _aliases: readonly AstReferenceAlias[];
 	private readonly _imports: readonly AstPythonImport[];
+
+	/** Responsibilities: _unittest TestCase import matching_. **/
+	private testcase_import_matches(query: PythonFrameworkImportNameQuery): boolean {
+		const alias_matches = query.imported_name.alias === query.name;
+		const imported_name_matches = query.imported_name.name === query.name;
+		if (!alias_matches && !imported_name_matches) {
+			return false;
+		}
+		if (query.imported.module !== PYTHON_UNITTEST_FRAMEWORK) {
+			return false;
+		}
+		return query.imported_name.name === "TestCase";
+	}
 
 	/** Responsibilities: _identity initialization_. **/
 	public constructor(aliases: readonly AstReferenceAlias[], imports: readonly AstPythonImport[] = []) {
@@ -16,10 +31,8 @@ export class PythonTestFrameworkIdentity {
 	public resolve_import(name: string): string {
 		for (const imported of this._imports) {
 			for (const imported_name of imported.names) {
-				if (imported_name.alias !== name && imported_name.name !== name) {
-					continue;
-				}
-				if (imported.module !== PYTHON_UNITTEST_FRAMEWORK || imported_name.name !== "TestCase") {
+				const query = { name, imported, imported_name };
+				if (!this.testcase_import_matches(query)) {
 					continue;
 				}
 				return PYTHON_TESTCASE_BASE;

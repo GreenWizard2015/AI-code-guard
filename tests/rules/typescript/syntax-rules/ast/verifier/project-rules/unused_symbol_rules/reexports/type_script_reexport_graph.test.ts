@@ -1,5 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { TypeScriptReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_graph";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptReexportTestFixture } from "tests/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_test_fixture";
 
 describe("TypeScript re-export resolution", () => {
@@ -8,7 +10,9 @@ describe("TypeScript re-export resolution", () => {
 		const importer = "/project/consumer.ts";
 		const dependency = "/project/dependency.ts";
 		const routes = new Map<string, string>([[`${importer}\u0000./dependency`, dependency]]);
-		const fixture = new TypeScriptReexportTestFixture(routes);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const fixture = new TypeScriptReexportTestFixture(routes, new SourceFileMapCache(), ast_adapters);
 		const names = Array.from({ length: count }, (_, index) => `Exported${index}`);
 		const sources = fixture.source_records(
 			new Map([
@@ -20,7 +24,14 @@ describe("TypeScript re-export resolution", () => {
 			]),
 		);
 		const definitions = new Map([[dependency, fixture.type_definitions(dependency, names)]]);
-		const graph = new TypeScriptReexportGraph(fixture, new Set(sources.keys()), sources, definitions);
+		const graph = new TypeScriptReexportGraph({
+			scanner: fixture,
+			available_files: new Set(sources.keys()),
+			sources_by_path: sources,
+			definitions_by_file: definitions,
+			module_binding_adapter: ast_adapters.module_analysis.module_bindings,
+			expression_literal_adapter: ast_adapters.expressions.literals,
+		});
 		const found = names.map((_name, index) => graph.resolve_import(importer, `local_${index}`).length);
 		const missing = names.map((_name, index) => graph.resolve_import(importer, `missing_${index}`).length);
 		expect({ found, missing, lookups: fixture.resolved_path_count() }).toEqual({
@@ -39,7 +50,9 @@ describe("TypeScript re-export resolution", () => {
 			...importers.map((file) => [`${file}\u0000./barrel`, barrel] as const),
 			[`${barrel}\u0000./dependency`, dependency] as const,
 		]);
-		const fixture = new TypeScriptReexportTestFixture(routes);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const fixture = new TypeScriptReexportTestFixture(routes, new SourceFileMapCache(), ast_adapters);
 		const sources = fixture.source_records(
 			new Map([
 				...importers.map((file) => [file, 'import type { Shape as LocalShape } from "./barrel";'] as const),
@@ -48,7 +61,7 @@ describe("TypeScript re-export resolution", () => {
 			]),
 		);
 		const definitions = new Map([[dependency, fixture.type_definitions(dependency, ["Shape"])]]);
-		const graph = new TypeScriptReexportGraph(fixture, new Set(sources.keys()), sources, definitions);
+		const graph = fixture.reexport_graph(sources, definitions, new Set(sources.keys()));
 		const results = importers.map((file) => graph.resolve_import(file, "LocalShape").map((item) => item.name));
 		expect({ results, lookups: fixture.resolved_path_count() }).toEqual({
 			results: Array.from({ length: count }, () => ["Shape"]),
@@ -56,20 +69,28 @@ describe("TypeScript re-export resolution", () => {
 		});
 	});
 
-	test("invalidates misses when a source is registered", () => {
+	test("returns no definition while the imported source is missing", () => {
 		const importer = "/project/consumer.ts";
 		const dependency = "/project/dependency.ts";
 		const routes = new Map<string, string>([[`${importer}\u0000./dependency`, dependency]]);
-		const fixture = new TypeScriptReexportTestFixture(routes);
-		const sources = fixture.source_records(new Map([[importer, 'import type { Shape } from "./dependency";']]));
-		const available = new Set(sources.keys());
-		const definitions = new Map([[dependency, fixture.type_definitions(dependency, ["Shape"])]]);
-		const graph = new TypeScriptReexportGraph(fixture, available, sources, definitions);
-		const before = graph.resolve_import(importer, "Shape");
-		sources.set(dependency, fixture.source_record(dependency, "export type Shape = string;"));
-		available.add(dependency);
-		graph.invalidate();
-		const after = graph.resolve_import(importer, "Shape").map((item) => item.name);
-		expect({ before, after }).toEqual({ before: [], after: ["Shape"] });
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const fixture = new TypeScriptReexportTestFixture(routes, new SourceFileMapCache(), ast_adapters);
+		const state = fixture.missing_source_graph_state(importer, dependency, "./dependency");
+		const unresolved = state.graph.resolve_import(importer, "Shape");
+		expect(unresolved).toEqual([]);
+	});
+
+	test("invalidates the missing-source result after source registration", () => {
+		const importer = "/project/consumer.ts";
+		const dependency = "/project/dependency.ts";
+		const routes = new Map<string, string>([[`${importer}\u0000./dependency`, dependency]]);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const fixture = new TypeScriptReexportTestFixture(routes, new SourceFileMapCache(), ast_adapters);
+		const state = fixture.missing_source_graph_state(importer, dependency, "./dependency");
+		fixture.register_missing_source(state, dependency);
+		const resolved = state.graph.resolve_import(importer, "Shape").map((item) => item.name);
+		expect(resolved).toEqual(["Shape"]);
 	});
 });

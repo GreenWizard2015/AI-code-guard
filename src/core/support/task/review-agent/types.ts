@@ -4,6 +4,8 @@ import type {
 	ProcessSignalContract,
 	SystemFailureClassificationContract,
 } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewAbandonedAgentCleanupContract,
 	ReviewAgentCatalogContract,
@@ -14,6 +16,7 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentProcessExecution } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { HookDecision, HookPayload } from "src/model_types";
 import type { ReviewAgentName } from "src/task_review_types";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
@@ -43,6 +46,7 @@ export type ReviewAgentIdentityOptions = {
 	available: boolean;
 	file_io: IOContract;
 	ownership_token: string;
+	path_adapter: NodePathAdapterProtocol;
 };
 
 export type ReviewRecoveryProcessIdentity = {
@@ -73,6 +77,25 @@ export type ReviewRecoveryClaimOwnerOptions = {
 	failure_classification: SystemFailureClassificationContract;
 };
 
+export type ReviewRecoveryClaimOptions = {
+	readonly path: string;
+	readonly file_io: IOContract;
+	readonly process_signal: ProcessSignalContract;
+	readonly failure_classification: SystemFailureClassificationContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+
+export type ReviewRunLockOptions = {
+	readonly root: string;
+	readonly file_io: IOContract;
+	readonly process_signal: ProcessSignalContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly crypto_adapter: NodeCryptoAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+
 /** Responsibilities: _recovery owner identity serialization_, _process liveness_. **/
 export interface ReviewRecoveryClaimOwnerContract {
 	owner_live(owner_text: string): boolean;
@@ -88,7 +111,6 @@ export type HookReviewWriteContext = {
 	file_path: string;
 	path: string;
 	command: string;
-	patch: string;
 };
 export type HookReviewProgressContext = {
 	cwd: string;
@@ -125,16 +147,24 @@ export type ReviewRunLockRecoveryOptions = {
 	failure_classification: SystemFailureClassificationContract;
 	recovery_claim: ReviewRecoveryClaimContract;
 	abandoned_agents: ReviewAbandonedAgentCleanupContract;
+	path_adapter: NodePathAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 };
 export type TaskReviewAgentOptions = {
 	root: string;
+	reporting_root: string;
+	path_adapter: NodePathAdapterProtocol;
 	agent_catalog: ReviewAgentCatalogContract;
 	hooks: ReviewAgentHooksContract;
 	hook_command: string;
 	hook_file: string;
 	file_io: IOContract;
+	crypto_adapter: NodeCryptoAdapterProtocol;
+	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 };
 export type TaskReviewAgentBatchOptions = {
+	reporting_root: string;
+	path_adapter: NodePathAdapterProtocol;
 	execution: ReviewAgentDialogueExecutionOptions;
 	collaborators: ReviewAgentBatchCollaborators;
 };
@@ -160,7 +190,6 @@ export type RawHookToolInput = {
 	cmd: string;
 	file_path: string;
 	path: string;
-	patch: string;
 	workdir: string;
 	shell: string;
 	login: boolean;
@@ -196,6 +225,8 @@ type ReviewAgentDialogueCollaborators = {
 	io: IOContract;
 };
 export type ReviewAgentDialogueOptions = {
+	path_adapter: NodePathAdapterProtocol;
+	reporting_root: string;
 	selection: ReviewAgentName;
 	execution: ReviewAgentDialogueExecutionOptions;
 	stage: ReviewAgentDialogueStageOptions;

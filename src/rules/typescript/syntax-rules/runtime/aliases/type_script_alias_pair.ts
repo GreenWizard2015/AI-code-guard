@@ -1,21 +1,36 @@
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import { TypeScriptInheritedAliasPairs } from "src/rules/typescript/syntax-rules/runtime/aliases/type_script_inherited_alias_pairs";
-import ts from "typescript";
+import type { TypeScriptAliasPairOptions } from "src/rules/typescript/syntax-rules/runtime/aliases/types";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _singular-plural field pairing_, _field type equivalence checks_. **/
 export class TypeScriptAliasPair {
 	private readonly _property_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly typed_field_error = "Typed field expected.";
 	private readonly _inherited_pairs: TypeScriptInheritedAliasPairs;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _retrieval type node field_. **/
 	private field_type(field_node: ts.Node): ts.TypeNode {
-		if (!ts.isPropertyDeclaration(field_node) && !ts.isPropertySignature(field_node)) {
-			throw new Error(this.typed_field_error);
+		if (this._member_declarations.is_property_declaration(field_node)) {
+			if (field_node.type !== undefined) {
+				return field_node.type;
+			}
 		}
-		if (field_node.type === undefined) {
-			throw new Error(this.typed_field_error);
+		if (this._member_declarations.is_property_signature(field_node) && field_node.type !== undefined) {
+			return field_node.type;
 		}
-		return field_node.type;
+		throw new Error(this.typed_field_error);
 	}
 
 	/** Responsibilities: _resolution textual name field_. **/
@@ -23,32 +38,50 @@ export class TypeScriptAliasPair {
 		if (!this._property_kinds.has(field_candidate.kind)) {
 			return "";
 		}
-		if (!ts.isPropertyDeclaration(field_candidate) && !ts.isPropertySignature(field_candidate)) {
+		const is_property = this._member_declarations.is_property_declaration(field_candidate);
+		const is_property_signature = this._member_declarations.is_property_signature(field_candidate);
+		if (!(is_property || is_property_signature)) {
 			return "";
 		}
-		if (!ts.isIdentifier(field_candidate.name)) {
+		if (!this._expression_shape.is_identifier(field_candidate.name)) {
 			return "";
 		}
 		return field_candidate.name.text;
 	}
 
-	/** Responsibilities: _retrieval sibling fields interface_. **/
-	private sibling_fields(field_owner: ts.Node): readonly ts.Node[] {
-		if (ts.isInterfaceDeclaration(field_owner) || ts.isClassLike(field_owner)) {
-			return field_owner.members;
+	/** Responsibilities: _member owner classification_. **/
+	private is_member_owner(candidate: ts.Node): boolean {
+		if (this._callable_declarations.is_class_like(candidate)) {
+			return true;
 		}
-		if (ts.isTypeLiteralNode(field_owner)) {
-			return field_owner.members;
+		if (this._named_declarations.is_interface_declaration(candidate)) {
+			return true;
+		}
+		return this._type_nodes.is_type_literal(candidate);
+	}
+
+	/** Responsibilities: _member owner fields_. **/
+	private member_owner_fields(candidate: ts.Node): readonly ts.Node[] {
+		if (this._callable_declarations.is_class_like(candidate)) {
+			return candidate.members;
+		}
+		if (this._named_declarations.is_interface_declaration(candidate)) {
+			return candidate.members;
+		}
+		if (this._type_nodes.is_type_literal(candidate)) {
+			return candidate.members;
+		}
+		return [];
+	}
+
+	/** Responsibilities: _sibling field lookup_. **/
+	private sibling_fields(field_owner: ts.Node): readonly ts.Node[] {
+		if (this.is_member_owner(field_owner)) {
+			return this.member_owner_fields(field_owner);
 		}
 		const parent = field_owner.parent;
-		if (ts.isTypeLiteralNode(parent)) {
-			return parent.members;
-		}
-		if (ts.isInterfaceDeclaration(parent)) {
-			return parent.members;
-		}
-		if (ts.isClassLike(parent)) {
-			return parent.members;
+		if (this.is_member_owner(parent)) {
+			return this.member_owner_fields(parent);
 		}
 		return [];
 	}
@@ -92,7 +125,7 @@ export class TypeScriptAliasPair {
 
 	/** Responsibilities: _singular plural field comparison_. **/
 	private matching_field_types(singular: ts.TypeNode, plural: ts.TypeNode): boolean {
-		if (!ts.isArrayTypeNode(plural)) {
+		if (!this._type_nodes.is_array_type(plural)) {
 			return false;
 		}
 		return singular.getText() === plural.elementType.getText();
@@ -102,14 +135,14 @@ export class TypeScriptAliasPair {
 	private named_fields(field_owner: ts.Node): ReadonlyMap<string, ts.Node> {
 		const fields = new Map<string, ts.Node>();
 		for (const field of this.sibling_fields(field_owner)) {
-			if (ts.isPropertyDeclaration(field)) {
+			if (this._member_declarations.is_property_declaration(field)) {
 				const name = this.field_name(field);
 				if (name.length > 0) {
 					fields.set(name, field);
 				}
 				continue;
 			}
-			if (ts.isPropertySignature(field)) {
+			if (this._member_declarations.is_property_signature(field)) {
 				const name = this.field_name(field);
 				if (name.length > 0) {
 					fields.set(name, field);
@@ -120,22 +153,28 @@ export class TypeScriptAliasPair {
 	}
 
 	/** Responsibilities: _field-kind policy ownership_. **/
-	public constructor(property_kinds: ReadonlySet<ts.SyntaxKind>) {
-		this._property_kinds = property_kinds;
+	public constructor(options: TypeScriptAliasPairOptions) {
+		this._property_kinds = options.property_kinds;
+		this._member_declarations = options.adapters.declarations.members;
+		this._callable_declarations = options.adapters.declarations.callables;
+		this._named_declarations = options.adapters.declarations.named;
+		this._expression_shape = options.adapters.expressions.shape;
+		this._type_nodes = options.adapters.type_nodes;
 		this._inherited_pairs = new TypeScriptInheritedAliasPairs(
 			(owner) => this.named_fields(owner),
 			(fields, names) => this.has_matching_types(fields, names),
+			options.adapters,
 		);
 	}
 	/** Responsibilities: _public operation_. **/
 	public optional_field(optional_field_candidate: ts.Node): boolean {
-		if (ts.isPropertyDeclaration(optional_field_candidate)) {
+		if (this._member_declarations.is_property_declaration(optional_field_candidate)) {
 			if (optional_field_candidate.questionToken === undefined) {
 				return false;
 			}
 			return optional_field_candidate.type !== undefined;
 		}
-		if (ts.isPropertySignature(optional_field_candidate)) {
+		if (this._member_declarations.is_property_signature(optional_field_candidate)) {
 			if (optional_field_candidate.questionToken === undefined) {
 				return false;
 			}
@@ -146,7 +185,7 @@ export class TypeScriptAliasPair {
 
 	/** Responsibilities: _reporting singular plural field_. **/
 	public alias_pair(alias_candidate: ts.Node): boolean {
-		if (ts.isInterfaceDeclaration(alias_candidate)) {
+		if (this._named_declarations.is_interface_declaration(alias_candidate)) {
 			return this._inherited_pairs.inherited_alias_pair(alias_candidate);
 		}
 		if (!this.optional_field(alias_candidate)) {

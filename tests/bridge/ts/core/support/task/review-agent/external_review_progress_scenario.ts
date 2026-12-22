@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { REPORTING_PROJECT_ROOT } from "src/constants";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type { HookPayload } from "src/model_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
@@ -9,7 +9,7 @@ import { HOOK_TOOL_CONTEXT } from "tests/core/constants";
 export class ExternalReviewProgressScenario {
 	/** Responsibilities: _review template setup_. **/
 	private seed_template(io: InMemoryFileIO, template_path: string): void {
-		io.create_directory(join(REPORTING_PROJECT_ROOT, "docs", AGENT_DOCUMENT_DIRECTORY));
+		io.create_directory(join(PROJECT_ROOT, "docs", AGENT_DOCUMENT_DIRECTORY));
 		io.file(template_path).write_text("Defects remaining to find: {N}. Continue reviewing.");
 	}
 
@@ -53,7 +53,6 @@ export class ExternalReviewProgressScenario {
 				command: "",
 				file_path: finding_path,
 				path: "",
-				patch: "",
 			},
 			cwd: root,
 			review_stage: "boundaries",
@@ -67,7 +66,7 @@ export class ExternalReviewProgressScenario {
 		const root = "/virtual/external-review-project";
 		const review_directory = join(root, ".ai-code-guard", "review");
 		const finding_path = join(review_directory, "review-boundaries-finding.md");
-		const installed_template = join(REPORTING_PROJECT_ROOT, "docs", AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT);
+		const installed_template = join(PROJECT_ROOT, "docs", AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT);
 		const target_template = join(root, "docs", AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT);
 		const io = new InMemoryFileIO();
 		this.seed_template(io, installed_template);

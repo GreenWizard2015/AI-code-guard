@@ -2,8 +2,11 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.references.aliases.python_reference_aliases import (
     PythonReferenceAliases,
 )
@@ -18,6 +21,9 @@ from implementation.rules.coding_issues.states.python_inherited_fields import (
 from implementation.rules.coding_issues.states.undefined_check_state import (
     UndefinedCheckState,
 )
+from implementation.rules.coding_issues.states.types import (
+    UndefinedCheckStateOptions,
+)
 from implementation.rules.data_models import AliasWalkStateData
 from implementation.types import PythonClassFieldMap
 
@@ -27,27 +33,15 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
 
     """Responsibilities: _Python undefined-check component verification_."""
 
-    def __init__(self, methodName: str = "runTest") -> None:
-        """Responsibilities: _undefined-check fixture initialization_."""
-        super().__init__(methodName)
-
-    def _python_ast_node_index(self) -> PythonAstNodeIndex:
-        """Responsibilities: _AST index creation_."""
-        return PythonAstNodeIndex()
-
-    def _mutable_field_alias_source(self) -> str:
-        """Responsibilities: _mutable field alias source_."""
-        return """class State:
+    def test_rejects_field_writes_through_aliases_and_indices(self) -> None:
+        """Responsibilities: _aliased field mutation_."""
+        source = """class State:
     def update(self, other: State) -> None:
         self_alias = self
         self_alias._state.value = 1
         self._state[0] = 2
         other._state = 3
 """
-
-    def test_rejects_field_writes_through_aliases_and_indices(self) -> None:
-        """Responsibilities: _aliased field mutation_."""
-        source = self._mutable_field_alias_source()
         tree = ast.parse(source)
         collector = PythonFieldMutationCollector()
         issues = [issue for node in ast.walk(tree) for issue in collector.collect_mutations(node)]
@@ -69,10 +63,11 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "unbounded_type, ignored = (Any, None)\n"
             "candidate_value: unbounded_type = None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unbounded-type"]
 
-        self.assertEqual([issue["line"] for issue in issues], [1, 3, 3, 7])
+        expected_lines = [1, 3, 3, 7]
+        self.assertEqual([issue["line"] for issue in issues], expected_lines)
 
     def test_rejects_unbounded_alias_from_outer_callable(self) -> None:
         """Responsibilities: _nested callable alias resolution_."""
@@ -85,7 +80,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    def candidate(value: local_type) -> int:\n"
             "        return 1\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unbounded-type"]
 
         self.assertEqual(
@@ -102,15 +97,16 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    def load(self, value: 'Model') -> 'Model':\n"
             "        return value\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
+        expected_annotation_lines = [1, 3, 3]
         self.assertEqual(
             {
                 "count": sum(issue["kind"] == "python-string-type-annotation" for issue in issues),
                 "lines": [issue["line"] for issue in issues if issue["kind"] == "python-string-type-annotation"],
             },
-            {"count": 3, "lines": [1, 3, 3]},
+            {"count": 3, "lines": expected_annotation_lines},
         )
 
     def test_rejects_quoted_types_from_legacy_function_type_comments(self) -> None:
@@ -118,14 +114,14 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         source = (
             'class Formatter:\n    def format(self, value):  # type: ("str") -> "str"\n        return value.strip()\n'
         )
-        tree = PythonAstTree(source, ast.parse(source, type_comments=True))
+        tree = PythonAstTree(source, ast.parse(source, type_comments=True), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "python-string-type-annotation"]
 
         self.assertEqual([issue["line"] for issue in issues], [1, 1])
 
-    def _required_field_source(self) -> str:
-        """Responsibilities: _required-field source setup_."""
-        return (
+    def test_rejects_none_checks_for_required_fields(self) -> None:
+        """Responsibilities: _required-field checks verification_."""
+        source = (
             "class Parsed:\n"
             "    attribute_accesses: list[str]\n"
             "\n"
@@ -145,11 +141,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    parsed_alias, *ignored = (parsed, None, None)\n"
             "    return parsed_alias.attribute_accesses is None\n"
         )
-
-    def test_rejects_none_checks_for_required_fields(self) -> None:
-        """Responsibilities: _required-field checks verification_."""
-        source = self._required_field_source()
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 4)
 
@@ -165,13 +157,13 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_attributes(parsed: Parsed) -> bool:\n"
             "    return parsed.attribute_accesses is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)
 
-    def _acyclic_diamond_source(self) -> str:
-        """Responsibilities: _acyclic diamond source_."""
-        return (
+    def test_reuses_acyclic_diamond_field_resolution(self) -> None:
+        """Responsibilities: _acyclic diamond cache_."""
+        source = (
             "class LeftBase:\n"
             "    left_base: str\n"
             "\n"
@@ -187,16 +179,15 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "class Child(Left, Right):\n"
             "    child: bytes\n"
         )
-
-    def test_reuses_acyclic_diamond_field_resolution(self) -> None:
-        """Responsibilities: _acyclic diamond cache_."""
-        source = self._acyclic_diamond_source()
         tree = ast.parse(source)
         builder = UndefinedCheckState(
-            {},
-            {},
-            PythonReferenceAliases(PythonReferenceAliasState()),
-            PythonAstNodeIndex(),
+            UndefinedCheckStateOptions(
+                {},
+                {},
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+                PythonAstNodeIndex(PythonAstTraversalAdapter()),
+                PythonAstTraversalAdapter(),
+            )
         )
         fields = builder.fields_for(tree)
 
@@ -216,7 +207,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         tree = ast.parse(
             "class Left(Right):\n    pass\nclass Right(Left):\n    pass\n",
         )
-        selection = PythonAstNodeSelection(PythonAstNodeIndex())
+        selection = PythonAstNodeSelection(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_declarations = selection.class_definitions(tree)
         classes = {node.name: node for node in class_declarations}
         own_fields: PythonClassFieldMap = {
@@ -246,29 +237,49 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         source = "value: int = 0\n" + "\n".join(assignments)
         tree = ast.parse(source)
         builder = UndefinedCheckState(
-            {},
-            {},
-            PythonReferenceAliases(PythonReferenceAliasState()),
-            PythonAstNodeIndex(),
+            UndefinedCheckStateOptions(
+                {},
+                {},
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+                PythonAstNodeIndex(PythonAstTraversalAdapter()),
+                PythonAstTraversalAdapter(),
+            )
         )
         bindings = builder.bindings_for(tree)
 
         self.assertEqual(ast.unparse(bindings[aliases[-1]]), "int")
 
-    def _alias_walk_data(self, path: list[str], positions: dict[str, int]) -> AliasWalkStateData:
-        """Responsibilities: _alias traversal state_."""
-        return AliasWalkStateData("first", {}, {}, {}, path, positions, ast.Constant(value=None), result_present=False)
-
     def test_alias_graph_tracks_paths_and_cycles(self) -> None:
         """Responsibilities: _alias path tracking_, _cycle detection_."""
         path: list[str] = []
         positions: dict[str, int] = {}
-        state = AliasWalkState(self._alias_walk_data(path, positions))
+        state_data = AliasWalkStateData(
+            "first",
+            {},
+            {},
+            {},
+            path,
+            positions,
+            ast.Constant(value=None),
+            result_present=False,
+        )
+        node_factory = PythonAstTraversalAdapter()
+        state = AliasWalkState(state_data, node_factory)
         snapshot = state.visit("second").visit("third").snapshot()
 
         cycle_path: list[str] = []
         cycle_positions: dict[str, int] = {}
-        cycle_state = AliasWalkState(self._alias_walk_data(cycle_path, cycle_positions))
+        cycle_state_data = AliasWalkStateData(
+            "first",
+            {},
+            {},
+            {},
+            cycle_path,
+            cycle_positions,
+            ast.Constant(value=None),
+            result_present=False,
+        )
+        cycle_state = AliasWalkState(cycle_state_data, node_factory)
         cycle_snapshot = cycle_state.visit("second").visit("first").cycle_result(0).snapshot()
 
         self.assertEqual(
@@ -312,10 +323,13 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         )
         tree = ast.parse(source)
         builder = UndefinedCheckState(
-            {},
-            {},
-            PythonReferenceAliases(PythonReferenceAliasState()),
-            PythonAstNodeIndex(),
+            UndefinedCheckStateOptions(
+                {},
+                {},
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+                PythonAstNodeIndex(PythonAstTraversalAdapter()),
+                PythonAstTraversalAdapter(),
+            )
         )
         bindings = builder.bindings_for(tree)
 
@@ -337,15 +351,19 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "class Record:\n    value: int\n\n"
             "def build(item: Record) -> Record:\n    result: Record = item\n    return result\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         builder = UndefinedCheckState(
-            {},
-            {},
-            PythonReferenceAliases(PythonReferenceAliasState()),
-            node_index,
+            UndefinedCheckStateOptions(
+                {},
+                {},
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+                node_index,
+                PythonAstTraversalAdapter(),
+            )
         )
         bindings = builder.bindings_for(tree)
         fields = builder.fields_for(tree)
+        expected_binding_names = ["item", "result", "value"]
 
         self.assertEqual(
             {
@@ -355,7 +373,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
                 "result_annotation": ast.unparse(bindings["result"]),
             },
             {
-                "binding_names": ["item", "result", "value"],
+                "binding_names": expected_binding_names,
                 "class_names": ["Record"],
                 "record_fields": ["value"],
                 "result_annotation": "Record",
@@ -374,7 +392,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_value(container: Container) -> bool:\n"
             "    return container.record.value is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)
 
@@ -393,6 +411,6 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_value(container: Container) -> bool:\n"
             "    return container.record.holder.value is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)

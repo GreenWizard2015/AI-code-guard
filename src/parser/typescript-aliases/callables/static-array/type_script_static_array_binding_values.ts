@@ -13,16 +13,16 @@ export class TypeScriptStaticArrayBindingValues {
 
 	/** Responsibilities: _array binding element value_. **/
 	private append_element(element: ts.ArrayBindingElement, value: ts.Expression): boolean {
-		if (!ts.isBindingElement(element) || element.dotDotDotToken) {
+		if (element.kind !== ts.SyntaxKind.BindingElement || element.dotDotDotToken) {
 			return false;
 		}
-		if (ts.isArrayBindingPattern(element.name)) {
-			if (!ts.isArrayLiteralExpression(value)) {
+		if (element.name.kind === ts.SyntaxKind.ArrayBindingPattern) {
+			if (value.kind !== ts.SyntaxKind.ArrayLiteralExpression) {
 				return false;
 			}
 			return this.append_values(element.name, this._array_values.sequence(value));
 		}
-		if (!ts.isIdentifier(element.name)) {
+		if (element.name.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		return this._append_value(this._values, element.name.text, value);
@@ -33,10 +33,10 @@ export class TypeScriptStaticArrayBindingValues {
 		let changed = false;
 		for (let index = 0; index < binding.elements.length; index += 1) {
 			const element = binding.elements[index];
-			if (element === undefined || !ts.isBindingElement(element)) {
+			if (element === undefined || element.kind !== ts.SyntaxKind.BindingElement) {
 				continue;
 			}
-			if (!element.dotDotDotToken || !ts.isIdentifier(element.name)) {
+			if (!element.dotDotDotToken || element.name.kind !== ts.SyntaxKind.Identifier) {
 				continue;
 			}
 			if (this._sources.append_rest({ name: element.name.text, values: source.slice(index) })) {
@@ -76,7 +76,7 @@ export class TypeScriptStaticArrayBindingValues {
 
 	/** Responsibilities: _array destructuring collection_. **/
 	public append_binding(node: ts.VariableDeclaration): boolean {
-		if (!ts.isArrayBindingPattern(node.name)) {
+		if (node.name.kind !== ts.SyntaxKind.ArrayBindingPattern) {
 			return false;
 		}
 		if (node.initializer === undefined) {

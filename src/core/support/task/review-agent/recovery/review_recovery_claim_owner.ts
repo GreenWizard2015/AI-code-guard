@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import type {
 	ReviewRecoveryClaimOwnerContract,
@@ -14,6 +14,7 @@ import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity
 /** Responsibilities: _recovery owner identity_, _owner record lifecycle_. **/
 export class ReviewRecoveryClaimOwner implements ReviewRecoveryClaimOwnerContract {
 	private readonly _options: ReviewRecoveryClaimOwnerOptions;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _recovery identity reader_. **/
 	private identity_reader(): ReviewAgentIdentityContract {
@@ -24,6 +25,7 @@ export class ReviewRecoveryClaimOwner implements ReviewRecoveryClaimOwnerContrac
 			available: false,
 			file_io: this._options.file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 	}
 
@@ -63,12 +65,13 @@ export class ReviewRecoveryClaimOwner implements ReviewRecoveryClaimOwnerContrac
 		const serialized = this.identity_reader().from_process({ value: process.pid }).serialized();
 		const fields = serialized.split("\n");
 		const owner_text = `${process.pid}\n${request.ownership_token}\n${fields[1] ?? ""}\n${fields[2] ?? ""}\n`;
-		this._options.file_io.file(join(request.staging_path, "owner")).write_text(owner_text);
+		this._options.file_io.file(this._path_adapter.join(request.staging_path, "owner")).write_text(owner_text);
 	}
 
 	/** Responsibilities: _recovery owner setup_. **/
-	public constructor(options: ReviewRecoveryClaimOwnerOptions) {
+	public constructor(options: ReviewRecoveryClaimOwnerOptions, path_adapter: NodePathAdapterProtocol) {
 		this._options = options;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _recovery owner liveness_. **/

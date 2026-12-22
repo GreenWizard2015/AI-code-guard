@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import { MAX_REVIEW_LINES, MIN_REVIEW_LINES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	REVIEW_COMPLETION_FILE,
 	REVIEW_FAILURE_FILE,
@@ -18,6 +18,7 @@ export class ReviewAgentFiles implements ReviewAgentFilesContract {
 	private readonly _completion_file: string;
 	private readonly _file_io: IOContract;
 	private readonly _review_start_ms: number;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _review file discovery_. **/
 	private review_files(): string[] {
@@ -29,17 +30,24 @@ export class ReviewAgentFiles implements ReviewAgentFilesContract {
 		const ordered_files = markdown_files.sort((left, right) => left.name.localeCompare(right.name));
 		return ordered_files
 			.filter((file) => file.name.startsWith(this._review_prefix))
-			.map((file) => join(this._review_root, file.name));
+			.map((file) => this._path_adapter.join(this._review_root, file.name));
 	}
 
 	/** Responsibilities: _review file paths_. **/
-	public constructor(review_root: string, file_io: IOContract, review_prefix: string, review_start_ms: number) {
+	public constructor(
+		review_root: string,
+		file_io: IOContract,
+		review_prefix: string,
+		review_start_ms: number,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._review_root = review_root;
 		this._review_prefix = review_prefix;
-		this._failure_file = join(review_root, REVIEW_FAILURE_FILE);
-		this._completion_file = join(review_root, REVIEW_COMPLETION_FILE);
+		this._failure_file = path_adapter.join(review_root, REVIEW_FAILURE_FILE);
+		this._completion_file = path_adapter.join(review_root, REVIEW_COMPLETION_FILE);
 		this._file_io = file_io;
 		this._review_start_ms = review_start_ms;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _review findings_. **/

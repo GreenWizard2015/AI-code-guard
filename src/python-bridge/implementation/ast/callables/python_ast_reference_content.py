@@ -3,9 +3,11 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
-from time import perf_counter
-
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.constants import AST_REFERENCES_KEY
+from implementation.ast.callables.python_ast_metadata import PythonAstMetadata
+from implementation.ast.callables.python_literal_metadata import PythonLiteralMetadata
+from implementation.ast.type_declarations.python_responsibility_targets import PythonResponsibilityTargets
 from implementation.ast.protocols import (
     PythonAstContentTreeViewContract,
     PythonAstMetadataContract,
@@ -18,6 +20,8 @@ from implementation.types import JsonObject, JsonValueList, LiteralMetadata
 
 class PythonAstReferenceContent:
     """Responsibilities: _symbol reference collection_, _AST metadata reporting_."""
+
+    _time_adapter: PythonTimeAdapterProtocol
 
     def _json_records(self, records: list[JsonObject]) -> JsonValueList:
         """Responsibilities: _JSON record conversion_."""
@@ -34,12 +38,12 @@ class PythonAstReferenceContent:
     @contextmanager
     def _measure(self, stage_name: str) -> Iterator[None]:
         """Responsibilities: _reference stage measurement_."""
-        started = perf_counter()
+        started = self._time_adapter.perf_counter()
         try:
             yield
         finally:
             timings = self._tree.timings_data()
-            timings[stage_name] = (perf_counter() - started) * 1000
+            timings[stage_name] = self._time_adapter.elapsed_milliseconds(started)
 
     def _main_guard_node(self, node: ast.AST) -> bool:
         """Responsibilities: _main guard node classification_."""
@@ -120,15 +124,20 @@ class PythonAstReferenceContent:
     def __init__(
         self,
         tree: PythonAstContentTreeViewContract,
-        ast_metadata: PythonAstMetadataContract,
-        literal_metadata: PythonLiteralMetadataContract,
-        responsibility_target_collector: PythonResponsibilityTargetsContract,
+        time_adapter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _reference content initialization_."""
         self._tree: PythonAstContentTreeViewContract = tree
-        self._ast_metadata: PythonAstMetadataContract = ast_metadata
-        self._literal_metadata: PythonLiteralMetadataContract = literal_metadata
-        self._responsibility_target_collector: PythonResponsibilityTargetsContract = responsibility_target_collector
+        self._ast_metadata: PythonAstMetadataContract = PythonAstMetadata(tree)
+        self._responsibility_target_collector: PythonResponsibilityTargetsContract = (
+            PythonResponsibilityTargets(
+                tree.tree(),
+                tree.analysis_state().core().source_dependencies().node_index(),
+                tree.analysis_state().tree_dependencies().source_adapter(),
+            )
+        )
+        self._literal_metadata: PythonLiteralMetadataContract = PythonLiteralMetadata(tree)
+        self._time_adapter: PythonTimeAdapterProtocol = time_adapter
 
     def symbol_references(self) -> list[JsonObject]:
         """Responsibilities: _named symbol usage collection_."""

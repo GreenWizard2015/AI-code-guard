@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.constants import (
     PYTHON_CALL_USE_KEY,
     PYTHON_CALLER_OWNER_KEY,
@@ -119,9 +120,9 @@ class PythonReference:
             case ast.keyword(value=value):
                 pass
             case _:
-                return ast.Constant(value=None)
+                return self._node_factory.none_constant()
         if value is None:
-            return ast.Constant(value=None)
+            return self._node_factory.none_constant()
         return value
 
     def _function_call(
@@ -180,9 +181,14 @@ class PythonReference:
         )
         return reference
 
-    def __init__(self, context: PythonReferenceContextContract) -> None:
+    def __init__(
+        self,
+        context: PythonReferenceContextContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
+    ) -> None:
         """Responsibilities: _reference-resolution context initialization_."""
         self._context: PythonReferenceContextContract = context
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = node_factory
 
     def for_call(self, options: PythonCallReferenceOptionsContract) -> JsonObject:
         """Responsibilities: _construction normalization reference invocation_."""

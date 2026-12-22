@@ -3,7 +3,8 @@ from __future__ import annotations
 import ast
 from collections import Counter
 
-from implementation.rules.constants import PYTHON_TEST_ASSERTION_PREFIX
+from implementation.ast.protocols import PythonAstSourceAdapterProtocol, PythonAstTraversalAdapterProtocol
+from implementation.rules.constants import PYTHON_ASSERTION_LIST_SIZE_RULE, PYTHON_TEST_ASSERTION_PREFIX
 from implementation.types import JsonObject, PythonNameAccessKey
 
 
@@ -11,8 +12,10 @@ class PythonTestIssueStages:
     """Responsibilities: _test assertion analysis_, _inline object policy_."""
 
     _assertion_prefix: str
+    _source_adapter: PythonAstSourceAdapterProtocol
+    _traversal_adapter: PythonAstTraversalAdapterProtocol
 
-    def _assertion_statement(self, assertion_candidate: ast.stmt) -> bool:
+    def _assertion_statement(self, assertion_candidate: ast.AST) -> bool:
         """Responsibilities: _test assertion statement_."""
         match assertion_candidate:
             case ast.Assert():
@@ -30,17 +33,27 @@ class PythonTestIssueStages:
             case ast.AnnAssign(target=target, value=value):
                 assignment_targets = [target]
             case _:
-                return ast.dump(setup_candidate, include_attributes=False)
+                return self._source_adapter.dump(setup_candidate, include_attributes=False)
         if not assignment_targets or value is None:
-            return ast.dump(setup_candidate, include_attributes=False)
-        target_keys = tuple(ast.dump(target, include_attributes=False) for target in assignment_targets)
-        return repr((target_keys, ast.dump(value, include_attributes=False)))
+            return self._source_adapter.dump(setup_candidate, include_attributes=False)
+        target_keys = tuple(self._source_adapter.dump(target, include_attributes=False) for target in assignment_targets)
+        return repr((target_keys, self._source_adapter.dump(value, include_attributes=False)))
 
     def _duplicate_setup_pair(self, previous: ast.stmt, current: ast.stmt) -> list[JsonObject]:
         """Responsibilities: _duplicate setup pair_."""
         if self._setup_key(previous) != self._setup_key(current):
             return []
         return [{"line": current.lineno - 1, "kind": "test-duplicate-setup"}]
+
+    def _assertion_list_issue(self, statement: ast.AST) -> list[JsonObject]:
+        """Responsibilities: _assertion array candidates_."""
+        if not self._assertion_statement(statement):
+            return []
+        for candidate in self._traversal_adapter.walk(statement):
+            match candidate:
+                case ast.List(elts=elements) if len(elements) > 2:
+                    return [{"line": statement.lineno - 1, "kind": PYTHON_ASSERTION_LIST_SIZE_RULE}]
+        return []
 
     def _object_assignment(self, assignment_candidate: ast.stmt) -> str:
         """Responsibilities: _object literal assignment name_."""
@@ -80,7 +93,7 @@ class PythonTestIssueStages:
         """Responsibilities: _name access counts_."""
         counts: Counter[PythonNameAccessKey] = Counter()
         for statement in body_statements:
-            for candidate in ast.walk(statement):
+            for candidate in self._traversal_adapter.walk(statement):
                 match candidate:
                     case ast.Name(id=name, ctx=ast.Load()):
                         counts[(name, "read")] += 1
@@ -106,9 +119,15 @@ class PythonTestIssueStages:
             return assertion_candidate.lineno - 1
         return -1
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        source_adapter: PythonAstSourceAdapterProtocol,
+        traversal_adapter: PythonAstTraversalAdapterProtocol,
+    ) -> None:
         """Responsibilities: _test assertion vocabulary_."""
         self._assertion_prefix = PYTHON_TEST_ASSERTION_PREFIX
+        self._source_adapter = source_adapter
+        self._traversal_adapter = traversal_adapter
 
     def duplicate_setup(self, test_statements: list[ast.stmt]) -> list[JsonObject]:
         """Responsibilities: _duplicate setup statements_."""
@@ -134,8 +153,17 @@ class PythonTestIssueStages:
                 return [{"line": line, "kind": "inline-assertion-object-literals"}]
         return []
 
+    def assertion_lists(self, statements: list[ast.stmt]) -> list[JsonObject]:
+        """Responsibilities: _assertion size findings_."""
+        issues: list[JsonObject] = []
+        for root in statements:
+            for statement in self._traversal_adapter.walk(root):
+                issues.extend(self._assertion_list_issue(statement))
+        return issues
+
     def test_body_issues(self, body: list[ast.stmt]) -> list[JsonObject]:
         """Responsibilities: _test body diagnostics_."""
         issues = self.duplicate_setup(body)
         issues.extend(self.inline_object_literals(body))
+        issues.extend(self.assertion_lists(body))
         return issues

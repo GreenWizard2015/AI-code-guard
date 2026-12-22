@@ -1,6 +1,10 @@
 import type { CallableStaticValueResolver } from "src/runtime_types";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type { CallableTypeScriptAstNodeObserver } from "src/typescript_runtime_types";
+import type { TypeScriptStaticExpressionNodeQuery } from "src/parser/typescript-aliases/protocols";
+import type { TypeScriptStaticExpressionScopePath } from "src/parser/static_expression_types";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _AST dispatch phase names_. **/
@@ -9,6 +13,26 @@ export enum TypeScriptAstDispatchPhase {
 	ReferenceState = "reference_state",
 	FileRules = "file_rules",
 	ProjectIndex = "project_index",
+}
+
+/** Responsibilities: _AST observer registration_, _phase node dispatch_. **/
+export interface TypeScriptAstNodeObserverRegistryContract<TContext> {
+	register(
+		phase: TypeScriptAstDispatchPhase,
+		node_kinds: readonly ts.SyntaxKind[],
+		observer: CallableTypeScriptAstNodeObserver<TContext>,
+	): void;
+	dispatch(
+		phase: TypeScriptAstDispatchPhase,
+		traversal: TypeScriptAstTraversalContract,
+		root: ts.Node,
+		context: TContext,
+	): void;
+}
+
+/** Responsibilities: _AST registry constructor_. **/
+export interface TypeScriptAstNodeObserverRegistryConstructorContract {
+	new <TContext>(): TypeScriptAstNodeObserverRegistryContract<TContext>;
 }
 
 /** Responsibilities: _phase observer associations_, _registered node kinds_. **/
@@ -34,7 +58,17 @@ export type TypeScriptAstDispatchObserverTable<TContext> = TypeScriptAstDispatch
 /** Responsibilities: _constructor statement policy_, _field initializer policy_. **/
 export interface ConstructorRulesContract {
 	statement_allowed(statement: ts.Statement): boolean;
+}
+
+/** Responsibilities: _constructor expression policy_, _field initializer policy_. **/
+export interface ConstructorExpressionRulesAdapterProtocol {
+	expression_allowed(expression: ts.Expression): boolean;
 	field_initializer_allowed(node: ts.PropertyDeclaration): boolean;
+}
+
+/** Responsibilities: _temporary result access classification_. **/
+export interface TemporaryResultAccessAdapterProtocol {
+	temporary_result_access(expression_candidate: ts.Node): boolean;
 }
 
 /** Responsibilities: _parameter property classification_. **/
@@ -50,6 +84,12 @@ export interface StaticObjectBindingsContract {
 		node: ts.VariableDeclaration,
 	): boolean;
 	append_assignment(node: ts.BinaryExpression): boolean;
+}
+
+/** Responsibilities: _static expression scope indexing_. **/
+export interface TypeScriptStaticExpressionScopeIndexContract {
+	resolve(source: TypeScriptStaticExpressionNodeQuery): TypeScriptStaticExpressionScopePath;
+	binding_names(scope: ts.Node): ReadonlySet<string>;
 }
 
 /** Responsibilities: _member alias property matching_, _source alias lookup_. **/
@@ -87,6 +127,7 @@ export type TypeScriptStoredBindCallOptions = {
 	readonly member_aliases: TypeScriptMemberAliasesContract;
 	readonly static_value: CallableStaticValueResolver;
 	readonly alias_declarations: StoredAliasDeclarationIndexContract;
+	readonly expressions: TypeScriptAstExpressionAdapterDependencies;
 };
 
 /** Responsibilities: _bind call operations_. **/

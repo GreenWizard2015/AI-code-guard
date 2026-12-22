@@ -1,24 +1,30 @@
+import type { TypeScriptStructuralDowncastContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type {
 	DowncastBranchQuery,
 	DowncastQuery,
 	MethodCallSearch,
 } from "src/rules/typescript/syntax-rules/types/structural/type_script_downcast_protocols";
 import { TypeScriptImplementedTypeIndex } from "src/rules/typescript/syntax-rules/types/structural/type_script_implemented_type_index";
-import { TypeScriptLocalBindingShadowing } from "src/rules/typescript/syntax-rules/types/structural/type_script_local_binding_shadowing";
-import type { TypeScriptImplementedTypeIndexContract } from "src/rules/typescript/syntax-rules/types/types";
+import type {
+	TypeScriptImplementedTypeIndexContract,
+	TypeScriptLocalBindingShadowingContract,
+} from "src/rules/typescript/syntax-rules/types/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _protocol downcast analysis_, _source contract index caching_. **/
-export class TypeScriptStructuralDowncast {
+export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncastContract {
 	private readonly _indexes: WeakMap<ts.SourceFile, TypeScriptImplementedTypeIndexContract>;
-	private readonly _local_binding_shadowing: TypeScriptLocalBindingShadowing;
+	private readonly _local_binding_shadowing: TypeScriptLocalBindingShadowingContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _nearest callable ownership_. **/
 	private owner(guard: ts.Node): ts.Node {
 		let current = guard.parent;
 		while (current !== undefined) {
-			if (ts.isFunctionLike(current)) {
-				return current;
+			const owner = this._typescript.callable_declaration.function_like(current).visit((callable) => callable, () => undefined);
+			if (owner !== undefined) {
+				return owner;
 			}
 			current = current.parent;
 		}
@@ -27,79 +33,98 @@ export class TypeScriptStructuralDowncast {
 
 	/** Responsibilities: _callable parameter contract lookup_. **/
 	private parameter_contract(owner: ts.Node, parameter_name: string): string {
-		if (!ts.isFunctionLike(owner)) {
-			return "";
-		}
-		for (const parameter of owner.parameters) {
-			if (!ts.isIdentifier(parameter.name) || parameter.name.text !== parameter_name) {
+		return this._typescript.callable_declaration.function_like(owner).visit((callable) => {
+		for (const parameter of callable.parameters) {
+			const matches_name = this._typescript.syntax.identifier(parameter.name).visit((name) => name.text === parameter_name, () => false);
+			if (!matches_name) {
 				continue;
 			}
-			if (parameter.type === undefined || !ts.isTypeReferenceNode(parameter.type)) {
+			if (parameter.type === undefined) {
 				return "";
 			}
-			if (!ts.isIdentifier(parameter.type.typeName)) {
-				return "";
-			}
-			return parameter.type.typeName.text;
+			return this._typescript.syntax.type_reference_node(parameter.type).visit((type_reference) =>
+					this._typescript.syntax.identifier(type_reference.typeName).visit((type_name) => type_name.text, () => ""), () => "");
 		}
 		return "";
+		}, () => "");
 	}
 
 	/** Responsibilities: _implementation-only call search_. **/
-	private implementation_call(search: MethodCallSearch): boolean {
-		const pending: ts.Node[] = [search.body];
-		while (pending.length > 0) {
-			const node = pending.pop();
-			if (node === undefined) {
-				continue;
-			}
-			if (node !== search.body && ts.isFunctionLike(node)) {
-				continue;
-			}
-			if (this.implementation_call_matches(node, search)) {
-				return true;
-			}
-			node.forEachChild((child) => pending.push(child));
+	private nested_callable(candidate_node: ts.Node, nested_search: MethodCallSearch): boolean {
+		if (candidate_node === nested_search.body) {
+			return false;
 		}
+		return this._typescript.callable_declaration.function_like(candidate_node).visit(() => true, () => false);
+	}
+
+	/** Responsibilities: _implementation method call match_. **/
+	private matching_implementation_call(call_candidate: ts.Node, match_search: MethodCallSearch): boolean {
+		return this._typescript.expression_construction.call_expression(call_candidate).visit(
+			(call) =>
+				this._typescript.expression_shape.property_access_expression(call.expression).visit(
+					(property) =>
+						this._typescript.syntax.identifier(property.expression).visit(
+							(receiver) =>
+									receiver.text === match_search.receiver && !match_search.contract_members.has(property.name.text),
+							() => false,
+						),
+					() => false,
+				),
+			() => false,
+		);
+	}
+
+	/** Responsibilities: _implementation call classification_. **/
+	private visit_implementation_node(implementation_node: ts.Node, traversal_search: MethodCallSearch, pending_nodes: ts.Node[]): boolean {
+		if (this.nested_callable(implementation_node, traversal_search)) {
+			return false;
+		}
+		if (this.matching_implementation_call(implementation_node, traversal_search)) {
+			return true;
+		}
+		this._typescript.traversal.for_each_child(implementation_node, (child) => pending_nodes.push(child));
 		return false;
 	}
 
-	/** Responsibilities: _implementation-only method call matching_. **/
-	private implementation_call_matches(node: ts.Node, search: MethodCallSearch): boolean {
-		if (!ts.isCallExpression(node)) {
-			return false;
+	/** Responsibilities: _implementation-only call search_. **/
+	private implementation_call(implementation_search: MethodCallSearch): boolean {
+		const pending: ts.Node[] = [implementation_search.body];
+		while (pending.length > 0) {
+			const node = pending.pop();
+			if (node !== undefined && this.visit_implementation_node(node, implementation_search, pending)) {
+				return true;
+			}
 		}
-		if (!ts.isPropertyAccessExpression(node.expression)) {
-			return false;
-		}
-		const property = node.expression;
-		if (!ts.isIdentifier(property.expression)) {
-			return false;
-		}
-		if (property.expression.text !== search.receiver) {
-			return false;
-		}
-		return !search.contract_members.has(property.name.text);
+		return false;
 	}
 
 	/** Responsibilities: _parenthesized guard removal_. **/
 	private guard_expression(candidate: ts.BinaryExpression): ts.Expression {
 		let expression: ts.Expression = candidate;
-		while (ts.isParenthesizedExpression(expression.parent)) {
-			expression = expression.parent;
+		while (true) {
+			const parenthesized = this._typescript.expression_shape.parenthesized_expression(expression.parent).visit((parent) => parent, () => undefined);
+			if (parenthesized === undefined) {
+				break;
+			}
+			expression = parenthesized;
 		}
 		return expression;
 	}
 
-	/** Responsibilities: _protocol downcast evidence evaluation_. **/
+	/** Responsibilities: _downcast branch analysis_. **/
 	private reports_downcast(candidate: DowncastBranchQuery): boolean {
-		if (!ts.isIdentifier(candidate.condition.left) || !ts.isIdentifier(candidate.condition.right)) {
+		const receiver = this._typescript.syntax.identifier(candidate.condition.left).visit((identifier) => identifier.text, () => "");
+		if (receiver.length === 0) {
+			return false;
+		}
+		const implementation = this._typescript.syntax.identifier(candidate.condition.right).visit((identifier) => identifier.text, () => "");
+		if (implementation.length === 0) {
 			return false;
 		}
 		const query: DowncastQuery = {
 			...candidate,
-			receiver: candidate.condition.left.text,
-			implementation: candidate.condition.right.text,
+			receiver,
+			implementation,
 		};
 		return this.reports_concrete_downcast(query);
 	}
@@ -134,9 +159,13 @@ export class TypeScriptStructuralDowncast {
 	}
 
 	/** Responsibilities: _protocol downcast analyzer setup_. **/
-	public constructor() {
+	public constructor(
+		local_binding_shadowing: TypeScriptLocalBindingShadowingContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._indexes = new WeakMap();
-		this._local_binding_shadowing = new TypeScriptLocalBindingShadowing();
+		this._local_binding_shadowing = local_binding_shadowing;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _source contract membership caching_. **/
@@ -145,7 +174,7 @@ export class TypeScriptStructuralDowncast {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const index = new TypeScriptImplementedTypeIndex();
+		const index = new TypeScriptImplementedTypeIndex(this._typescript);
 		index.prepare(source_file);
 		this._indexes.set(source_file, index);
 		return index;
@@ -153,18 +182,16 @@ export class TypeScriptStructuralDowncast {
 
 	/** Responsibilities: _instanceof guard downcast analysis_. **/
 	public reports(candidate: ts.Node): boolean {
-		if (!ts.isBinaryExpression(candidate) || candidate.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
-			return false;
-		}
-		const expression = this.guard_expression(candidate);
-		const branch = expression.parent;
-		if (!ts.isIfStatement(branch) || branch.expression !== expression) {
-			return false;
-		}
-		return this.reports_downcast({
-			condition: candidate,
-			branch,
-			index: this.prepare(candidate.getSourceFile()),
-		});
+		return this._typescript.expression_construction.binary_expression(candidate).visit((binary) => {
+				if (binary.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
+					return false;
+				}
+				const expression = this.guard_expression(binary);
+				return this._typescript.statement.if_statement(expression.parent).visit((branch) => branch.expression === expression && this.reports_downcast({
+						condition: binary,
+						branch,
+						index: this.prepare(binary.getSourceFile()),
+					}), () => false);
+			}, () => false);
 	}
 }

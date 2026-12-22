@@ -1,16 +1,26 @@
 import type { BlockDeclarationNames } from "src/rules/typescript/syntax-rules/types/types";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _block declaration lookup_, _lexical binding shadow detection_. **/
 export class TypeScriptLocalBindingShadowing {
 	private readonly _names_by_block: WeakMap<ts.Block, BlockDeclarationNames>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _nested lexical scope classification_. **/
 	private nested_scope(candidate: ts.Node, statement: ts.Statement): boolean {
 		if (candidate === statement) {
 			return false;
 		}
-		return ts.isBlock(candidate) || ts.isFunctionLike(candidate) || ts.isClassLike(candidate);
+		const is_block = this._typescript.statement.block(candidate).visit(() => true, () => false);
+		if (is_block) {
+			return true;
+		}
+		const is_callable = this._typescript.callable_declaration.function_like(candidate).visit(() => true, () => false);
+		if (is_callable) {
+			return true;
+		}
+		return this._typescript.declaration_structure.class_like(candidate).visit(() => true, () => false);
 	}
 
 	/** Responsibilities: _block binding lookup_. **/
@@ -38,20 +48,33 @@ export class TypeScriptLocalBindingShadowing {
 			if (this.nested_scope(node, statement)) {
 				return;
 			}
-			if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
-				names.add(node.name.text);
-			}
-			if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name !== undefined) {
-				names.add(node.name.text);
-			}
-			node.forEachChild(visit);
+			this._typescript.member_declaration.variable_declaration(node).visit((declaration) =>
+					this._typescript.syntax.identifier(declaration.name).visit((identifier) => names.add(identifier.text), () => undefined), () => undefined);
+			this._typescript.callable_declaration.function_declaration(node).visit(
+				(declaration) => {
+					if (declaration.name !== undefined) {
+						names.add(declaration.name.text);
+					}
+				},
+				() => undefined,
+			);
+			this._typescript.declaration_structure.class_declaration(node).visit(
+				(declaration) => {
+					if (declaration.name !== undefined) {
+						names.add(declaration.name.text);
+					}
+				},
+				() => undefined,
+			);
+			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(statement);
 	}
 
 	/** Responsibilities: _local declaration index initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._names_by_block = new WeakMap<ts.Block, BlockDeclarationNames>();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _local binding shadow lookup_. **/
@@ -61,7 +84,8 @@ export class TypeScriptLocalBindingShadowing {
 			if (current === local_owner) {
 				break;
 			}
-			if (ts.isBlock(current) && this.block_declares(current, local_name)) {
+			const declares_here = this._typescript.statement.block(current).visit((block) => this.block_declares(block, local_name), () => false);
+			if (declares_here) {
 				return true;
 			}
 			current = current.parent;
@@ -71,12 +95,17 @@ export class TypeScriptLocalBindingShadowing {
 
 	/** Responsibilities: _parameter binding shadow lookup_. **/
 	public shadowed_parameter(parameter_candidate: ts.Node, parameter_owner: ts.Node, parameter_name: string): boolean {
-		if (ts.isFunctionLike(parameter_owner)) {
-			for (const parameter of parameter_owner.parameters) {
-				if (ts.isIdentifier(parameter.name) && parameter.name.text === parameter_name) {
-					return true;
+		const matching_parameter = this._typescript.callable_declaration.function_like(parameter_owner).visit((callable) => {
+				for (const parameter of callable.parameters) {
+				const matches_name = this._typescript.syntax.identifier(parameter.name).visit((name) => name.text === parameter_name, () => false);
+					if (matches_name) {
+						return true;
+					}
 				}
-			}
+				return false;
+			}, () => false);
+		if (matching_parameter) {
+			return true;
 		}
 		return this.shadowed_local(parameter_candidate, parameter_owner, parameter_name);
 	}

@@ -1,181 +1,199 @@
-import { TEST_PATH_SUFFIXES } from "src/constants";
-import { ERROR_GROUPING_RULE_ID, TOP_LEVEL_CLASSES_RULE_ID } from "src/constants";
-import type { ClassFieldFiles, NamedLine } from "src/model/ast/normalized_ast_types";
-import { DiagnosticRule } from "src/model/diagnostic_rule";
-import type { ClassSummaryOptions, PythonClassSummaryOptions } from "src/model_types";
+import { ERROR_GROUPING_RULE_ID, TEST_PATH_SUFFIXES, TOP_LEVEL_CLASSES_RULE_ID } from "src/constants";
+import type { ClassFieldFiles, NamedLine } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { PythonClassSummaryOptions } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ClassReferenceMetric } from "src/rules/classes/class_reference_metric";
-import { ClassStructure } from "src/rules/classes/class_structure";
 import { PythonFields } from "src/rules/python/python_fields";
-import type {
-	LintProjectContextContract,
-	LintStageTimerContract,
-	TestPathSyntaxContract,
-} from "src/shared_services_protocols";
+import type { LintProjectContextContract, LintStageTimerContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { PythonProjectImportContext } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
+import type { PythonClassSourceLine, PythonClassSourceLines } from "src/rules/classes/types";
 
 /** Responsibilities: _class structural diagnostics_, _class metric coordination_. **/
 export class ClassRules {
-	private readonly _exception_rule_id: string;
-	private readonly _top_rule_id: string;
 	private readonly _test_path_syntax: TestPathSyntaxContract;
 	private readonly _class_reference_metric: ClassReferenceMetric;
 	private readonly _import_context: PythonProjectImportContext;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
-	/** Responsibilities: _exception grouping addition_. **/
-	private append_exception_info(exception_options: ClassSummaryOptions): void {
-		const class_structure = new ClassStructure(
-			exception_options.file,
-			exception_options.lines,
-			exception_options.python,
-			exception_options.parsed_indexes,
-		);
-		const indexes = class_structure.class_indexes();
-		const exception_index = this.find_exception_index(exception_options, indexes);
-		if (exception_index < 0) {
-			return;
+	/** Responsibilities: _Python indentation count_. **/
+	private indentation(indented_line: PythonClassSourceLine): number {
+		let index = 0;
+		while (index < indented_line.length && (indented_line[index] === " " || indented_line[index] === "\t")) {
+			index += 1;
 		}
-		exception_options.violations.push(this.exception_grouping_info(exception_options.file, exception_index));
+		return index;
 	}
 
-	/** Responsibilities: _exception class lookup_. **/
-	private find_exception_index(summary_options: ClassSummaryOptions, class_indexes: number[]): number {
-		if (summary_options.has_module_functions) {
+	/** Responsibilities: _Python class header recognition_. **/
+	private class_header(header_line: PythonClassSourceLine): boolean {
+		const code = header_line.slice(this.indentation(header_line));
+		if (!code.startsWith("class ")) {
+			return false;
+		}
+		const name = code.slice(6);
+		const name_characters = [...name];
+		const end = name_characters.findIndex((character) => ":( \t".includes(character));
+		if (end === 0) {
+			return false;
+		}
+		if (end > 0) {
+			return true;
+		}
+		return name.length > 0;
+	}
+
+	/** Responsibilities: _exception class indexing_. **/
+	private exception_indexes(exception_summary: PythonClassSummaryOptions): number[] {
+		const exception_indexes: number[] = [];
+		for (const index of exception_summary.parsed_indexes) {
+			const source_line = exception_summary.lines[index];
+			if (source_line === undefined) {
+				continue;
+			}
+			if (/\bclass\s+\w+\s*\([^)]*(?:Exception|BaseException|[A-Z]\w*Error)\b[^)]*\)/u.test(source_line)) {
+				exception_indexes.push(index);
+			}
+		}
+		return exception_indexes;
+	}
+
+	/** Responsibilities: _exception class index_. **/
+	private exception_index(exception_summary: PythonClassSummaryOptions): number {
+		if (exception_summary.has_module_functions) {
 			return -1;
 		}
-		const exception_indexes = class_indexes.filter((index) => {
-			const line = summary_options.lines[index];
-			if (line === undefined) {
-				return false;
-			}
-			return this.is_exception_class(line, summary_options.python);
-		});
-		if (exception_indexes.length === 1) {
-			const exception_index = exception_indexes.at(0);
-			if (exception_index === undefined) {
-				return -1;
-			}
-			return exception_index;
+		const exception_indexes = this.exception_indexes(exception_summary);
+		if (exception_indexes.length !== 1) {
+			return -1;
 		}
-		return -1;
-	}
-
-	/** Responsibilities: _exception diagnostic creation_. **/
-	private exception_grouping_info(source_path: string, index: number): ViolationContract {
-		const line = index + 1;
-		const rule = new DiagnosticRule(this._exception_rule_id);
-		return rule.violation(source_path, line);
-	}
-
-	/** Responsibilities: _exception declarations classification_. **/
-	private is_exception_class(line: string, python: boolean): boolean {
-		if (python) {
-			return /\bclass\s+\w+\s*\([^)]*(?:Exception|BaseException|[A-Z]\w*Error)\b[^)]*\)/u.test(line);
-		}
-		return /\bclass\s+\w+\s+extends\s+(?:\w+\.)?Error\b/u.test(line);
-	}
-
-	/** Responsibilities: _class diagnostic creation_. **/
-	private single_class_violation(source_file: string, class_indexes: number[]): ViolationContract {
-		const second_class_index = class_indexes.at(1);
-		if (second_class_index === undefined) {
-			throw new Error("A multiple-class diagnostic requires at least two classes.");
-		}
-		const line = second_class_index + 1;
-		const rule = new DiagnosticRule(this._top_rule_id);
-		return rule.parameterized_violation(
-			source_file,
-			line,
-			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(class_indexes.length)]])),
-		);
+		return exception_indexes.at(0) ?? -1;
 	}
 
 	/** Responsibilities: _implementation class indexes_. **/
-	private implementation_class_indexes(summary: ClassSummaryOptions, indexes: number[]): number[] {
-		return indexes.filter((index) => {
-			const line = summary.lines[index];
-			return line !== undefined && !this.is_exception_class(line, summary.python);
+	private implementation_indexes(class_summary: PythonClassSummaryOptions): number[] {
+		const exception_indexes = new Set(this.exception_indexes(class_summary));
+		return class_summary.parsed_indexes.filter((index) => {
+			const source_line = class_summary.lines[index];
+			return source_line !== undefined && !exception_indexes.has(index);
 		});
 	}
 
-	/** Responsibilities: _class summaries addition_. **/
-	private append_class_summary(summary_options: ClassSummaryOptions): void {
-		this.append_exception_info(summary_options);
-		const class_structure = new ClassStructure(
-			summary_options.file,
-			summary_options.lines,
-			summary_options.python,
-			summary_options.parsed_indexes,
-		);
-		const class_indexes = this.implementation_class_indexes(summary_options, class_structure.class_indexes());
-		if (class_indexes.length <= 1) {
-			return;
+	/** Responsibilities: _nested class indexes_. **/
+	private nested_class_indexes(class_lines: PythonClassSourceLines): number[] {
+		const indexes: number[] = [];
+		for (const [index, class_line] of class_lines.entries()) {
+			if (this.indentation(class_line) > 0 && this.class_header(class_line)) {
+				indexes.push(index);
+			}
 		}
-		summary_options.violations.push(this.single_class_violation(summary_options.file, class_indexes));
+		return indexes;
 	}
 
-	/** Responsibilities: _Python class structure diagnostics_. **/
-	private append_python_structure(options: PythonClassSummaryOptions): void {
-		const { violations, file, lines, parsed_indexes, has_module_functions, test_file } = options;
-		if (!test_file) {
-			const class_structure = new ClassStructure(file, lines, true, parsed_indexes);
-			class_structure.append_nested_class(violations);
-		}
-		this.append_class_summary({ violations, file, lines, python: true, parsed_indexes, has_module_functions });
-	}
-
-	/** Responsibilities: _Python nested type diagnostics_. **/
-	private is_nested_type(line: string): boolean {
-		let indentation = 0;
-		while (indentation < line.length && (line[indentation] === " " || line[indentation] === "\t")) {
-			indentation += 1;
-		}
-		return indentation > 0 && !line.slice(indentation).startsWith("class ");
-	}
-
-	/** Responsibilities: _nested type declaration locations_. **/
-	private nested_type_indexes(lines: readonly string[], declarations: readonly NamedLine[]): number[] {
+	/** Responsibilities: _nested type indexes_. **/
+	private nested_type_indexes(declaration_lines: PythonClassSourceLines, declarations: readonly NamedLine[]): number[] {
 		const indexes: number[] = [];
 		for (const declaration of declarations) {
-			const line = lines[declaration.line];
-			if (line !== undefined && this.is_nested_type(line)) {
+			const declaration_line = declaration_lines[declaration.line];
+			if (declaration_line === undefined) {
+				continue;
+			}
+			const indentation = this.indentation(declaration_line);
+			if (indentation === 0) {
+				continue;
+			}
+			const declaration_source = declaration_line.slice(indentation);
+			if (!declaration_source.startsWith("class ")) {
 				indexes.push(declaration.line);
 			}
 		}
 		return indexes;
 	}
 
-	/** Responsibilities: _Python nested type diagnostics_. **/
-	private append_python_types(
-		file: string,
-		lines: readonly string[],
+	/** Responsibilities: _exception grouping diagnostic_. **/
+	private exception_grouping_info(source_path: string, index: number): ViolationContract {
+		const line = index + 1;
+		const rule = new DiagnosticRule(ERROR_GROUPING_RULE_ID);
+		return rule.violation(source_path, line);
+	}
+
+	/** Responsibilities: _class grouping diagnostic_. **/
+	private single_class_violation(source_file: string, class_indexes: number[]): ViolationContract {
+		const second_class_index = class_indexes.at(1);
+		if (second_class_index === undefined) {
+			throw new Error("A multiple-class diagnostic requires at least two classes.");
+		}
+		const line = second_class_index + 1;
+		const rule = new DiagnosticRule(TOP_LEVEL_CLASSES_RULE_ID);
+		const parameters = new RuleParameters(
+			new Map<RuleParameterName, string>([[RuleParameterName.Count, String(class_indexes.length)]]),
+		);
+		return rule.parameterized_violation(source_file, line, parameters);
+	}
+
+	/** Responsibilities: _exception diagnostic addition_. **/
+	private append_exception_info(summary: PythonClassSummaryOptions): void {
+		const exception_index = this.exception_index(summary);
+		if (exception_index < 0) {
+			return;
+		}
+		summary.violations.push(this.exception_grouping_info(summary.file, exception_index));
+	}
+
+	/** Responsibilities: _class summary diagnostics_. **/
+	private append_class_summary(summary: PythonClassSummaryOptions): void {
+		this.append_exception_info(summary);
+		const class_indexes = this.implementation_indexes(summary);
+		if (class_indexes.length <= 1) {
+			return;
+		}
+		summary.violations.push(this.single_class_violation(summary.file, class_indexes));
+	}
+
+	/** Responsibilities: _nested class diagnostic_. **/
+	private append_nested_class(class_file: string, class_lines: PythonClassSourceLines, violations: ViolationContract[]): void {
+		const indexes = this.nested_class_indexes(class_lines);
+		const first_index = indexes.at(0);
+		if (first_index === undefined) {
+			return;
+		}
+		const rule = new DiagnosticRule("nested-class");
+		const parameters = new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]]));
+		violations.push(rule.parameterized_violation(class_file, first_index + 1, parameters));
+	}
+
+	/** Responsibilities: _nested type diagnostic_. **/
+	private append_nested_types(
+		type_file: string,
+		declaration_lines: PythonClassSourceLines,
 		declarations: readonly NamedLine[],
 		violations: ViolationContract[],
 	): void {
-		const indexes = this.nested_type_indexes(lines, declarations);
+		const indexes = this.nested_type_indexes(declaration_lines, declarations);
 		const first_index = indexes.at(0);
 		if (first_index === undefined) {
 			return;
 		}
 		const rule = new DiagnosticRule("nested-type");
-		violations.push(
-			rule.parameterized_violation(
-				file,
-				first_index + 1,
-				new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]])),
-			),
+		const parameters = new RuleParameters(
+			new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]]),
 		);
+		violations.push(rule.parameterized_violation(type_file, first_index + 1, parameters));
 	}
 
 	/** Responsibilities: _shared Python project state_. **/
-	public constructor(import_context: PythonProjectImportContext) {
-		this._exception_rule_id = ERROR_GROUPING_RULE_ID;
-		this._top_rule_id = TOP_LEVEL_CLASSES_RULE_ID;
+	public constructor(
+		import_context: PythonProjectImportContext,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		this._class_reference_metric = new ClassReferenceMetric(this._test_path_syntax);
 		this._import_context = import_context;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _Python-only contextual class-field diagnostics_. **/
@@ -183,8 +201,9 @@ export class ClassRules {
 		input: ClassFieldFiles,
 		context: LintProjectContextContract,
 		stage_timer: LintStageTimerContract,
+		reporting_root: string,
 	): ViolationContract[] {
-		const scanner = new PythonFields(this._import_context);
+		const scanner = new PythonFields(this._import_context, this._path_adapter, reporting_root);
 		const context_sources = context.files();
 		const references = this._class_reference_metric.language_class_refs(context_sources, "python", stage_timer);
 		return [...references, ...scanner.collect_fields(input, context_sources)];
@@ -192,13 +211,15 @@ export class ClassRules {
 
 	/** Responsibilities: _Python class diagnostics addition_. **/
 	public append_python_classes(options: PythonClassSummaryOptions): void {
-		const { violations, file, lines, has_implementation_classes, test_file, type_declarations } = options;
-		if (!test_file) {
-			this.append_python_types(file, lines, type_declarations, violations);
+		if (!options.test_file) {
+			this.append_nested_types(options.file, options.lines, options.type_declarations, options.violations);
 		}
-		if (!has_implementation_classes) {
+		if (!options.has_implementation_classes) {
 			return;
 		}
-		this.append_python_structure(options);
+		if (!options.test_file) {
+			this.append_nested_class(options.file, options.lines, options.violations);
+		}
+		this.append_class_summary(options);
 	}
 }

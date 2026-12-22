@@ -1,3 +1,7 @@
+import type { TypeScriptAstAdapterDependencies, TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol, TypeScriptModuleStatementAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type {
 	TypeScriptClassDecisionFieldIndex,
 	TypeScriptClassDecisionFieldsContract,
@@ -9,6 +13,11 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 	private readonly _declaration: ts.ClassLikeDeclaration;
 	private readonly _decision_fields: Set<string>;
 	private readonly _error_context_fields: Set<string>;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
+	private readonly _statements: TypeScriptModuleStatementAdapterProtocol;
+	private readonly _expressions: TypeScriptModuleExpressionConstructionAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _comparison operators_. **/
 	private boolean_operator(kind: ts.SyntaxKind): boolean {
@@ -28,19 +37,14 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 
 	/** Responsibilities: _decision statement conditions_. **/
 	private decision_statement_expressions(node: ts.Node): ts.Node[] {
-		if (ts.isIfStatement(node)) {
+		if (this._control_statements.is_if_statement(node)) {
 			return [node.expression];
 		}
-		if (ts.isWhileStatement(node)) {
+		if (this._control_statements.is_switch_statement(node)) {
 			return [node.expression];
 		}
-		if (ts.isDoStatement(node)) {
-			return [node.expression];
-		}
-		if (ts.isSwitchStatement(node)) {
-			return [node.expression];
-		}
-		return [];
+		return this._statements.while_statement(node).visit((statement) => [statement.expression], () =>
+				this._statements.post_condition_loop(node).visit((statement) => [statement.expression], () => []));
 	}
 
 	/** Responsibilities: _decision conditions_. **/
@@ -49,16 +53,19 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 		if (statement_expressions.length > 0) {
 			return statement_expressions;
 		}
-		if (ts.isConditionalExpression(node)) {
-			return [node.condition];
-		}
-		if (ts.isForStatement(node) && node.condition !== undefined) {
-			return [node.condition];
-		}
-		if (ts.isBinaryExpression(node) && this.boolean_operator(node.operatorToken.kind)) {
-			return [node];
-		}
-		return [];
+		return this._expressions.conditional_expression(node).visit((conditional) => [conditional.condition], () =>
+				this._statements.for_statement(node).visit((statement) => {
+						if (statement.condition === undefined) {
+							return [];
+						}
+						return [statement.condition];
+					}, () =>
+						this._expressions.binary_expression(node).visit((binary) => {
+								if (!this.boolean_operator(binary.operatorToken.kind)) {
+									return [];
+								}
+								return [binary];
+							}, () => [])));
 	}
 
 	/** Responsibilities: _class field references_. **/
@@ -69,10 +76,13 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 			if (node === undefined) {
 				continue;
 			}
-			if (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword) {
-				target.add(node.name.text);
+			if (this._expression_shape.is_property_access(node)) {
+				const is_this_field = node.expression.kind === ts.SyntaxKind.ThisKeyword;
+				if (is_this_field) {
+					target.add(node.name.text);
+				}
 			}
-			ts.forEachChild(node, (child) => {
+			this._traversal.for_each_child(node, (child) => {
 				pending.push(child);
 			});
 		}
@@ -85,8 +95,13 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 		}
 	}
 	/** Responsibilities: _class declaration state_. **/
-	public constructor(declaration: ts.ClassLikeDeclaration) {
+	public constructor(declaration: ts.ClassLikeDeclaration, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._declaration = declaration;
+		this._control_statements = ast_adapters.statements.control;
+		this._statements = ast_adapters.typescript.statement;
+		this._expressions = ast_adapters.typescript.expression_construction;
+		this._expression_shape = ast_adapters.expressions.shape;
+		this._traversal = ast_adapters.compiler.traversal;
 		this._decision_fields = new Set();
 		this._error_context_fields = new Set();
 	}
@@ -100,10 +115,10 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 				continue;
 			}
 			this.append_decision_reads(this.decision_expressions(node));
-			if (ts.isThrowStatement(node)) {
+			if (this._control_statements.is_throw_statement(node)) {
 				this.append_field_reads(node.expression, this._error_context_fields);
 			}
-			ts.forEachChild(node, (child) => {
+			this._traversal.for_each_child(node, (child) => {
 				pending.push(child);
 			});
 		}

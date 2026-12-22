@@ -1,15 +1,6 @@
-import type {
-	PythonExportNames,
-	PythonReexportEdge,
-	PythonReexportGraphContract,
-	PythonReexportGraphOptions,
-	PythonReexportTraversalContract,
-	PythonResolvedImportBinding,
-	UnusedSymbolAliasIndexContract,
-	UnusedSymbolDefinitionLookupContract,
-} from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedDefinitionMatches } from "src/core/types";
-import type { AstPythonImport } from "src/model/ast/normalized_ast_types";
+import type { PythonExportNames, PythonReexportEdge, PythonReexportGraphContract, PythonReexportGraphOptions, PythonReexportTraversalContract, PythonResolvedImportBinding, UnusedSymbolAliasIndexContract, UnusedSymbolDefinitionLookupContract, } from "src/contracts/protocols/global_analysis_protocols";
+import type { UnusedDefinitionMatches } from "src/core/unused_symbol_types";
+import type { AstPythonImport } from "src/types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 

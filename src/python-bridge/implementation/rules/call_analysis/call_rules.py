@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
     PythonCallableConditionContextContract,
@@ -41,6 +41,7 @@ class CallRules:
     """Responsibilities: _invocation aliases_, _reflection rules_."""
 
     _timings: dict[str, float]
+    _performance_counter: PythonTimeAdapterProtocol
 
     def _classify_call_kind(self, invocation: ast.Call) -> str:
         """Responsibilities: _call alias classification_."""
@@ -59,9 +60,9 @@ class CallRules:
 
     def _call_kind(self, invocation: ast.Call) -> str:
         """Responsibilities: _call classification timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         kind = self._classify_call_kind(invocation)
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         for rule_id in (PYTHON_DIRECT_CLASS_INIT_RULE, PYTHON_OBJECT_SETATTR_RULE):
             name = f"rule.{rule_id}"
             self._timings[name] = self._timings.get(name, 0.0) + elapsed_ms
@@ -85,7 +86,7 @@ class CallRules:
 
     def _assertion_issues(self, assertion: ast.Assert) -> list[JsonObject]:
         """Responsibilities: _assertion rule diagnostics_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         assertion_kind = PYTHON_ASSERTION_IN_TEST_RULE
         if not self._callable_condition_context.test_function(assertion):
             assertion_kind = PYTHON_ASSERTION_OUTSIDE_TEST_RULE
@@ -93,21 +94,25 @@ class CallRules:
             {"line": assertion.lineno - 1, "kind": PYTHON_TEST_ASSERTION_RULE},
             {"line": assertion.lineno - 1, "kind": assertion_kind},
         ]
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         name = f"rule.{PYTHON_TEST_ASSERTION_RULE}"
         self._timings[name] = self._timings.get(name, 0.0) + elapsed_ms
         return issues
 
     def _time_downcast_prepare(self) -> None:
         """Responsibilities: _protocol downcast preparation timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         self._protocol_downcast.prepare()
-        elapsed_ms = (perf_counter() - started) * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
         self._timings[PROTOCOL_DOWNCAST_PREPARE_TIMING] = (
             self._timings.get(PROTOCOL_DOWNCAST_PREPARE_TIMING, 0.0) + elapsed_ms
         )
 
-    def __init__(self, dependencies: CallRulesCollaboratorsContract) -> None:
+    def __init__(
+        self,
+        dependencies: CallRulesCollaboratorsContract,
+        performance_counter: PythonTimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _rule state setup_."""
         options = dependencies.options()
         self._tree: ast.AST = options.tree
@@ -122,6 +127,7 @@ class CallRules:
         self._timings: dict[str, float] = dependencies.timings()
         self._reflection_rules: PythonCallReflectionRulesContract = dependencies.reflection_rules()
         self._call_method_analysis: PythonCallMethodAnalysisContract = dependencies.call_method_analysis()
+        self._performance_counter = performance_counter
 
     def timings_data(self) -> dict[str, float]:
         """Responsibilities: _protocol downcast timing access_."""

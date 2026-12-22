@@ -1,15 +1,20 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { TypeScriptPropertyModuleResolverContract } from "src/module-resolution/types";
 import { AstDeclarationLookup } from "src/rules/typescript/syntax-rules/ast/ast_declaration_lookup";
+import type {
+	AstPropertySourceGraphAdapters,
+	AstPropertySourceGraphOptions,
+} from "src/rules/typescript/syntax-rules/ast/types";
 import type {
 	AstPropertyBindingResolverContract,
 	AstPropertySourceGraphContract,
 	AstPropertySourceIndexContract,
 } from "src/source_protocols";
 import type { AstDeclarationLookupContract } from "src/source_protocols";
-import ts from "typescript";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptPropertyModuleResolverContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
-/** Responsibilities: _imported declaration graph assembly_, _re-export traversal_. **/
+/** Responsibilities: _imported source graph construction_, _property declaration resolution_. **/
 export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 	private readonly _root_source: ts.SourceFile;
 	private readonly _source_files: Map<string, ts.SourceFile>;
@@ -19,6 +24,8 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 	private readonly _module_path: TypeScriptPropertyModuleResolverContract;
 	private readonly _source_resolver: SourceFileResolverContract;
 	private readonly _source_index: AstPropertySourceIndexContract;
+	private readonly _ast_adapters: AstPropertySourceGraphAdapters;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _source declaration registration_. **/
 	private register_source(declaration_source: ts.SourceFile): void {
@@ -31,11 +38,12 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 	private import_sources(importing_file: ts.SourceFile): void {
 		const reexports: ts.ExportDeclaration[] = [];
 		for (const import_statement of importing_file.statements) {
-			if (ts.isImportDeclaration(import_statement)) {
-				if (ts.isStringLiteral(import_statement.moduleSpecifier)) {
-					this.load_import(importing_file, import_statement.moduleSpecifier.text);
+			if (this._ast_adapters.module_bindings.is_import_declaration(import_statement)) {
+				const specifier = import_statement.moduleSpecifier;
+				if (this._expression_literals.is_string_literal(specifier)) {
+					this.load_import(importing_file, specifier.text);
 				}
-			} else if (ts.isExportDeclaration(import_statement)) {
+			} else if (this._ast_adapters.module_bindings.is_export_declaration(import_statement)) {
 				reexports.push(import_statement);
 			}
 		}
@@ -50,7 +58,7 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 		if (specifier === undefined) {
 			return "";
 		}
-		if (!ts.isStringLiteral(specifier)) {
+		if (!this._expression_literals.is_string_literal(specifier)) {
 			return "";
 		}
 		return this._module_path.module_symbol(reexporting_file.fileName, specifier.text);
@@ -102,13 +110,8 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 	}
 
 	/** Responsibilities: _initialization source graph_. **/
-	public constructor(
-		root_source: ts.SourceFile,
-		declarations: Map<string, ts.Declaration>,
-		module_path: TypeScriptPropertyModuleResolverContract,
-		source_resolver: SourceFileResolverContract,
-		source_index: AstPropertySourceIndexContract,
-	) {
+	public constructor(options: AstPropertySourceGraphOptions) {
+		const { root_source, declarations, module_path, source_resolver, source_index, ast_adapters } = options;
 		this._source_files = new Map<string, ts.SourceFile>();
 		this._prepared_graphs = new Set<AstPropertySourceGraph>();
 		this._root_source = root_source;
@@ -117,6 +120,8 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 		this._module_path = module_path;
 		this._source_resolver = source_resolver;
 		this._source_index = source_index;
+		this._ast_adapters = ast_adapters;
+		this._expression_literals = ast_adapters.expressions.literals;
 		this._source_files.set(root_source.fileName, root_source);
 	}
 
@@ -136,10 +141,14 @@ export class AstPropertySourceGraph implements AstPropertySourceGraphContract {
 	/** Responsibilities: _declaration lookup_. **/
 	public declaration(key: string): AstDeclarationLookupContract {
 		if (key.startsWith(`${this._root_source.fileName}\u0000`)) {
-			return new AstDeclarationLookup(this._source_index.declarations_for(this._root_source), key);
+			return new AstDeclarationLookup(
+				this._source_index.declarations_for(this._root_source),
+				key,
+				this._ast_adapters.expressions.typescript,
+			);
 		}
 		this.prepare_sources();
-		return new AstDeclarationLookup(this._declaration_map, key);
+		return new AstDeclarationLookup(this._declaration_map, key, this._ast_adapters.expressions.typescript);
 	}
 
 	/** Responsibilities: _declaration map access_. **/

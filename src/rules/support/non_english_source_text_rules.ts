@@ -1,10 +1,13 @@
-import type { AstSourceSpan } from "src/model/ast/normalized_ast_types";
+import type { AstSourceSpan } from "src/types";
 import type { SourceTextAnalysisOptions, SourceTextOccurrence } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MarkdownProseLines } from "src/rules/support/markdown_prose_lines";
+import { PythonFStringExpressionScanner } from "src/rules/support/python_source_text/python_f_string_expression_scanner";
+import { PythonQuoteTransitions } from "src/rules/support/python_source_text/python_quote_transitions";
 import { PythonSourceTextScanner } from "src/rules/support/python_source_text/python_source_text_scanner";
 import { TypeScriptSourceTextScanner } from "src/rules/support/type_script_source_text_scanner";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { NonEnglishSourceTextRulesContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _non-English source text detection_, _text-file diagnostics_. **/
@@ -73,7 +76,9 @@ export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContr
 
 	/** Responsibilities: _Python source violations_. **/
 	private python_source_violations(python_options: SourceTextAnalysisOptions): ViolationContract[] {
-		const scanner = new PythonSourceTextScanner();
+		const expressions = new PythonFStringExpressionScanner();
+		const quote_transitions = new PythonQuoteTransitions(expressions);
+		const scanner = new PythonSourceTextScanner(quote_transitions);
 		const source_lines = python_options.text.split("\n");
 		const occurrences = scanner
 			.scan(python_options.text)
@@ -87,7 +92,12 @@ export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContr
 
 	/** Responsibilities: _TypeScript source violations_. **/
 	private typescript_source_violations(typescript_options: SourceTextAnalysisOptions): ViolationContract[] {
-		const scanner = new TypeScriptSourceTextScanner(typescript_options.text);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const scanner = new TypeScriptSourceTextScanner(
+			typescript_options.text,
+			ast_adapters.source_inspection.source_text_scanner,
+		);
 		if (typescript_options.test_file) {
 			return this.violations(typescript_options.file, scanner.scan_comments());
 		}

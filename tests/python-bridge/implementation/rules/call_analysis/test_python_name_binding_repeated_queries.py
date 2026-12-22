@@ -3,6 +3,7 @@ import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.python_name_binding_index import PythonNameBindingIndex
 from implementation.rules.constants import (
     PYTHON_MODULE_NAME_ABSENT,
@@ -17,7 +18,7 @@ class PythonNameBindingRepeatedQueriesTest(unittest.TestCase):
     def test_repeated_module_queries_keep_import_and_assignment_results(self) -> None:
         """Responsibilities: _module binding result reuse_."""
         tree = ast.parse("import package.submodule\nmodule_value = 1\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         indexed_nodes = node_index.nodes(tree)
         binding_index = PythonNameBindingIndex(tree, node_index)
         binding_index.index_tree()
@@ -50,7 +51,7 @@ class PythonNameBindingRepeatedQueriesTest(unittest.TestCase):
             "        shadowed = 4\n",
         ]
         tree = ast.parse("".join(source_lines))
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         binding_index = PythonNameBindingIndex(tree, node_index)
         binding_index.index_tree()
         function_selector = PythonFunctionSelector(tree, node_index)
@@ -87,7 +88,7 @@ class PythonNameBindingRepeatedQueriesTest(unittest.TestCase):
             "        local_name = 2\n",
         ]
         tree = ast.parse("".join(source_lines))
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         binding_index = PythonNameBindingIndex(tree, node_index)
         binding_index.index_tree()
         function_selector = PythonFunctionSelector(tree, node_index)
@@ -127,7 +128,7 @@ class PythonNameBindingRepeatedQueriesTest(unittest.TestCase):
             "        callable_value = 4\n",
         ]
         tree = ast.parse("".join(source_lines))
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         binding_index = PythonNameBindingIndex(tree, node_index)
         binding_index.index_tree()
         function_selector = PythonFunctionSelector(tree, node_index)
@@ -178,7 +179,7 @@ class PythonNameBindingRepeatedQueriesTest(unittest.TestCase):
             "assigned_value = 4\n",
         ]
         tree = ast.parse("".join(source_lines))
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         binding_index = PythonNameBindingIndex(tree, node_index)
         binding_index.index_tree()
         function_selector = PythonFunctionSelector(tree, node_index)

@@ -1,10 +1,8 @@
+import type { SharedParameterTypeSource } from "src/analysis/metrics/types";
 import type { CallableArraySourceResolver } from "src/analysis_types";
 import type { CallableObjectSourceVisitor } from "src/analysis_types";
 import type { CallableExpressionVisitor } from "src/analysis_types";
-import type { UnusedFieldOwner } from "src/core/types";
-import type { SharedParameterTypeSource } from "src/metrics/types";
-import type { AstPythonImport, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { AstResponsibilityKind } from "src/model/ast/normalized_ast_types";
+import type { UnusedFieldOwner } from "src/core/unused_symbol_types";
 import type { ImportedSymbol } from "src/model_types";
 import type { RemainingViolationOptions } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -13,12 +11,22 @@ import type { ExpressionNamesContract, ProjectAnalysisIdentityContract } from "s
 import type { CallableArrayValuesVisitor } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstPythonImport } from "src/types";
+import type { AstResponsibilityKind } from "src/types";
 import type {
 	TypeScriptFactoryArrayAliasesContract,
 	TypeScriptFactoryObjectAliasesContract,
 	TypeScriptFactoryObjectPropertiesContract,
 } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
+import type {
+	TypeScriptWorkerBootstrapInput,
+	TypeScriptWorkerErrorDetails,
+	TypeScriptWorkerParseSnapshot,
+} from "src/worker_types";
 import type ts from "typescript";
 
 /** Responsibilities: _recovered source AST_. **/
@@ -106,12 +114,6 @@ export interface FactoryObjectSourcesContract {
 	append(expression: ts.Expression, visitor: CallableObjectSourceVisitor): void;
 }
 
-/** Responsibilities: _factory object property lookup_. **/
-export interface TypeScriptFactoryObjectPropertyLookupContract {
-	append_value(visitor: CallableExpressionVisitor): void;
-	property_source(): string;
-}
-
 /** Responsibilities: _factory array source resolution_. **/
 export type TypeScriptFactoryArrayBindingData = {
 	readonly elements: readonly ts.BindingElement[];
@@ -137,9 +139,20 @@ export interface PythonCallableReferenceTargetMapperContract {
 	map_source(source: LintSourceRecordData): NormalizedAstFile;
 }
 
-/** Responsibilities: _factory object binding sources_. **/
+/** Responsibilities: _object property source query_. **/
+export type TypeScriptFactoryObjectPropertySourceQuery = {
+	readonly initializer: ts.ObjectLiteralExpression;
+	readonly property_name: string;
+};
+
+/** Responsibilities: _object binding source operations_. **/
 export interface TypeScriptFactoryObjectBindingSourcesContract {
-	property_source(initializer: ts.ObjectLiteralExpression, property_name: string): string;
+	append_property_values(
+		initializer: ts.ObjectLiteralExpression,
+		property_name: string,
+		visitor: CallableExpressionVisitor,
+	): void;
+	property_source(query: TypeScriptFactoryObjectPropertySourceQuery): string;
 	source(
 		initializer: ts.ObjectLiteralExpression,
 		binding: ts.ObjectBindingPattern,
@@ -154,8 +167,10 @@ export type TypeScriptFactoryObjectBindingResolutionOptions = {
 	readonly binding: ts.ObjectBindingPattern;
 	readonly name: string;
 	readonly array_source: CallableArraySourceResolver;
+	readonly object_binding_sources: TypeScriptFactoryObjectBindingSourcesContract;
 	readonly expression_names: ExpressionNamesContract;
 	readonly object_sources: FactoryObjectSourcesContract;
+	readonly typescript: TypeScriptModuleAdapterDependencies;
 };
 
 /** Responsibilities: _object binding source operations_. **/
@@ -170,6 +185,7 @@ export type TypeScriptFactoryAliasLookupOptions = {
 	readonly expression_names: ExpressionNamesContract;
 	readonly object_aliases: TypeScriptFactoryObjectAliasesContract;
 	readonly array_aliases: TypeScriptFactoryArrayAliasesContract;
+	readonly typescript: TypeScriptModuleAdapterDependencies;
 };
 
 /** Responsibilities: _factory nested object expressions_. **/
@@ -196,6 +212,7 @@ export type TypeScriptFactoryNestedObjectExpressionWalkOptions = {
 	readonly object_sources: Map<string, ts.ObjectLiteralExpression>;
 	readonly properties: TypeScriptFactoryObjectPropertiesContract;
 	readonly array_aliases: TypeScriptFactoryArrayAliasesContract;
+	readonly ast_adapters: TypeScriptAstAdapterDependencies;
 };
 
 /** Responsibilities: _factory object binding context_. **/
@@ -242,6 +259,15 @@ export interface ReexportsContract {
 /** Responsibilities: _remaining file text diagnostics_. **/
 export interface FileRemainingTextRulesContract {
 	append(options: RemainingViolationOptions): void;
+}
+
+/** Responsibilities: _worker runtime operations_. **/
+export interface NodeWorkerRuntimeAdapterProtocol {
+	format_worker_error(error: TypeScriptWorkerErrorDetails): string;
+	snapshot(encoded: Uint8Array): TypeScriptWorkerParseSnapshot;
+	main_thread(): boolean;
+	bootstrap_input(): TypeScriptWorkerBootstrapInput;
+	current_time_ms(): number;
 }
 
 /** Responsibilities: _shared-parameter type source indexing_. **/

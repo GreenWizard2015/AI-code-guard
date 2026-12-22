@@ -1,21 +1,28 @@
+import { CallableNamingRules } from "src/analysis/callable_metrics/callable_naming_rules";
 import { AnyTypes } from "src/any_types";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { LintFileName } from "src/core/context/lint_file_name";
-import { CallableNamingRules } from "src/metrics/callable_analysis/callable_naming_rules";
-import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptTypeAliases } from "src/parser/typescript-aliases/type_script_type_aliases";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { AnyTypesContract, CallableNamingRulesContract } from "src/shared_services_protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleCallableDeclarationAdapterProtocol, TypeScriptModuleDeclarationStructureAdapterProtocol, TypeScriptModuleMemberDeclarationAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _callable naming rules_, _generic type rules_. **/
 export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	private readonly _aliases: WeakMap<ts.SourceFile, TypeScriptTypeAliasesContract>;
 	private readonly _any_types: WeakMap<ts.SourceFile, AnyTypesContract>;
 	private readonly _naming: WeakMap<ts.SourceFile, CallableNamingRulesContract>;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _class_declarations: TypeScriptModuleDeclarationStructureAdapterProtocol;
+	private readonly _callable_declarations: TypeScriptModuleCallableDeclarationAdapterProtocol;
+	private readonly _member_declarations: TypeScriptModuleMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _source class summary resolution_. **/
 	private append_class_summary(class_request: TypeScriptNodeVerificationRequest): void {
@@ -24,15 +31,14 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 			source: { source_file, normalized_ast },
 		} = context.state();
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line;
-		let name = "";
-		if (ts.isClassLike(node)) {
-			const declaration_name = node.name;
-			if (declaration_name !== undefined) {
-				name = declaration_name.text;
-			}
-		} else if (ts.isInterfaceDeclaration(node)) {
-			name = node.name.text;
-		}
+		const name = this._class_declarations.class_like(node).visit((class_declaration) => {
+				const declaration_name = class_declaration.name;
+				if (declaration_name === undefined) {
+					return "";
+				}
+				return declaration_name.text;
+			}, () =>
+				this._callable_declarations.interface_declaration(node).visit((interface_declaration) => interface_declaration.name.text, () => ""));
 		this.append_class_candidate(line, name, normalized_ast.source.classes, context);
 	}
 
@@ -62,16 +68,14 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 			source: { source_file, normalized_ast },
 		} = context.state();
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line;
-		let name = "";
-		if (ts.isFunctionDeclaration(node)) {
-			const declaration_name = node.name;
-			if (declaration_name !== undefined) {
-				name = declaration_name.text;
-			}
-		}
-		if (ts.isVariableDeclaration(node)) {
-			name = node.name.getText(source_file);
-		}
+		const name = this._callable_declarations.function_declaration(node).visit((function_declaration) => {
+				const declaration_name = function_declaration.name;
+				if (declaration_name === undefined) {
+					return "";
+				}
+				return declaration_name.text;
+			}, () =>
+				this._member_declarations.variable_declaration(node).visit((variable_declaration) => variable_declaration.name.getText(source_file), () => ""));
 		this.append_function_candidate(line, name, normalized_ast.source.functions, context);
 	}
 
@@ -97,7 +101,7 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const aliases = new TypeScriptTypeAliases();
+		const aliases = new TypeScriptTypeAliases(this._ast_adapters);
 		aliases.collect_indexed(context.state().analysis.traversal.declaration_lists().type_aliases);
 		this._aliases.set(alias_source, aliases);
 		return aliases;
@@ -170,10 +174,14 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _callable verifier initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._ast_adapters = ast_adapters;
 		this._aliases = new WeakMap();
 		this._any_types = new WeakMap();
 		this._naming = new WeakMap();
+		this._class_declarations = ast_adapters.typescript.declaration_structure;
+		this._callable_declarations = ast_adapters.typescript.callable_declaration;
+		this._member_declarations = ast_adapters.typescript.member_declaration;
 	}
 
 	/** Responsibilities: _callable diagnostic activation_. **/
@@ -184,11 +192,15 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	/** Responsibilities: _callable AST node dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { node } = request;
-		if (ts.isClassLike(node) || ts.isInterfaceDeclaration(node)) {
+		const class_declaration = this._class_declarations.class_like(node).visit(() => true, () =>
+				this._callable_declarations.interface_declaration(node).visit(() => true, () => false));
+		if (class_declaration) {
 			this.append_class_summary(request);
 			return;
 		}
-		if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) {
+		const callable_declaration = this._callable_declarations.function_declaration(node).visit(() => true, () =>
+				this._member_declarations.variable_declaration(node).visit(() => true, () => false));
+		if (callable_declaration) {
 			this.append_function_summary(request);
 		}
 	}

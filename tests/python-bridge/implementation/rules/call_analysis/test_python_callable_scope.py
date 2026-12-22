@@ -3,6 +3,7 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.concrete_collaborator_creation import (
     ConcreteCollaboratorCreation,
 )
@@ -32,7 +33,7 @@ class PythonCallableScopeTest(unittest.TestCase):
             "        return store.load(key)\n"
         )
         tree = ast.parse(source)
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = ConcreteCollaboratorCreation(
             tree,
@@ -63,7 +64,7 @@ class Loader:
 """
 
         tree = ast.parse(source)
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = ConcreteCollaboratorCreation(
             tree,
@@ -91,7 +92,7 @@ class Loader:
 """
 
         tree = ast.parse(source)
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = ConcreteCollaboratorCreation(
             tree,
@@ -116,7 +117,7 @@ class Store(StorageContract):
     def read(self) -> str: return "ready"
 """,
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         analysis = ConcreteCollaboratorCreation(
             tree,
             node_index,
@@ -143,7 +144,7 @@ class Store(StorageContract):
             "        third = Store()\n"
             "        return first, second, third\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         analysis = ConcreteCollaboratorCreation(
             tree,
             node_index,
@@ -168,8 +169,13 @@ class Store(StorageContract):
             "    if isinstance(value, Reader): value.extra()\n"
             "    if isinstance(value, Reader): value.extra()\n",
         )
-        node_index = PythonAstNodeIndex()
-        analysis = PythonImplementationDowncast(tree, node_index, PythonNameBindingIndex(tree, node_index))
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        analysis = PythonImplementationDowncast(
+            tree,
+            node_index,
+            PythonNameBindingIndex(tree, node_index),
+            PythonAstTraversalAdapter(),
+        )
         analysis.prepare()
         support = PythonReferenceTestSupport()
         calls = support.call_nodes(tree)
@@ -196,7 +202,7 @@ class Store(StorageContract):
             "        store: StoreContract = Store()\n"
             "        return store.read()\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = ConcreteCollaboratorCreation(
             tree,

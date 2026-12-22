@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptInstanceBindings } from "src/parser/references/identity/instances/type_script_instance_bindings";
 import { TypeScriptInstanceIndex } from "src/parser/references/identity/instances/type_script_instance_index";
 import ts from "typescript";
@@ -48,7 +49,9 @@ describe("TypeScript instance bindings", () => {
 
 	test("resolves imported owners by name and preserves empty owners", () => {
 		const index_source = ts.createSourceFile("imports.ts", "const value = 1;", ts.ScriptTarget.Latest, true);
-		const index = new TypeScriptInstanceIndex(index_source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const index = new TypeScriptInstanceIndex(index_source, new TypeScriptInstanceBindings(), ast_adapters);
 		const reference = index_source.statements[0] ?? index_source;
 		index.add("external", "ImportedOwner");
 		index.add("empty", "");
@@ -68,7 +71,9 @@ describe("TypeScript instance bindings", () => {
 		const source = ts.createSourceFile("shadowed.ts", "const shadowed = 1;\nshadowed;", ts.ScriptTarget.Latest, true);
 		const declaration = source.statements.find(ts.isVariableStatement);
 		const reference = source.statements.find(ts.isExpressionStatement);
-		const index = new TypeScriptInstanceIndex(source);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const index = new TypeScriptInstanceIndex(source, new TypeScriptInstanceBindings(), ast_adapters);
 		if (declaration !== undefined) {
 			index.add("shadowed", "LocalOwner", declaration);
 		}
@@ -80,6 +85,40 @@ describe("TypeScript instance bindings", () => {
 		expect(local_owner).toEqual({
 			bound: true,
 			value: "LocalOwner",
+		});
+	});
+
+	test("resolves the latest instance binding before each reference", () => {
+		const source = ts.createSourceFile(
+			"service.ts",
+			"let service = new First(); const before = service; service = new Second(); const after = service; service = unknown; const unresolved = service;",
+			ts.ScriptTarget.Latest,
+			true,
+		);
+		const declarations = source.statements
+			.filter(ts.isVariableStatement)
+			.flatMap((statement) => statement.declarationList.declarations);
+		const assignments = source.statements
+			.filter(ts.isExpressionStatement)
+			.map((statement) => statement.expression)
+			.filter(ts.isBinaryExpression);
+		const [instance_declaration, before, after, unresolved] = declarations;
+		const [reassignment, unresolved_assignment] = assignments;
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const index = new TypeScriptInstanceIndex(source, new TypeScriptInstanceBindings(), ast_adapters);
+		index.add("service", "FirstOwner", instance_declaration ?? source);
+		index.add("service", "SecondOwner", reassignment ?? source);
+		index.add("service", "", unresolved_assignment ?? source);
+
+		expect({
+			before: index.instance_owner("service", before ?? source),
+			after: index.instance_owner("service", after ?? source),
+			unresolved: index.instance_owner("service", unresolved ?? source),
+		}).toEqual({
+			before: { bound: true, value: "FirstOwner" },
+			after: { bound: true, value: "SecondOwner" },
+			unresolved: { bound: true, value: "" },
 		});
 	});
 });

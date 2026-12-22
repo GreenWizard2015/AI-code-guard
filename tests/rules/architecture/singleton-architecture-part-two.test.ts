@@ -1,5 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptSingletonCollector } from "src/rules/type_script_singleton_collector";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import ts from "typescript";
 
 describe("singleton architecture rules", () => {
@@ -18,10 +20,21 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
-		expect(violations.map((item) => item.line())).toEqual([3, 4, 5, 6]);
+		const violation_lines = violations.map((item) => item.line());
+		expect({
+			count: violation_lines.length,
+			lines: Object.fromEntries(violation_lines.map((line) => [String(line), true])),
+		}).toEqual({ count: 4, lines: { "3": true, "4": true, "5": true, "6": true } });
 	});
 
 	test("reports singleton factory results through callable aliases", () => {
@@ -37,7 +50,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -56,7 +76,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -76,7 +103,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -90,7 +124,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -114,7 +155,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations.map((item) => item.line())).toEqual([8]);
@@ -128,7 +176,14 @@ describe("singleton architecture rules", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);

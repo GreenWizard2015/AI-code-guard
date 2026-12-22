@@ -1,5 +1,9 @@
 import type { UnusedSymbolFileNameBucketsContract } from "src/contracts/protocols/global_analysis_protocols";
-import type { UnusedDefinitionMatches, UnusedSymbolDefinition, UnusedSymbolNameBuckets } from "src/core/types";
+import type {
+	UnusedDefinitionMatches,
+	UnusedSymbolDefinition,
+	UnusedSymbolNameBuckets,
+} from "src/core/unused_symbol_types";
 
 /** Responsibilities: _per-file name index_, _definition grouping_. **/
 export class UnusedSymbolFileNameBuckets implements UnusedSymbolFileNameBucketsContract {

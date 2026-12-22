@@ -1,4 +1,4 @@
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import type { ProjectNames } from "src/project_analysis_types";
 import type { LintSourceRecordData } from "src/source_types";
 

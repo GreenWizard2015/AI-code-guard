@@ -1,28 +1,33 @@
 import { MAX_CLASS_LINES } from "src/constants";
-import { TypeScriptStatementSloc } from "src/metrics/type_script_statement_sloc";
-import type { JestSuite } from "src/model/ast/normalized_ast_types";
+import type { JestSuite } from "src/types";
 import type { JestSuiteCollectorContract, JestTestSizeContract } from "src/testing_protocols";
 import type { JestTestCaseCounterContract } from "src/testing_protocols";
+import type { TypeScriptStatementSlocContract } from "src/model/protocols";
 import ts from "typescript";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type { JestTestSizeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/types";
 
 /** Responsibilities: _test size_, _suite size_. **/
 export class JestTestSize implements JestTestSizeContract {
-	private readonly _statement_sloc: TypeScriptStatementSloc;
+	private readonly _statement_sloc: TypeScriptStatementSlocContract;
 	private readonly _suite_collector: JestSuiteCollectorContract;
 	private readonly _source_file: ts.SourceFile;
 	private readonly _test_case_counter: JestTestCaseCounterContract;
+	private readonly _loop_statements: TypeScriptAstLoopStatementAdapterProtocol;
 
-	/** Responsibilities: _test body size calculation_. **/
-	/** Responsibilities: _field initialization_. **/
+	/** Responsibilities: _Jest test-size dependencies_. **/
 	public constructor(
 		source_file: ts.SourceFile,
 		suite_collector: JestSuiteCollectorContract,
 		test_case_counter: JestTestCaseCounterContract,
+		statement_sloc: TypeScriptStatementSlocContract,
+		ast_adapters: JestTestSizeAstAdapters,
 	) {
-		this._statement_sloc = new TypeScriptStatementSloc();
+		this._statement_sloc = statement_sloc;
 		this._suite_collector = suite_collector;
 		this._source_file = source_file;
 		this._test_case_counter = test_case_counter;
+		this._loop_statements = ast_adapters.statements.loops;
 	}
 	/** Responsibilities: _public operation_. **/
 	public body(bodies: ts.Block[]): number {
@@ -35,7 +40,7 @@ export class JestTestSize implements JestTestSizeContract {
 
 	/** Responsibilities: _individual Jest callback SLOC_. **/
 	public test_body(body: ts.ConciseBody): number {
-		if (!ts.isBlock(body)) {
+		if (!this._loop_statements.is_block(body)) {
 			return 2;
 		}
 		return 1 + this._statement_sloc.compound_sloc(body);
@@ -46,7 +51,7 @@ export class JestTestSize implements JestTestSizeContract {
 		let callbacks = 0;
 		for (const test of suite.tests) {
 			this._suite_collector.with_callback(test, (callback) => {
-				if (callback.body !== undefined && ts.isBlock(callback.body)) {
+				if (callback.body !== undefined && this._loop_statements.is_block(callback.body)) {
 					callbacks += this.body([callback.body]);
 				}
 			});

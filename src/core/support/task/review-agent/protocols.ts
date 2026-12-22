@@ -3,7 +3,7 @@ import type { Readable } from "node:stream";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessGroupReference } from "src/analysis_protocols";
 import type { IOContract } from "src/io/protocols";
-import type { HookDecision, HookPayload, HookToolInput } from "src/model_types";
+import type { HookDecision, HookPayload } from "src/model_types";
 import type { ReviewAgentDialogueExecution, ReviewStageDefinition, TaskReviewRunResult } from "src/task_review_types";
 import type {
 	ReviewAgentExecutionResult,
@@ -15,6 +15,26 @@ import type {
 	ReviewAgentRunRequest,
 	ReviewAgentSelection,
 } from "src/task_review_types";
+import type { RawHookPayload } from "src/core/support/task/review-agent/types";
+import type { TaskReviewAgentContract } from "src/task_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+
+/** Responsibilities: _review-agent process dependencies_. **/
+export type ReviewAgentProcessOptions = {
+	readonly file_io: IOContract;
+	readonly spawner: ReviewAgentProcessSpawnerAdapterProtocol;
+	readonly platform: NodeJS.Platform;
+	readonly process_signal: ReviewAgentProcessSignalContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+};
+
+/** Responsibilities: _hook runtime conversion_, _hook payload access_. **/
+export interface AgentHookRuntimeAdapterProtocol {
+	module_file_path(module_url: string): string;
+	payload(): RawHookPayload;
+}
 
 /** Responsibilities: _review-agent process invocation contract_. **/
 export type ReviewAgentProcessRequest = {
@@ -77,7 +97,7 @@ export interface ReviewAgentProcessContract {
 }
 
 /** Responsibilities: _review-agent subprocess creation_, _review hook process execution_. **/
-export interface ReviewAgentProcessSpawnerContract {
+export interface ReviewAgentProcessSpawnerAdapterProtocol {
 	spawn_child(
 		command: string,
 		arguments_list: readonly string[],
@@ -305,16 +325,9 @@ export type ReviewWriteRequest = {
 	readonly cwd: string;
 };
 
-/** Responsibilities: _review patch authorization input_. **/
-export type ReviewPatchRequest = {
-	readonly input: HookToolInput;
-	readonly cwd: string;
-};
-
-/** Responsibilities: _review file policy_, _patch policy_. **/
+/** Responsibilities: _review file policy_. **/
 export interface ReviewMutationPolicyContract {
 	write_decision(request: ReviewWriteRequest): HookDecision;
-	patch_decision(request: ReviewPatchRequest): HookDecision;
 }
 
 /** Responsibilities: _review file rules_. **/
@@ -327,7 +340,7 @@ export interface ReviewDeletionPolicyContract {
 export interface ReviewFilePolicyContract {
 	allows_write(): boolean;
 	open_for_mutation(): boolean;
-	allows_patch_deletion(): boolean;
+	allows_oversized_deletion(): boolean;
 }
 
 /** Responsibilities: _review access policy_. **/
@@ -362,3 +375,5 @@ export interface ReviewStateIdentityContract {
 	value(): string;
 	matches(expected: string): boolean;
 }
+
+export type CallableReviewAgentProvider = () => TaskReviewAgentContract;

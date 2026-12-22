@@ -1,37 +1,54 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { MAX_CONSTRUCTOR_DEPENDENCIES } from "src/constants";
 import { TypeScriptCompositionModel } from "src/linting/composition/type_script_composition_model";
+import type { RuleContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { CodeClass } from "src/model_types";
-import type { RuleContextContract } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { RuleParameterName } from "src/types";
 import type { ClassCacheBySource } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _constructor dependency limits_, _source class index_. **/
 export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContract {
 	private readonly _classes_by_file: ClassCacheBySource;
 	private readonly _rule: DiagnosticRuleContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+
+/** Responsibilities: _class declaration collection_. **/
+	private append_class_declarations(statement: ts.Statement, declarations: ts.ClassLikeDeclaration[]): void {
+		this._typescript.declaration_structure.class_declaration(statement).visit(
+			(declaration) => {
+				declarations.push(declaration);
+			},
+			() => this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) => {
+					for (const declaration of variable_statement.declarationList.declarations) {
+						const initializer = declaration.initializer;
+						if (initializer === undefined) {
+							continue;
+						}
+						this._typescript.declaration_structure.class_expression(initializer).visit(
+							(class_expression) => declarations.push(class_expression),
+							() => undefined,
+						);
+					}
+				},
+				() => undefined,
+			),
+		);
+	}
 
 	/** Responsibilities: _source class node collection_. **/
 	private class_nodes(source_file: ts.SourceFile): ts.ClassLikeDeclaration[] {
 		const declarations: ts.ClassLikeDeclaration[] = [];
 		for (const statement of source_file.statements) {
-			if (ts.isClassDeclaration(statement)) {
-				declarations.push(statement);
-				continue;
-			}
-			if (!ts.isVariableStatement(statement)) {
-				continue;
-			}
-			for (const declaration of statement.declarationList.declarations) {
-				const initializer = declaration.initializer;
-				if (initializer !== undefined && ts.isClassExpression(initializer)) {
-					declarations.push(initializer);
-				}
-			}
+			this.append_class_declarations(statement, declarations);
 		}
 		return declarations;
 	}
@@ -65,7 +82,12 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 			source: { file },
 			analysis: { module_resolver },
 		} = context.state();
-		const composition = new TypeScriptCompositionModel(file, source_file, module_resolver);
+		const composition = new TypeScriptCompositionModel({
+			file,
+			source_file,
+			export_resolver: module_resolver,
+			ast_adapters: this._ast_adapters,
+		});
 		const classes_by_position = this.index_classes(source_file, this.class_nodes(source_file), composition.classes());
 		this._classes_by_file.set(source_file, classes_by_position);
 		return classes_by_position;
@@ -94,9 +116,11 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 	}
 
 	/** Responsibilities: _constructor dependency rule initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._classes_by_file = new WeakMap();
 		this._rule = new DiagnosticRule("constructor-dependency-count");
+		this._ast_adapters = ast_adapters;
+		this._typescript = ast_adapters.typescript;
 	}
 
 	/** Responsibilities: _constructor dependency rule activation_. **/
@@ -106,9 +130,9 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 
 	/** Responsibilities: _constructor dependency verification_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isClassLike(request.node)) {
-			return;
-		}
-		this.append_dependency_violation(request.node, request.context);
+		this._typescript.declaration_structure.class_like(request.node).visit(
+			(declaration) => this.append_dependency_violation(declaration, request.context),
+			() => {},
+		);
 	}
 }

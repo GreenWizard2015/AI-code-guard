@@ -8,7 +8,7 @@ from implementation.references.instances.python_instance_write import (
 from implementation.references.instances.python_instance_write_lookup import (
     PythonInstanceWriteLookup,
 )
-from implementation.references.protocols import (
+from implementation.references.python_instance_write_protocols import (
     PythonInstanceWriteLookupContract,
     PythonPositionedWriteContract,
     PythonPositionedWriteMap,

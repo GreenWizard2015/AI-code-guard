@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import ast
-from time import perf_counter
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.alias_types import CallablePythonReferenceOperation
 from implementation.references.calls.python_call_assignment import PythonCallAssignment
@@ -11,7 +11,6 @@ from implementation.references.calls.python_call_binding import PythonCallBindin
 from implementation.references.calls.python_call_reference_options import (
     PythonCallReferenceOptions,
 )
-from implementation.references.data_models import PythonReferenceState
 from implementation.references.instances.constants import PYTHON_INSTANCE_COLLECTION_CATEGORY
 from implementation.references.instances.python_instance_collector import (
     PythonInstanceCollector,
@@ -21,7 +20,9 @@ from implementation.references.protocols import (
     PythonCallReturnsContract,
     PythonCallReturnStateContract,
     PythonReferenceBuilderContract,
+    PythonReferenceCollectorOptionsContract,
     PythonReferenceContextContract,
+    PythonReferenceStateContract,
     PythonReferenceSourceContract,
 )
 from implementation.references.python_reference import PythonReference
@@ -38,19 +39,25 @@ class PythonReferenceCollector:
     _tree: ast.Module
     _call_returns: PythonCallReturnsContract
     _call_return_state: PythonCallReturnStateContract
-    _state: PythonReferenceState
+    _state: PythonReferenceStateContract
     _node_index: PythonAstNodeIndexContract
     _context_source: PythonReferenceSourceContract
+    _reference_builder: PythonReferenceBuilderContract
+    _performance_counter: PythonTimeAdapterProtocol
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _timed(self, name: str, operation: CallablePythonReferenceOperation) -> None:
         """Responsibilities: _reference collection timing_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         try:
             operation()
         finally:
-            self._timings.update({name: (perf_counter() - started) * 1000})
+            self._timings.update({name: self._performance_counter.elapsed_milliseconds(started)})
 
-    def _append_call_args(self, call_expression: ast.AST) -> None:
+    def _append_call_args(
+        self,
+        call_expression: ast.AST,
+    ) -> None:
         """Responsibilities: _collection references invocation arguments_."""
         match call_expression:
             case ast.Call(args=args, keywords=keywords):
@@ -58,12 +65,12 @@ class PythonReferenceCollector:
             case _:
                 return
         for value in values:
-            reference = self.python_reference().for_expression(
+            reference = self._reference_builder.for_expression(
                 value,
-                self._state.current_owner,
+                self._state.current_owner(),
             )
             if reference:
-                self._state.references.append(reference)
+                self._state.append_reference(reference)
 
     def _container_values(self, container_expression: ast.AST) -> list[ast.expr]:
         """Responsibilities: _extraction values supported container_."""
@@ -75,20 +82,26 @@ class PythonReferenceCollector:
             case _:
                 return []
 
-    def _append_container(self, container_expression: ast.AST) -> None:
+    def _append_container(
+        self,
+        container_expression: ast.AST,
+    ) -> None:
         """Responsibilities: _collection references nested container_."""
         values = self._container_values(container_expression)
         if not values:
             return
         for value in values:
-            reference = self.python_reference().for_expression(
+            reference = self._reference_builder.for_expression(
                 value,
-                self._state.current_owner,
+                self._state.current_owner(),
             )
             if reference:
-                self._state.references.append(reference)
+                self._state.append_reference(reference)
 
-    def _append_call(self, call_expression: ast.Call) -> None:
+    def _append_call(
+        self,
+        call_expression: ast.Call,
+    ) -> None:
         """Responsibilities: _call reference collection_."""
         assignment = PythonCallAssignment(call_expression, self._node_index)
         binding = PythonCallBinding(
@@ -98,22 +111,25 @@ class PythonReferenceCollector:
         )
         options = PythonCallReferenceOptions(
             call_expression,
-            self._state.current_owner,
+            self._state.current_owner(),
             binding,
         )
-        reference = self.python_reference().for_call(options)
+        reference = self._reference_builder.for_call(options)
         if reference:
-            self._state.references.append(reference)
+            self._state.append_reference(reference)
         self._append_call_args(call_expression)
 
-    def _append_value_reference(self, value_statement: PythonASTLocatedNode) -> None:
+    def _append_value_reference(
+        self,
+        value_statement: PythonASTLocatedNode,
+    ) -> None:
         """Responsibilities: _assigned value reference collection_."""
-        reference = self.python_reference().for_value(
+        reference = self._reference_builder.for_value(
             value_statement,
-            self._state.current_owner,
+            self._state.current_owner(),
         )
         if reference:
-            self._state.references.append(reference)
+            self._state.append_reference(reference)
 
     def _append_node(self, ast_node: ast.AST) -> None:
         """Responsibilities: _AST reference dispatch_."""
@@ -144,32 +160,38 @@ class PythonReferenceCollector:
 
     def _collect_references(self, source_node: ast.AST) -> None:
         """Responsibilities: _ordered reference traversal_, _class owner restoration_."""
-        original_owner = self._state.current_owner
+        original_owner = self._state.current_owner()
         pending = [(source_node, original_owner)]
         try:
             while pending:
                 current, owner = pending.pop()
                 match current:
                     case ast.ClassDef(name=name):
-                        self._state.current_owner = name
+                        self._state.assign_owner(name)
                     case _:
-                        self._state.current_owner = owner
+                        self._state.assign_owner(owner)
                 self._append_node(current)
                 pending.extend(
-                    (child, self._state.current_owner) for child in reversed(self._node_index.children(current))
+                    (child, self._state.current_owner()) for child in reversed(self._node_index.children(current))
                 )
         finally:
-            self._state.current_owner = original_owner
+            self._state.assign_owner(original_owner)
 
     def _collect_reference_data(
         self,
         annotation_resolver: PythonAnnotationResolverContract,
+        reference_context: PythonReferenceContextContract,
     ) -> None:
         """Responsibilities: _reference data collection_."""
-        instances = PythonInstanceCollector(self._tree, self.context(), self._node_index)
+        instances = PythonInstanceCollector(
+            self._tree,
+            reference_context,
+            self._node_index,
+            self._node_factory,
+        )
         self._timed(
             "call-returns",
-            lambda: self._call_returns.collect_call_returns(self._tree, self.context()),
+            lambda: self._call_returns.collect_call_returns(self._tree, reference_context),
         )
         self._timed(
             PYTHON_INSTANCE_COLLECTION_CATEGORY,
@@ -183,43 +205,39 @@ class PythonReferenceCollector:
 
     def __init__(
         self,
-        tree: ast.Module,
-        call_returns: PythonCallReturnsContract,
-        node_index: PythonAstNodeIndexContract,
-        call_return_state: PythonCallReturnStateContract,
+        options: PythonReferenceCollectorOptionsContract,
+        performance_counter: PythonTimeAdapterProtocol,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization reference collection dependencies_."""
-        self._tree: ast.Module = tree
-        self._call_returns: PythonCallReturnsContract = call_returns
-        self._call_return_state: PythonCallReturnStateContract = call_return_state
-        self._state: PythonReferenceState = PythonReferenceState()
-        self._node_index: PythonAstNodeIndexContract = node_index
+        self._tree: ast.Module = options.tree
+        self._performance_counter = performance_counter
+        self._node_factory = node_factory
+        self._call_returns: PythonCallReturnsContract = options.call_returns
+        self._call_return_state: PythonCallReturnStateContract = options.call_return_state
+        self._state = options.state
+        self._node_index: PythonAstNodeIndexContract = options.node_index
         self._context_source = PythonReferenceSource(
-            tree,
-            node_index,
+            self._tree,
+            self._node_index,
             self._call_return_state,
         )
+        annotation_resolver = AnnotationNames(self._node_index)
+        reference_context = self._context_source.context(annotation_resolver)
+        self._reference_builder = PythonReference(reference_context, self._node_factory)
         self._timings: dict[str, float] = {}
 
     def timings_data(self) -> dict[str, float]:
         """Responsibilities: _reference timing output_."""
         return {f"call-references.{name}": duration for name, duration in self._timings.items()}
 
-    def context(self) -> PythonReferenceContextContract:
-        """Responsibilities: _output initialization reference-resolution context_."""
-        return self._state.context
-
-    def python_reference(self) -> PythonReferenceBuilderContract:
-        """Responsibilities: _creation builder normalization reference_."""
-        return self._state.builder
-
     def collect_references(self) -> list[JsonObject]:
         """Responsibilities: _collection output normalization callable_."""
         annotation_resolver = AnnotationNames(self._node_index)
-        self._state.context = self._context_source.context(annotation_resolver)
-        self._state.builder = PythonReference(self.context())
-        self._state.references.clear()
+        reference_context = self._context_source.context(annotation_resolver)
+        self._reference_builder = PythonReference(reference_context, self._node_factory)
+        self._state.clear_references()
         self._call_return_state.state_cleanup()
         self._timings.clear()
-        self._collect_reference_data(annotation_resolver)
-        return self._state.references
+        self._collect_reference_data(annotation_resolver, reference_context)
+        return self._state.references()

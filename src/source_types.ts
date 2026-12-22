@@ -5,8 +5,11 @@ import type {
 	StringBooleanMap,
 } from "src/analysis_types";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { LintFileNameContract } from "src/core/support/protocols";
-import type { AstLanguage, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { LintFileNameContract } from "src/project_protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { ProjectSourceIOContract, ProjectSourcePythonContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstLanguage } from "src/types";
 import type {
 	AstCallableUse,
 	AstImportIssue,
@@ -15,9 +18,7 @@ import type {
 	LineDepth,
 	NamedLine,
 	NamedSymbol,
-} from "src/model/ast/normalized_ast_types";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { ProjectSourceIOContract, ProjectSourcePythonContract } from "src/source_protocols";
+} from "src/types";
 import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstFileContract, TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";

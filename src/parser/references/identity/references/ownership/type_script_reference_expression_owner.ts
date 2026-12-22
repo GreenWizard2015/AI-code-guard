@@ -2,19 +2,22 @@ import { INSTANCE_PROPERTY_SIDE } from "src/constants";
 import type { TypeScriptReferenceResolutionContract } from "src/model/protocols";
 import { TypeScriptReferenceOwnerQueryKind } from "src/model/types";
 import { TypeScriptReferenceResolution } from "src/model/typescript/type_script_reference_resolution";
+import type { TypeScriptExpressionOwnerRequest } from "src/parser/references/identity/references/ownership/types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptAccessReferenceRequest,
 	TypeScriptMethodReferenceRequest,
 	TypeScriptReferenceExpressionOwnerContext,
 	TypeScriptReferenceOwnerRequest,
 	TypeScriptReferenceOwnerResolverContract,
-} from "src/parser/references/identity/references/protocols";
+} from "src/type_script_reference_protocols";
 import type { TypeScriptPropertySide } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _expression owner lookup_, _member reference ownership_. **/
 export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOwnerResolverContract {
 	private readonly _context: TypeScriptReferenceExpressionOwnerContext;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _member owner fallback_. **/
 	private member_owner(base_owner: string, name: string, side: TypeScriptPropertySide): string {
@@ -37,7 +40,7 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 
 	/** Responsibilities: _new expression owner resolution_. **/
 	private new_instance_owner(new_expression: ts.NewExpression): string {
-		if (!ts.isIdentifier(new_expression.expression)) {
+		if (!this._expression_shape.is_identifier(new_expression.expression)) {
 			return "";
 		}
 		const name = new_expression.expression.text;
@@ -57,24 +60,42 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 		return identifier.text;
 	}
 
-	/** Responsibilities: _expression owner dispatch_. **/
-	private expression_owner(base_expression: ts.Expression): string {
-		if (ts.isCallExpression(base_expression)) {
+	/** Responsibilities: _callable expression ownership_. **/
+	private callable_expression_owner(base_expression: ts.Expression): string {
+		if (this._expression_shape.is_call_expression(base_expression)) {
 			return this.call_owner(base_expression.expression);
 		}
-		if (ts.isPropertyAccessExpression(base_expression) || ts.isElementAccessExpression(base_expression)) {
+		const member_access =
+			this._expression_shape.is_property_access(base_expression) ||
+			this._expression_shape.is_element_access(base_expression);
+		if (member_access) {
 			return this.method_owner(base_expression);
 		}
-		if (ts.isNewExpression(base_expression)) {
+		return "";
+	}
+
+	/** Responsibilities: _value expression ownership_. **/
+	private value_expression_owner(base_expression: ts.Expression): string {
+		if (this._expression_shape.is_new_expression(base_expression)) {
 			return this.new_instance_owner(base_expression);
 		}
-		if (ts.isIdentifier(base_expression)) {
+		if (this._expression_shape.is_identifier(base_expression)) {
 			return this.identifier_owner(base_expression);
 		}
-		if (base_expression.kind !== ts.SyntaxKind.ThisKeyword) {
-			return "";
+		if (base_expression.kind === ts.SyntaxKind.ThisKeyword) {
+			return this._context.this_receiver.owner(base_expression);
 		}
-		return this._context.this_receiver.owner(base_expression);
+		return "";
+	}
+
+	/** Responsibilities: _expression owner dispatch_. **/
+	private expression_owner(request: TypeScriptExpressionOwnerRequest): string {
+		const base_expression = request.base_expression;
+		const callable_owner = this.callable_expression_owner(base_expression);
+		if (callable_owner.length > 0) {
+			return callable_owner;
+		}
+		return this.value_expression_owner(base_expression);
 	}
 
 	/** Responsibilities: _receiver property side_. **/
@@ -82,7 +103,7 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 		if (receiver.kind === ts.SyntaxKind.ThisKeyword) {
 			return this._context.this_receiver.side(receiver);
 		}
-		if (ts.isIdentifier(receiver)) {
+		if (this._expression_shape.is_identifier(receiver)) {
 			if (this._context.reference_identity.class_receiver(receiver.text)) {
 				return "static";
 			}
@@ -126,19 +147,20 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 	/** Responsibilities: _reference owner setup_. **/
 	public constructor(context: TypeScriptReferenceExpressionOwnerContext) {
 		this._context = context;
+		this._expression_shape = context.ast_adapters.expressions.shape;
 	}
 
 	/** Responsibilities: _call expression owner lookup_. **/
 	public call_owner(callee: ts.Expression): string {
 		this._context.initializer.initialize();
-		if (ts.isIdentifier(callee)) {
+		if (this._expression_shape.is_identifier(callee)) {
 			const instance = this._context.instances.instance_owner(callee.text, callee);
 			if (instance.bound) {
 				return instance.value;
 			}
 			return this._context.call_returns.owner_for(callee.text, "", INSTANCE_PROPERTY_SIDE);
 		}
-		if (!ts.isPropertyAccessExpression(callee)) {
+		if (!this._expression_shape.is_property_access(callee)) {
 			return "";
 		}
 		return this.property_call_owner(callee);
@@ -147,7 +169,7 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 	/** Responsibilities: _member expression owner lookup_. **/
 	public method_owner(member_access: ts.AccessExpression): string {
 		this._context.initializer.initialize();
-		const base_owner = this.expression_owner(member_access.expression);
+		const base_owner = this.expression_owner({ base_expression: member_access.expression });
 		const side = this.receiver_side(member_access.expression);
 		const name = this._context.reference_identity.member_name(member_access);
 		return this.member_owner(base_owner, name, side);
@@ -155,16 +177,18 @@ export class TypeScriptReferenceExpressionOwner implements TypeScriptReferenceOw
 
 	/** Responsibilities: _property receiver owner lookup_. **/
 	public property_receiver_owner(property_access: ts.Expression): string {
-		if (!ts.isPropertyAccessExpression(property_access)) {
+		if (!this._expression_shape.is_property_access(property_access)) {
 			return "";
 		}
-		return this.expression_owner(property_access.expression);
+		return this.expression_owner({ base_expression: property_access.expression });
 	}
 
 	/** Responsibilities: _method reference resolution_. **/
 	public resolve_method_reference(request: TypeScriptMethodReferenceRequest): TypeScriptReferenceResolutionContract {
 		const expression = request.expression;
-		if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
+		const is_member_access =
+			this._expression_shape.is_property_access(expression) || this._expression_shape.is_element_access(expression);
+		if (is_member_access) {
 			return this.access_reference({ expression });
 		}
 		return new TypeScriptReferenceResolution("");

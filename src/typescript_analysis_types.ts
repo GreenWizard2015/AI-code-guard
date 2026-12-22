@@ -1,20 +1,14 @@
-import type { SharedParameterTypeSource } from "src/metrics/types";
-import type {
-	AstCallableNode,
-	AstClassNode,
-	ImportedFunction,
-	NamedLine,
-	NamedSymbol,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { SharedParameterTypeSource } from "src/analysis/metrics/types";
+import type { RuleContextContract, RuleContextState } from "src/linting/types";
 import type { CodeClass } from "src/model_types";
-import type { TypeScriptModuleSymbolReference } from "src/module-resolution/types";
 import type { ProjectNames, ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TestFileViolationCollectorContract } from "src/testing_protocols";
-import type { RuleContextContract, RuleContextState } from "src/types";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type { AstClassNode, ImportedFunction, NamedLine, NamedSymbol, NormalizedAstFile } from "src/types";
+import type { AstCallableNode } from "src/types";
 import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
@@ -53,12 +47,6 @@ export type CallableCallReferenceVisitor = (node: ts.Node, owner: string) => voi
 /** Responsibilities: _AST node verification inputs_. **/
 export type TypeScriptNodeVerificationRequest = {
 	readonly node: ts.Node;
-	readonly context: RuleContextContract;
-};
-
-/** Responsibilities: _new expression rule verification input_. **/
-export type TypeScriptNewExpressionVerificationRequest = {
-	readonly node: ts.NewExpression;
 	readonly context: RuleContextContract;
 };
 
@@ -157,7 +145,7 @@ export type TypeScriptClassMetricsBuildInput = {
 	readonly source_input: TypeScriptClassMetricsSourceInput;
 };
 export type TypeScriptClassMetricsSource = {
-	readonly classes_by_position: ReadonlyMap<number, AstClassNode>;
+	readonly class_nodes: readonly AstClassNode[];
 	readonly inherited_state_nodes: InheritedStateNodes;
 	readonly runtime_class_count: number;
 	readonly suppress_short_class: boolean;

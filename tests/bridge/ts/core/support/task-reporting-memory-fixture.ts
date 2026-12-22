@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
-import { REPORTING_PROJECT_ROOT } from "src/constants";
-import { RULE_DOCUMENT_PATHS_BY_ID } from "src/constants";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -14,14 +15,18 @@ import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type { IOContract } from "src/io/protocols";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { CallableFileIOFactory } from "tests/bridge/ts/core/types";
 
 /** Responsibilities: _rule documentation registration_, _review workspace preparation_. **/
 export class TaskReportingMemoryFixture {
+	private readonly _rule_ids: readonly string[];
+
 	/** Responsibilities: _rule documentation registration_. **/
 	private rule_documents(root: string, file_io: IOContract): void {
-		for (const paths of RULE_DOCUMENT_PATHS_BY_ID.values()) {
+		for (const rule_id of this._rule_ids) {
+			const paths = RULE_DOCUMENT_PATHS_BY_ID.get(rule_id) ?? [];
 			for (const path of paths) {
 				const file = resolve(root, path);
 				const rule_name = basename(path)
@@ -44,7 +49,7 @@ export class TaskReportingMemoryFixture {
 
 	/** Responsibilities: _review workspace preparation_. **/
 	private review_documents(file_io: IOContract): void {
-		const directory = join(REPORTING_PROJECT_ROOT, "docs", "agent");
+		const directory = join(PROJECT_ROOT, "docs", "agent");
 		file_io.create_directory(directory);
 		const prompt = `# Architecture review agent instructions\n${REVIEW_PATH_PLACEHOLDER}\n${REVIEW_PREAMBLE_PLACEHOLDER}\n`;
 		for (const file of REVIEW_DOCUMENT_NAMES) {
@@ -70,6 +75,11 @@ export class TaskReportingMemoryFixture {
 		return absolute_files;
 	}
 
+	/** Responsibilities: _fixture rule registry_. **/
+	public constructor() {
+		this._rule_ids = [...RULE_DATA_BY_ID.keys()];
+	}
+
 	/** Responsibilities: _fixture creation_. **/
 	public create(...fixture_file_inputs: ReadonlyMap<string, string>[]): TaskReportingMemoryWorkspace<InMemoryFileIO> {
 		const root = `/virtual/task-reporting-${randomUUID()}`;
@@ -80,8 +90,16 @@ export class TaskReportingMemoryFixture {
 		this.rule_documents(root, file_io);
 		this.agent_restriction_documents(root, file_io);
 		this.review_documents(file_io);
-		const documentation = new TaskRuleDocumentation(root, file_io);
-		return new TaskReportingMemoryWorkspace(root, file_io, documentation);
+		const documentation = new TaskRuleDocumentation(root, file_io, new NodePathAdapter());
+		const crypto_adapter = new NodeCryptoAdapter();
+		return new TaskReportingMemoryWorkspace({
+			root,
+			file_io,
+			documentation,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
+		});
 	}
 
 	/** Responsibilities: _custom IOContract fixture creation_. **/
@@ -95,7 +113,15 @@ export class TaskReportingMemoryFixture {
 		this.rule_documents(root, file_io);
 		this.agent_restriction_documents(root, file_io);
 		this.review_documents(file_io);
-		const documentation = new TaskRuleDocumentation(root, file_io);
-		return new TaskReportingMemoryWorkspace(root, file_io, documentation);
+		const documentation = new TaskRuleDocumentation(root, file_io, new NodePathAdapter());
+		const crypto_adapter = new NodeCryptoAdapter();
+		return new TaskReportingMemoryWorkspace({
+			root,
+			file_io,
+			documentation,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
+		});
 	}
 }

@@ -2,10 +2,12 @@ import { DocumentationValidationReport } from "documentation_validation/document
 import { DocumentationExampleGroup } from "documentation_validation/examples/documentation_example_group";
 import { RootRuleSectionValidation } from "documentation_validation/root_rule_section_validation";
 import { RuleDocumentationCatalog } from "documentation_validation/rule_documentation/rule_documentation_catalog";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 import { DocumentationLanguage, ExampleKind } from "documentation_validation/types";
 import type {
 	DocumentationDocumentStatus,
+	CliDocumentationValidationOptions,
 	DocumentationExample,
 	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
@@ -15,13 +17,13 @@ import type {
 	RuleDocumentationDocument,
 	RuleDocumentationLineCount,
 } from "documentation_validation/types";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _rule validation coordination_, _isolated example analysis_, _validation result delivery_. **/
 export class CliDocumentationValidation {
 	private readonly _catalog: RuleDocumentationCatalog;
 	private readonly _lint_runner: DocumentationExampleLintContract;
 	private readonly _executor: DocumentationExampleExecutorContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _document example outcomes_. **/
 	private document_results(document: RuleDocumentationDocument): ExampleResult[] {
@@ -31,15 +33,27 @@ export class CliDocumentationValidation {
 		}
 		const results: ExampleResult[] = [];
 		for (const kind of [ExampleKind.BAD, ExampleKind.GOOD]) {
-			const stored_examples = document.examples.get(kind);
-			let examples: readonly DocumentationExample[] = [];
-			if (stored_examples !== undefined) {
-				examples = stored_examples;
-			}
-			const group = new DocumentationExampleGroup(document, kind, examples, this._lint_runner, this._executor);
-			results.push(...group.results());
+			results.push(...this.kind_results(document, kind));
 		}
 		return results;
+	}
+
+	/** Responsibilities: _example kind evaluation_. **/
+	private kind_results(document: RuleDocumentationDocument, kind: ExampleKind): ExampleResult[] {
+		const stored_examples = document.examples.get(kind);
+		let examples: readonly DocumentationExample[] = [];
+		if (stored_examples !== undefined) {
+			examples = stored_examples;
+		}
+		const group = new DocumentationExampleGroup({
+			document,
+			kind,
+			examples,
+			lint_runner: this._lint_runner,
+			executor: this._executor,
+			path_adapter: this._path_adapter,
+		});
+		return group.results();
 	}
 
 	/** Responsibilities: _document result batch assembly_. **/
@@ -84,16 +98,11 @@ export class CliDocumentationValidation {
 	}
 
 	/** Responsibilities: _validator dependency ownership_. **/
-	public constructor(
-		root: string,
-		rule_ids: readonly string[],
-		lint_runner: DocumentationExampleLintContract,
-		executor: DocumentationExampleExecutorContract,
-		source_io: ProjectSourceIOContract,
-	) {
-		this._catalog = new RuleDocumentationCatalog(root, rule_ids, source_io);
-		this._lint_runner = lint_runner;
-		this._executor = executor;
+	public constructor(options: CliDocumentationValidationOptions) {
+		this._catalog = new RuleDocumentationCatalog(options.root, options.rule_ids, options.source_io, options.path_adapter);
+		this._lint_runner = options.lint_runner;
+		this._executor = options.executor;
+		this._path_adapter = options.path_adapter;
 	}
 
 	/** Responsibilities: _validation result assembly_. **/

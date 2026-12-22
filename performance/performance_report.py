@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import statistics
 from typing import TextIO
 
 from performance.constants import (
@@ -19,6 +18,7 @@ from performance.constants import (
 )
 from performance.performance_snapshot_files import PerformanceSnapshotFiles
 from performance.protocols import (
+    PerformanceAdaptersContract,
     PerformanceSnapshotIOContract,
     PerformanceSnapshotsContract,
 )
@@ -66,22 +66,29 @@ class PerformanceReport:
 
     def _timing_spread(self, values: list[float]) -> str:
         """Responsibilities: _timing spread formatting_."""
-        average = statistics.mean(values)
+        average = self._adapters.statistics().mean(values)
         deviation = 0.0
         if len(values) > 1:
-            deviation = statistics.pstdev(values)
+            deviation = self._adapters.statistics().population_standard_deviation(values)
         return f"{average:.1f} sec +- {deviation:.1f}"
 
-    def __init__(self, inputs: list[str], file_io: PerformanceSnapshotIOContract) -> None:
+    def __init__(
+        self,
+        inputs: list[str],
+        file_io: PerformanceSnapshotIOContract,
+        adapters: PerformanceAdaptersContract,
+    ) -> None:
         """Responsibilities: _performance report input initialization_."""
         self._inputs: list[str] = list(inputs)
         self._file_io: PerformanceSnapshotIOContract = file_io
+        self._adapters: PerformanceAdaptersContract = adapters
 
     def markdown(self) -> str:
         """Responsibilities: _performance summary markdown rendering_."""
         source = PerformanceSnapshotFiles(
             self._file_io.snapshot_paths(list(self._inputs)),
             self._file_io,
+            self._adapters,
         )
         if not source.source_available():
             raise ValueError(NO_PERFORMANCE_SNAPSHOTS_MESSAGE)

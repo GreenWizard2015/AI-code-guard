@@ -1,7 +1,7 @@
 import type { RawHookPayload, RawHookToolInput } from "src/core/support/task/review-agent/types";
 import type { HookPayload } from "src/model_types";
 
-/** Responsibilities: _provider hook payload normalization_, _Codex tool compatibility_. **/
+/** Responsibilities: _external hook entrypoint normalization_, _Codex tool compatibility_. **/
 export class HookPayloadNormalizer {
 	private readonly _review_prefix: string;
 	private readonly _review_start_ms: number;
@@ -9,7 +9,7 @@ export class HookPayloadNormalizer {
 	/** Responsibilities: _provider tool input boundary_. **/
 	private tool_input(value: RawHookToolInput): RawHookToolInput {
 		if (value === undefined || value === null || typeof value !== "object") {
-			return { command: "", cmd: "", file_path: "", path: "", patch: "", workdir: "", shell: "", login: false };
+			return { command: "", cmd: "", file_path: "", path: "", workdir: "", shell: "", login: false };
 		}
 		return value;
 	}
@@ -61,7 +61,6 @@ export class HookPayloadNormalizer {
 				command: this.command(input),
 				file_path: this.text(input.file_path),
 				path: this.text(input.path),
-				patch: this.text(input.patch),
 				workdir: this.text(input.workdir),
 				shell: this.text(input.shell),
 				login: input.login === true,

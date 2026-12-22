@@ -1,6 +1,6 @@
 import { TypeScriptArrayBindingElementAliases } from "src/parser/typescript-aliases/bindings/type_script_array_binding_element_aliases";
 import type { BindingAliasTraversalContract } from "src/parser/typescript-aliases/protocols";
-import type { BindingAliasesContract } from "src/runtime_protocols";
+import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
 import ts from "typescript";
 
@@ -8,13 +8,13 @@ import ts from "typescript";
 export class TypeScriptArrayBindingAliases implements BindingAliasTraversalContract {
 	private readonly _binding: ts.ArrayBindingPattern;
 	private readonly _initializer: ts.ArrayLiteralExpression;
-	private readonly _binding_aliases: BindingAliasesContract;
+	private readonly _binding_aliases: TypeScriptBindingAliasesAdapterProtocol;
 
 	/** Responsibilities: _array binding initialization_. **/
 	public constructor(
 		binding: ts.ArrayBindingPattern,
 		initializer: ts.ArrayLiteralExpression,
-		binding_aliases: BindingAliasesContract,
+		binding_aliases: TypeScriptBindingAliasesAdapterProtocol,
 	) {
 		this._binding = binding;
 		this._initializer = initializer;
@@ -34,7 +34,7 @@ export class TypeScriptArrayBindingAliases implements BindingAliasTraversalContr
 			if (value.done) {
 				break;
 			}
-			if (!ts.isBindingElement(element)) {
+			if (element.kind !== ts.SyntaxKind.BindingElement) {
 				continue;
 			}
 			const alias = new TypeScriptArrayBindingElementAliases(element, value.value, this._binding_aliases);

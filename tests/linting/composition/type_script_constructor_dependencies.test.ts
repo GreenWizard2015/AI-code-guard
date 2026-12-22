@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptConstructorDependencies } from "src/linting/composition/type_script_constructor_dependencies";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("constructor dependency traversal", () => {
@@ -10,7 +11,9 @@ describe("constructor dependency traversal", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const collector = new TypeScriptConstructorDependencies(new Set(["Outer", "Inner"]));
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const collector = new TypeScriptConstructorDependencies(new Set(["Outer", "Inner"]), ast_adapters);
 		const first = collector.collect_new_expressions(source);
 		const second = collector.collect_new_expressions(source);
 
@@ -27,7 +30,9 @@ describe("constructor dependency traversal", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const collector = new TypeScriptConstructorDependencies(new Set(["Service"]));
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const collector = new TypeScriptConstructorDependencies(new Set(["Service"]), ast_adapters);
 
 		expect(collector.collect_new_expressions(source)).toEqual(["Service", "Service"]);
 	});
@@ -41,7 +46,9 @@ describe("constructor dependency traversal", () => {
 			true,
 		);
 		const classes = source.statements.filter(ts.isClassDeclaration);
-		const collector = new TypeScriptConstructorDependencies(new Set(["Service", "Other"]));
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const collector = new TypeScriptConstructorDependencies(new Set(["Service", "Other"]), ast_adapters);
 
 		expect(classes.map((item) => collector.constructor_dependencies(item))).toEqual([["Service"], ["Other"]]);
 	});
@@ -55,7 +62,9 @@ describe("constructor dependency traversal", () => {
 			true,
 		);
 		const owner = source.statements.find(ts.isClassDeclaration);
-		const collector = new TypeScriptConstructorDependencies(new Set(["Service"]));
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const collector = new TypeScriptConstructorDependencies(new Set(["Service"]), ast_adapters);
 		let dependencies: string[] = [];
 		if (owner !== undefined) {
 			dependencies = collector.constructor_dependencies(owner);

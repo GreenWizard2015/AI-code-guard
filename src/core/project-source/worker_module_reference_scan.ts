@@ -1,11 +1,24 @@
 import type { WorkerModuleReferences } from "src/core/project-source/types";
 import type { WorkerEntryPathRequest, WorkerUrlPathsContract } from "src/core/project-source/types";
-import ts from "typescript";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _Worker import names_, _Worker constructor paths_. **/
 export class WorkerModuleReferenceScan {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _url_paths: WorkerUrlPathsContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 	private readonly _worker_names: Set<string>;
 	private readonly _paths_by_field: Map<string, readonly string[]>;
 	private readonly _constructions: ts.NewExpression[];
@@ -25,10 +38,10 @@ export class WorkerModuleReferenceScan {
 
 	/** Responsibilities: _Worker module import bindings_. **/
 	private worker_named_imports(statement: ts.Statement): readonly ts.ImportSpecifier[] {
-		if (!ts.isImportDeclaration(statement)) {
+		if (!this._module_bindings.is_import_declaration(statement)) {
 			return [];
 		}
-		if (!ts.isStringLiteral(statement.moduleSpecifier)) {
+		if (!this._expression_literals.is_string_literal(statement.moduleSpecifier)) {
 			return [];
 		}
 		const module_name = statement.moduleSpecifier.text;
@@ -48,7 +61,7 @@ export class WorkerModuleReferenceScan {
 		if (bindings === undefined) {
 			return [];
 		}
-		if (!ts.isNamedImports(bindings)) {
+		if (!this._module_bindings.is_named_imports(bindings)) {
 			return [];
 		}
 		return bindings.elements;
@@ -63,7 +76,7 @@ export class WorkerModuleReferenceScan {
 				continue;
 			}
 			this.collect_node_reference(node);
-			ts.forEachChild(node, (child) => {
+			this._traversal.for_each_child(node, (child) => {
 				pending.push(child);
 			});
 		}
@@ -71,23 +84,23 @@ export class WorkerModuleReferenceScan {
 
 	/** Responsibilities: _Worker reference node classification_. **/
 	private collect_node_reference(node: ts.Node): void {
-		if (ts.isBinaryExpression(node)) {
+		if (this._expression_shape.is_binary_expression(node)) {
 			this.collect_worker_field(node);
 		}
-		if (ts.isNewExpression(node)) {
+		if (this._expression_shape.is_new_expression(node)) {
 			this.collect_worker_construction(node);
 		}
 	}
 
 	/** Responsibilities: _Worker URL field collection_. **/
 	private collect_worker_field(expression: ts.BinaryExpression): void {
-		if (expression.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
+		if (!this._expression_shape.assignment_operator(expression.operatorToken.kind)) {
 			return;
 		}
 		if (!this.this_property_assignment(expression.left)) {
 			return;
 		}
-		if (!ts.isPropertyAccessExpression(expression.left)) {
+		if (!this._expression_shape.is_property_access(expression.left)) {
 			return;
 		}
 		const request: WorkerEntryPathRequest = { expression: expression.right, source_file: this._source_file };
@@ -101,15 +114,15 @@ export class WorkerModuleReferenceScan {
 
 	/** Responsibilities: _Worker instance field classification_. **/
 	private this_property_assignment(expression: ts.Expression): boolean {
-		if (!ts.isPropertyAccessExpression(expression)) {
+		if (!this._expression_shape.is_property_access(expression)) {
 			return false;
 		}
-		return expression.expression.kind === ts.SyntaxKind.ThisKeyword;
+		return this._expression_shape.this_expression({ node: expression.expression });
 	}
 
 	/** Responsibilities: _Worker constructor matching_. **/
 	private collect_worker_construction(expression: ts.NewExpression): void {
-		if (!ts.isIdentifier(expression.expression)) {
+		if (!this._expression_shape.is_identifier(expression.expression)) {
 			return;
 		}
 		if (this._worker_names.has(expression.expression.text)) {
@@ -137,19 +150,27 @@ export class WorkerModuleReferenceScan {
 
 	/** Responsibilities: _Worker constructor field paths_. **/
 	private field_paths(argument: ts.Expression): readonly string[] {
-		if (!ts.isPropertyAccessExpression(argument)) {
+		if (!this._expression_shape.is_property_access(argument)) {
 			return [];
 		}
-		if (argument.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+		if (!this._expression_shape.this_expression({ node: argument.expression })) {
 			return [];
 		}
 		return this._paths_by_field.get(argument.name.text) ?? [];
 	}
 
 	/** Responsibilities: _Worker source initialization_. **/
-	public constructor(source_file: ts.SourceFile, url_paths: WorkerUrlPathsContract) {
+	public constructor(
+		source_file: ts.SourceFile,
+		url_paths: WorkerUrlPathsContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._source_file = source_file;
 		this._url_paths = url_paths;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._traversal = ast_adapters.compiler.traversal;
+		this._expression_literals = ast_adapters.expressions.literals;
+		this._expression_shape = ast_adapters.expressions.shape;
 		this._worker_names = new Set();
 		this._paths_by_field = new Map();
 		this._constructions = [];

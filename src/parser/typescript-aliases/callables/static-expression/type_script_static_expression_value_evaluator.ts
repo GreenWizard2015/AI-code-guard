@@ -1,6 +1,11 @@
 import type { TypeScriptExpressionValueQuery } from "src/parser/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionOperationsContract } from "src/shared_services_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptStaticExpressionValueEvaluatorOptions } from "src/parser/typescript-aliases/callables/types";
 import ts from "typescript";
 
 /** Responsibilities: _static expression value evaluation_, _branch equivalence resolution_. **/
@@ -9,6 +14,8 @@ export class TypeScriptStaticExpressionValueEvaluator {
 	private readonly _operations: StaticExpressionOperationsContract;
 	private readonly _literal_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _expression_names: ExpressionNamesContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
 
 	/** Responsibilities: _static literal component lookup_. **/
 	private literal_part(query: TypeScriptExpressionValueQuery): string {
@@ -17,10 +24,10 @@ export class TypeScriptStaticExpressionValueEvaluator {
 		if (this._literal_kinds.has(current.kind)) {
 			return this._expression_names.static_property_name(current);
 		}
-		if (ts.isTemplateExpression(current)) {
+		if (this._expression_shape.is_template_expression(current)) {
 			return this.template_value(current);
 		}
-		if (!ts.isIdentifier(current)) {
+		if (!this._expression_shape.is_identifier(current)) {
 			return "";
 		}
 		const value = this._values.get(current.text);
@@ -62,10 +69,10 @@ export class TypeScriptStaticExpressionValueEvaluator {
 	/** Responsibilities: _atomic branch value lookup_. **/
 	private atomic_branch_value(query: TypeScriptExpressionValueQuery): string {
 		const { expression } = query;
-		if (this._literal_kinds.has(expression.kind) || ts.isTemplateExpression(expression)) {
+		if (this._literal_kinds.has(expression.kind) || expression.kind === ts.SyntaxKind.TemplateExpression) {
 			return this.literal_part({ expression });
 		}
-		if (!ts.isIdentifier(expression)) {
+		if (!this._expression_shape.is_identifier(expression)) {
 			return "";
 		}
 		const value = this._values.get(expression.text);
@@ -82,10 +89,10 @@ export class TypeScriptStaticExpressionValueEvaluator {
 		if (atomic_value.length > 0) {
 			return atomic_value;
 		}
-		if (ts.isConditionalExpression(current)) {
+		if (this._expression_wrappers.is_conditional_expression(current)) {
 			return this.equal_branch_value(current.whenTrue, current.whenFalse);
 		}
-		if (ts.isBinaryExpression(current)) {
+		if (this._expression_shape.is_binary_expression(current)) {
 			return this.binary_branch_value(current);
 		}
 		return "";
@@ -114,16 +121,13 @@ export class TypeScriptStaticExpressionValueEvaluator {
 	}
 
 	/** Responsibilities: _expression value evaluation context_. **/
-	public constructor(
-		values: ReadonlyMap<string, string>,
-		operations: StaticExpressionOperationsContract,
-		literal_kinds: ReadonlySet<ts.SyntaxKind>,
-		expression_names: ExpressionNamesContract,
-	) {
-		this._values = values;
-		this._operations = operations;
-		this._literal_kinds = literal_kinds;
-		this._expression_names = expression_names;
+	public constructor(options: TypeScriptStaticExpressionValueEvaluatorOptions) {
+		this._values = options.values;
+		this._operations = options.operations;
+		this._literal_kinds = options.literal_kinds;
+		this._expression_names = options.expression_names;
+		this._expression_shape = options.expression_adapters.shape;
+		this._expression_wrappers = options.expression_adapters.wrappers;
 	}
 
 	/** Responsibilities: _static expression branch value_. **/
@@ -133,10 +137,10 @@ export class TypeScriptStaticExpressionValueEvaluator {
 		if (atomic_value.length > 0) {
 			return atomic_value;
 		}
-		if (ts.isConditionalExpression(current)) {
+		if (this._expression_wrappers.is_conditional_expression(current)) {
 			return this.equal_branch_value(current.whenTrue, current.whenFalse);
 		}
-		if (ts.isBinaryExpression(current)) {
+		if (this._expression_shape.is_binary_expression(current)) {
 			return this.binary_branch_value(current);
 		}
 		return "";
@@ -148,7 +152,7 @@ export class TypeScriptStaticExpressionValueEvaluator {
 		if (this._literal_kinds.has(current.kind)) {
 			return this._expression_names.static_property_name(current);
 		}
-		if (!ts.isTemplateExpression(current)) {
+		if (!this._expression_shape.is_template_expression(current)) {
 			return "";
 		}
 		return this.template_value(current);

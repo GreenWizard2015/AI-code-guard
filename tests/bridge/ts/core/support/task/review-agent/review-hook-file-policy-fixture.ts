@@ -8,9 +8,9 @@ export class ReviewHookFilePolicyFixture {
 	public readonly _io: InMemoryFileIO;
 
 	/** Responsibilities: _virtual review project initialization_. **/
-	public constructor(name: string) {
+	public constructor(name: string, io: InMemoryFileIO) {
 		this._root = `/virtual/${name}`;
-		this._io = new InMemoryFileIO();
+		this._io = io;
 	}
 
 	/** Responsibilities: _review project preparation_. **/

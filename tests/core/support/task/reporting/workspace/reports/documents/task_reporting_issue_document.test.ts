@@ -1,23 +1,28 @@
 import "src/core/project-context/lint_project_context_creator";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
+import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("coding-lint task issue documents", () => {
 	test("shares each identical problem and hint once", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(
-			[scenario.violation("a.ts", 1, "parse-error", 3), scenario.violation("b.ts", 1, "parse-error", 3)],
+			[scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")],
 			{
 				batch_size: 10,
-				policy: "all",
 				skip_review: false,
 			},
 		);
@@ -36,15 +41,19 @@ describe("coding-lint task issue documents", () => {
 	});
 
 	test("keeps file sections and source-line entries for both files", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(
-			[scenario.violation("a.ts", 1, "parse-error", 3), scenario.violation("b.ts", 1, "parse-error", 3)],
-			{ batch_size: 10, policy: "all", skip_review: false },
+			[scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")],
+			{ batch_size: 10, skip_review: false },
 		);
 		const document = scenario.documents(fixture, output).report_details;
 		expect({
@@ -57,17 +66,21 @@ describe("coding-lint task issue documents", () => {
 	});
 
 	test("prints each source line for matching diagnostics", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const violations = [
-			scenario.violation("a.ts", 1, "parse-error", 3),
-			scenario.violation("b.ts", 1, "parse-error", 3),
+			scenario.violation("a.ts", 1, "parse-error"),
+			scenario.violation("b.ts", 1, "parse-error"),
 		];
-		const output = reporting.format(violations, { batch_size: 10, policy: "all", skip_review: false });
+		const output = reporting.format(violations, { batch_size: 10, skip_review: false });
 		const document = scenario.documents(fixture, output).report_details;
 		const line_count = document.split("- Line 1:").length - 1;
 
@@ -79,11 +92,15 @@ describe("coding-lint task issue documents", () => {
 			["a.ts", "const alpha = 1;\n"],
 			["b.ts", "const beta = 2;\n"],
 		]);
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(files);
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(
 			[
@@ -93,7 +110,7 @@ describe("coding-lint task issue documents", () => {
 					message: "rename alpha",
 					hint: "alpha correction",
 					rule_id: "naming",
-					priority: 3,
+					scope_category: "file",
 				}),
 				new ViolationValue({
 					file: "b.ts",
@@ -101,10 +118,10 @@ describe("coding-lint task issue documents", () => {
 					message: "rename beta",
 					hint: "beta correction",
 					rule_id: "naming",
-					priority: 3,
+					scope_category: "file",
 				}),
 			],
-			{ batch_size: 10, policy: "all", skip_review: false },
+			{ batch_size: 10, skip_review: false },
 		);
 		const document = scenario.documents(fixture, output).report_details;
 		const alpha_start = document.indexOf(`## ${fixture._root}/a.ts`);
@@ -129,15 +146,18 @@ describe("coding-lint task issue documents", () => {
 	});
 
 	test("writes a single problem and hint beside its source line", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
-		const output = reporting.format([scenario.violation("a.ts", 1, "parse-error", 3)], {
+		const output = reporting.format([scenario.violation("a.ts", 1, "parse-error")], {
 			batch_size: 10,
-			policy: "all",
 			skip_review: false,
 		});
 		const document = scenario.documents(fixture, output).report_details;
@@ -157,11 +177,15 @@ describe("coding-lint task issue documents", () => {
 	});
 
 	test("keeps unique problems and writes a shared hint once", () => {
-		const scenario = new TaskReportingScenario();
+		const scenario = new TaskReportingScenario(new TaskReportingMemoryFixture());
 		const fixture = scenario.create_fixture(scenario.reporting_files());
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		const output = reporting.format(
 			[
@@ -171,7 +195,7 @@ describe("coding-lint task issue documents", () => {
 					message: "first name",
 					hint: "rename the symbol",
 					rule_id: "naming",
-					priority: 3,
+					scope_category: "file",
 				}),
 				new ViolationValue({
 					file: "b.ts",
@@ -179,10 +203,10 @@ describe("coding-lint task issue documents", () => {
 					message: "second name",
 					hint: "rename the symbol",
 					rule_id: "naming",
-					priority: 3,
+					scope_category: "file",
 				}),
 			],
-			{ batch_size: 10, policy: "all", skip_review: false },
+			{ batch_size: 10, skip_review: false },
 		);
 		const document = scenario.documents(fixture, output).report_details;
 		expect({

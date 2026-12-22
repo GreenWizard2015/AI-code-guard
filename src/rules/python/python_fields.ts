@@ -1,41 +1,43 @@
-import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
+import { spawn, spawnSync } from "node:child_process";
+import { ClassFieldFiles, ImportedFunction, NormalizedAstFile } from "src/types";
 import type { StringSetMap } from "src/analysis_types";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
+import { LintStageTimer } from "src/lint_stage_timer";
 import { RULE_IDS } from "src/linting/constants";
-import type {
-	AstClassNode,
-	ClassFieldFiles,
-	ImportedFunction,
-	NormalizedAstFile,
-} from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type {
-	ClassField,
 	FieldContext,
 	PythonClassFieldCollectionOptions,
-	PythonClassFieldReference,
 	PythonProjectFieldContext,
 	PythonProjectFieldSource,
-} from "src/model_types";
+} from "src/model/python_field_types";
+import type { ClassField, PythonClassFieldReference } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { PythonImportResolution } from "src/rules/python/python_import_resolution";
 import type { LintSourceRecordData } from "src/source_types";
 import type { PythonProjectImportContext } from "src/source_types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _Python class-field imports_, _function ownership_. **/
 export class PythonFields {
 	private readonly extension = ".py";
 	private readonly _field_rule: string;
 	private readonly _import_context: PythonProjectImportContext;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _reporting_root: string;
 
 	/** Responsibilities: _class-field rule mapping_. **/
 	private field_issue(file: string, root: string, field: ClassField): ViolationContract {
 		const rule = new DiagnosticRule(this._field_rule);
 		return rule.parameterized_violation(
-			relative(root, file),
+			this._path_adapter.relative(root, file),
 			field.line + 1,
 			new RuleParameters(
 				new Map<RuleParameterName, string>([
@@ -96,10 +98,18 @@ export class PythonFields {
 		if (source !== undefined) {
 			return source.normalized_ast;
 		}
-		const python_ast_bridge = new PythonAstBridge();
-		const python_ast_options = python_ast_bridge.options();
+		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
+		const crypto_adapter = new NodeCryptoAdapter();
+		const python_ast_bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: this._reporting_root,
+			path_adapter: this._path_adapter,
+			crypto_adapter,
+			unique_token_adapter: crypto_adapter,
+		});
+		const python_ast_options = python_ast_bridge.options(new LintStageTimer());
 		const parser = new PythonAstData(python_ast_options);
-		return parser.source_ast(readFileSync(source_path, "utf8"));
+		return parser.source_ast(python_ast_bridge._file_io.file(source_path).file_text());
 	}
 
 	/** Responsibilities: _project function index_. **/
@@ -166,9 +176,11 @@ export class PythonFields {
 	}
 
 	/** Responsibilities: _Python import context_. **/
-	public constructor(import_context: PythonProjectImportContext) {
+	public constructor(import_context: PythonProjectImportContext, path_adapter: NodePathAdapterProtocol, reporting_root: string) {
 		this._field_rule = RULE_IDS.class_field_import;
 		this._import_context = import_context;
+		this._path_adapter = path_adapter;
+		this._reporting_root = reporting_root;
 	}
 
 	/** Responsibilities: _per-file class-field imports_. **/

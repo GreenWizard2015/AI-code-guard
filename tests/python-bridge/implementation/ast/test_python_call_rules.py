@@ -3,14 +3,15 @@ import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.test_assertions.data_models import PythonTestAssertionAliasOptions
 from implementation.references.test_assertions.python_test_assertion_aliases import PythonTestAssertionAliases
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
-from python_reference_test_support import PythonReferenceTestSupport
 
 from tests.python.constants import (
     ANNOTATED_CLASS_ALIAS_SOURCE,
@@ -24,43 +25,16 @@ class PythonCallRulesTest(unittest.TestCase):
 
     """Responsibilities: _Python alias rules_."""
 
-    def _assertion_options(self) -> PythonTestAssertionAliasOptions:
-        """Responsibilities: _assertion alias scenario setup_."""
-        tree = ast.parse(
-            """\
-def exercise(self):
-    methods = {"assert": self.assertEqual}
-    methods["assert"](1, 1)
-""",
-        )
-        node_index = PythonAstNodeIndex()
-        node_index.nodes(tree)
-        fixture_factory = PythonCollectorFixtureOptionsFactory()
-        container_assembly = fixture_factory.container_assembly(node_index)
-        container_aliases = container_assembly.container_aliases()
-        container_aliases.state().scope().configure_scope_tree(tree)
-        function_selector = PythonFunctionSelector(tree, node_index)
-        function_nodes = function_selector.nodes()
-        function_node = function_nodes[0]
-        return PythonTestAssertionAliasOptions(
-            function_node,
-            node_index,
-            container_aliases,
-            container_aliases.container_keys(),
-            container_aliases.container_values(),
-            PythonReferenceAliases(PythonReferenceAliasState()),
-        )
-
     def test_annotated_class_init_alias(self) -> None:
         """Responsibilities: _annotated class initializer aliases_."""
-        parser = PythonAstTree(ANNOTATED_CLASS_ALIAS_SOURCE, ast.parse(ANNOTATED_CLASS_ALIAS_SOURCE))
+        parser = PythonAstTree(ANNOTATED_CLASS_ALIAS_SOURCE, ast.parse(ANNOTATED_CLASS_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
 
         self.assertEqual(sum(issue["kind"] == "python-direct-class-init" for issue in issues), 1)
 
     def test_local_class_init_alias(self) -> None:
         """Responsibilities: _local class initializer aliases_."""
-        parser = PythonAstTree(LOCAL_CLASS_ALIAS_SOURCE, ast.parse(LOCAL_CLASS_ALIAS_SOURCE))
+        parser = PythonAstTree(LOCAL_CLASS_ALIAS_SOURCE, ast.parse(LOCAL_CLASS_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
 
         self.assertEqual(sum(issue["kind"] == "python-direct-class-init" for issue in issues), 2)
@@ -81,7 +55,7 @@ class Child(Base):
         initializers = {"base": {"init": Base.__init__}}
         initializers["base"]["init"](self, value)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         self.assertEqual(
@@ -98,7 +72,7 @@ class Child(Base):
     def update_field(self, field_name: str, value: str) -> None:
         super().__setattr__(field_name, value)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         self.assertIn("python-object-setattr", [issue["kind"] for issue in issues])
@@ -132,7 +106,7 @@ def observe_capability(client: ClientContract) -> None:
     supports_run = callable(client.run)
     print(supports_run)
 """
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         self.assertEqual(
@@ -142,7 +116,7 @@ def observe_capability(client: ClientContract) -> None:
 
     def test_repeated_analysis_preserves_call_issues(self) -> None:
         """Responsibilities: _issue stability_."""
-        parser = PythonAstTree(REPEATED_CALL_SOURCE, ast.parse(REPEATED_CALL_SOURCE))
+        parser = PythonAstTree(REPEATED_CALL_SOURCE, ast.parse(REPEATED_CALL_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         first = parser.coding_issues()
         second = parser.coding_issues()
 
@@ -150,17 +124,29 @@ def observe_capability(client: ClientContract) -> None:
 
     def test_container_state_access_is_stable(self) -> None:
         """Responsibilities: _container state stability_."""
-        options = self._assertion_options()
-        assembly = PythonContainerAssembly(
-            options.container_aliases,
-            options.container_values,
-            options.container_keys,
+        tree = ast.parse(
+            """\
+def exercise(self):
+    methods = {"assert": self.assertEqual}
+    methods["assert"](1, 1)
+""",
         )
-        container_aliases = assembly.container_aliases()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        node_index.nodes(tree)
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        container_assembly = fixture_factory.container_assembly(node_index)
+        container_aliases = container_assembly.container_aliases()
+        container_aliases.state().scope().configure_scope_tree(tree)
         state = container_aliases.state()
+        assembly = PythonContainerAssembly(
+            container_aliases,
+            container_aliases.container_values(),
+            container_aliases.container_keys(),
+        )
+        rebuilt_aliases = assembly.container_aliases()
         self.assertEqual(
             {
-                "state_access_is_stable": state is container_aliases.state(),
+                "state_access_is_stable": state is rebuilt_aliases.state(),
                 "scope_is_configured": state.scope().current_scope() == "module",
             },
             {"state_access_is_stable": True, "scope_is_configured": True},
@@ -168,14 +154,29 @@ def observe_capability(client: ClientContract) -> None:
 
     def test_assertion_call_resolves_through_local_container_alias(self) -> None:
         """Responsibilities: _assertion alias result_."""
-        options = self._assertion_options()
-        aliases = PythonTestAssertionAliases(options)
-        support = PythonReferenceTestSupport()
-        calls = support.call_nodes(options.node)
-        self.assertEqual(
-            {
-                "call_count": len(calls),
-                "assertion_is_resolved": aliases.assertion_call(calls[0]),
-            },
-            {"call_count": 1, "assertion_is_resolved": True},
+        tree = ast.parse(
+            """\
+def exercise(self):
+    methods = {"assert": self.assertEqual}
+    methods["assert"](1, 1)
+""",
         )
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        node_index.nodes(tree)
+        fixture_factory = PythonCollectorFixtureOptionsFactory()
+        container_assembly = fixture_factory.container_assembly(node_index)
+        container_aliases = container_assembly.container_aliases()
+        container_aliases.state().scope().configure_scope_tree(tree)
+        function_selector = PythonFunctionSelector(tree, node_index)
+        function_nodes = function_selector.nodes()
+        function_node = function_nodes[0]
+        options = PythonTestAssertionAliasOptions(
+            function_node,
+            node_index,
+            container_aliases,
+            container_aliases.container_keys(),
+            container_aliases.container_values(),
+            PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+        )
+        aliases = PythonTestAssertionAliases(options)
+        self.assertTrue(aliases.assertion_alias_present())

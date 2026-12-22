@@ -2,6 +2,8 @@ import type { TypeScriptInstanceStoreContract, TypeScriptPropertyStateContract }
 import type { DestructuredAlias } from "src/model/types";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
 import type { TypeScriptVariableInstanceAliasOptions } from "src/parser/references/identity/instances/protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { InstanceAliasResolversContract } from "src/types";
 import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptReferenceBindingContract } from "src/typescript_analysis_protocols";
@@ -19,15 +21,17 @@ export class TypeScriptVariableInstanceAlias {
 	private readonly _object_properties: TypeScriptObjectPropertyCollectorContract;
 	private readonly _reference_helpers: TypeScriptReferenceBindingContract;
 	private readonly _call_return_analysis: TypeScriptCallReturnAnalysisContract;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _variable binding name collection_. **/
 	private binding_names(name: ts.BindingName): readonly string[] {
-		if (ts.isIdentifier(name)) {
+		if (this._expression_shape.is_identifier(name)) {
 			return [name.text];
 		}
 		const names: string[] = [];
 		for (const element of name.elements) {
-			if (ts.isBindingElement(element)) {
+			if (element.kind === ts.SyntaxKind.BindingElement) {
 				names.push(...this.binding_names(element.name));
 			}
 		}
@@ -50,7 +54,7 @@ export class TypeScriptVariableInstanceAlias {
 	/** Responsibilities: _destructured initializer alias registration_. **/
 	private append_destructured_initializer(binding_pattern: ts.BindingPattern, source_expression: ts.Expression): void {
 		let aliases: readonly DestructuredAlias[] = [];
-		if (ts.isObjectBindingPattern(binding_pattern)) {
+		if (binding_pattern.kind === ts.SyntaxKind.ObjectBindingPattern) {
 			aliases = this._properties.destructured_aliases(
 				binding_pattern,
 				this._source_file,
@@ -93,8 +97,22 @@ export class TypeScriptVariableInstanceAlias {
 			return true;
 		}
 		this._object_properties.appended(this._node, expression);
-		if (ts.isCallExpression(expression)) {
+		if (this._expression_shape.is_call_expression(expression)) {
 			return this.append_call_owner(expression);
+		}
+		return false;
+	}
+
+
+	/** Responsibilities: _destructured initializer alias registration_. **/
+	private append_binding_initializer(binding_name: ts.BindingName, initializer: ts.Expression): boolean {
+		if (this._member_declarations.is_object_pattern(binding_name)) {
+			this.append_destructured_initializer(binding_name, initializer);
+			return true;
+		}
+		if (this._member_declarations.is_array_pattern(binding_name)) {
+			this.append_destructured_initializer(binding_name, initializer);
+			return true;
 		}
 		return false;
 	}
@@ -103,25 +121,26 @@ export class TypeScriptVariableInstanceAlias {
 	public constructor(context: TypeScriptVariableInstanceAliasOptions) {
 		this._node = context.node;
 		this._owner = context.owner;
-		this._source_file = context.source_file;
-		this._instances = context.instances;
-		this._properties = context.properties;
-		this._resolvers = context.resolvers;
+		this._source_file = context.shared.source_file;
+		this._instances = context.shared.instances;
+		this._properties = context.shared.properties;
+		this._resolvers = context.shared.resolvers;
 		this._object_properties = context.object_properties;
 		this._reference_helpers = context.reference_helpers;
-		this._call_return_analysis = context.call_return_analysis;
+		this._call_return_analysis = context.shared.call_return_analysis;
+		this._expression_shape = context.shared.expression_shape;
+		this._member_declarations = context.shared.member_declarations;
 	}
 
 	/** Responsibilities: _variable initializer alias registration_. **/
 	public append_initializer(initializer: ts.Expression): boolean {
 		const binding_name = this._node.name;
-		if (ts.isObjectBindingPattern(binding_name) || ts.isArrayBindingPattern(binding_name)) {
-			this.append_destructured_initializer(binding_name, initializer);
+		if (this.append_binding_initializer(binding_name, initializer)) {
 			return true;
 		}
-		const name_is_id = ts.isIdentifier(binding_name);
-		const value_is_id = ts.isIdentifier(initializer);
-		if (name_is_id && value_is_id) {
+		const identifier_alias = this._expression_shape.is_identifier(binding_name)
+			&& this._expression_shape.is_identifier(initializer);
+		if (identifier_alias) {
 			const alias_recorded = this.append_reference_alias(initializer);
 			if (alias_recorded) {
 				return true;

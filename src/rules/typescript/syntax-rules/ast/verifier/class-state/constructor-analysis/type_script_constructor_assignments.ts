@@ -1,6 +1,10 @@
 import { TypeScriptConstructorParameters } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/constructor-analysis/type_script_constructor_parameters";
 import { TypeScriptAstTypeShape } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_ast_type_shape";
 import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
 	TypeScriptClassFieldClassifierContract,
 	TypeScriptClassFieldReadIndex,
 	TypeScriptConstructorAssignmentsContract,
@@ -13,6 +17,8 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 	private readonly _constructor: ts.ConstructorDeclaration;
 	private readonly _fields: TypeScriptClassFieldReadIndex;
 	private readonly _classifier: TypeScriptClassFieldClassifierContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 	private readonly _parameters: TypeScriptConstructorParametersContract;
 	private readonly _names: ReadonlySet<string>;
 
@@ -36,10 +42,11 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 		if (current === undefined) {
 			return;
 		}
-		if (ts.isBinaryExpression(current)) {
-			assignments.push(current);
-		}
-		ts.forEachChild(current, (child) => {
+		this._typescript.expression_construction.binary_expression(current).visit(
+			(assignment) => assignments.push(assignment),
+			() => undefined,
+		);
+		this._typescript.traversal.for_each_child(current, (child) => {
 			pending.push(child);
 		});
 	}
@@ -49,16 +56,18 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 		if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return "";
 		}
-		if (!ts.isPropertyAccessExpression(node.left)) {
-			return "";
-		}
-		if (node.left.expression.kind !== ts.SyntaxKind.ThisKeyword) {
-			return "";
-		}
-		if (!this.constructor_value(node.right)) {
-			return "";
-		}
-		return node.left.name.text;
+		return this._typescript.expression_shape.property_access_expression(node.left).visit(
+			(left) => {
+				if (left.expression.kind !== ts.SyntaxKind.ThisKeyword) {
+					return "";
+				}
+				if (!this.constructor_value(node.right)) {
+					return "";
+				}
+				return left.name.text;
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _constructor value recognition_. **/
@@ -66,22 +75,38 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 		if (this.source_is_parameter(expression)) {
 			return true;
 		}
-		if (ts.isNewExpression(expression)) {
-			return true;
-		}
-		if (ts.isCallExpression(expression)) {
-			return true;
-		}
-		return ts.isObjectLiteralExpression(expression);
+		return this._typescript.expression_construction.new_expression(expression).visit(
+				() => true,
+				() =>
+					this._typescript.expression_construction.call_expression(expression).visit(
+						() => true,
+						() =>
+							this._typescript.expression_shape.object_literal_expression(expression).visit(
+								() => true,
+								() => false,
+							),
+					),
+			);
 	}
 
 	/** Responsibilities: _parameter source recognition_. **/
 	private source_is_parameter(expression: ts.Expression): boolean {
 		let source = expression;
-		while (ts.isPropertyAccessExpression(source)) {
-			source = source.expression;
+		let property_access = this._typescript.expression_shape.property_access_expression(source).visit(
+			(access) => access,
+			() => undefined,
+		);
+		while (property_access !== undefined) {
+			source = property_access.expression;
+			property_access = this._typescript.expression_shape.property_access_expression(source).visit(
+				(access) => access,
+				() => undefined,
+			);
 		}
-		return ts.isIdentifier(source) && this._names.has(source.text);
+		return this._typescript.syntax.identifier(source).visit(
+			(identifier) => this._names.has(identifier.text),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _dependency assignment classification_. **/
@@ -122,7 +147,11 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 		if (parameter.type === undefined) {
 			return false;
 		}
-		const shape = new TypeScriptAstTypeShape(parameter.type);
+		const shape = new TypeScriptAstTypeShape(
+			parameter.type,
+			this._ast_adapters.module_analysis.type_nodes,
+			this._ast_adapters.expressions.shape,
+		);
 		if (shape.scalar_type()) {
 			return false;
 		}
@@ -138,11 +167,11 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 			if (!this._parameters.property_modifier(parameter)) {
 				continue;
 			}
-			if (!ts.isIdentifier(parameter.name)) {
-				continue;
-			}
-			const field_name = parameter.name.text;
-			if (this.retains_parameter_state(parameter, field_name)) {
+			const retains_parameter = this._typescript.syntax.identifier(parameter.name).visit(
+				(name) => this.retains_parameter_state(parameter, name.text),
+				() => false,
+			);
+			if (retains_parameter) {
 				return true;
 			}
 		}
@@ -154,11 +183,14 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 		constructor_node: ts.ConstructorDeclaration,
 		fields: TypeScriptClassFieldReadIndex,
 		classifier: TypeScriptClassFieldClassifierContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
 	) {
 		this._constructor = constructor_node;
 		this._fields = fields;
 		this._classifier = classifier;
-		this._parameters = new TypeScriptConstructorParameters(constructor_node);
+		this._ast_adapters = ast_adapters;
+		this._typescript = ast_adapters.typescript;
+		this._parameters = new TypeScriptConstructorParameters(constructor_node, ast_adapters);
 		this._names = this._parameters.parameter_names();
 	}
 

@@ -1,18 +1,27 @@
 import { describe, expect, test } from "@jest/globals";
-import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { ProductionTestImportAnalyzer } from "src/rules/architecture/production_test_import_analyzer";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("production test import lint", () => {
 	test("reports TypeScript production imports and allows tests to import production", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"src/consumer.ts": "import { helper } from '../tests/support/helper'; helper();",
 				"tests/support/helper.ts": "export const helper = (): void => {};",
@@ -55,14 +64,22 @@ describe("production test import lint", () => {
 	});
 
 	test("reports Python production imports of test modules and submodules", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
-		const context_factory = new LintProjectContextCreator(
-			test_fixture.python_ast_data(),
-			new ProjectAnalysisIdentity(file_io),
-			new SourceText(),
+		const project_context_adapters = project_context_adapters_1;
+		const context_factory = new LintProjectContextCreator({
+			project_context_adapters,
+			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
+			python_ast_parser: test_fixture.python_ast_data(),
+			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			source_io: new SourceText(),
 			file_io,
-		);
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			map_cache: new SourceFileMapCache(),
+			registry_constructor: TypeScriptAstNodeObserverRegistry,
+		});
 		const value = test_fixture.fixture({
 			"src/service.py": "from tests.support.helper import helper\nhelper()\n",
 			"src/submodule_service.py": "from tests.support import helper\nhelper.run()\n",

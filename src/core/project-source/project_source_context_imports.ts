@@ -1,15 +1,14 @@
-import { extname } from "node:path";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_LANGUAGE } from "src/constants";
+import { EMPTY_REQUIRE_ALIAS_NAMES } from "src/constants";
 import { ProjectSourceContextImportResolution } from "src/core/project-source/imports/project_source_context_import_resolution";
+import type { ProjectSourceContextImportsOptions } from "src/core/project-source/imports/types";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
-import type { ContextProjectPaths } from "src/core/types";
-import type { AstLanguage, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import { TypeScriptProjectResolutionCache } from "src/module-resolution/project-resolution/type_script_project_resolution_cache";
-import type { TypeScriptModuleExportsContract, TypeScriptModuleResolutionContract } from "src/module-resolution/types";
+import type { ContextProjectPaths } from "src/core/project-source/types";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
+import { TypeScriptProjectResolutionCache } from "src/focused/type_module_resolution/type_script_project_resolution_cache";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type {
@@ -19,7 +18,15 @@ import type {
 	ProjectSourceIOContract,
 	ProjectSourcePythonContract,
 } from "src/source_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptWorkerSourceFileAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleResolutionContract } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstLanguage } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _context-bound import resolution_, _cross-language import expansion_. **/
 export class ProjectSourceContextImports implements ProjectSourceContextImportsContract {
@@ -33,6 +40,9 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 	private readonly _project_files: WeakMap<LintProjectContextContract, ContextProjectPaths>;
 	private readonly _map_cache: SourceFileMapResolverCacheContract;
 	private readonly _empty_source_files: Map<string, ts.SourceFile>;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _source_file_adapter: TypeScriptWorkerSourceFileAdapterProtocol;
 
 	/** Responsibilities: _context source file access_. **/
 	private source_file(source_record_path: string): ts.SourceFile {
@@ -40,7 +50,7 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 		if (source.language === TYPESCRIPT_CACHE_OWNER) {
 			return source.typescript_ast.source_file_node();
 		}
-		return ts.createSourceFile(source_record_path, source.text, ts.ScriptTarget.Latest, true);
+		return this._source_file_adapter.source_file(source_record_path, source.text, true, TYPESCRIPT_CACHE_OWNER);
 	}
 
 	/** Responsibilities: _Python project import collection_. **/
@@ -68,12 +78,14 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 		if (cached !== undefined) {
 			return cached;
 		}
-		const resolver_context = new TypeScriptModuleExportsContext(
-			this._root,
-			this.source_files(),
-			false,
-			this._source_io,
-		);
+		const resolver_context = new TypeScriptModuleExportsContext({
+			project_root: this._root,
+			source_files: this.source_files(),
+			filesystem_fallback: false,
+			source_io: this._source_io,
+			path_adapter: this._path_adapter,
+			typescript: this._ast_adapters.typescript,
+		});
 		const resolver = resolver_context.module_exports();
 		this._resolvers.set(this._context, resolver);
 		return resolver;
@@ -106,7 +118,7 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 		if (this.source_paths().has(candidate)) {
 			return candidate;
 		}
-		if (![".js", ".mjs", ".cjs"].includes(extname(candidate))) {
+		if (![".js", ".mjs", ".cjs"].includes(this._path_adapter.extname(candidate))) {
 			return "";
 		}
 		if (this._source_io.source_available(candidate)) {
@@ -134,21 +146,29 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 			module_file: candidate,
 			resolved_path: this.module_source_path(candidate),
 			path_alias_configured,
+			ast_adapters: this._ast_adapters,
 		});
 	}
 
 	/** Responsibilities: _project context imports setup_. **/
-	public constructor(root: string, context: LintProjectContextContract, source_io: ProjectSourceIOContract) {
-		this._root = root;
-		this._context = context;
-		this._source_io = source_io;
-		this._project_source_python = new ProjectSourcePython(root);
+	public constructor(options: ProjectSourceContextImportsOptions) {
+		this._root = options.root;
+		this._context = options.context;
+		this._source_io = options.source_io;
+		this._project_source_python = new ProjectSourcePython(options.root, options.import_index);
 		this._resolvers = new WeakMap<LintProjectContextContract, TypeScriptModuleExportsContract>();
 		this._resolutions = new WeakMap<LintProjectContextContract, TypeScriptModuleResolutionContract>();
-		this._resolution_cache = new TypeScriptProjectResolutionCache(source_io);
+		this._resolution_cache = new TypeScriptProjectResolutionCache(
+			options.source_io,
+			options.path_adapter,
+			options.ast_adapters.typescript,
+		);
 		this._project_files = new WeakMap<LintProjectContextContract, ReadonlySet<string>>();
-		this._map_cache = new SourceFileMapCache();
+		this._map_cache = options.map_cache;
 		this._empty_source_files = new Map();
+		this._path_adapter = options.path_adapter;
+		this._ast_adapters = options.ast_adapters;
+		this._source_file_adapter = options.ast_adapters.compiler.source_files;
 	}
 
 	/** Responsibilities: _project import specifiers_. **/
@@ -157,7 +177,12 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 		if (source.language !== TYPESCRIPT_CACHE_OWNER) {
 			return this.python_imports(source.normalized_ast, file);
 		}
-		const collector = new TypeScriptImportSpecifierCollector(this.source_file(file));
+		const collector = new TypeScriptImportSpecifierCollector(
+			this.source_file(file),
+			EMPTY_REQUIRE_ALIAS_NAMES,
+			this._ast_adapters,
+			false,
+		);
 		return collector.collect();
 	}
 
@@ -176,6 +201,7 @@ export class ProjectSourceContextImports implements ProjectSourceContextImportsC
 				module_file: "",
 				resolved_path: path,
 				path_alias_configured: false,
+				ast_adapters: this._ast_adapters,
 			};
 			return new ProjectSourceContextImportResolution(options);
 		}

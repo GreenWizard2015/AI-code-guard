@@ -1,14 +1,15 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("proxy lambda rules", () => {
 	test("reports a short contract implementation that only forwards its call", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const lint_configuration: LintRunConfiguration = fixture.lint_configuration();
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			lint_configuration,
 			{
 				"contract-proxy.ts": [
 					"interface ValueReaderContract { read(value: string): string; }",
@@ -19,16 +20,17 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.some((item) => item.rule_id() === "proxy-callable")).toBe(true);
 	});
 
 	test("reports short contract methods that only expose an instance field", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"contract-field-accessor.ts": [
 					"interface SourceRecordContract { absolute_path(): string; }",
@@ -44,7 +46,8 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		const proxy_files = execution.report.violations
@@ -54,9 +57,9 @@ describe("proxy lambda rules", () => {
 	});
 
 	test("reports short contract methods forwarding to differently named accessors", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"contract-property-forwarding.ts": [
 					"interface ProjectPathRelationContract { path(): string; inside_root(): boolean; }",
@@ -70,7 +73,8 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		const proxy_lines = execution.report.violations
@@ -81,9 +85,9 @@ describe("proxy lambda rules", () => {
 	});
 
 	test("rejects proxy lambdas in both languages", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"proxy-lambda.ts": [
 					"type Expression = string;",
@@ -110,16 +114,17 @@ describe("proxy lambda rules", () => {
 					"        return lambda value: dispatch(value)",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-lambda")).toHaveLength(3);
 	});
 
 	test("rejects parenthesized proxy lambda calls", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"proxy-lambda.ts": [
 					"type Expression = string;",
@@ -132,16 +137,17 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-lambda")).toHaveLength(1);
 	});
 
 	test("does not report event listener callbacks as proxy lambdas", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"event-listener.ts": [
 					"class Context {",
@@ -152,16 +158,17 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-lambda")).toHaveLength(0);
 	});
 
 	test("allows direct delegation to a Node platform API in an adapter", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"node-file-adapter.ts": [
 					'import { existsSync } from "node:fs";',
@@ -170,16 +177,17 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-callable")).toHaveLength(0);
 	});
 
 	test("allows delegation through an adapter of an imported Node API type", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"node-process-adapter.ts": [
 					'import type { ChildProcess } from "node:child_process";',
@@ -189,16 +197,17 @@ describe("proxy lambda rules", () => {
 					"}",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-callable")).toHaveLength(0);
 	});
 
 	test("allows methods that mutate their own collection state", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"collection-state.ts": [
 					"class CollectionState {",
@@ -214,16 +223,17 @@ describe("proxy lambda rules", () => {
 					"        self.values.append(value)",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "proxy-callable")).toHaveLength(0);
 	});
 
 	test("limits implemented interfaces and protocols per class", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"interfaces.ts": [
 					"interface FirstPort {}",
@@ -242,7 +252,8 @@ describe("proxy lambda rules", () => {
 					"    pass",
 				].join("\n"),
 			},
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode),
 		);
 
 		expect(execution.report.violations.filter((item) => item.rule_id() === "class-interface-count")).toHaveLength(2);

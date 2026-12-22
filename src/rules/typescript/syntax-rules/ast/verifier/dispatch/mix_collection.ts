@@ -1,8 +1,9 @@
 import { ClassNode } from "src/core/support/class_node";
-import type { LintFileNameContract } from "src/core/support/protocols";
-import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { LintFileNameContract } from "src/project_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _mixed module classification_, _mixed module violations_. **/
 export class MixCollection {

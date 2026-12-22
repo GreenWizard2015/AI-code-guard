@@ -1,15 +1,18 @@
+import { CallableMetrics } from "src/analysis/callable_metrics/callable_metrics";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import { CallableMetrics } from "src/metrics/callable_analysis/callable_metrics";
-import type { AstCallableNode, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { RuleContextContract, RuleContextState } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { RuleContextContract, RuleContextState } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstCallableNode } from "src/types";
 import type { CallableLineMap } from "src/typescript_analysis_types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _callable metric analysis_, _callable line index caching_. **/
 export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 	private readonly _functions_by_line: WeakMap<ts.SourceFile, CallableLineMap>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _callable line index_. **/
 	private functions_by_line(source_file: ts.SourceFile, normalized_ast: NormalizedAstFile): CallableLineMap {
@@ -32,17 +35,14 @@ export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _callable names_. **/
 	private callable_name(node: ts.Node, source_file: ts.SourceFile): string {
-		if (ts.isFunctionDeclaration(node)) {
-			const name = node.name;
-			if (name === undefined) {
-				return "";
-			}
-			return name.text;
-		}
-		if (ts.isVariableDeclaration(node)) {
-			return node.name.getText(source_file);
-		}
-		return "";
+		return this._typescript.callable_declaration.function_declaration(node).visit((function_declaration) => {
+				const name = function_declaration.name;
+				if (name === undefined) {
+					return "";
+				}
+				return name.text;
+			}, () =>
+				this._typescript.member_declaration.variable_declaration(node).visit((variable_declaration) => variable_declaration.name.getText(source_file), () => ""));
 	}
 
 	/** Responsibilities: _callable metrics_. **/
@@ -80,7 +80,8 @@ export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _function metric state_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
+		this._typescript = typescript;
 		this._functions_by_line = new WeakMap();
 	}
 
@@ -91,8 +92,15 @@ export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _function metric requests_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (ts.isFunctionDeclaration(request.node) || ts.isVariableDeclaration(request.node)) {
-			this.append_metrics(request, request.context.state());
-		}
+		const function_node = this._typescript.callable_declaration.function_declaration(request.node);
+		function_node.visit(
+			() => this.append_metrics(request, request.context.state()),
+			() => {
+				this._typescript.member_declaration.variable_declaration(request.node).visit(
+					() => this.append_metrics(request, request.context.state()),
+					() => {},
+				);
+			},
+		);
 	}
 }

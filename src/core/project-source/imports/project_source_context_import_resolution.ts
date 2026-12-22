@@ -1,12 +1,13 @@
 import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import { TypeScriptDeclarationMatcher } from "src/core/project-source/imports/type_script_declaration_matcher";
-import type { TypeScriptModuleSymbolReference } from "src/module-resolution/types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type {
 	ProjectSourceContextImportResolutionContract,
 	ProjectSourceContextImportResolutionOptions,
 } from "src/source_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 
 /** Responsibilities: _context import resolution_, _declaration source resolution_. **/
 export class ProjectSourceContextImportResolution implements ProjectSourceContextImportResolutionContract {
@@ -16,6 +17,7 @@ export class ProjectSourceContextImportResolution implements ProjectSourceContex
 	private readonly _module_file: string;
 	private readonly _resolved_path: string;
 	private readonly _alias_configured: boolean;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _project declaration membership_. **/
 	private declaration_in_project(declaration: TypeScriptModuleSymbolReference): boolean {
@@ -26,7 +28,7 @@ export class ProjectSourceContextImportResolution implements ProjectSourceContex
 		if (source.language !== TYPESCRIPT_CACHE_OWNER) {
 			return false;
 		}
-		const matcher = new TypeScriptDeclarationMatcher(declaration.name);
+		const matcher = new TypeScriptDeclarationMatcher(declaration.name, this._ast_adapters);
 		if (source.source_resolver.contains_source_file(declaration.file)) {
 			return matcher.matches_source(source.source_resolver.source_file(declaration.file));
 		}
@@ -41,6 +43,7 @@ export class ProjectSourceContextImportResolution implements ProjectSourceContex
 		this._module_file = options.module_file;
 		this._resolved_path = options.resolved_path;
 		this._alias_configured = options.path_alias_configured;
+		this._ast_adapters = options.ast_adapters;
 	}
 
 	/** Responsibilities: _import path resolution_. **/

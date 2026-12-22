@@ -1,10 +1,14 @@
+import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ReportViolationOptions } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { GitIgnoreGlobMatcherContract } from "src/runtime_protocols";
 import type { CallableOperation } from "src/runtime_types";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
-import type { ProjectSourceScanContract } from "src/source_protocols";
+import type { ProjectSourceScanContract, PythonImportFileIndexContract } from "src/source_protocols";
 import type { TestTargetLink } from "src/task_types";
 
 /** Responsibilities: _project symbol-name indexes_. **/
@@ -54,6 +58,7 @@ export type LintRunCacheState = {
 	readonly global_enabled: boolean;
 	readonly project_analysis_rules: boolean;
 	readonly virtual_project: boolean;
+	readonly cache_miss_usage: number;
 };
 export type LintRunState = {
 	readonly repo_root: string;
@@ -64,6 +69,8 @@ export type LintRunState = {
 	readonly project_scope: ProjectSourceAnalysisOptionsContract;
 	readonly source_texts: ReadonlyMap<string, string>;
 	readonly cache: LintRunCacheState;
+	readonly check_source_filters: boolean;
+	readonly apply_source_filters: boolean;
 };
 
 export type LintRunResult = { files: string[]; violations: ViolationContract[] };
@@ -79,6 +86,7 @@ export type LintAnalysisStage = {
 	state: LintRunState;
 	stage_timer: LintStageTimerContract;
 	context_identity: string;
+	reporting_root: string;
 };
 export type GitIgnorePattern = {
 	base_directory: string;
@@ -171,6 +179,7 @@ export type LintProjectCandidates = { repository: string[]; external: string[] }
 /** Responsibilities: _project analysis inputs_. **/
 export interface ProjectSourceAnalysisOptionsContract {
 	root(): string;
+	path_adapter(): NodePathAdapterProtocol;
 	project_files(): readonly string[];
 	context(): LintProjectContextContract;
 	ignored_files(): ReadonlySet<string>;
@@ -192,15 +201,30 @@ export type ProjectRuleSnapshot = { rule_name: string; files: ProjectRuleSnapsho
 export type ProjectRuleSnapshots = ProjectRuleSnapshot[];
 
 /** Responsibilities: _global violation collection configuration_. **/
-export type GlobalViolationCollectorOptions = {
+
+export type GlobalViolationCollectorProjectOptions = {
 	repo_root: string;
 	project_files: string[];
 	project_type_names: ReadonlySet<string>;
 	context: LintProjectContextContract;
 	ignored_files: ReadonlySet<string>;
 	entry_files: readonly string[];
+	registry_constructor: TypeScriptAstNodeObserverRegistryConstructorContract;
+};
+
+/** Responsibilities: _global violation analysis dependencies_. **/
+export type GlobalViolationCollectorAnalysisOptions = {
 	stage_timer: LintStageTimerContract;
 	project_scope: ProjectSourceAnalysisOptionsContract;
+	source_map_cache: SourceFileMapResolverCacheContract;
+	import_index: PythonImportFileIndexContract;
+	typescript_ast_adapters: TypeScriptAstAdapterDependencies;
+};
+
+/** Responsibilities: _global violation collection configuration_. **/
+export type GlobalViolationCollectorOptions = {
+	project: GlobalViolationCollectorProjectOptions;
+	analysis: GlobalViolationCollectorAnalysisOptions;
 };
 
 export type DirectoryFileSet = { virtual_project: boolean; files: readonly string[] };

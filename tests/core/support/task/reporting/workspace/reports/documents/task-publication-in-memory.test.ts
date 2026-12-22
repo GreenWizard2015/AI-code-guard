@@ -1,8 +1,11 @@
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { TaskPublicationFaultIO } from "tests/bridge/ts/core/support/task-publication-fault-io";
 import { TaskPublicationFaultScenario } from "tests/bridge/ts/core/support/task-publication-fault-scenario";
 
 describe("task workspace in-memory lifecycle", () => {
@@ -11,8 +14,16 @@ describe("task workspace in-memory lifecycle", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.create_directory(root);
 		const workspace_root = join(root, ".ai-code-guard");
-		const workspace = new TaskWorkspace(root, file_io);
-		const batch = new TaskBatchReplacement(workspace, workspace_root, join(workspace_root, "rules"), file_io);
+		const workspace = new TaskWorkspace(root, file_io, new NodePathAdapter());
+		const batch = new TaskBatchReplacement({
+			documents: workspace,
+			workspace_root: workspace_root,
+			rules_root: join(workspace_root, "rules"),
+			file_io: file_io,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const rule_id = "parse-error";
 		const staged_rules = join(root, "staged-rules");
 		file_io.create_directory(staged_rules);
@@ -43,7 +54,7 @@ describe("task workspace in-memory lifecycle", () => {
 	test("clears task documents and rules while preserving review findings", () => {
 		const root = "/virtual/task-workspace-clear-project";
 		const file_io = new InMemoryFileIO();
-		const workspace = new TaskWorkspace(root, file_io);
+		const workspace = new TaskWorkspace(root, file_io, new NodePathAdapter());
 		const review_file = join(root, ".ai-code-guard", "review", "finding.md");
 		const rule_file = join(root, ".ai-code-guard", "rules", "parse-error.md");
 		file_io.create_directory(dirname(review_file));
@@ -70,10 +81,21 @@ describe("task workspace in-memory lifecycle", () => {
 	});
 
 	test("leaves no published transaction owner when journal initialization fails", async () => {
-		const scenario = new TaskPublicationFaultScenario("/virtual/task-publication-journal-failure");
+		const scenario = new TaskPublicationFaultScenario(
+			"/virtual/task-publication-journal-failure",
+			new TaskPublicationFaultIO(new InMemoryFileIO()),
+		);
 		const file_io = scenario.file_io();
-		const workspace = new TaskWorkspace(scenario.root(), file_io);
-		const batch = new TaskBatchReplacement(workspace, scenario.workspace_root(), scenario.rules_root(), file_io);
+		const workspace = new TaskWorkspace(scenario.root(), file_io, new NodePathAdapter());
+		const batch = new TaskBatchReplacement({
+			documents: workspace,
+			workspace_root: scenario.workspace_root(),
+			rules_root: scenario.rules_root(),
+			file_io: file_io,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		scenario.stage_rule("new rule\n");
 		file_io.fail_next_journal_initialization();
 		file_io.fail_next_transaction_cleanup();
@@ -107,10 +129,21 @@ describe("task workspace in-memory lifecycle", () => {
 	});
 
 	test("retains committed files and backups after cleanup failure until retry", async () => {
-		const scenario = new TaskPublicationFaultScenario("/virtual/task-publication-cleanup-failure");
+		const scenario = new TaskPublicationFaultScenario(
+			"/virtual/task-publication-cleanup-failure",
+			new TaskPublicationFaultIO(new InMemoryFileIO()),
+		);
 		const file_io = scenario.file_io();
-		const workspace = new TaskWorkspace(scenario.root(), file_io);
-		const batch = new TaskBatchReplacement(workspace, scenario.workspace_root(), scenario.rules_root(), file_io);
+		const workspace = new TaskWorkspace(scenario.root(), file_io, new NodePathAdapter());
+		const batch = new TaskBatchReplacement({
+			documents: workspace,
+			workspace_root: scenario.workspace_root(),
+			rules_root: scenario.rules_root(),
+			file_io: file_io,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		scenario.stage_rule("first published rule\n");
 		file_io.fail_next_transaction_cleanup();
 		const replacement_outcome = await Promise.resolve()

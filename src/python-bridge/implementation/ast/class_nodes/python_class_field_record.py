@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.constants import CLASS_BUILTIN_TYPES
+from implementation.ast.protocols import PythonAstSourceAdapterProtocol
 from implementation.references.protocols import PythonContainerAliasesContract
 from implementation.rules.constants import PYTHON_CLASSVAR_NAME
 from implementation.types import JsonObject
@@ -54,9 +55,14 @@ class PythonClassFieldRecord:
             case _:
                 return ""
 
-    def __init__(self, container_aliases: PythonContainerAliasesContract) -> None:
+    def __init__(
+        self,
+        container_aliases: PythonContainerAliasesContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+    ) -> None:
         """Responsibilities: _field record dependency ownership_."""
         self._container_aliases: PythonContainerAliasesContract = container_aliases
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
 
     def visibility(self, name: str) -> str:
         """Responsibilities: _field visibility classification_."""
@@ -94,7 +100,7 @@ class PythonClassFieldRecord:
             "line": item.lineno - 1,
             "name": field_name,
             "value_name": value_name,
-            "type": ast.unparse(annotation),
+            "type": self._source_adapter.unparse(annotation),
             "type_kind": self._annotation_kind(annotation),
             "readonly": False,
             "class_variable": class_variable,

@@ -1,20 +1,22 @@
 import { PYTHON_LANGUAGE, TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { FileLintRunOptions } from "src/core/types";
+import { FILE_ANALYSIS_CACHE_NAME } from "src/core/constants";
+import type { FileLintRunOptions } from "src/core/lint-analysis/types";
 import type { IOContract } from "src/io/protocols";
 import { LintStageTimer } from "src/lint_stage_timer";
-import type { FileLintExecution, FileLinterWorkerContract } from "src/linting/file_linter_worker_coordinator_types";
-import { ASTVerifierRegistry } from "src/linting/orchestration/runtime/ast_verifier_registry";
+import type { FileLintExecution, FileLinterWorkerContract } from "src/linting/file_linting/types";
+import { FileLintBatch } from "src/linting/file_linting/file_lint_batch";
+import type { CachedFileOptions, FileAnalysisOptions, FileLintOptions } from "src/linting/file_linting/types";
 import { FileAnalysisCache } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_analysis_cache";
-import { FileLinterWorkerCoordinator } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_linter_worker_coordinator";
 import { FilePostAnalysis } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_post_analysis";
 import { PythonScanner } from "src/linting/orchestration/runtime/python/python_scanner";
 import { TypeScriptFileScanner } from "src/linting/orchestration/runtime/typescript/type_script_file_scanner";
-import type { CachedFileOptions, FileAnalysisOptions, FileLintOptions } from "src/linting/types";
 import type { FileLinterOptions } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { CacheState } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { CallableOperation } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptFileScannerContract } from "src/typescript_analysis_protocols";
 
 /** Responsibilities: _source file analysis_, _file lint orchestration_. **/
@@ -23,7 +25,8 @@ export class FileLinter implements FileLinterWorkerContract {
 	private readonly _python_scanner: PythonScanner;
 	private readonly _cache_enabled: boolean;
 	private readonly _file_io: IOContract;
-	private readonly _options: FileLinterOptions;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _normalization source record scanning_. **/
 	private scan_source(options: FileAnalysisOptions): ViolationContract[] {
@@ -65,8 +68,9 @@ export class FileLinter implements FileLinterWorkerContract {
 	private cached_file(options: CachedFileOptions): CacheState<ViolationContract[]> {
 		const { file, source, ignored, stage_timer, cache } = options;
 		const cached = stage_timer.measure("file-analysis.file-cache-read", () =>
-			cache.cached_violations(file, source.text, ignored),
+			cache.cached_violations({ file, text: source.text, ignored }),
 		);
+		stage_timer.cache_lookup({ cache_name: FILE_ANALYSIS_CACHE_NAME, hit: cached.available, file });
 		if (!cached.available) {
 			return { available: false, value: [] };
 		}
@@ -123,7 +127,7 @@ export class FileLinter implements FileLinterWorkerContract {
 		});
 		if (this._cache_enabled) {
 			options.stage_timer.measure("file-analysis.file-cache-write", () =>
-				options.cache.write(options.file, source.text, ignored, violations),
+				options.cache.write({ file: options.file, text: source.text, ignored }, violations),
 			);
 		}
 		return violations;
@@ -152,13 +156,21 @@ export class FileLinter implements FileLinterWorkerContract {
 
 	/** Responsibilities: _initialization project context rule_. **/
 	public constructor(options: FileLinterOptions) {
-		this._options = options;
-		const ignored_source_registry = new ASTVerifierRegistry();
-		ignored_source_registry.initialize_ignored_source();
-		this._typescript_scanner = new TypeScriptFileScanner(options, ignored_source_registry);
-		this._python_scanner = new PythonScanner(options.repo_root, options.context.files(), options.stage_timer);
-		this._cache_enabled = options.cache_enabled;
-		this._file_io = options.file_io;
+		const { project, scanner } = options;
+		this._typescript_scanner = new TypeScriptFileScanner(project, scanner);
+		this._python_scanner = new PythonScanner({
+			path_adapter: project.path_adapter,
+			root: project.repo_root,
+			sources: project.context.files(),
+			stage_timer: project.stage_timer,
+			syntax: project.syntax,
+			class_declarations_index: project.python_class_index,
+			import_index: project.python_import_index,
+		});
+		this._cache_enabled = project.cache_enabled;
+		this._file_io = project.file_io;
+		this._path_adapter = project.path_adapter;
+		this._typescript = scanner.typescript_ast_adapters.typescript;
 	}
 
 	/** Responsibilities: _single file lint execution_. **/
@@ -197,23 +209,21 @@ export class FileLinter implements FileLinterWorkerContract {
 
 	/** Responsibilities: _lint requested files merge_. **/
 	public lint_files(options: FileLintRunOptions): ViolationContract[] {
-		const { source, services } = options;
-		const cache = new FileAnalysisCache({
-			repo_root: source.repo_root,
-			analysis_identity: source.analysis_identity,
-			context_identity: source.context_identity,
-			file_io: this._file_io,
-			source_io: source.context.source_io(),
-		});
-		if (this._cache_enabled && services.clean_cache_records) {
-			cache.clean_unused_records(source.context.files());
-		}
+		const { source } = options;
+		const cache = new FileAnalysisCache(
+			{
+				repo_root: source.repo_root,
+				analysis_identity: source.analysis_identity,
+				context_identity: source.context_identity,
+				file_io: this._file_io,
+				source_io: source.context.source_io(),
+				typescript: this._typescript,
+			},
+			this._path_adapter,
+		);
 		const execution: FileLintExecution = { options, cache };
-		const coordinator = new FileLinterWorkerCoordinator({
-			linter_options: this._options,
-			execution,
-			linter: this,
-		});
-		return coordinator.violations();
+		const batch = new FileLintBatch(this, this._cache_enabled, execution);
+		batch.prepare_cache();
+		return batch.lint_files();
 	}
 }

@@ -2,6 +2,8 @@
 
 Description: A class with no instance state is often a namespace in disguise. Implementing a contract or merely storing readonly primitive values and lookup collections does not make it stateful. A constructor-retained dependency counts when the class uses it; a scalar value counts when methods use it to enforce a domain decision or invariant. Mutable fields, owned readonly object collaborators, and readonly collections that methods actually mutate also count. Static fields do not represent instance state.
 
+Concrete classes implementing an interface whose name ends in `AdapterProtocol` are intentional adapter boundaries and are exempt from `stateless-class`.
+
 ## Bad
 
 ```ts

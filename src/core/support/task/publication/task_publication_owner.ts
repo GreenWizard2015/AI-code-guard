@@ -1,6 +1,7 @@
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
-import type { TaskPublicationOwnerContract } from "src/core/support/task/types";
+import type { TaskPublicationOwnerContract, TaskPublicationOwnerOptions } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _publication transaction ownership_, _owner process liveness_. **/
 export class TaskPublicationOwner implements TaskPublicationOwnerContract {
@@ -9,6 +10,7 @@ export class TaskPublicationOwner implements TaskPublicationOwnerContract {
 	private readonly _owner_token: string;
 	private readonly _process_identity: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _owner process identity match_. **/
 	private identity_matches_process(): boolean {
@@ -22,6 +24,7 @@ export class TaskPublicationOwner implements TaskPublicationOwnerContract {
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 		const stored = identity_reader.stored_identity(this._process_identity);
 		const current = identity_reader.from_process({ value: this._pid });
@@ -32,12 +35,14 @@ export class TaskPublicationOwner implements TaskPublicationOwnerContract {
 	}
 
 	/** Responsibilities: _publication owner initialization_. **/
-	public constructor(pid: number, transaction: string, token: string, process_identity: string, file_io: IOContract) {
+	public constructor(options: TaskPublicationOwnerOptions) {
+		const { pid, transaction, token, process_identity, file_io, path_adapter } = options;
 		this._pid = pid;
 		this._transaction_path = transaction;
 		this._owner_token = token;
 		this._process_identity = process_identity;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _publication owner validation_. **/

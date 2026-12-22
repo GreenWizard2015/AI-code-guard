@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import json
 from typing import TextIO
 
+from implementation.protocols import PythonJsonAdapterProtocol
 from implementation.types import JsonObject
 
 
@@ -15,13 +15,14 @@ class PythonBridgeOutput:
         self._output_stream.write("\n")
         self._output_stream.flush()
 
-    def __init__(self, output_stream: TextIO) -> None:
+    def __init__(self, output_stream: TextIO, json_adapter: PythonJsonAdapterProtocol) -> None:
         """Responsibilities: _initialization response output stream_."""
         self._output_stream: TextIO = output_stream
+        self._json_adapter: PythonJsonAdapterProtocol = json_adapter
 
     def serialized(self, result: JsonObject) -> str:
         """Responsibilities: _bridge result serialization_."""
-        text: str = json.dumps(result, separators=(",", ":"))
+        text = self._json_adapter.dumps(result, ",", ":")
         if text:
             return text
         return "{}"

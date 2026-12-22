@@ -1,59 +1,24 @@
-import { isAbsolute, relative, sep } from "node:path";
-import type { ProjectPathRelationContract } from "src/core/support/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectPathRelationContract } from "src/project_protocols";
 
 /** Responsibilities: _rooted path classification_, _directory segment lookup_. **/
 export class ProjectPathRelation implements ProjectPathRelationContract {
 	private readonly _relative_path: string;
 	private readonly _inside: boolean;
 
-	/** Responsibilities: _canonical path recognition_. **/
-	private canonical_absolute_path(path: string): boolean {
-		if (!path.startsWith("/")) {
-			return false;
-		}
-		if (path.includes("//") || path.includes("/./") || path.endsWith("/.")) {
-			return false;
-		}
-		if (path.includes("/../") || path.endsWith("/..")) {
-			return false;
-		}
-		if (path.length > 1 && path.endsWith("/")) {
-			return false;
-		}
-		return true;
-	}
-
 	/** Responsibilities: _rooted path classification_. **/
-	public constructor(root: string, candidate: string) {
-		let relative_path = "";
-		let fast_path = false;
-		if (sep === "/" && this.canonical_absolute_path(root) && this.canonical_absolute_path(candidate)) {
-			if (candidate === root) {
-				fast_path = true;
-			} else {
-				let root_prefix = root;
-				if (root !== "/" && !root.endsWith("/")) {
-					root_prefix = `${root}/`;
-				}
-				if (candidate.startsWith(root_prefix)) {
-					relative_path = candidate.slice(root_prefix.length);
-					fast_path = true;
-				}
-			}
-		}
-		if (!fast_path) {
-			relative_path = relative(root, candidate);
-		}
-		const parent_path = `..${sep}`;
+	public constructor(root: string, candidate: string, path_adapter: NodePathAdapterProtocol) {
+		const relative_path = path_adapter.relative(root, candidate);
+		const parent_path = "../";
 		this._relative_path = relative_path;
 		let inside = true;
-		if (isAbsolute(relative_path)) {
+		if (path_adapter.absolute(relative_path)) {
 			inside = false;
 		}
 		if (relative_path === "..") {
 			inside = false;
 		}
-		if (relative_path.startsWith(parent_path)) {
+		if (relative_path.startsWith(parent_path) || relative_path.startsWith("..\\")) {
 			inside = false;
 		}
 		this._inside = inside;

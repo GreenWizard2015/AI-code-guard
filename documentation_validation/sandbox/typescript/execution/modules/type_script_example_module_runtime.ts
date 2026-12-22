@@ -1,13 +1,17 @@
 import { Module } from "node:module";
-import { type Context, runInContext } from "node:vm";
 import { TYPESCRIPT_CONTEXT_MODULE_KEY, TYPESCRIPT_CONTEXT_REQUIRE_KEY } from "documentation_validation/constants";
 import type {
 	TypeScriptExampleModuleCatalogContract,
 	TypeScriptExampleModuleRuntimeContract,
 } from "documentation_validation/protocols";
 import { TypeScriptExampleModuleCompiler } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_compiler";
+import type {
+	TypeScriptExampleModuleRuntimeOptions,
+	TypeScriptExampleVmAdapterProtocol,
+	} from "documentation_validation/sandbox/types";
 import type { TypeScriptExampleModuleRequest, TypeScriptExampleModuleSource } from "documentation_validation/types";
 import { JEST_DEFINED } from "src/constants";
+import type { Context } from "node:vm";
 
 /** Responsibilities: _virtual module execution_, _module cache ownership_. **/
 export class TypeScriptExampleModuleRuntime implements TypeScriptExampleModuleRuntimeContract {
@@ -18,27 +22,19 @@ export class TypeScriptExampleModuleRuntime implements TypeScriptExampleModuleRu
 	private readonly _modules_by_file: Map<string, Module>;
 	private readonly _execution_errors: Map<string, string>;
 	private readonly _compiler: TypeScriptExampleModuleCompiler;
+	private readonly _vm_adapter: TypeScriptExampleVmAdapterProtocol;
 
 	/** Responsibilities: _VM script execution_. **/
 	private execute_context(module: Module, output: string): string {
-		let result: unknown;
-		try {
-			const execution = `(() => { let executionError = ""; try { (function(exports, module) { ${output}\n })(module.exports, module); } catch (error) { executionError = error instanceof Error ? error.name + ": " + error.message : String(error); } return executionError; })()`;
-			result = runInContext(execution, this._context, {
+		const execution = `(() => { let executionError = ""; try { (function(exports, module) { ${output}\n })(module.exports, module); } catch (error) { executionError = error instanceof Error ? error.name + ": " + error.message : String(error); } return executionError; })()`;
+		return this._vm_adapter.module_execution_error({
+			script: execution,
+			context: this._context,
+			options: {
 				filename: module.id,
 				timeout: this._execution_timeout_ms,
-			});
-		} catch (error) {
-			const error_message = String(error);
-			if (error_message.includes("Script execution timed out")) {
-				return error_message;
-			}
-			throw error;
-		}
-		if (typeof result === "string") {
-			return result;
-		}
-		return "";
+			},
+		});
 	}
 
 	/** Responsibilities: _module execution_. **/
@@ -78,16 +74,12 @@ export class TypeScriptExampleModuleRuntime implements TypeScriptExampleModuleRu
 	}
 
 	/** Responsibilities: _module runtime initialization_. **/
-	public constructor(
-		source_files: ReadonlyMap<string, string>,
-		module_catalog: TypeScriptExampleModuleCatalogContract,
-		context: Context,
-		execution_timeout_ms: number,
-	) {
-		this._source_files = source_files;
-		this._module_catalog = module_catalog;
-		this._context = context;
-		this._execution_timeout_ms = execution_timeout_ms;
+	public constructor(options: TypeScriptExampleModuleRuntimeOptions) {
+		this._source_files = options.source_files;
+		this._module_catalog = options.module_catalog;
+		this._context = options.context;
+		this._execution_timeout_ms = options.execution_timeout_ms;
+		this._vm_adapter = options.vm_adapter;
 		this._context[TYPESCRIPT_CONTEXT_REQUIRE_KEY] = this;
 		this._modules_by_file = new Map<string, Module>();
 		this._execution_errors = new Map<string, string>();
@@ -99,6 +91,7 @@ export class TypeScriptExampleModuleRuntime implements TypeScriptExampleModuleRu
 				["toHaveBeenCalled", "assert_called"],
 				["toThrow", "to_throw"],
 			]),
+			options.ast_adapters,
 		);
 	}
 

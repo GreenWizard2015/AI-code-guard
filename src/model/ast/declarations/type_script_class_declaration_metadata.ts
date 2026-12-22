@@ -1,6 +1,6 @@
 import ts from "typescript";
 
-import type { AstCallableNode, AstClassNodeIdentity } from "src/model/ast/normalized_ast_types";
+import type { AstCallableNode, AstClassNodeIdentity } from "src/types";
 import type {
 	SourceLineRange,
 	TypeScriptClassAstSections,
@@ -9,7 +9,10 @@ import type {
 	TypeScriptClassMemberMetrics,
 	TypeScriptClassNodeFeatures,
 } from "src/model/types";
-import type { TypeScriptClassMembersContract } from "src/typescript_analysis_protocols";
+import type {
+	TypeScriptClassFieldMetadataContract,
+	TypeScriptClassMembersContract,
+} from "src/typescript_analysis_protocols";
 
 /** Responsibilities: _class declaration identity_, _class structure and analysis_. **/
 export class TypeScriptClassDeclarationMetadata {
@@ -17,6 +20,7 @@ export class TypeScriptClassDeclarationMetadata {
 	private readonly _fallback_name: string;
 	private readonly _source_file: ts.SourceFile;
 	private readonly _member_data: TypeScriptClassMembersContract;
+	private readonly _field_data: TypeScriptClassFieldMetadataContract;
 	private readonly _methods: AstCallableNode[];
 
 	/** Responsibilities: _class source line range_. **/
@@ -89,7 +93,7 @@ export class TypeScriptClassDeclarationMetadata {
 				interfaces: heritage.interfaces,
 				base_class_names: heritage.base_class_names,
 				methods: this._methods,
-				fields: this._member_data.class_fields(this._class_declaration),
+				fields: this._field_data.class_fields(this._class_declaration),
 				dependencies: [],
 			},
 			analysis: {
@@ -110,6 +114,7 @@ export class TypeScriptClassDeclarationMetadata {
 		this._fallback_name = options.fallback_name;
 		this._source_file = options.source_file;
 		this._member_data = options.member_data;
+		this._field_data = options.field_data;
 		this._methods = options.callable_nodes.class_method_nodes(this._class_declaration, this._fallback_name);
 	}
 

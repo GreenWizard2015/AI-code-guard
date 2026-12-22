@@ -1,4 +1,4 @@
-import type { AstLanguage, NamedLine, NormalizedAstSymbolReferences } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage, NamedLine, NormalizedAstSymbolReferences } from "src/types";
 import type { CachedAstSourceContract } from "src/source_protocols";
 
 /** Responsibilities: _cached AST reference collections_, _type member declaration relationships_. **/

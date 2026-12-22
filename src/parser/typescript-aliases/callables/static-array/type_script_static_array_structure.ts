@@ -1,5 +1,6 @@
 import type { StaticExpressionArrayContract } from "src/analysis_protocols";
 import { StaticExpressionArray } from "src/parser/typescript-aliases/callables/static-array/static_expression_array";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptStaticArrayExpressionTarget,
 	TypeScriptStaticArrayIndexValuesContract,
@@ -13,6 +14,7 @@ export class TypeScriptStaticArrayStructure implements TypeScriptStaticArrayStru
 	private readonly _array_sources: Map<string, StaticExpressionArrayContract>;
 	private readonly _index_values: TypeScriptStaticArrayIndexValuesContract;
 	private readonly _owner: TypeScriptStaticArrayValuesContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _array value operator classification_. **/
 	private array_value_operator(kind: ts.SyntaxKind): boolean {
@@ -29,10 +31,10 @@ export class TypeScriptStaticArrayStructure implements TypeScriptStaticArrayStru
 
 	/** Responsibilities: _indexed element reconstruction_. **/
 	private selected_sequence(selected: ts.Expression): StaticExpressionArrayContract {
-		if (ts.isArrayLiteralExpression(selected)) {
+		if (this._expression_adapters.shape.is_array_literal(selected)) {
 			return this._owner.sequence(selected);
 		}
-		if (ts.isIdentifier(selected)) {
+		if (this._expression_adapters.shape.is_identifier(selected)) {
 			const alias = this._array_sources.get(selected.text);
 			if (alias !== undefined) {
 				return alias;
@@ -94,25 +96,27 @@ export class TypeScriptStaticArrayStructure implements TypeScriptStaticArrayStru
 		array_sources: Map<string, StaticExpressionArrayContract>,
 		index_values: TypeScriptStaticArrayIndexValuesContract,
 		owner: TypeScriptStaticArrayValuesContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
 	) {
 		this._array_sources = array_sources;
 		this._index_values = index_values;
 		this._owner = owner;
+		this._expression_adapters = expression_adapters;
 	}
 
 	/** Responsibilities: _structural array value expansion_. **/
 	public append(values: ts.Expression[], expression: ts.Expression): boolean {
-		if (ts.isArrayLiteralExpression(expression)) {
+		if (this._expression_adapters.shape.is_array_literal(expression)) {
 			this._owner.sequence(expression).append_to(values);
 			return true;
 		}
-		if (ts.isConditionalExpression(expression)) {
+		if (this._expression_adapters.wrappers.is_conditional_expression(expression)) {
 			return this.append_conditional({ values }, expression);
 		}
-		if (ts.isElementAccessExpression(expression)) {
+		if (this._expression_adapters.shape.is_element_access(expression)) {
 			return this._index_values.append(values, expression, this._owner.sequence(expression.expression), this._owner);
 		}
-		if (ts.isBinaryExpression(expression)) {
+		if (this._expression_adapters.shape.is_binary_expression(expression)) {
 			return this.append_binary({ values }, expression);
 		}
 		return false;
@@ -120,14 +124,14 @@ export class TypeScriptStaticArrayStructure implements TypeScriptStaticArrayStru
 
 	/** Responsibilities: _composed array expression sequence_. **/
 	public sequence(expression: ts.Expression): StaticExpressionArrayContract {
-		if (ts.isConditionalExpression(expression)) {
+		if (this._expression_adapters.wrappers.is_conditional_expression(expression)) {
 			const parts = [this._owner.sequence(expression.whenTrue), this._owner.sequence(expression.whenFalse)];
 			return new StaticExpressionArray([], parts);
 		}
-		if (ts.isBinaryExpression(expression)) {
+		if (this._expression_adapters.shape.is_binary_expression(expression)) {
 			return this.binary_sequence(expression);
 		}
-		if (ts.isElementAccessExpression(expression)) {
+		if (this._expression_adapters.shape.is_element_access(expression)) {
 			return this.indexed_sequence(expression);
 		}
 		const values: ts.Expression[] = [];

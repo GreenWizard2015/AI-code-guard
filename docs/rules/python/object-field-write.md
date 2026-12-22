@@ -7,11 +7,12 @@ Description: Assign only to `self._field` and its nested named fields.
 ```python
 # File: src/store.py
 from __future__ import annotations
+from src.state_contract import StateContract
 from src.state import State
 
 class Store:
-    def __init__(self) -> None:
-        self._state: State = State()
+    def __init__(self, state: StateContract) -> None:
+        self._state: StateContract = state
 
     def update(self, other: Store) -> None:
         self.state = "public"  # <- error
@@ -33,16 +34,24 @@ class Store:
         print(f"Store: {self.summary()}")
 
 def create_store() -> Store:
-    return Store()
+    return Store(State())
 # File: src/state.py
-class State:
+from src.state_contract import StateContract
+
+class State(StateContract):
     value: str = "ready"
+# File: src/state_contract.py
+from typing import Protocol
+
+class StateContract(Protocol):
+    value: str
 # File: cli.py
 from src.store import Store
+from src.state import State
 
 if __name__ == "__main__":
-    store = Store()
-    store.update(Store())
+    store = Store(State())
+    store.update(Store(State()))
     store.report()
 ```
 
@@ -51,20 +60,19 @@ if __name__ == "__main__":
 ```python
 # File: src/store.py
 from __future__ import annotations
-from src.state import State
 
 class Store:
-    def __init__(self) -> None:
-        self._state: State = State()
+    def __init__(self, state: dict[str, str]) -> None:
+        self._state: dict[str, str] = state
 
     def update(self) -> None:
-        self._state.value = "updated"
+        self._state["value"] = "updated"
 
     def ready(self) -> bool:
-        return len(self._state.value) > 0
+        return len(self._state["value"]) > 0
 
     def state_label(self) -> str:
-        value = self._state.value
+        value = self._state["value"]
         return value.strip()
 
     def summary(self) -> str:
@@ -73,14 +81,11 @@ class Store:
 
     def report(self) -> None:
         print(f"Store: {self.summary()}")
-# File: src/state.py
-class State:
-    value: str = "ready"
 # File: cli.py
 from src.store import Store
 
 if __name__ == "__main__":
-    store = Store()
+    store = Store({"value": "ready"})
     store.update()
     store.report()
 ```

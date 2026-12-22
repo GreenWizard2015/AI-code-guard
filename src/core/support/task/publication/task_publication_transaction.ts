@@ -1,12 +1,12 @@
-import { join } from "node:path";
 import { TASK_PUBLICATION_JOURNAL_COMMITTED, TASK_PUBLICATION_JOURNAL_PREPARED } from "src/core/support/task/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	TaskPublicationTransactionContract,
 	TaskPublicationTransactionOptions,
 	TaskPublicationTransactionPathContract,
-} from "src/core/support/task/types";
+	TaskWorkspaceDocument,
+} from "src/task_types";
 import type { IOContract } from "src/io/protocols";
-import type { TaskWorkspaceDocument } from "src/task_types";
 
 /** Responsibilities: _publication transaction ownership_, _journal lifecycle_. **/
 export class TaskPublicationTransaction implements TaskPublicationTransactionContract {
@@ -15,6 +15,7 @@ export class TaskPublicationTransaction implements TaskPublicationTransactionCon
 	private readonly _process_identity: string;
 	private readonly _file_io: IOContract;
 	private readonly _path: TaskPublicationTransactionPathContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _atomic journal replacement_. **/
 	private write_atomically(path: string, content: string): void {
@@ -29,18 +30,19 @@ export class TaskPublicationTransaction implements TaskPublicationTransactionCon
 	}
 
 	/** Responsibilities: _publication transaction state initialization_. **/
-	public constructor(options: TaskPublicationTransactionOptions) {
+	public constructor(options: TaskPublicationTransactionOptions, path_adapter: NodePathAdapterProtocol) {
 		this._lock_path = options.lock_path;
 		this._owner_token = options.owner_token;
 		this._process_identity = options.process_identity;
 		this._path = options.path;
 		this._file_io = options.file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _publication transaction ownership_. **/
 	public begin(): void {
 		this._path.validate();
-		const owner_path = join(this._lock_path, "owner");
+		const owner_path = this._path_adapter.join(this._lock_path, "owner");
 		const [, start_time = "", boot_id = ""] = this._process_identity.split("\n");
 		this.write_atomically(
 			owner_path,
@@ -51,7 +53,7 @@ export class TaskPublicationTransaction implements TaskPublicationTransactionCon
 	/** Responsibilities: _publication journal preparation_. **/
 	public write_journal(rules_existed: boolean, documents: ReadonlySet<TaskWorkspaceDocument>): void {
 		this._path.validate();
-		const journal_path = join(this._path.value(), "journal");
+		const journal_path = this._path_adapter.join(this._path.value(), "journal");
 		const lines = [TASK_PUBLICATION_JOURNAL_PREPARED, `${rules_existed ? "1" : "0"}`, ...documents];
 		this._file_io.file(journal_path).write_text(lines.join("\n"));
 	}
@@ -59,7 +61,7 @@ export class TaskPublicationTransaction implements TaskPublicationTransactionCon
 	/** Responsibilities: _publication journal commit_. **/
 	public commit(): void {
 		this._path.validate();
-		const journal_path = join(this._path.value(), "journal");
+		const journal_path = this._path_adapter.join(this._path.value(), "journal");
 		const lines = this._file_io.file(journal_path).file_text().split("\n");
 		lines[0] = TASK_PUBLICATION_JOURNAL_COMMITTED;
 		this.write_atomically(journal_path, lines.join("\n"));

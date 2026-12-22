@@ -4,8 +4,9 @@ import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_a
 import { StaticExpressionArray } from "src/parser/typescript-aliases/callables/static-array/static_expression_array";
 import { TypeScriptStaticArrayIndexValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_index_values";
 import { TypeScriptStaticArrayStructure } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_structure";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	TypeScriptStaticArrayStructureContract,
 	TypeScriptStaticArrayValuesContract,
@@ -25,17 +26,18 @@ export class TypeScriptStaticArrayValues
 	private readonly _array_member_aliases: TypeScriptMemberAliasesContract;
 	private readonly _array_sources: Map<string, StaticExpressionArrayContract>;
 	private readonly _structural_values: TypeScriptStaticArrayStructureContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _array source part resolution_. **/
 	private array_part(element: ts.Expression): StaticExpressionArrayContract {
-		if (!ts.isSpreadElement(element)) {
+		if (!this._expression_adapters.shape.is_spread_element(element)) {
 			return new StaticExpressionArray([element], []);
 		}
 		const spread = this._expression_names.unwrap_transparent_expression(element.expression);
-		if (ts.isArrayLiteralExpression(spread)) {
+		if (this._expression_adapters.shape.is_array_literal(spread)) {
 			return this.sequence(spread);
 		}
-		if (ts.isIdentifier(spread)) {
+		if (this._expression_adapters.shape.is_identifier(spread)) {
 			const array = this._array_sources.get(spread.text);
 			if (array !== undefined) {
 				return array;
@@ -46,7 +48,7 @@ export class TypeScriptStaticArrayValues
 
 	/** Responsibilities: _static array argument expansion_. **/
 	private append_argument(target: ts.Expression[], argument: ts.Expression): boolean {
-		if (!ts.isSpreadElement(argument)) {
+		if (!this._expression_adapters.shape.is_spread_element(argument)) {
 			target.push(argument);
 			return true;
 		}
@@ -116,11 +118,13 @@ export class TypeScriptStaticArrayValues
 
 	/** Responsibilities: _Array method invocation classification_. **/
 	private matches_array_method(expression: ts.CallExpression, name: string): boolean {
-		if (ts.isIdentifier(expression.expression)) {
+		if (expression.expression.kind === ts.SyntaxKind.Identifier) {
 			return this._array_member_aliases.property({ expression: expression.expression, node: expression, name });
 		}
 		const member = expression.expression;
-		if (!ts.isPropertyAccessExpression(member) && !ts.isElementAccessExpression(member)) {
+		const is_property_access = this._expression_adapters.shape.is_property_access(member);
+		const is_element_access = this._expression_adapters.shape.is_element_access(member);
+		if (!is_property_access && !is_element_access) {
 			return false;
 		}
 		if (this._array_aliases.member_name({ expression: member }) !== name) {
@@ -131,13 +135,13 @@ export class TypeScriptStaticArrayValues
 
 	/** Responsibilities: _dynamic array source resolution_. **/
 	private append_dynamic_source(destination: ts.Expression[], current: ts.Expression): boolean {
-		if (ts.isCallExpression(current)) {
+		if (this._expression_adapters.shape.is_call_expression(current)) {
 			return this.append_call_values(destination, current);
 		}
-		if (ts.isNewExpression(current)) {
+		if (this._expression_adapters.shape.is_new_expression(current)) {
 			return this.append_new_values({ values: destination }, current);
 		}
-		if (!ts.isIdentifier(current)) {
+		if (!this._expression_adapters.shape.is_identifier(current)) {
 			return false;
 		}
 		const source = this._array_sources.get(current.text);
@@ -154,13 +158,20 @@ export class TypeScriptStaticArrayValues
 		numeric_sources: Map<string, number>,
 		expression_names: ExpressionNamesContract,
 		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
 	) {
 		this._array_sources = array_sources;
-		const index_values = new TypeScriptStaticArrayIndexValues(numeric_sources, declaration_index);
-		this._structural_values = new TypeScriptStaticArrayStructure(array_sources, index_values, this);
-		this._array_aliases = new TypeScriptExpressionAliases("Array", declaration_index);
-		this._array_member_aliases = new TypeScriptMemberAliases("Array", () => "", declaration_index);
+		const index_values = new TypeScriptStaticArrayIndexValues(
+			numeric_sources,
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
+		this._structural_values = new TypeScriptStaticArrayStructure(array_sources, index_values, this, expression_adapters);
+		this._array_aliases = new TypeScriptExpressionAliases("Array", declaration_index, expression_names, expression_adapters);
+		this._array_member_aliases = new TypeScriptMemberAliases("Array", () => "", declaration_index, expression_names, expression_adapters);
 		this._expression_names = expression_names;
+		this._expression_adapters = expression_adapters;
 	}
 
 	/** Responsibilities: _array source values collection_. **/
@@ -182,14 +193,14 @@ export class TypeScriptStaticArrayValues
 	/** Responsibilities: _array source sequence_. **/
 	public sequence(expression: ts.Expression): StaticExpressionArrayContract {
 		const current = this._expression_names.unwrap_transparent_expression(expression);
-		if (ts.isArrayLiteralExpression(current)) {
-			if (!current.elements.some(ts.isSpreadElement)) {
+		if (this._expression_adapters.shape.is_array_literal(current)) {
+			if (!current.elements.some((element) => element.kind === ts.SyntaxKind.SpreadElement)) {
 				return new StaticExpressionArray(current.elements, []);
 			}
 			const parts = current.elements.map((element) => this.array_part(element));
 			return new StaticExpressionArray([], parts);
 		}
-		if (ts.isIdentifier(current)) {
+		if (this._expression_adapters.shape.is_identifier(current)) {
 			const source = this._array_sources.get(current.text);
 			if (source === undefined) {
 				return new StaticExpressionArray([], []);

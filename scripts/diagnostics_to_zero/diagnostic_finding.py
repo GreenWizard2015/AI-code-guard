@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
-import re
+from scripts.diagnostics_to_zero.protocols import DiagnosticRuntimeAdapterProtocol
 
 
 class DiagnosticFinding:
@@ -17,9 +16,14 @@ class DiagnosticFinding:
                 return value
         return fallback
 
-    def __init__(self, fields: dict[str, str]) -> None:
+    def __init__(
+        self,
+        fields: dict[str, str],
+        runtime_adapter: DiagnosticRuntimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _identity field initialization_."""
         self._fields: dict[str, str] = fields
+        self._runtime_adapter: DiagnosticRuntimeAdapterProtocol = runtime_adapter
 
     def rule_id(self) -> str:
         """Responsibilities: _rule identifier selection_."""
@@ -33,9 +37,9 @@ class DiagnosticFinding:
     def message(self) -> str:
         """Responsibilities: _message whitespace normalization_."""
         message = self._first_value(["message", "description"], "")
-        return re.sub(r"\s+", " ", message).strip()
+        return self._runtime_adapter.normalize_message(message)
 
     def fingerprint(self) -> str:
         """Responsibilities: _identity digest generation_."""
         identity = f"{self.rule_id()}\0{self.file_path()}\0{self.message()}"
-        return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        return self._runtime_adapter.digest(identity.encode("utf-8"))

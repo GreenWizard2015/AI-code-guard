@@ -5,9 +5,9 @@ from implementation.protocols import (
     PythonTypeFactoryNamesContract,
 )
 from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
-from implementation.references.protocols import PythonExceptionAliasStateContract
+from implementation.references.protocols import (
+    PythonExceptionAliasStateContract,
+)
 from implementation.rules.protocols import (
     PythonDynamicTypeRulesContract,
     PythonExceptionRulesContract,
@@ -34,11 +34,12 @@ class PythonPrimaryTypeState:
         )
         self._type_factory_names: PythonTypeFactoryNamesContract = PythonTypeFactoryNames(
             factory_assembly,
-            PythonReferenceAliases(PythonReferenceAliasState()),
+            options.type_factory_aliases,
         )
         self._tuple_type_names: PythonTupleTypeNamesContract = PythonTupleTypeNames(
             factory_assembly,
-            PythonReferenceAliases(PythonReferenceAliasState()),
+            options.tuple_type_aliases,
+            options.traversal_adapter,
         )
         self._dynamic_rules: PythonDynamicTypeRulesContract = options.dynamic_rules
         self._exception_aliases: PythonExceptionAliasStateContract = options.exception_aliases

@@ -1,10 +1,6 @@
+import type { AstClassNode, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
 import type { PythonCollaboratorFileContextContract } from "src/linting/orchestration/runtime/python/python_collaborator_types";
-import type {
-	AstCallableReference,
-	AstClassNode,
-	NormalizedAstSource,
-	NormalizedAstSymbolReferences,
-} from "src/model/ast/normalized_ast_types";
+import type { AstCallableReference } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { PythonLintInput } from "src/types";

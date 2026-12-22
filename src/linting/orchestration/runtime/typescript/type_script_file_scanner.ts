@@ -1,19 +1,20 @@
-import type { ASTVerifierRegistryContract } from "src/ast_verifier_protocols";
+import type { ASTVerifierContract, ASTVerifierRegistryContract } from "src/ast_verifier_protocols";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_SCANNER_STAGE } from "src/constants";
 import { AstModel } from "src/core/ast_model";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { TypeScriptScannerProjectNames } from "src/linting/orchestration/runtime/typescript/type_script_scanner_project_names";
 import { TypeScriptSourceRuleRuntime } from "src/linting/type_script_source_rule_runtime";
-import type { TypeScriptScannerInput } from "src/linting/types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type { FileLinterOptions, TypeScriptScannerOptions } from "src/model_types";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
+import type { RuleContextContract, TypeScriptScannerInput } from "src/linting/types";
+import type { FileLinterProjectOptions, FileLinterScannerOptions, TypeScriptScannerOptions } from "src/model_types";
 import type { ProjectNames } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstModelContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
+import type { NormalizedAstFile } from "src/types";
 import type { TypeScriptFileScanRequest, TypeScriptFileScannerContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
@@ -30,10 +31,12 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 	private readonly _project_boundary_types: ReadonlySet<string>;
 	private readonly _project_boundary_contracts: ReadonlySet<string>;
 	private readonly _module_resolver: TypeScriptModuleResolverContract;
+	private readonly _apply_source_filters: boolean;
 	private readonly _source_records: readonly LintSourceRecordData[];
 	private readonly _project_files: ReadonlySet<string>;
 	private readonly _project_names: ProjectNames;
 	private readonly _ignored_source_registry: ASTVerifierRegistryContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _scanner options_. **/
 	private options(input: TypeScriptScannerInput): TypeScriptScannerOptions {
@@ -71,7 +74,13 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 			ast_file.normalized(),
 		);
 		const project_names = stage_timer.measure("file-analysis.typescript.scanner-execution.project-names", () => {
-			const names = new TypeScriptScannerProjectNames(options, ast_file, ast, options.project_name_inventory);
+			const names = new TypeScriptScannerProjectNames(
+				options,
+				ast_file,
+				ast,
+				options.project_name_inventory,
+				this._ast_adapters,
+			);
 			names.collect();
 			return names;
 		});
@@ -81,35 +90,80 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 		return ast;
 	}
 
+	/** Responsibilities: _ignored TypeScript file violations_. **/
+	private ignored_source_violations(
+		source: LintSourceRecordData,
+		normalized_ast: NormalizedAstFile,
+		stage_timer: LintStageTimerContract,
+	): ViolationContract[] {
+		const violations: ViolationContract[] = [];
+		const context = this.ignored_source_context(source, violations, normalized_ast, stage_timer);
+		const verifier = this.ignored_source_verifier(context.state().source.source_file.text);
+		verifier.verify_source_file({
+			source_root: source.typescript_ast.source_file_node(),
+			context,
+			stage_timer,
+		});
+		return violations;
+	}
+
+	/** Responsibilities: _ignored source rule context_. **/
+	private ignored_source_context(
+		source: LintSourceRecordData,
+		violations: ViolationContract[],
+		normalized_ast: NormalizedAstFile,
+		stage_timer: LintStageTimerContract,
+	): RuleContextContract {
+		const rule_runtime = new TypeScriptSourceRuleRuntime(
+			source,
+			this._project_names,
+			this._module_resolver,
+			this._source_records,
+			this._ast_adapters,
+		);
+		return rule_runtime.context_for_source(violations, normalized_ast, stage_timer);
+	}
+
+	/** Responsibilities: _ignored source verifier_. **/
+	private ignored_source_verifier(source_text: string): ASTVerifierContract {
+		if (this._apply_source_filters) {
+			return this._ignored_source_registry.build(source_text);
+		}
+		return this._ignored_source_registry.unfiltered_verifier();
+	}
+
 	/** Responsibilities: _scanner dependencies_. **/
-	public constructor(options: FileLinterOptions, ignored_source_registry: ASTVerifierRegistryContract) {
-		const source = options.context.files().find((item) => item.language === TYPESCRIPT_CACHE_OWNER);
+	public constructor(project: FileLinterProjectOptions, scanner: FileLinterScannerOptions) {
+		this._ast_adapters = scanner.typescript_ast_adapters;
+		const source = project.context.files().find((item) => item.language === TYPESCRIPT_CACHE_OWNER);
 		let source_resolver: SourceFileResolverContract;
 		if (source !== undefined) {
 			source_resolver = source.source_resolver;
 		} else {
-			const map_cache = new SourceFileMapCache();
 			const empty_sources = new Map<string, ts.SourceFile>();
-			source_resolver = map_cache.for_map(empty_sources);
+			source_resolver = scanner.source_map_cache.for_map(empty_sources);
 		}
-		const module_context = new TypeScriptModuleExportsContext(
-			options.repo_root,
-			source_resolver,
-			false,
-			options.context.source_io(),
-		);
+		const module_context = new TypeScriptModuleExportsContext({
+			project_root: project.repo_root,
+			source_files: source_resolver,
+			filesystem_fallback: false,
+			source_io: project.context.source_io(),
+			path_adapter: project.path_adapter,
+			typescript: this._ast_adapters.typescript,
+		});
 		this._module_resolver = module_context.module_exports();
-		this._source_records = options.context.files();
+		this._apply_source_filters = scanner.apply_source_filters !== false;
+		this._source_records = project.context.files();
 		this._project_files = new Set(this._source_records.map((item) => item.absolute_path));
-		this._project_names = options.project_names;
-		this._ignored_source_registry = ignored_source_registry;
+		this._project_names = project.project_names;
+		this._ignored_source_registry = scanner.ignored_source_registry;
 		this._ast_model = new AstModel(TYPESCRIPT_CACHE_OWNER);
-		this._project_class_names = options.project_names.typescript_class_names;
-		this._typescript_class_names = options.project_names.typescript_class_names;
-		this._project_type_names = options.project_names.typescript_type_names;
-		this._project_alias_names = options.project_names.typescript_alias_names;
-		this._project_interface_names = options.project_names.project_interface_names;
-		this._project_contract_names = options.project_names.project_contract_names;
+		this._project_class_names = project.project_names.typescript_class_names;
+		this._typescript_class_names = project.project_names.typescript_class_names;
+		this._project_type_names = project.project_names.typescript_type_names;
+		this._project_alias_names = project.project_names.typescript_alias_names;
+		this._project_interface_names = project.project_names.project_interface_names;
+		this._project_contract_names = project.project_names.project_contract_names;
 		this._project_name_inventory = new Set([
 			...this._typescript_class_names,
 			...this._project_type_names,
@@ -151,22 +205,8 @@ export class TypeScriptFileScanner implements TypeScriptFileScannerContract {
 			traversal: source.traversal,
 			stage_timer,
 		});
-		return stage_timer.measure(TYPESCRIPT_SCANNER_STAGE, () => {
-			const normalized_ast = this.normalized_ast(options);
-			const violations: ViolationContract[] = [];
-			const rule_runtime = new TypeScriptSourceRuleRuntime(
-				source,
-				this._project_names,
-				this._module_resolver,
-				this._source_records,
-			);
-			const context = rule_runtime.context_for_source(violations, normalized_ast, stage_timer);
-			this._ignored_source_registry.build(context.state().source.source_file.text).verify_source_file({
-				source_root: source.typescript_ast.source_file_node(),
-				context,
-				stage_timer,
-			});
-			return violations;
-		});
+		return stage_timer.measure(TYPESCRIPT_SCANNER_STAGE, () =>
+			this.ignored_source_violations(source, this.normalized_ast(options), stage_timer),
+		);
 	}
 }

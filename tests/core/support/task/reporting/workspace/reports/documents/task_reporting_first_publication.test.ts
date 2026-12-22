@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
-import { REPORTING_PROJECT_ROOT } from "src/constants";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -8,29 +9,24 @@ import { TaskPublicationFailureIO } from "tests/bridge/ts/core/support/report_pu
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("task reporting first publication", () => {
-	const files = new Map([
-		["a.ts", "const first = 1;\n"],
-		["b.ts", "const first = 1;\n"],
-	]);
-	const violation: ViolationContract = new ViolationValue({
-		file: "a.ts",
-		line: 1,
-		message: "parse-error message",
-		hint: "parse-error hint",
-		rule_id: "parse-error",
-		priority: 3,
-	});
-
 	test("publishes lint-only reports without review-agent templates", () => {
 		const fixture_factory = new TaskReportingMemoryFixture();
+		const files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
 		const fixture = fixture_factory.create(files);
-		fixture._file_io.remove_path(join(REPORTING_PROJECT_ROOT, "docs", "agent"));
+		fixture._file_io.remove_path(join(PROJECT_ROOT, "docs", "agent"));
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 
-		const output = reporting.format([], { batch_size: 10, policy: "all", skip_review: false });
+		const output = reporting.format([], { batch_size: 10, skip_review: false });
 
 		expect(output).toContain("Report in file");
 	});
@@ -38,6 +34,18 @@ describe("task reporting first publication", () => {
 	test("removes a first batch completely when report publication fails", () => {
 		let io: TaskPublicationFailureIO | undefined;
 		const fixture_factory = new TaskReportingMemoryFixture();
+		const files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
+		const violation: ViolationContract = new ViolationValue({
+			file: "a.ts",
+			line: 1,
+			message: "parse-error message",
+			hint: "parse-error hint",
+			rule_id: "parse-error",
+			scope_category: "file",
+		});
 		const fixture = fixture_factory.create_with_file_io_factory(files, (root, source_files) => {
 			const absolute_files = new Map<string, string>();
 			for (const [file, text] of source_files) {
@@ -50,11 +58,15 @@ describe("task reporting first publication", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		if (io !== undefined) {
 			io.fail_next_report_write();
 		}
-		expect(() => reporting.format([violation], { batch_size: 10, policy: "all", skip_review: false })).toThrow(
+		expect(() => reporting.format([violation], { batch_size: 10, skip_review: false })).toThrow(
 			"Injected report publication failure",
 		);
 
@@ -70,6 +82,18 @@ describe("task reporting first publication", () => {
 	test("restores the previous report when replacement fails", () => {
 		let io: TaskPublicationFailureIO | undefined;
 		const fixture_factory = new TaskReportingMemoryFixture();
+		const files = new Map([
+			["a.ts", "const first = 1;\n"],
+			["b.ts", "const first = 1;\n"],
+		]);
+		const violation: ViolationContract = new ViolationValue({
+			file: "a.ts",
+			line: 1,
+			message: "parse-error message",
+			hint: "parse-error hint",
+			rule_id: "parse-error",
+			scope_category: "file",
+		});
 		const fixture = fixture_factory.create_with_file_io_factory(files, (root, source_files) => {
 			const absolute_files = new Map<string, string>();
 			for (const [file, text] of source_files) {
@@ -82,6 +106,10 @@ describe("task reporting first publication", () => {
 		const reporting = new TaskReporting(fixture._root, {
 			file_io: fixture._file_io,
 			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
 		});
 		fixture._documents.write_document("report", "old report");
 		const rules = fixture.task_path("rules");
@@ -91,7 +119,7 @@ describe("task reporting first publication", () => {
 			io.fail_next_report_write();
 		}
 
-		expect(() => reporting.format([violation], { batch_size: 10, policy: "all", skip_review: false })).toThrow(
+		expect(() => reporting.format([violation], { batch_size: 10, skip_review: false })).toThrow(
 			"Injected report publication failure",
 		);
 		expect({

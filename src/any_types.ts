@@ -1,20 +1,22 @@
-import { AnyTypeParameterReporter } from "src/any_type_parameter_reporter";
-import type { AstCallableNode, AstClassField } from "src/model/ast/normalized_ast_types";
+import { AnyTypeParameterReporter } from "src/linting/any_type_parameter_reporter";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type {
 	AnyTypeDiagnosticsContext,
 	AnyTypeFieldDiagnosticsContext,
 	AnyTypeParameterDiagnosticsContext,
 	AnyTypesContract,
+	TypeAliasResolverContract,
 } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
-import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
+import type { AstClassField } from "src/types";
+import type { AstCallableNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _any parameter diagnostics_, _any field diagnostics_. **/
 export class AnyTypes implements AnyTypesContract {
-	private readonly _type_aliases: TypeScriptTypeAliasesContract;
+	private readonly _type_aliases: TypeAliasResolverContract;
 	private readonly _receiver_names: ReadonlySet<string>;
 	private readonly _stage_timer: LintStageTimerContract;
 
@@ -112,7 +114,7 @@ export class AnyTypes implements AnyTypesContract {
 	}
 
 	/** Responsibilities: _initialization type alias resolver_. **/
-	public constructor(type_aliases: TypeScriptTypeAliasesContract, stage_timer: LintStageTimerContract) {
+	public constructor(type_aliases: TypeAliasResolverContract, stage_timer: LintStageTimerContract) {
 		this._type_aliases = type_aliases;
 		this._stage_timer = stage_timer;
 		this._receiver_names = new Set(["self", "cls", "_"]);

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptSingletonCollector } from "src/rules/type_script_singleton_collector";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import ts from "typescript";
 
 describe("singleton alias architecture", () => {
@@ -16,7 +18,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -35,7 +44,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -54,7 +70,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -73,7 +96,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -93,7 +123,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -107,7 +144,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -126,7 +170,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);
@@ -145,7 +196,14 @@ describe("singleton alias architecture", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const singleton_collector = new TypeScriptSingletonCollector(file, source_file, new Set(["Service"]));
+		const adapter_factory = new TypeScriptAstAdapters();
+		const singleton_collector = new TypeScriptSingletonCollector(
+			file,
+			source_file,
+			new Set(["Service"]),
+			new TypeScriptExpressionNames(),
+			adapter_factory.dependencies(),
+		);
 		const violations = singleton_collector.collect();
 
 		expect(violations).toHaveLength(1);

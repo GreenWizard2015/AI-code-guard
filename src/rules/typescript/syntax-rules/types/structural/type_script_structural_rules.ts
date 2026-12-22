@@ -1,12 +1,13 @@
 import { MAX_CALLABLE_CHARACTERS } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { EARLY_RETURN, POINTLESS_BOOLEAN_OPERATION, TS_BLOCK } from "src/parser/internals/constants";
-import { TypeScriptBooleanIdentityAnalysis } from "src/rules/typescript/syntax-rules/expressions/boolean/type_script_boolean_identity_analysis";
 import { TypeScriptLogicalChain } from "src/rules/typescript/syntax-rules/expressions/boolean/type_script_logical_chain";
-import { TypeScriptArithmeticPrecedence } from "src/rules/typescript/syntax-rules/expressions/precedence/type_script_arithmetic_precedence";
+import { TypeScriptArithmeticPrecedence } from "src/rules/typescript/syntax-rules/expressions/type_script_arithmetic_precedence";
 import { TypeScriptTerminalBranches } from "src/rules/typescript/syntax-rules/expressions/type_script_terminal_branches";
+import type { TypeScriptBooleanIdentityAnalysisContract } from "src/rules/typescript/syntax-rules/types/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptOperatorPrecedenceContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptStructuralRulesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
@@ -16,8 +17,9 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 	private readonly _logical_chain: TypeScriptLogicalChain;
 	private readonly _operator_precedence: TypeScriptOperatorPrecedenceContract;
 	private readonly _arithmetic_precedence: TypeScriptArithmeticPrecedence;
-	private readonly _boolean_identity: TypeScriptBooleanIdentityAnalysis;
+	private readonly _boolean_identity: TypeScriptBooleanIdentityAnalysisContract;
 	private readonly _terminal_branches: TypeScriptTerminalBranches;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _boolean branch rules_. **/
 	/** Responsibilities: _block statement rules_. **/
@@ -26,16 +28,13 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 		alternative_statements: readonly ts.Statement[],
 	): readonly { readonly node: ts.Node; readonly rule_id: string }[] {
 		const targets: { readonly node: ts.Node; readonly rule_id: string }[] = [];
-		if (!ts.isBlock(then_statement)) {
-			targets.push({ node: then_statement, rule_id: TS_BLOCK });
-		}
+		this._typescript.statement.block(then_statement).visit(() => undefined, () => targets.push({ node: then_statement, rule_id: TS_BLOCK }));
 		for (const alternative of alternative_statements) {
-			if (ts.isIfStatement(alternative)) {
+			const is_if = this._typescript.statement.if_statement(alternative).visit(() => true, () => false);
+			if (is_if) {
 				continue;
 			}
-			if (!ts.isBlock(alternative)) {
-				targets.push({ node: alternative, rule_id: TS_BLOCK });
-			}
+			this._typescript.statement.block(alternative).visit(() => undefined, () => targets.push({ node: alternative, rule_id: TS_BLOCK }));
 		}
 		return targets;
 	}
@@ -101,8 +100,13 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 	}
 
 	/** Responsibilities: _structural rule dependencies_. **/
-	public constructor(operator_precedence: TypeScriptOperatorPrecedenceContract) {
-		this._logical_chain = new TypeScriptLogicalChain(MAX_CALLABLE_CHARACTERS);
+	public constructor(
+		operator_precedence: TypeScriptOperatorPrecedenceContract,
+		boolean_identity: TypeScriptBooleanIdentityAnalysisContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
+		this._typescript = typescript;
+		this._logical_chain = new TypeScriptLogicalChain(MAX_CALLABLE_CHARACTERS, typescript);
 		this._arithmetic_precedence = new TypeScriptArithmeticPrecedence(
 			new Set([
 				ts.SyntaxKind.PlusToken,
@@ -112,22 +116,21 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 				ts.SyntaxKind.PercentToken,
 				ts.SyntaxKind.AsteriskAsteriskToken,
 			]),
+			typescript,
 		);
 		this._operator_precedence = operator_precedence;
-		this._boolean_identity = new TypeScriptBooleanIdentityAnalysis();
-		this._terminal_branches = new TypeScriptTerminalBranches(new Set([ts.SyntaxKind.ReturnStatement]));
+		this._boolean_identity = boolean_identity;
+		this._terminal_branches = new TypeScriptTerminalBranches(new Set([ts.SyntaxKind.ReturnStatement]), typescript);
 	}
 
 	/** Responsibilities: _structural syntax rules_. **/
 	public append(candidate: ts.Node, context: RuleContextContract): void {
 		const timer = context.state().analysis.stage_timer;
-		if (ts.isBinaryExpression(candidate)) {
-			for (const target of this.binary_rule_targets(candidate, timer)) {
-				context.for_node(target.node).append_rule(target.rule_id);
-			}
-		}
-		if (ts.isIfStatement(candidate)) {
-			this.append_if_rules(candidate, context);
-		}
+		this._typescript.expression_construction.binary_expression(candidate).visit((binary) => {
+				for (const target of this.binary_rule_targets(binary, timer)) {
+					context.for_node(target.node).append_rule(target.rule_id);
+				}
+			}, () => undefined);
+		this._typescript.statement.if_statement(candidate).visit((branch) => this.append_if_rules(branch, context), () => undefined);
 	}
 }

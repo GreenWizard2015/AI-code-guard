@@ -1,9 +1,9 @@
-import { join } from "node:path";
 import { REVIEW_FINDING_TARGET } from "src/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AGENT_DOCUMENT_DIRECTORY,
-	APPLY_PATCH_TOOL_NAME,
 	HOOK_AGENT_OUTPUT,
 	HOOK_AGENT_START,
 	HOOK_AGENT_STOP,
@@ -41,17 +41,19 @@ export class AgentHookApplication {
 	private readonly _finding_verifier: ReviewFindingVerifier;
 	private readonly _io: IOContract;
 	private readonly _installation_root: string;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _request-scoped tool policy_. **/
 	private create_tool_policy(payload: HookPayload): AgentHookToolPolicyContract {
-		const path_policy = new ReviewPathPolicy(this._io, payload.cwd);
-		const read_policy = new ReviewReadPolicy(path_policy);
-		const mutation_scope = new ReviewStageMutationScope(path_policy, payload, this._io);
+		const path_policy = new ReviewPathPolicy(this._io, payload.cwd, this._path_adapter);
+		const read_policy = new ReviewReadPolicy(path_policy, this._path_adapter);
+		const mutation_scope = new ReviewStageMutationScope(path_policy, payload, this._io, this._path_adapter);
 		const deletion_policy = new ReviewDeletionPolicy(
 			payload,
 			path_policy,
 			this._io,
 			read_policy.command_working_directory(payload.tool_input.workdir),
+			this._path_adapter,
 		);
 		const mutation_policy = new ReviewMutationPolicy(path_policy, deletion_policy);
 		return new AgentHookToolPolicy({
@@ -72,7 +74,7 @@ export class AgentHookApplication {
 			return existing;
 		}
 		const created = new MarkdownTemplate(
-			join(installation_root, "docs", AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT),
+			this._path_adapter.join(installation_root, "docs", AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT),
 			this._io,
 		);
 		this._progress_templates.set(installation_root, created);
@@ -98,7 +100,7 @@ export class AgentHookApplication {
 	/** Responsibilities: _allowed hook response_. **/
 	private allowed_response(review: HookReviewWriteContext): string {
 		const write_event = review.hook_event_name === HOOK_POST_TOOL_USE;
-		const review_write = review.tool_name === WRITE_TOOL_NAME || review.tool_name === APPLY_PATCH_TOOL_NAME;
+		const review_write = review.tool_name === WRITE_TOOL_NAME;
 		if (!write_event || !review_write) {
 			return "";
 		}
@@ -146,10 +148,16 @@ export class AgentHookApplication {
 	}
 
 	/** Responsibilities: _agent hook policy initialization_. **/
-	public constructor(io: IOContract, installation_root: string) {
+	public constructor(
+		io: IOContract,
+		installation_root: string,
+		path_adapter: NodePathAdapterProtocol,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+	) {
 		this._io = io;
 		this._installation_root = installation_root;
-		this._finding_verifier = new ReviewFindingVerifier(io);
+		this._path_adapter = path_adapter;
+		this._finding_verifier = new ReviewFindingVerifier(io, path_adapter, crypto_adapter);
 		this._hook_events = new Set([
 			HOOK_PRE_TOOL_USE,
 			HOOK_POST_TOOL_USE,
@@ -176,7 +184,6 @@ export class AgentHookApplication {
 				file_path: payload.tool_input.file_path,
 				path: payload.tool_input.path,
 				command: payload.tool_input.command,
-				patch: payload.tool_input.patch,
 			});
 		}
 		return this.denied_response(payload.hook_event_name, decision);

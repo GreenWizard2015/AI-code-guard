@@ -1,11 +1,16 @@
 import ts from "typescript";
 
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { TypeScriptModuleExportsContract, TypeScriptModuleSymbolReference } from "src/module-resolution/types";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleSymbolReference } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import type {
 	TypeScriptInheritedMethodSearchContract,
 	TypeScriptInheritedMethodSearchOptions,
-} from "src/parser/references/identity/references/protocols";
+} from "src/type_script_reference_protocols";
 
 /** Responsibilities: _inherited method search_, _class hierarchy resolution_. **/
 export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMethodSearchContract {
@@ -15,6 +20,10 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 	private readonly _source_files: SourceFileResolverContract;
 	private readonly _module_exports: TypeScriptModuleExportsContract;
 	private readonly _seen: Set<string>;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
+	private readonly _literal_expressions: TypeScriptAstExpressionLiteralAdapterProtocol;
+	private readonly _callable_declarations: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
 	private readonly _method_kinds: ReadonlySet<ts.SyntaxKind>;
 
 	/** Responsibilities: _method membership_. **/
@@ -57,7 +66,10 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 		imported_base_name: string,
 	): TypeScriptModuleSymbolReference {
 		const imported_name = this.imported_name(statement, imported_base_name);
-		if (imported_name.length === 0 || !ts.isStringLiteral(statement.moduleSpecifier)) {
+		if (imported_name.length === 0) {
+			return { file: "", name: "" };
+		}
+		if (!this._literal_expressions.is_string_literal(statement.moduleSpecifier)) {
 			return { file: "", name: "" };
 		}
 		const imported_file = this._module_exports.module_symbol(this._file_name, statement.moduleSpecifier.text);
@@ -70,7 +82,7 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 	/** Responsibilities: _named import binding resolution_. **/
 	private named_import_name(clause: ts.ImportClause, requested_base_name: string): string {
 		const bindings = clause.namedBindings;
-		if (bindings === undefined || !ts.isNamedImports(bindings)) {
+		if (bindings === undefined || bindings.kind !== ts.SyntaxKind.NamedImports) {
 			return "";
 		}
 		const binding = bindings.elements.find((element) => element.name.text === requested_base_name);
@@ -102,13 +114,13 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 		exported_base_name: string,
 	): TypeScriptModuleSymbolReference {
 		for (const statement of source_file.statements) {
-			if (ts.isClassLike(statement)) {
+			if (this._callable_declarations.is_class_declaration(statement)) {
 				const name = statement.name;
 				if (name !== undefined && name.text === exported_base_name) {
 					return { file: this._file_name, name: exported_base_name };
 				}
 			}
-			if (ts.isImportDeclaration(statement)) {
+			if (this._module_bindings.is_import_declaration(statement)) {
 				const imported = this.imported_base_export(statement, exported_base_name);
 				if (imported.file.length > 0) {
 					return imported;
@@ -140,6 +152,7 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 				method: this._method_name,
 				source_files: this._source_files,
 				module_exports: this._module_exports,
+				ast_adapters: this._ast_adapters,
 				seen: this._seen,
 			});
 			const inherited_file = found.file();
@@ -153,7 +166,7 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 	/** Responsibilities: _inherited method search_. **/
 	private file_in_source(source_file: ts.SourceFile): string {
 		for (const declaration of source_file.statements) {
-			if (!ts.isClassLike(declaration)) {
+			if (!this._callable_declarations.is_class_declaration(declaration)) {
 				continue;
 			}
 			const name = declaration.name;
@@ -176,6 +189,10 @@ export class TypeScriptInheritedMethodSearch implements TypeScriptInheritedMetho
 		this._source_files = options.source_files;
 		this._module_exports = options.module_exports;
 		this._seen = options.seen;
+		this._ast_adapters = options.ast_adapters;
+		this._literal_expressions = options.ast_adapters.expressions.literals;
+		this._callable_declarations = options.ast_adapters.declarations.callables;
+		this._module_bindings = options.ast_adapters.module_analysis.module_bindings;
 		this._method_kinds = new Set([
 			ts.SyntaxKind.MethodDeclaration,
 			ts.SyntaxKind.GetAccessor,

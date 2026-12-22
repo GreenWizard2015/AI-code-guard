@@ -11,6 +11,7 @@ from implementation.rules.control_flow.protocols import PythonControlFlowOptions
 from implementation.rules.control_flow.python_logical_chain_analysis import (
     PythonLogicalChainAnalysis,
 )
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.types import JsonObject
 
 
@@ -43,7 +44,7 @@ class PythonControlFlowIssues:
         parents = node_index.parents(node)
         if parents:
             return parents[-1]
-        return ast.AST()
+        return self._node_factory.empty_node()
 
     def _primitive_annotated_value(self, parent: ast.AST, node: ast.expr) -> bool:
         """Responsibilities: _primitive annotated ternaries classification_."""
@@ -86,9 +87,14 @@ class PythonControlFlowIssues:
         )
         return chain_analysis.issues()
 
-    def __init__(self, options: PythonControlFlowOptionsContract) -> None:
+    def __init__(
+        self,
+        options: PythonControlFlowOptionsContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
+    ) -> None:
         """Responsibilities: _Python control-flow analysis initialization_."""
         self._options: PythonControlFlowOptionsContract = options
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = node_factory
 
     def elif_issues(self, if_statement: ast.AST) -> list[JsonObject]:
         """Responsibilities: _Python elif violations collection_."""

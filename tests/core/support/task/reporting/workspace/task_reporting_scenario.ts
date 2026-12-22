@@ -1,4 +1,5 @@
 import { ViolationValue } from "src/model/violation_value";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { TaskDocuments } from "tests/core/types";
@@ -8,8 +9,8 @@ export class TaskReportingScenario {
 	private readonly _fixture_factory: TaskReportingMemoryFixture;
 
 	/** Responsibilities: _task reporting scenario initialization_. **/
-	public constructor() {
-		this._fixture_factory = new TaskReportingMemoryFixture();
+	public constructor(fixture_factory: TaskReportingMemoryFixture) {
+		this._fixture_factory = fixture_factory;
 	}
 
 	/** Responsibilities: _reporting input files_. **/
@@ -23,24 +24,28 @@ export class TaskReportingScenario {
 	/** Responsibilities: _reporting input violations_. **/
 	public reporting_violations(): ViolationValue[] {
 		return [
-			this.violation("a.ts", 1, "parse-error", 3),
-			this.violation("a.ts", 2, "parse-error", 3),
-			this.violation("a.ts", 3, "class-size", 3),
-			this.violation("a.ts", 1, "unused-file", 2),
-			this.violation("b.ts", 1, "parse-error", 3),
-			this.violation("b.ts", 1, "unused-file", 2),
+			this.violation("a.ts", 1, "parse-error"),
+			this.violation("a.ts", 2, "parse-error"),
+			this.violation("a.ts", 3, "class-size"),
+			this.violation("a.ts", 1, "unused-file"),
+			this.violation("b.ts", 1, "parse-error"),
+			this.violation("b.ts", 1, "unused-file"),
 		];
 	}
 
 	/** Responsibilities: _individual reporting violation_. **/
-	public violation(file: string, line: number, rule_id: string, priority: number): ViolationValue {
+	public violation(file: string, line: number, rule_id: string): ViolationValue {
+		const rule_data = RULE_DATA_BY_ID.get(rule_id);
+		if (rule_data === undefined) {
+			throw new Error(`Unknown fixture rule "${rule_id}".`);
+		}
 		return new ViolationValue({
 			file,
 			line,
 			message: `${rule_id} message`,
 			hint: `${rule_id} hint`,
 			rule_id,
-			priority,
+			scope_category: rule_data.scope_category,
 		});
 	}
 

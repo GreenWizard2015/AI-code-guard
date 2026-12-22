@@ -4,17 +4,19 @@ import type {
 	ASTVerifierContract,
 	ASTVerifierNodeGroupContract,
 	ASTVerifierNodeRegistrationContract,
+	TypeScriptNodeVerificationRequestPoolContract,
 } from "src/ast_verifier_protocols";
 import { EMPTY_AST_NODE_VERIFIERS } from "src/constants";
-import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
+import type { RuleContextContract } from "src/linting/types";
+import type { TypeScriptAstNodeObserverRegistryContract } from "src/parser/analysis/protocols";
 import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { RuleContextContract } from "src/types";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
 import type { CallableTypeScriptAstNodeObserver } from "src/typescript_runtime_types";
+import { TypeScriptNodeVerificationRequestPool } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_verification_request_pool";
 import type ts from "typescript";
 
 /** Responsibilities: _AST verifier dispatch_, _applicable verifier selection_. **/
@@ -22,8 +24,9 @@ export class ASTVerifier implements ASTVerifierContract {
 	private readonly _verifiers: ASTVerifierNodeGroupContract[][];
 	private readonly _timing_names: string[][];
 	private readonly _source_finalizers: readonly ASTSourceRuleContract[];
-	private readonly _node_dispatcher: TypeScriptAstNodeObserverRegistry<RuleContextContract>;
+	private readonly _node_dispatcher: TypeScriptAstNodeObserverRegistryContract<RuleContextContract>;
 	private readonly _node_verifier: CallableTypeScriptAstNodeObserver<RuleContextContract>;
+	private readonly _request_pools: WeakMap<RuleContextContract, TypeScriptNodeVerificationRequestPoolContract>;
 
 	/** Responsibilities: _verifier dispatch timing_. **/
 	private verify_candidates(
@@ -48,12 +51,16 @@ export class ASTVerifier implements ASTVerifierContract {
 	}
 
 	/** Responsibilities: _AST verifier initialization_. **/
-	public constructor(source_rules: readonly ASTSourceRuleContract[] = []) {
+	public constructor(
+		node_dispatcher: TypeScriptAstNodeObserverRegistryContract<RuleContextContract>,
+		source_rules: readonly ASTSourceRuleContract[] = [],
+	) {
 		this._verifiers = [];
 		this._timing_names = [];
 		this._source_finalizers = source_rules.filter((rule) => rule.finish_source !== undefined);
-		this._node_dispatcher = new TypeScriptAstNodeObserverRegistry();
+		this._node_dispatcher = node_dispatcher;
 		this._node_verifier = ({ node }, context) => this.verify(node, context);
+		this._request_pools = new WeakMap();
 	}
 
 	/** Responsibilities: _node-kind verifier indexing_. **/
@@ -91,10 +98,22 @@ export class ASTVerifier implements ASTVerifierContract {
 	public verify(node: ts.Node, context: RuleContextContract): void {
 		const candidates = this._verifiers[node.kind];
 		if (candidates !== undefined) {
-			const request: TypeScriptNodeVerificationRequest = { node, context };
-			const timing_names = this._timing_names[node.kind] ?? [];
-			const stage_timer = context.state().analysis.stage_timer;
-			this.verify_candidates(candidates, timing_names, request, stage_timer);
+		let request_pool = this._request_pools.get(context);
+			if (request_pool === undefined) {
+				request_pool = new TypeScriptNodeVerificationRequestPool(node, context);
+				this._request_pools.set(context, request_pool);
+			}
+			const request = request_pool.begin(node, context);
+			try {
+				this.verify_candidates(
+					candidates,
+					this._timing_names[node.kind] ?? [],
+					request,
+					context.state().analysis.stage_timer,
+				);
+			} finally {
+				request_pool.finish();
+			}
 		}
 	}
 	/** Responsibilities: _timed source-file verifier traversal_. **/

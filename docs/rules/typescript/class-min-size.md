@@ -4,6 +4,9 @@ Description: Implementation classes should contain enough real state or behavior
 their boundary. Inline a genuinely trivial class or give it a cohesive domain
 responsibility; do not add padding methods or fields.
 
+Implementations of an explicit `*AdapterProtocol` are exempt from the short-class metric because
+their boundary isolates a module or external API, even when their methods are thin.
+
 ## Bad
 
 ```ts

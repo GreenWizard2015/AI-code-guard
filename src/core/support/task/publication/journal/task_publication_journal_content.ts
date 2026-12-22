@@ -1,6 +1,5 @@
 import { TASK_PUBLICATION_JOURNAL_PHASES } from "src/core/support/task/constants";
-import type { TaskPublicationJournalDocumentState, TaskPublicationJournalPhase } from "src/core/support/task/types";
-import type { TaskWorkspaceDocument } from "src/task_types";
+import type { TaskPublicationJournalDocumentState, TaskPublicationJournalPhase, TaskWorkspaceDocument } from "src/task_types";
 
 /** Responsibilities: _journal line context_, _prior document names_. **/
 export class TaskPublicationJournalContent {

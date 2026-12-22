@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.constants import REFERENCE_GENERICS, SEQUENCE_ANNOTATIONS
 from implementation.references.protocols import (
     PythonAnnotatedInstanceBindingsContract,
@@ -22,6 +23,7 @@ class PythonAnnotatedInstanceBindings(PythonAnnotatedInstanceBindingsContract):
 
     _context: PythonReferenceContextContract
     _owner_resolver: PythonInstanceOwnerContract
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _sequence_element(self, annotation: ast.expr) -> ast.Name:
         """Responsibilities: _sequence element type resolution_."""
@@ -29,19 +31,19 @@ class PythonAnnotatedInstanceBindings(PythonAnnotatedInstanceBindingsContract):
             case ast.Subscript(value=ast.Name(id=container_name), slice=element):
                 pass
             case _:
-                return ast.Name(id="", ctx=ast.Load())
+                return self._node_factory.name_expression("")
         if container_name not in SEQUENCE_ANNOTATIONS:
-            return ast.Name(id="", ctx=ast.Load())
+            return self._node_factory.name_expression("")
         match element:
             case ast.Tuple(elts=[first, *_]):
                 element = first
             case ast.Tuple():
-                return ast.Name(id="", ctx=ast.Load())
+                return self._node_factory.name_expression("")
         match element:
             case ast.Name():
                 return element
             case _:
-                return ast.Name(id="", ctx=ast.Load())
+                return self._node_factory.name_expression("")
 
     def _store_annotated_name(
         self,
@@ -144,10 +146,12 @@ class PythonAnnotatedInstanceBindings(PythonAnnotatedInstanceBindingsContract):
         self,
         context: PythonReferenceContextContract,
         owner_resolver: PythonInstanceOwnerContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _annotated binding state_."""
         self._context: PythonReferenceContextContract = context
         self._owner_resolver: PythonInstanceOwnerContract = owner_resolver
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = node_factory
 
     def collect_annotation(
         self,

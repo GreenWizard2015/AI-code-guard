@@ -1,16 +1,16 @@
-import { join, resolve } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { GlobalAnalysisCacheContract } from "src/cache_protocols";
+import type { GlobalAnalysisCacheContract, ProjectResolutionIdentityContract } from "src/cache_protocols";
 import type { GlobalAnalysisCacheOptions } from "src/cache_types";
 import { AI_CODE_GUARD_DIRECTORY, MISSING_CACHE_VALUE, PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
 import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
+import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { ViolationCache } from "src/core/cache/violation_cache";
 import { GLOBAL_ANALYSIS_CACHE_VERSION } from "src/core/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
-import { TypeScriptProjectResolution } from "src/module-resolution/project-resolution/type_script_project_resolution";
+import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import type { CacheState, GlobalAnalysisCacheRecord } from "src/project_analysis_types";
 import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
 
@@ -20,7 +20,7 @@ export class GlobalAnalysisCache implements GlobalAnalysisCacheContract {
 	private readonly _cache_file: string;
 	private readonly _context_hash: string;
 	private readonly _selection_hash: string;
-	private readonly _project_resolution: TypeScriptProjectResolution;
+	private readonly _project_resolution: ProjectResolutionIdentityContract;
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
 	private readonly _lifecycle: GlobalCacheLifecycle;
@@ -93,38 +93,49 @@ export class GlobalAnalysisCache implements GlobalAnalysisCacheContract {
 			message: violation.message(),
 			hint: violation.hint(),
 			rule_id: violation.rule_id(),
-			priority: violation.priority(),
+			scope_category: violation.scope_category(),
 		}));
 	}
 
 	/** Responsibilities: _global cache initialization_. **/
 	public constructor(options: GlobalAnalysisCacheOptions) {
-		this._file_io = options.file_io;
+		const { project, dependencies } = options;
+		this._file_io = dependencies.file_io;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
-		this._cache_directory = join(resolve(options.repo_root), AI_CODE_GUARD_DIRECTORY, "cache", "global");
-		this._lifecycle = new GlobalCacheLifecycle(
-			this._cache_directory,
-			this._file_io,
-			this._boundary_failures,
-			options.temporary_write_paths,
+		const project_root = dependencies.path_adapter.resolve(project.repo_root);
+		this._cache_directory = dependencies.path_adapter.join(project_root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
+		const lifecycle_options: GlobalCacheLifecycleOptions = {
+			cache_directory: this._cache_directory,
+			file_io: this._file_io,
+			failure_classification: this._boundary_failures,
+			temporary_write_paths: dependencies.temporary_write_paths,
+			path_adapter: dependencies.path_adapter,
+			unique_token_adapter: dependencies.unique_token_adapter,
+			preserve_publication_failure: false,
+		};
+		this._lifecycle = new GlobalCacheLifecycle(lifecycle_options);
+		this._project_resolution = new TypeScriptProjectResolution(
+			project_root,
+			dependencies.source_io,
+			dependencies.path_adapter,
+			dependencies.typescript,
 		);
-		this._project_resolution = new TypeScriptProjectResolution(resolve(options.repo_root), options.source_io);
 		const resolution_identity = this._project_resolution.configuration_identity();
-		const project_configuration = join(resolve(options.repo_root), PYTHON_PROJECT_CONFIGURATION_FILE);
+		const project_configuration = dependencies.path_adapter.join(project_root, PYTHON_PROJECT_CONFIGURATION_FILE);
 		let project_configuration_text = MISSING_CACHE_VALUE;
-		if (options.source_io.source_available(project_configuration)) {
-			project_configuration_text = options.source_io.source_text(project_configuration);
+		if (dependencies.source_io.source_available(project_configuration)) {
+			project_configuration_text = dependencies.source_io.source_text(project_configuration);
 		}
-		const project_configuration_identity = options.identity.content(project_configuration_text);
-		this._context_hash = options.identity.content(
-			`${options.context_identity}\u0000${resolution_identity}\u0000${project_configuration_identity}`,
+		const project_configuration_identity = project.identity.content(project_configuration_text);
+		this._context_hash = project.identity.content(
+			`${project.context_identity}\u0000${resolution_identity}\u0000${project_configuration_identity}`,
 		);
-		this._selection_hash = options.identity.selection(
-			options.files,
-			options.ignored_files,
-			new Set(options.entry_files),
+		this._selection_hash = project.identity.selection(
+			project.files,
+			project.ignored_files,
+			new Set(project.entry_files),
 		);
-		this._cache_file = join(
+		this._cache_file = dependencies.path_adapter.join(
 			this._cache_directory,
 			`${this._context_hash}-${this._selection_hash}-${GLOBAL_ANALYSIS_CACHE_VERSION}.json`,
 		);

@@ -1,12 +1,14 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunProjectSourceScope } from "src/core/project-context/lint_run_project_source_scope";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 
 import { ModulePlacementAnalyzer } from "src/rules/architecture/module_placement_analyzer";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("cross-language module placement lint", () => {
 	test("ignores runtime module targets that have no analyzed source record", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"a/consumer.ts": "import worker from './worker.mjs';\nvoid worker;\n",
@@ -21,6 +23,7 @@ describe("cross-language module placement lint", () => {
 				const directory_file_set = source_options.directory_files();
 				const lint_scope = new LintRunProjectSourceScope({
 					root: source_options.root(),
+					path_adapter: source_options.path_adapter(),
 					project_files: source_options.project_files(),
 					context: source_options.context(),
 					ignored_files: source_options.ignored_files(),
@@ -43,7 +46,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("reports a deep dependency in a Python production graph", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"a/c/b/parser.py": "class Parser:\n    pass\n",
@@ -65,7 +68,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("reports a dependency shared with one nested production importer", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"a/parser.ts": "export class Parser {}\n",
@@ -86,7 +89,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("allows a focused folder for a root-level importer", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"a/parser.ts": "export class Parser {}\n",
@@ -105,7 +108,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("uses a different focused folder when the module name is a caller folder", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"a/parser/nested/parser.ts": "export class Parser {}\n",
@@ -136,7 +139,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("uses a Python package as the placement boundary", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"pkg/__init__.py": "",
@@ -157,7 +160,7 @@ describe("cross-language module placement lint", () => {
 	});
 
 	test("keeps the Python package prefix in placement guidance", () => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				"pkg/__init__.py": "",

@@ -1,12 +1,14 @@
 import { describe, expect, test } from "@jest/globals";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 describe("transformation diagnostic suppression", () => {
-	test("all policy keeps directory findings and suppresses every other descendant finding", () => {
-		const selector = new TaskFileSelector("/project");
+	test("keeps directory findings and suppresses every other descendant finding", () => {
+		const selector = new TaskFileSelector("/project", new NodePathAdapter());
 		const directory_rule = new DiagnosticRule("directory-max-size");
 		const nested_directory_rule = new DiagnosticRule("directory-class-max-size");
 		const file_rule = new DiagnosticRule("file-max-size");
@@ -56,7 +58,7 @@ describe("transformation diagnostic suppression", () => {
 			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
 		);
 		const violations = [parent, nested, deep_nested, nested_file, deep_nested_file, sibling_file];
-		const all = selector.select({ violations, mode: "all", batch_size: 10 });
+		const all = selector.select({ violations, batch_size: 10 });
 
 		expect({
 			all_files: all.files,
@@ -67,8 +69,8 @@ describe("transformation diagnostic suppression", () => {
 		});
 	});
 
-	test("all policy suppresses every diagnostic beneath state directories", () => {
-		const selector = new TaskFileSelector("/project");
+	test("suppresses every diagnostic beneath state directories", () => {
+		const selector = new TaskFileSelector("/project", new NodePathAdapter());
 		const state_directory_rule = new DiagnosticRule("ai-code-guard-directory-ignored");
 		const file_rule = new DiagnosticRule("file-max-size");
 		const placement_rule = new DiagnosticRule("module-placement");
@@ -94,7 +96,6 @@ describe("transformation diagnostic suppression", () => {
 		);
 		const selected = selector.select({
 			violations: [state_directory, state_file, sibling_placement],
-			mode: "all",
 			batch_size: 10,
 		});
 
@@ -107,8 +108,8 @@ describe("transformation diagnostic suppression", () => {
 		});
 	});
 
-	test.each(["top-category", "all"] as const)("%s applies its placement visibility policy", (policy) => {
-		const selector = new TaskFileSelector("/project");
+	test("applies placement visibility before selecting across categories", () => {
+		const selector = new TaskFileSelector("/project", new NodePathAdapter());
 		const placement_rule = new DiagnosticRule("module-placement");
 		const function_placement_rule = new DiagnosticRule("free-function-outside-entry-point");
 		const size_rule = new DiagnosticRule("file-max-size");
@@ -149,10 +150,7 @@ describe("transformation diagnostic suppression", () => {
 			),
 		);
 		const violations = [placement, function_placement, size, naming];
-		let selected = selector.select({ violations, mode: "top-category", batch_size: 10 });
-		if (policy === "all") {
-			selected = selector.select({ violations, mode: "all", batch_size: 10 });
-		}
+		const selected = selector.select({ violations, batch_size: 10 });
 
 		expect({
 			files: selected.files,
@@ -164,7 +162,7 @@ describe("transformation diagnostic suppression", () => {
 	});
 
 	test("file name diagnostics suppress same-file implementation findings", () => {
-		const selector = new TaskFileSelector("/project");
+		const selector = new TaskFileSelector("/project", new NodePathAdapter());
 		const file_name_rule = new DiagnosticRule("single-class-file-name");
 		const content_rule = new DiagnosticRule("file-max-size");
 		const file_name = file_name_rule.parameterized_violation(
@@ -177,12 +175,12 @@ describe("transformation diagnostic suppression", () => {
 			2,
 			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
 		);
-		const selected = selector.select({ violations: [file_name, content], mode: "all", batch_size: 2 });
+		const selected = selector.select({ violations: [file_name, content], batch_size: 2 });
 
 		expect(selected.violations.map((violation) => violation.rule_id())).toEqual(["single-class-file-name"]);
 	});
 
-	test("unclassified rules do not create directory or file-placement scopes", () => {
+	test("unclassified directory diagnostics do not create directory scopes", () => {
 		const naming_rule = new DiagnosticRule("naming");
 		const file_rule = new DiagnosticRule("file-max-size");
 		const unclassified_directory_path = naming_rule.parameterized_violation(
@@ -201,6 +199,19 @@ describe("transformation diagnostic suppression", () => {
 			1,
 			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
 		);
+		const violations = [unclassified_directory_path, descendant_file];
+		const violation_groups = new TaskViolationGroups("/project", violations, new NodePathAdapter());
+		const visible = violation_groups.analyze_visibility().visible;
+
+		expect({
+			count: visible.length,
+			rule_ids: visible.map((violation) => violation.rule_id()).join("\n"),
+		}).toEqual({ count: 2, rule_ids: "naming\nfile-max-size" });
+	});
+
+	test("unclassified file diagnostics do not create file-placement scopes", () => {
+		const naming_rule = new DiagnosticRule("naming");
+		const file_rule = new DiagnosticRule("file-max-size");
 		const unclassified_file_path = naming_rule.parameterized_violation(
 			"src/module.ts",
 			2,
@@ -217,23 +228,24 @@ describe("transformation diagnostic suppression", () => {
 			3,
 			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
 		);
-		const violations = [unclassified_directory_path, descendant_file, unclassified_file_path, same_file_diagnostic];
-		const violation_groups = new TaskViolationGroups("/project", violations);
+		const violation_groups = new TaskViolationGroups(
+			"/project",
+			[unclassified_file_path, same_file_diagnostic],
+			new NodePathAdapter(),
+		);
 		const visible = violation_groups.analyze_visibility().visible;
 
-		expect(visible.map((violation) => violation.rule_id())).toEqual([
-			"naming",
-			"file-max-size",
-			"naming",
-			"file-max-size",
-		]);
+		expect({
+			count: visible.length,
+			rule_ids: visible.map((violation) => violation.rule_id()).join("\n"),
+		}).toEqual({ count: 2, rule_ids: "naming\nfile-max-size" });
 	});
 
 	test("canonicalizes absolute dot segments for grouping and placement suppression", () => {
 		const root = "/project";
 		const placement_rule = new DiagnosticRule("module-placement");
 		const size_rule = new DiagnosticRule("file-max-size");
-		const selector = new TaskFileSelector(root);
+		const selector = new TaskFileSelector(root, new NodePathAdapter());
 		const placement = placement_rule.parameterized_violation(
 			"/project/src/../src/module.ts",
 			1,
@@ -253,8 +265,8 @@ describe("transformation diagnostic suppression", () => {
 			2,
 			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, "501"]])),
 		);
-		const groups = new TaskViolationGroups(root, [placement, size]);
-		const selected = selector.select({ violations: [placement, size], mode: "all", batch_size: 10 });
+		const groups = new TaskViolationGroups(root, [placement, size], new NodePathAdapter());
+		const selected = selector.select({ violations: [placement, size], batch_size: 10 });
 
 		expect({
 			visible: groups.analyze_visibility().visible.map((violation) => violation.rule_id()),

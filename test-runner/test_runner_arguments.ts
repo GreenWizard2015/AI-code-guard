@@ -1,4 +1,4 @@
-import { REMOVED_SKIP_REVIEW_MESSAGE, REVIEW_AGENT_OPTION } from "src/constants";
+import { REMOVED_SKIP_REVIEW_MESSAGE, REVIEW_AGENT_OPTION, SKIP_REVIEW_OPTION } from "src/constants";
 import type { ReviewAgentSelection } from "src/task_review_types";
 import { FORCE_REVIEW_ARGUMENT, HEADLESS_ARGUMENT, SKIP_TESTS_ARGUMENT } from "test-runner/constants";
 import type { TestRunnerRequest } from "test-runner/types";
@@ -36,7 +36,7 @@ export class TestRunnerArguments {
 
 	/** Responsibilities: _request option application_. **/
 	private apply_argument(request: TestRunnerRequest, argument: string): TestRunnerRequest {
-		if (argument === "--skip-review") {
+		if (argument === SKIP_REVIEW_OPTION) {
 			throw new Error(REMOVED_SKIP_REVIEW_MESSAGE);
 		}
 		switch (argument) {

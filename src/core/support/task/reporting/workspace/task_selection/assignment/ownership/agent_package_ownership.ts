@@ -16,23 +16,9 @@ export class AgentPackageOwnership implements AgentPackageOwnershipContract {
 		if (size_difference !== 0) {
 			return size_difference;
 		}
-		const priority_difference =
-			this.highest_priority(right.counts_by_priority) - this.highest_priority(left.counts_by_priority);
-		if (priority_difference !== 0) {
-			return priority_difference;
-		}
 		const left_file = left.files[0] ?? "";
 		const right_file = right.files[0] ?? "";
 		return left_file.localeCompare(right_file);
-	}
-
-	/** Responsibilities: _highest package priority_. **/
-	private highest_priority(priorities: ReadonlyMap<number, number>): number {
-		let highest = -1;
-		for (const priority of priorities.keys()) {
-			highest = Math.max(highest, priority);
-		}
-		return highest;
 	}
 
 	/** Responsibilities: _active ownership counts_. **/

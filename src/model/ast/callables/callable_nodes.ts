@@ -1,15 +1,24 @@
+import type { AstClassNode, AstVisibility } from "src/types";
 import type { CallableNodesContract } from "src/analysis_protocols";
 import { PROTECTED_VISIBILITY } from "src/constants";
-import { CONSTRUCTOR_NAME } from "src/metrics/constants";
-import type { AstCallableNode, AstClassNode, AstVisibility } from "src/model/ast/normalized_ast_types";
+import { CONSTRUCTOR_NAME } from "src/constants";
+import type { AstCallableNode } from "src/types";
 import type { ClassCallableNodeCollection, TypeScriptCallableDataContract } from "src/model/protocols";
 import type { CallableDataOptions, ClassCallableNodeOptions } from "src/model/types";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable AST extraction_, _callable metadata classification_. **/
 export class CallableNodes implements CallableNodesContract {
 	private readonly _callable_data: TypeScriptCallableDataContract;
 	private readonly _source_file: ts.SourceFile;
+	private readonly _callable_adapter: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _member_adapter: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _modifier_adapter: TypeScriptAstModifierAdapterProtocol;
 
 	/** Responsibilities: _callable declaration metadata_. **/
 	private callable_declaration(node: AstCallableNode, accessor: boolean): AstCallableNode {
@@ -24,37 +33,37 @@ export class CallableNodes implements CallableNodesContract {
 
 	/** Responsibilities: _callable class member collection_. **/
 	private append_callable_member(member: ts.ClassElement, collection: ClassCallableNodeCollection): void {
-		if (ts.isConstructorDeclaration(member)) {
+		if (this._callable_adapter.is_constructor_declaration(member)) {
 			collection.callables.push(
 				this.callable_node({ member, callable: member, name: CONSTRUCTOR_NAME, owner: collection.owner }),
 			);
 			return;
 		}
-		if (this.append_named_callable(member, collection)) {
+		const named_callables = this.named_callable_nodes(member, collection.owner);
+		if (named_callables.length > 0) {
+			collection.callables.push(...named_callables);
 			return;
 		}
-		if (ts.isPropertyDeclaration(member)) {
+		if (this._member_adapter.is_property_declaration(member)) {
 			this.append_callable_property(member, collection.owner, collection.callables);
 		}
 	}
 
-	/** Responsibilities: _method and accessor collection_. **/
-	private append_named_callable(candidate: ts.Node, collection: ClassCallableNodeCollection): boolean {
-		if (ts.isMethodDeclaration(candidate)) {
+	/** Responsibilities: _method and accessor nodes_. **/
+	private named_callable_nodes(candidate: ts.Node, owner: string): AstCallableNode[] {
+		if (this._callable_adapter.is_method_declaration(candidate)) {
 			const name = candidate.name.getText(this._source_file);
-			collection.callables.push(
-				this.callable_node({ member: candidate, callable: candidate, name, owner: collection.owner }),
-			);
-			return true;
+			return [this.callable_node({ member: candidate, callable: candidate, name, owner })];
 		}
-		if (ts.isGetAccessorDeclaration(candidate) || ts.isSetAccessorDeclaration(candidate)) {
+		if (this._callable_adapter.is_get_accessor(candidate)) {
 			const name = candidate.name.getText(this._source_file);
-			collection.callables.push(
-				this.callable_node({ member: candidate, callable: candidate, name, owner: collection.owner }),
-			);
-			return true;
+			return [this.callable_node({ member: candidate, callable: candidate, name, owner })];
 		}
-		return false;
+		if (this._callable_adapter.is_set_accessor(candidate)) {
+			const name = candidate.name.getText(this._source_file);
+			return [this.callable_node({ member: candidate, callable: candidate, name, owner })];
+		}
+		return [];
 	}
 
 	/** Responsibilities: _callable property collection_. **/
@@ -67,12 +76,12 @@ export class CallableNodes implements CallableNodesContract {
 		if (initializer === undefined) {
 			return;
 		}
-		if (ts.isArrowFunction(initializer)) {
+		if (this._callable_adapter.is_arrow_function(initializer)) {
 			const name = property.name.getText(this._source_file);
 			callables.push(this.callable_node({ member: property, callable: initializer, name, owner }));
 			return;
 		}
-		if (!ts.isFunctionExpression(initializer)) {
+		if (!this._callable_adapter.is_function_expression(initializer)) {
 			return;
 		}
 		const name = property.name.getText(this._source_file);
@@ -81,23 +90,22 @@ export class CallableNodes implements CallableNodesContract {
 
 	/** Responsibilities: _class member visibility_. **/
 	private member_visibility(member: ts.ClassElement): AstVisibility {
-		if (member.name && ts.isPrivateIdentifier(member.name)) {
+		if (member.name !== undefined) {
+			if (member.name.kind === ts.SyntaxKind.PrivateIdentifier) {
+				return "private";
+			}
+		}
+		const modifiers = this._modifier_adapter.modifiers(member);
+		if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword)) {
 			return "private";
 		}
-		if (ts.canHaveModifiers(member)) {
-			const modifiers = ts.getModifiers(member);
-			if (modifiers !== undefined) {
-				if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword)) {
-					return "private";
-				}
-				if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ProtectedKeyword)) {
-					return PROTECTED_VISIBILITY;
-				}
-			}
+		if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.ProtectedKeyword)) {
+			return PROTECTED_VISIBILITY;
 		}
 		return "public";
 	}
 
+	/** Responsibilities: _class member modifier lookup_. **/
 	/** Responsibilities: _callable AST node construction_. **/
 	private callable_node(options: ClassCallableNodeOptions): AstCallableNode {
 		const { member, callable, name, owner } = options;
@@ -107,14 +115,20 @@ export class CallableNodes implements CallableNodesContract {
 			visibility: this.member_visibility(member),
 			owner,
 		} satisfies CallableDataOptions;
-		const is_accessor = ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member);
+		let is_accessor = false;
+		if (this._callable_adapter.is_get_accessor(member)) {
+			is_accessor = true;
+		}
+		if (this._callable_adapter.is_set_accessor(member)) {
+			is_accessor = true;
+		}
 		return this.callable_declaration(this._callable_data.callable_node(callable_options), is_accessor);
 	}
 
 	/** Responsibilities: _construction interface method AST_. **/
 	private interface_method_nodes(node: ts.InterfaceDeclaration): AstCallableNode[] {
 		return node.members.flatMap((member) => {
-			if (!ts.isMethodSignature(member) || !member.name) {
+			if (!this._member_adapter.is_method_signature(member) || !member.name) {
 				return [];
 			}
 			return [
@@ -129,9 +143,18 @@ export class CallableNodes implements CallableNodesContract {
 	}
 
 	/** Responsibilities: _callable node construction initialization_. **/
-	public constructor(callable_data: TypeScriptCallableDataContract, source_file: ts.SourceFile) {
+	public constructor(
+		callable_data: TypeScriptCallableDataContract,
+		source_file: ts.SourceFile,
+		callable_adapter: TypeScriptAstCallableDeclarationAdapterProtocol,
+		member_adapter: TypeScriptAstMemberDeclarationAdapterProtocol,
+		modifier_adapter: TypeScriptAstModifierAdapterProtocol,
+	) {
 		this._callable_data = callable_data;
 		this._source_file = source_file;
+		this._callable_adapter = callable_adapter;
+		this._member_adapter = member_adapter;
+		this._modifier_adapter = modifier_adapter;
 	}
 
 	/** Responsibilities: _construction interface AST class_. **/
@@ -180,13 +203,22 @@ export class CallableNodes implements CallableNodesContract {
 		const source_file = this._source_file;
 		return statement.declarationList.declarations.flatMap((declaration) => {
 			const initializer = declaration.initializer;
-			if (initializer === undefined || (!ts.isArrowFunction(initializer) && !ts.isFunctionExpression(initializer))) {
+			if (initializer === undefined) {
+				return [];
+			}
+			let callable: ts.ArrowFunction | ts.FunctionExpression | undefined;
+			if (this._callable_adapter.is_arrow_function(initializer)) {
+				callable = initializer;
+			} else if (this._callable_adapter.is_function_expression(initializer)) {
+				callable = initializer;
+			}
+			if (callable === undefined) {
 				return [];
 			}
 			return [
 				this._callable_data.callable_node({
 					name: declaration.name.getText(source_file),
-					node: initializer,
+					node: callable,
 					visibility: "public",
 					owner: "",
 				}),

@@ -1,6 +1,6 @@
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { CallableDefinition, CallableMethodCountsByName } from "src/metrics/types";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { CallableDefinition, CallableMethodCountsByName } from "src/analysis/metrics/types";
+import type { AstLanguage } from "src/types";
 import type { CallableMethodCountsContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _method counts_, _method names_. **/

@@ -3,8 +3,11 @@ from __future__ import annotations
 import ast
 import unittest
 
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+
 from implementation.ast.class_nodes.python_slot_fields import PythonSlotFields
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 
 
@@ -20,10 +23,10 @@ class PythonSlotFieldsTests(unittest.TestCase):
             "    __slots__ = LOCAL_SLOTS\n",
         )
         module_slots = tree.body[0]
-        selection = PythonAstNodeSelection(PythonAstNodeIndex())
+        selection = PythonAstNodeSelection(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_declarations = selection.class_definitions(tree)
         account = class_declarations[0]
-        slot_fields = PythonSlotFields(account, [module_slots])
+        slot_fields = PythonSlotFields(account, [module_slots], PythonAstTraversalAdapter())
         fields = slot_fields.fields()
 
         self.assertEqual(fields, {"display_name": 3})
@@ -37,10 +40,10 @@ class Account:
 """,
         )
         module_slots = tree.body[0]
-        selection = PythonAstNodeSelection(PythonAstNodeIndex())
+        selection = PythonAstNodeSelection(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_declarations = selection.class_definitions(tree)
         account = class_declarations[0]
-        slot_fields = PythonSlotFields(account, [module_slots])
+        slot_fields = PythonSlotFields(account, [module_slots], PythonAstTraversalAdapter())
         fields = slot_fields.fields()
 
         self.assertEqual(fields, {"account_id": 2, "team_id": 2})
@@ -52,10 +55,10 @@ class Account:
     __slots__ = {"account_id": str, "__dict__": object, "__weakref__": object}
 """,
         )
-        selection = PythonAstNodeSelection(PythonAstNodeIndex())
+        selection = PythonAstNodeSelection(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_declarations = selection.class_definitions(tree)
         account = class_declarations[0]
-        slot_fields = PythonSlotFields(account, [])
+        slot_fields = PythonSlotFields(account, [], PythonAstTraversalAdapter())
         fields = slot_fields.fields()
 
         self.assertEqual(fields, {"account_id": 1})

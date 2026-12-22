@@ -1,5 +1,7 @@
-import type { AstModelEmptyReferenceFields, AstModelEmptySourceFields } from "src/core/types";
-import type { AstClassNode, AstLanguage, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage, NormalizedAstFile } from "src/types";
+
+import type { AstClassNode } from "src/types";
+import type { AstModelEmptyReferenceFields, AstModelEmptySourceFields } from "src/core/ast_model_types";
 import type { AstModelContract, ProjectNameMembershipContract } from "src/source_protocols";
 
 /** Responsibilities: _class inheritance analysis_, _empty AST files creation_. **/

@@ -1,26 +1,57 @@
 import { RULE_IDS } from "src/linting/constants";
 import { OVERLOAD } from "src/parser/internals/constants";
-import { TypeScriptOverloadRules } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_overload_rules";
+import type { TypeScriptOverloadRulesContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type {
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { CallableRuleAppender } from "src/types";
 import type { TypeScriptExpressionRuleContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable declaration rules_, _explicit return requirements_. **/
 export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressionRuleContract {
-	private readonly _overload_rules: TypeScriptOverloadRules;
+	private readonly _overload_rules: TypeScriptOverloadRulesContract;
 	private readonly _return_type_kinds: ReadonlySet<ts.SyntaxKind>;
 	private readonly _variable_return_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+
+	/** Responsibilities: _callable argument container_. **/
+	private argument_container(child: ts.Node, parent: ts.Node): boolean {
+		return this._typescript.expression_construction.call_expression(parent).visit(
+			(call) => call.expression !== child,
+			() => this._typescript.expression_construction.new_expression(parent).visit(
+				(expression) => expression.expression !== child,
+				() => false,
+			),
+		);
+	}
+
+	/** Responsibilities: _callable parent boundary classification_. **/
+	private callable_boundary(child: ts.Node, parent: ts.Node): boolean {
+		const variable_declaration = this._typescript.member_declaration.variable_declaration(parent).visit(
+			() => true,
+			() => false,
+		);
+		if (variable_declaration) {
+			return true;
+		}
+		const callable_declaration = this._typescript.callable_declaration.function_like(parent).visit(
+			() => true,
+			() => false,
+		);
+		if (callable_declaration) {
+			return true;
+		}
+		return this.argument_container(child, parent);
+	}
 
 	/** Responsibilities: _callable parent resolution_. **/
 	private callable_parent(node: ts.FunctionLikeDeclaration): ts.Node {
 		let child: ts.Node = node;
 		let parent = node.parent;
-		while (!ts.isSourceFile(parent)) {
-			if (ts.isVariableDeclaration(parent) || ts.isFunctionLike(parent)) {
-				return parent;
-			}
-			if ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression !== child) {
+		while (!this._typescript.syntax.source_file(parent).visit(() => true, () => false)) {
+			if (this.callable_boundary(child, parent)) {
 				return parent;
 			}
 			child = parent;
@@ -35,13 +66,8 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 			return false;
 		}
 		const parent = this.callable_parent(node);
-		if (!ts.isVariableDeclaration(parent)) {
-			return false;
-		}
-		if (!ts.isIdentifier(parent.name) || parent.type !== undefined) {
-			return false;
-		}
-		return node.type === undefined;
+		return this._typescript.member_declaration.variable_declaration(parent).visit((declaration) =>
+				this._typescript.syntax.identifier(declaration.name).visit(() => declaration.type === undefined && node.type === undefined, () => false), () => false);
 	}
 
 	/** Responsibilities: _missing callable result annotation_. **/
@@ -54,7 +80,8 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 				return node.type === undefined;
 			case ts.SyntaxKind.ArrowFunction:
 			case ts.SyntaxKind.FunctionExpression:
-				return (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && this.missing_variable_return(node);
+				return this._typescript.expression_construction.arrow_function(node).visit((arrow_function) => this.missing_variable_return(arrow_function), () =>
+						this._typescript.callable_declaration.function_expression(node).visit((function_expression) => this.missing_variable_return(function_expression), () => false));
 			default:
 				return false;
 		}
@@ -62,19 +89,10 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 
 	/** Responsibilities: _overload declaration classification_. **/
 	private overloaded_declaration(node: ts.Node): boolean {
-		if (ts.isFunctionDeclaration(node)) {
-			return this._overload_rules.function_overload(node);
-		}
-		if (ts.isMethodDeclaration(node)) {
-			return this._overload_rules.class_method_overload(node);
-		}
-		if (ts.isMethodSignature(node)) {
-			return this._overload_rules.interface_method_overload(node);
-		}
-		if (ts.isCallSignatureDeclaration(node)) {
-			return this._overload_rules.call_signature_overload(node);
-		}
-		return false;
+		return this._typescript.callable_declaration.function_declaration(node).visit((declaration) => this._overload_rules.function_overload(declaration), () =>
+				this._typescript.callable_declaration.method_declaration(node).visit((method) => this._overload_rules.class_method_overload(method), () =>
+						this._typescript.callable_declaration.method_signature(node).visit((method) => this._overload_rules.interface_method_overload(method), () =>
+								this._typescript.callable_declaration.call_signature_declaration(node).visit((signature) => this._overload_rules.call_signature_overload(signature), () => false))));
 	}
 
 	/** Responsibilities: _explicit callable result reporting_. **/
@@ -85,8 +103,9 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 	}
 
 	/** Responsibilities: _callable declaration analyzer initialization_. **/
-	public constructor() {
-		this._overload_rules = new TypeScriptOverloadRules();
+	public constructor(overload_rules: TypeScriptOverloadRulesContract, typescript: TypeScriptModuleAdapterDependencies) {
+		this._overload_rules = overload_rules;
+		this._typescript = typescript;
 		this._variable_return_kinds = new Set([ts.SyntaxKind.ArrowFunction, ts.SyntaxKind.FunctionExpression]);
 		this._return_type_kinds = new Set([
 			ts.SyntaxKind.FunctionDeclaration,
@@ -104,8 +123,8 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 			if (this.overloaded_declaration(node)) {
 				append_rule(node, OVERLOAD);
 			}
-			if (this._return_type_kinds.has(node.kind) && ts.isFunctionLike(node)) {
-				this.append_return_rule(node, append_rule);
+			if (this._return_type_kinds.has(node.kind)) {
+				this._typescript.callable_declaration.function_like(node).visit((signature) => this.append_return_rule(signature, append_rule), () => undefined);
 			}
 		});
 	}

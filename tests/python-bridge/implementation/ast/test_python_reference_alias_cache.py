@@ -1,8 +1,10 @@
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from implementation.ast.python_ast_tree import PythonAstTree
-from implementation.json_value_view import JsonValueView
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from implementation.python_json_adapter import PythonJsonAdapter
 
 
 class PythonReferenceAliasCacheTest(unittest.TestCase):
@@ -15,6 +17,7 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
         tree = PythonAstTree(
             "import builtins as native\ncallback = native.getattr\n",
             ast.parse("import builtins as native\ncallback = native.getattr\n"),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         ast_data = tree.ast()
         tree_state = tree.analysis_state()
@@ -41,10 +44,12 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
         first = PythonAstTree(
             "from builtins import getattr as callback\n",
             ast.parse("from builtins import getattr as callback\n"),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         second = PythonAstTree(
             "from builtins import setattr as callback\n",
             ast.parse("from builtins import setattr as callback\n"),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         first_result = first.ast()
         second_result = second.ast()
@@ -60,9 +65,9 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
             "from collections import UserList\n"
             "EntryList: Alias = UserList[str]\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         ast_data = tree.ast()
-        json_view = JsonValueView()
+        json_view = PythonJsonAdapter()
         json_view.read(ast_data["reference_aliases"])
         reference_aliases = json_view.array()
         self.assertIn(

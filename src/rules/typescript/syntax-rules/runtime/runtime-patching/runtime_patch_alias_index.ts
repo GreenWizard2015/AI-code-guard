@@ -1,223 +1,198 @@
 import {
 	MOCK_FACTORY_FRAMEWORK_NAMES,
-	MOCK_FACTORY_METHOD_NAME,
+	OBJECT_ASSIGN_METHOD_NAME,
+	OBJECT_DEFINE_PROPERTY_METHOD_NAME,
+	OBJECT_PATCH_OWNER_NAME,
+	PATCH_DESCRIPTOR_KEYS,
+	PATCH_DESCRIPTOR_OWNERS,
 	PATCH_METHODS,
+	REFLECT_PATCH_OWNER_NAME,
+	REFLECT_SET_METHOD_NAME,
 } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/constants";
+import { RuntimePatchCallableAliases } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/runtime_patch_callable_aliases";
+import { RuntimePatchConstructorFieldAnalysis } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/runtime_patch_constructor_field_analysis";
 import { RuntimePatchFrameworkAliases } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/runtime_patch_framework_aliases";
+import { RuntimePatchMethodAliases } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/runtime_patch_method_aliases";
 import type {
-	CallableNameSet,
 	RuntimePatchAliasIndexContract,
-	RuntimePatchExpressionContext,
+	RuntimePatchAliasIndexOptions,
+	RuntimePatchCallableAliasesContract,
 	RuntimePatchFrameworkAliasIndex,
+	RuntimePatchMethodAliasesContract,
 } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/types";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _patch API identity_, _callable alias resolution_. **/
+/** Responsibilities: _source patch alias state_, _patch operation classification_. **/
 export class RuntimePatchAliasIndex implements RuntimePatchAliasIndexContract {
-	private readonly _source: ts.SourceFile;
-	private readonly _declaration_index: TypeScriptObjectAliasDeclarationIndexContract;
+	private readonly _callable_aliases: RuntimePatchCallableAliasesContract;
+	private readonly _method_aliases: RuntimePatchMethodAliasesContract;
 	private readonly _framework_aliases: RuntimePatchFrameworkAliasIndex;
-	private readonly _declarations: ts.VariableDeclaration[];
-	private readonly _callable_names: CallableNameSet;
-	private readonly _patch_alias_names: CallableNameSet;
+	private readonly _declaration_index: TypeScriptObjectAliasDeclarationIndexContract;
+	private readonly _expression_names: ExpressionNamesContract;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _constructor_field_analysis: RuntimePatchConstructorFieldAnalysis;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _callable declaration registration_. **/
-	private add_callable_declaration(declaration_node: ts.Node): void {
-		if (ts.isFunctionDeclaration(declaration_node) && declaration_node.name !== undefined) {
-			this._callable_names.add(declaration_node.name.text);
+	/** Responsibilities: _framework alias inventory_. **/
+	private collect_framework_aliases(): void {
+		const framework_names = new Set(MOCK_FACTORY_FRAMEWORK_NAMES);
+		for (const framework of PATCH_METHODS.keys()) {
+			framework_names.add(framework);
 		}
-		if (!ts.isVariableDeclaration(declaration_node)) {
-			return;
-		}
-		if (declaration_node.initializer === undefined) {
-			return;
-		}
-		if (!ts.isIdentifier(declaration_node.name)) {
-			return;
-		}
-		this._declarations.push(declaration_node);
-		const context = { expression: declaration_node.initializer, scope: declaration_node };
-		if (this.callable_initializer(context)) {
-			this._callable_names.add(declaration_node.name.text);
+		for (const framework of framework_names) {
+			this._framework_aliases.set(
+				framework,
+				new RuntimePatchFrameworkAliases(framework, this._declaration_index, this._expression_names, this._expressions),
+			);
 		}
 	}
 
-	/** Responsibilities: _callable initializer classification_. **/
-	private callable_initializer(context: RuntimePatchExpressionContext): boolean {
-		if (ts.isArrowFunction(context.expression) || ts.isFunctionExpression(context.expression)) {
-			return true;
+	/** Responsibilities: _descriptor callable classification_. **/
+	private descriptor_property(property: ts.ObjectLiteralElementLike): boolean {
+		if (property.kind !== ts.SyntaxKind.PropertyAssignment) {
+			return false;
 		}
-		return this.mock_factory(context);
+		return PATCH_DESCRIPTOR_KEYS.has(this.descriptor_key(property.name));
 	}
 
-	/** Responsibilities: _mock factory classification_. **/
-	private mock_factory(context: RuntimePatchExpressionContext): boolean {
-		const initializer = context.expression;
-		if (!ts.isCallExpression(initializer) || !ts.isPropertyAccessExpression(initializer.expression)) {
+	/** Responsibilities: _descriptor key normalization_. **/
+	private descriptor_key(name: ts.PropertyName): string {
+		return this._typescript.syntax.identifier(name).visit(
+			(identifier) => identifier.text,
+			() =>
+				this._typescript.syntax.string_literal(name).visit(
+					(literal) => literal.text,
+					() =>
+						this._typescript.syntax.computed_property_name(name).visit((computed) =>
+							this._typescript.syntax.string_literal(computed.expression).visit(
+								(literal) => literal.text,
+								() => "",
+							),
+							() => "",
+						),
+				),
+		);
+	}
+
+	/** Responsibilities: _descriptor property lookup_. **/
+	private define_property(descriptor_call: ts.CallExpression): boolean {
+		if (!this._expression_shape.is_property_access(descriptor_call.expression)) {
 			return false;
 		}
-		if (initializer.expression.name.text !== MOCK_FACTORY_METHOD_NAME) {
+		const descriptor = descriptor_call.arguments[2];
+		if (descriptor === undefined) {
 			return false;
 		}
-		for (const framework of MOCK_FACTORY_FRAMEWORK_NAMES) {
-			const aliases = this._framework_aliases.get(framework);
-			if (aliases === undefined) {
+		if (!this._expression_shape.is_object_literal(descriptor)) {
+			return false;
+		}
+		return descriptor.properties.some((property) => this.descriptor_property(property));
+	}
+
+	/** Responsibilities: _bulk replacement classification_. **/
+	private object_assign(assignment_call: ts.CallExpression): boolean {
+		for (const source of assignment_call.arguments.slice(1)) {
+			if (!this._expression_shape.is_object_literal(source)) {
 				continue;
 			}
-			if (aliases.expression_matches(initializer.expression.expression, context.scope)) {
+			if (source.properties.length > 0) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	/** Responsibilities: _alias target extraction_. **/
-	private alias_target(declaration: ts.VariableDeclaration): string {
-		if (!ts.isIdentifier(declaration.name)) {
-			return "";
+	/** Responsibilities: _Object mutation classification_. **/
+	private object_patch(mutation_call: ts.CallExpression, method: string): boolean {
+		if (method === OBJECT_ASSIGN_METHOD_NAME) {
+			return this.object_assign(mutation_call);
 		}
-		const initializer = declaration.initializer;
-		if (initializer === undefined || !ts.isIdentifier(initializer)) {
-			return "";
+		if (method === OBJECT_DEFINE_PROPERTY_METHOD_NAME) {
+			return this.define_property(mutation_call);
 		}
-		return initializer.text;
+		return false;
 	}
 
-	/** Responsibilities: _reverse callable alias edges_. **/
-	private aliases_by_target(): Map<string, string[]> {
-		const aliases_by_target = new Map<string, string[]>();
-		for (const declaration of this._declarations) {
-			const target = this.alias_target(declaration);
-			if (target.length === 0 || !ts.isIdentifier(declaration.name)) {
-				continue;
-			}
-			const aliases = aliases_by_target.get(target) ?? [];
-			aliases.push(declaration.name.text);
-			aliases_by_target.set(target, aliases);
+	/** Responsibilities: _descriptor mutation classification_. **/
+	private descriptor_patch(patch_call: ts.CallExpression): boolean {
+		if (!this._expression_shape.is_property_access(patch_call.expression)) {
+			return false;
 		}
-		return aliases_by_target;
+		if (!this._expression_shape.is_identifier(patch_call.expression.expression)) {
+			return false;
+		}
+		const owner = patch_call.expression.expression.text;
+		const method = patch_call.expression.name.text;
+		return this.owner_patch(patch_call, owner, method);
 	}
 
-	/** Responsibilities: _transitive callable alias closure_. **/
-	private append_reachable_aliases(
-		names: Set<string>,
-		aliases_by_target: ReadonlyMap<string, readonly string[]>,
-	): void {
-		const pending = [...names];
-		while (pending.length > 0) {
-			const target = pending.pop();
-			if (target === undefined) {
-				continue;
-			}
-			for (const alias of aliases_by_target.get(target) ?? []) {
-				if (names.has(alias)) {
-					continue;
-				}
-				names.add(alias);
-				pending.push(alias);
-			}
+	/** Responsibilities: _descriptor mutation owner dispatch_. **/
+	private owner_patch(patch_call: ts.CallExpression, owner: string, method: string): boolean {
+		if (!PATCH_DESCRIPTOR_OWNERS.has(owner)) {
+			return false;
 		}
-	}
-
-	/** Responsibilities: _callable alias propagation_. **/
-	private propagate_aliases(names: Set<string>): void {
-		if (names.size === 0) {
-			return;
+		if (owner === OBJECT_PATCH_OWNER_NAME) {
+			return this.object_patch(patch_call, method);
 		}
-		this.append_reachable_aliases(names, this.aliases_by_target());
-	}
-
-	/** Responsibilities: _callable declaration collection_. **/
-	private collect_names(): void {
-		const visit = (node: ts.Node): void => {
-			this.add_callable_declaration(node);
-			node.forEachChild(visit);
-		};
-		visit(this._source);
-		this.propagate_aliases(this._callable_names);
-	}
-
-	/** Responsibilities: _patch method alias registration_. **/
-	private collect_patch_alias(declaration: ts.VariableDeclaration): void {
-		const initializer = declaration.initializer;
-		if (initializer === undefined || !ts.isIdentifier(declaration.name)) {
-			return;
+		if (owner !== REFLECT_PATCH_OWNER_NAME || method !== REFLECT_SET_METHOD_NAME) {
+			return false;
 		}
-		if (!ts.isPropertyAccessExpression(initializer)) {
-			return;
-		}
-		for (const aliases of this._framework_aliases.values()) {
-			const methods = aliases.methods();
-			if (!methods.has(initializer.name.text)) {
-				continue;
-			}
-			if (aliases.expression_matches(initializer.expression, declaration)) {
-				this._patch_alias_names.add(declaration.name.text);
-			}
-		}
-	}
-
-	/** Responsibilities: _patch method alias collection_. **/
-	private collect_patch_aliases(): void {
-		for (const declaration of this._declarations) {
-			this.collect_patch_alias(declaration);
-		}
-		this.propagate_aliases(this._patch_alias_names);
-	}
-
-	/** Responsibilities: _framework patch aliases_. **/
-	private collect_framework_aliases(): void {
-		for (const framework of PATCH_METHODS.keys()) {
-			this._framework_aliases.set(framework, new RuntimePatchFrameworkAliases(framework, this._declaration_index));
-		}
+		return patch_call.arguments[2] !== undefined;
 	}
 
 	/** Responsibilities: _patch alias index initialization_. **/
-	public constructor(source: ts.SourceFile, declaration_index: TypeScriptObjectAliasDeclarationIndexContract) {
-		this._source = source;
-		this._declaration_index = declaration_index;
-		this._declarations = [];
-		this._callable_names = new Set<string>();
-		this._patch_alias_names = new Set<string>();
-		this._framework_aliases = new Map<string, RuntimePatchFrameworkAliases>();
+	public constructor(options: RuntimePatchAliasIndexOptions) {
+		this._declaration_index = options.declaration_index;
+		this._expression_names = options.expression_names;
+		this._expressions = options.expressions;
+		this._expression_shape = options.ast_adapters.expressions.shape;
+		this._typescript = options.ast_adapters.typescript;
+		this._constructor_field_analysis = new RuntimePatchConstructorFieldAnalysis({
+			ast_adapters: options.ast_adapters,
+		});
+		this._framework_aliases = new Map();
+		this._callable_aliases = new RuntimePatchCallableAliases(
+			options.source,
+			this._framework_aliases,
+			options.ast_adapters,
+		);
+		this._method_aliases = new RuntimePatchMethodAliases(options.source, this._framework_aliases, options.ast_adapters);
 	}
 
-	/** Responsibilities: _source patch alias inventory_. **/
+	/** Responsibilities: _source alias collection_. **/
 	public collect(): void {
 		this.collect_framework_aliases();
-		this.collect_names();
-		this.collect_patch_aliases();
+		this._callable_aliases.collect();
+		this._method_aliases.collect();
 	}
 
-	/** Responsibilities: _callable replacement resolution_. **/
-	public callable_replacement(value: ts.Expression): boolean {
-		if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+	/** Responsibilities: _patch call classification_. **/
+	public patch_call(api_call: ts.CallExpression): boolean {
+		if (this._method_aliases.framework_patch(api_call)) {
 			return true;
 		}
-		if (ts.isIdentifier(value)) {
-			return this._callable_names.has(value.text);
-		}
-		return this.mock_factory({ expression: value, scope: value });
+		return this.descriptor_patch(api_call);
 	}
 
-	/** Responsibilities: _framework patch call recognition_. **/
-	public framework_patch(call: ts.CallExpression): boolean {
-		if (!ts.isPropertyAccessExpression(call.expression)) {
-			if (ts.isIdentifier(call.expression)) {
-				return this._patch_alias_names.has(call.expression.text);
-			}
+	/** Responsibilities: _callable assignment classification_. **/
+	public function_assignment(expression: ts.BinaryExpression): boolean {
+		if (expression.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return false;
 		}
-		for (const aliases of this._framework_aliases.values()) {
-			const methods = aliases.methods();
-			if (!methods.has(call.expression.name.text)) {
-				continue;
-			}
-			if (aliases.expression_matches(call.expression.expression, call)) {
-				return true;
-			}
+		const property_target = expression.left.kind === ts.SyntaxKind.PropertyAccessExpression;
+		const indexed_target = expression.left.kind === ts.SyntaxKind.ElementAccessExpression;
+		if (!property_target && !indexed_target) {
+			return false;
 		}
-		return false;
+		if (this._constructor_field_analysis.field_initialization(expression.left)) {
+			return false;
+		}
+		return this._callable_aliases.callable_replacement(expression.right);
 	}
 }

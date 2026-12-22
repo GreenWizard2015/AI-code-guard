@@ -1,100 +1,52 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
+import { RuleParameters } from "src/rule_parameters";
+import { InlineTypeShapeClassifier } from "src/rules/typescript/syntax-rules/types/inline_type_shape_classifier";
+import type { AdapterDependencyFieldCountPolicyContract } from "src/rules/typescript/syntax-rules/types/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TestPathKind } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
-type CallableTypeParentCheck = (node: ts.Node) => boolean;
 type InlineViolationFlags = { object: boolean; union: boolean; generic: boolean; field_count: number };
 /** Responsibilities: _inline type classification_, _nested object diagnostics_. **/
 export class InlineTypes implements ASTSourceRuleContract {
+	private readonly _object_violation_cache: WeakMap<ts.Node, boolean>;
 	private readonly _object_rule_id: string;
 	private readonly _union_rule_id: string;
 	private readonly _generic_rule_id: string;
 	private readonly _field_count_id: string;
-	private readonly _type_parent_checks: readonly CallableTypeParentCheck[];
-	private readonly _signature_parents: readonly CallableTypeParentCheck[];
+	private readonly _shape_classifier: InlineTypeShapeClassifier;
+	private readonly _field_policy: AdapterDependencyFieldCountPolicyContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _inline object classification_. **/
+	/** Responsibilities: _cached inline object classification_. **/
 	private object_violation(candidate: ts.Node): boolean {
-		if (ts.isTypeLiteralNode(candidate)) {
-			const parent = this.type_parent(candidate);
-			if (this._type_parent_checks.some((check) => check(parent))) {
-				return true;
-			}
+		const cached = this._object_violation_cache.get(candidate);
+		if (cached !== undefined) {
+			return cached;
 		}
-		if (ts.isClassExpression(candidate)) {
-			return true;
-		}
-		if (ts.isFunctionTypeNode(candidate)) {
-			return this._signature_parents.some((check) => check(this.type_parent(candidate)));
-		}
-		return false;
+		const violation = this._shape_classifier.object_violation(candidate);
+		this._object_violation_cache.set(candidate, violation);
+		return violation;
 	}
 
-	/** Responsibilities: _inline type member extraction_. **/
-	private type_members(declaration: ts.Node): readonly ts.TypeElement[] {
-		if (ts.isInterfaceDeclaration(declaration)) {
-			return declaration.members;
+	/** Responsibilities: _inline type field count_. **/
+	private field_count(declaration: ts.Node): number {
+		const interface_declaration = this._typescript.callable_declaration.interface_declaration(declaration).visit(() => true, () => false);
+		const type_alias = this._typescript.member_declaration.type_alias_declaration(declaration).visit(() => true, () => false);
+		if (!interface_declaration && !type_alias) {
+			return 0;
 		}
-		if (ts.isTypeAliasDeclaration(declaration) && ts.isTypeLiteralNode(declaration.type)) {
-			return declaration.type.members;
+		if (this._field_policy.exempt(declaration)) {
+			return 0;
 		}
-		return [];
-	}
-
-	/** Responsibilities: _inline node classification_. **/
-	private unwrapped_type(type_node: ts.TypeNode): ts.TypeNode {
-		if (ts.isParenthesizedTypeNode(type_node)) {
-			return this.unwrapped_type(type_node.type);
-		}
-		return type_node;
-	}
-
-	/** Responsibilities: _inline generic classification_. **/
-	private generic_type_arguments(parent: ts.Node): readonly ts.TypeNode[] {
-		if (ts.isTypeReferenceNode(parent) || ts.isExpressionWithTypeArguments(parent)) {
-			const arguments_list = parent.typeArguments;
-			if (arguments_list !== undefined) {
-				return arguments_list;
-			}
-		}
-		if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
-			const arguments_list = parent.typeArguments;
-			if (arguments_list !== undefined) {
-				return arguments_list;
-			}
-		}
-		return [];
-	}
-
-	/** Responsibilities: _inline generic classification_. **/
-	private generic_type_node(type_literal: ts.TypeLiteralNode): boolean {
-		let parent = type_literal.parent;
-		while (ts.isParenthesizedTypeNode(parent)) {
-			parent = parent.parent;
-		}
-		return this.generic_type_arguments(parent).some((argument) => this.unwrapped_type(argument) === type_literal);
-	}
-
-	/** Responsibilities: _inline union classification_. **/
-	private is_inline_union(union_type: ts.UnionTypeNode): boolean {
-		if (!this._signature_parents.some((check) => check(this.type_parent(union_type)))) {
-			return false;
-		}
-		return union_type.types.every(ts.isLiteralTypeNode);
-	}
-
-	/** Responsibilities: _inline type literal classification_. **/
-	private type_parent(type_node: ts.TypeNode): ts.Node {
-		let parent = type_node.parent;
-		while (ts.isParenthesizedTypeNode(parent)) {
-			parent = parent.parent;
-		}
-		return parent;
+		return this._shape_classifier.type_members(declaration).filter((member) =>
+			this._typescript.member_declaration.property_signature(member).visit(() => true, () => false),
+		).length;
 	}
 
 	/** Responsibilities: _inline violation classification_. **/
@@ -102,18 +54,15 @@ export class InlineTypes implements ASTSourceRuleContract {
 		const object = stage_timer.measure(`rule.${this._object_rule_id}`, () => this.object_violation(source_node));
 		const union = stage_timer.measure(
 			`rule.${this._union_rule_id}`,
-			() => ts.isUnionTypeNode(source_node) && this.is_inline_union(source_node),
+			() =>
+				this._typescript.syntax.union_type_node(source_node).visit((union_node) => this._shape_classifier.inline_union(union_node), () => false),
 		);
 		const generic = stage_timer.measure(
 			`rule.${this._generic_rule_id}`,
-			() => ts.isTypeLiteralNode(source_node) && this.generic_type_node(source_node),
+			() =>
+				this._typescript.syntax.type_literal_node(source_node).visit((type_literal) => this._shape_classifier.generic_type_node(type_literal), () => false),
 		);
-		const field_count = stage_timer.measure(`rule.${this._field_count_id}`, () => {
-			if (!ts.isInterfaceDeclaration(source_node) && !ts.isTypeAliasDeclaration(source_node)) {
-				return 0;
-			}
-			return this.type_members(source_node).filter(ts.isPropertySignature).length;
-		});
+		const field_count = stage_timer.measure(`rule.${this._field_count_id}`, () => this.field_count(source_node));
 		return {
 			object,
 			union,
@@ -157,36 +106,18 @@ export class InlineTypes implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _inline rule configuration_, _parent predicate configuration_. **/
-	public constructor() {
+	public constructor(
+		field_policy: AdapterDependencyFieldCountPolicyContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
+		this._typescript = typescript;
+		this._object_violation_cache = new WeakMap<ts.Node, boolean>();
+		this._field_policy = field_policy;
 		this._object_rule_id = RULE_IDS.typescript_inline_object_type;
 		this._union_rule_id = RULE_IDS.typescript_inline_union_type;
 		this._generic_rule_id = RULE_IDS.inline_generic_type;
 		this._field_count_id = RULE_IDS.type_field_count;
-		this._type_parent_checks = [
-			ts.isParameter,
-			ts.isPropertySignature,
-			ts.isPropertyDeclaration,
-			ts.isMethodSignature,
-			ts.isFunctionDeclaration,
-			ts.isMethodDeclaration,
-			ts.isFunctionTypeNode,
-			ts.isArrowFunction,
-			ts.isFunctionExpression,
-			ts.isVariableDeclaration,
-			ts.isTypeAssertionExpression,
-			ts.isAsExpression,
-			ts.isSatisfiesExpression,
-		];
-		this._signature_parents = [
-			ts.isParameter,
-			ts.isPropertySignature,
-			ts.isPropertyDeclaration,
-			ts.isFunctionDeclaration,
-			ts.isMethodDeclaration,
-			ts.isMethodSignature,
-			ts.isArrowFunction,
-			ts.isFunctionExpression,
-		];
+		this._shape_classifier = new InlineTypeShapeClassifier(typescript);
 	}
 	/** Responsibilities: _inline type violation processing_. **/
 	public append_node(analyzed_node: ts.Node, context: RuleContextContract): void {

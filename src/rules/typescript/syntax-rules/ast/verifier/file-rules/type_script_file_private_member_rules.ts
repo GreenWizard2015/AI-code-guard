@@ -1,39 +1,36 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import type { PrivateAccessAnalysisContract } from "src/contracts/types/type_script_rule_group_types";
 import { RULE_IDS } from "src/linting/constants";
-import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { PrivateAccessAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_analysis";
-import type { RuleContextContract } from "src/types";
+import { TypeScriptFilePrivateMemberAnalysisAssembly } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/type_script_file_private_member_analysis_assembly";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
 
 /** Responsibilities: _private member ownership_, _cross-owner access boundaries_. **/
 export class TypeScriptFilePrivateMemberRules implements ASTSourceRuleContract {
-	private readonly _analysis_by_context: WeakMap<RuleContextContract, PrivateAccessAnalysisContract>;
-
-	/** Responsibilities: _private access source analysis_. **/
-	private analysis(context: RuleContextContract): PrivateAccessAnalysisContract {
-		const cached = this._analysis_by_context.get(context);
-		if (cached !== undefined) {
-			return cached;
-		}
-		const analysis = new PrivateAccessAnalysis({
-			source_file: context.state().source.source_file,
-			static_expression_operations: new TypeScriptStaticExpressionOperations(),
-			traversal: context.state().analysis.traversal,
-			stage_timer: context.state().analysis.stage_timer,
-		});
-		this._analysis_by_context.set(context, analysis);
-		return analysis;
-	}
+	private readonly _analysis_assembly: TypeScriptFilePrivateMemberAnalysisAssembly;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _private access verifier initialization_. **/
-	public constructor() {
-		this._analysis_by_context = new WeakMap();
+	public constructor(
+		registry_constructor: TypeScriptAstNodeObserverRegistryConstructorContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+		path_adapter: NodePathAdapterProtocol,
+	) {
+		this._typescript = ast_adapters.typescript;
+		this._analysis_assembly = new TypeScriptFilePrivateMemberAnalysisAssembly(
+			registry_constructor,
+			ast_adapters,
+			path_adapter,
+		);
 	}
 
 	/** Responsibilities: _private member eligibility_. **/
@@ -43,31 +40,35 @@ export class TypeScriptFilePrivateMemberRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _private member access policy_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		const { node, context } = request;
-		const eligible_node =
-			ts.isClassLike(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
-		if (!eligible_node) {
+		const { node } = request;
+		if (this._typescript.declaration_structure.class_like(node).visit(() => true, () => false)) {
+			this._analysis_assembly.append_node(request);
 			return;
 		}
-		this.analysis(context).append_node(node);
+		if (this._typescript.expression_shape.property_access_expression(node).visit(() => true, () => false)) {
+			this._analysis_assembly.append_node(request);
+			return;
+		}
+		if (this._typescript.expression_construction.element_access_expression(node).visit(() => true, () => false)) {
+			this._analysis_assembly.append_node(request);
+		}
 	}
 
 	/** Responsibilities: _private member access reporting_. **/
 	public finish_source(request: TypeScriptSourceVerificationRequest): void {
 		const { context } = request;
-		const analysis = this._analysis_by_context.get(context);
-		this._analysis_by_context.delete(context);
-		if (analysis === undefined) {
-			return;
-		}
-		context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.private_member}`, () => {
-			context.state().analysis.stage_timer.measure("file-analysis.typescript.script-rule.private-member-access", () => {
-				const { file } = context.state().source;
-				const violations: ViolationContract[] = [];
-				analysis.append_private_access(violations, file);
-				for (const violation of violations) {
-					context.append_violation(violation);
-				}
+		this._analysis_assembly.finalize_source(request, (analysis: PrivateAccessAnalysisContract) => {
+			context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.private_member}`, () => {
+				context
+					.state()
+					.analysis.stage_timer.measure("file-analysis.typescript.script-rule.private-member-access", () => {
+						const { file } = context.state().source;
+						const violations: ViolationContract[] = [];
+						analysis.append_private_access(violations, file);
+						for (const violation of violations) {
+							context.append_violation(violation);
+						}
+					});
 			});
 		});
 	}

@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -8,6 +7,7 @@ import {
 	REVIEW_PRIMARY_DOCUMENT,
 } from "src/core/support/task/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ARCHITECTURE_REVIEW_INSTRUCTIONS_HEADING } from "src/core/support/task/review-agent/constants";
 import type { IOContract } from "src/io/protocols";
 import type { TaskReviewDocumentationContract } from "src/task_protocols";
@@ -52,13 +52,19 @@ export class TaskReviewDocumentation implements TaskReviewDocumentationContract 
 	}
 
 	/** Responsibilities: _review template initialization_. **/
-	public constructor(documentation_root: string, io: IOContract) {
+	public constructor(
+		documentation_root: string,
+		io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._io = io;
-		this._primary_prompt_file = join(documentation_root, "docs", "agent", REVIEW_PRIMARY_DOCUMENT);
-		this._common_prompt_file = join(documentation_root, "docs", "agent", REVIEW_COMMON_DOCUMENT);
-		this._preamble_prompt_file = join(documentation_root, "docs", "agent", REVIEW_PREAMBLE_DOCUMENT);
+		this._primary_prompt_file = path_adapter.join(documentation_root, "docs", "agent", REVIEW_PRIMARY_DOCUMENT);
+		this._common_prompt_file = path_adapter.join(documentation_root, "docs", "agent", REVIEW_COMMON_DOCUMENT);
+		this._preamble_prompt_file = path_adapter.join(documentation_root, "docs", "agent", REVIEW_PREAMBLE_DOCUMENT);
 		this._preamble_template = new MarkdownTemplate(this._preamble_prompt_file, io);
-		this._review_prompt_files = REVIEW_DOCUMENT_NAMES.map((file) => join(documentation_root, "docs", "agent", file));
+		this._review_prompt_files = REVIEW_DOCUMENT_NAMES.map((file) =>
+			path_adapter.join(documentation_root, "docs", "agent", file),
+		);
 	}
 
 	/** Responsibilities: _review template coverage_. **/

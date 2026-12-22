@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.adapter_protocols import PythonAstAdapterSetContract, PythonTimeAdapterProtocol
 from implementation.ast.callables.python_ast_coding_issues import (
     PythonAstCodingIssues,
 )
@@ -18,6 +19,10 @@ from implementation.ast.class_nodes.python_class_node import (
 from implementation.ast.imports.python_ast_core_dependencies import (
     PythonAstCoreDependencies,
 )
+from implementation.ast.python_ast_tree_assembler_options_adapter import (
+    PythonAstTreeAssemblerOptionsAdapter,
+)
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.protocols import (
     PythonAstCoreDependenciesContract,
@@ -44,6 +49,8 @@ class PythonAstTree:
     _type_aliases: PythonScopedTypeAliasesContract
     _tree_state: PythonAstTreeStateContract
     _node_selection: PythonAstNodeSelection
+    _ast_adapters: PythonAstAdapterSetContract
+    _performance_counter: PythonTimeAdapterProtocol
     _timings: dict[str, float]
 
     def _class_node(
@@ -62,23 +69,32 @@ class PythonAstTree:
                 container_aliases,
                 self._type_aliases,
                 self._tree.body,
+                self._ast_adapters.source,
+                self._ast_adapters.node_factory,
+                self._ast_adapters.traversal,
             ),
         )
         return builder.result
 
-    def __init__(self, source: str, syntax_tree: ast.Module) -> None:
+    def __init__(
+        self,
+        source: str,
+        syntax_tree: ast.Module,
+        node_index: PythonAstNodeIndexContract,
+        ast_adapters: PythonAstAdapterSetContract,
+    ) -> None:
         """Responsibilities: _reusable source initialization_."""
-        core_dependencies: PythonAstCoreDependenciesContract = PythonAstCoreDependencies(source, syntax_tree)
+        core_dependencies: PythonAstCoreDependenciesContract = PythonAstCoreDependencies(source, syntax_tree, node_index)
         tree_dependencies = PythonAstTreeDependencies(
             core_dependencies.syntax_tree(),
             core_dependencies.node_index(),
+            ast_adapters.source,
         )
         type_aliases = tree_dependencies.type_aliases()
         callable_statements = tree_dependencies.callable_statements()
+        self._performance_counter = ast_adapters.time
         assembler = PythonAstTreeAssembler(
-            core_dependencies,
-            type_aliases,
-            callable_statements,
+            PythonAstTreeAssemblerOptionsAdapter(core_dependencies, tree_dependencies, ast_adapters),
         )
         core_state = assembler.core_state()
         state = assembler.state(core_state, tree_dependencies)
@@ -94,6 +110,7 @@ class PythonAstTree:
         self._container_aliases: PythonContainerAliasesContract = core.container_aliases()
         self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
         self._tree_state = state
+        self._ast_adapters = ast_adapters
 
     def tree(self) -> ast.Module:
         """Responsibilities: _Python AST access_."""
@@ -121,7 +138,9 @@ class PythonAstTree:
                 self._tree_state.core().container_keys(),
                 self._type_aliases,
                 self._tree_state.imports().reference_aliases(),
+                self._ast_adapters,
             ),
+            self._performance_counter,
         )
         issues = runner.issues()
         for name, duration_ms in runner.timings_data().items():
@@ -134,7 +153,7 @@ class PythonAstTree:
 
     def ast(self) -> JsonObject:
         """Responsibilities: _combination normalization AST content_."""
-        content_collector = PythonAstContent(self)
+        content_collector = PythonAstContent(self, self._performance_counter)
         content: JsonObject = content_collector.collect()
         return {
             "language": "python",

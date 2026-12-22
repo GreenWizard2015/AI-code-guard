@@ -1,32 +1,50 @@
-import type { TypeScriptPropertyModuleResolverContract } from "src/module-resolution/types";
 import type { AstNamespaceTypeImportsContract } from "src/source_protocols";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptPropertyModuleResolverContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _namespace module path resolution_, _qualified type key construction_. **/
 export class AstNamespaceTypeImports implements AstNamespaceTypeImportsContract {
 	private readonly _source: ts.SourceFile;
 	private readonly _module_paths: TypeScriptPropertyModuleResolverContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _namespace import module resolution_. **/
 	private imported_module(statement: ts.Statement, namespace: string): string {
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-			return "";
-		}
-		const import_clause = statement.importClause;
-		if (import_clause === undefined || import_clause.namedBindings === undefined) {
-			return "";
-		}
-		const bindings = import_clause.namedBindings;
-		if (!ts.isNamespaceImport(bindings) || bindings.name.text !== namespace) {
-			return "";
-		}
-		return this._module_paths.module_symbol(this._source.fileName, statement.moduleSpecifier.text);
+		return this._typescript.module_import.import_declaration(statement).visit(
+			(import_declaration) =>
+				this._typescript.syntax.string_literal(import_declaration.moduleSpecifier).visit(
+					(module_specifier) => {
+						const import_clause = import_declaration.importClause;
+						if (import_clause === undefined || import_clause.namedBindings === undefined) {
+							return "";
+						}
+						const bindings = import_clause.namedBindings;
+						return this._typescript.module_import.namespace_import(bindings).visit(
+							(namespace_import) => {
+								if (namespace_import.name.text === namespace) {
+									return this._module_paths.module_symbol(this._source.fileName, module_specifier.text);
+								}
+								return "";
+							},
+							() => "",
+						);
+					},
+					() => "",
+				),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _initialization namespace type imports_. **/
-	public constructor(source: ts.SourceFile, module_paths: TypeScriptPropertyModuleResolverContract) {
+	public constructor(
+		source: ts.SourceFile,
+		module_paths: TypeScriptPropertyModuleResolverContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._source = source;
 		this._module_paths = module_paths;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _namespace module lookup_. **/

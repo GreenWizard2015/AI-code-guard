@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { MISSING_CACHE_VALUE } from "src/constants";
 import { CACHE_INPUT_STABILITY_ATTEMPTS } from "src/core/constants";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
@@ -13,6 +13,7 @@ export class LintCacheInputFile {
 	private readonly _path: string;
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _file metadata comparison_. **/
 	private same_metadata(left: LintFileFingerprint, right: LintFileFingerprint): boolean {
@@ -49,7 +50,7 @@ export class LintCacheInputFile {
 		try {
 			const before = this._file_io.file(this._path).metadata();
 			const current_text = this._file_io.file(this._path).file_text();
-			const content_hash = createHash("sha256").update(current_text.replace(/\r\n?/gu, "\n")).digest("hex");
+			const content_hash = this._crypto_adapter.digest_text([current_text.replace(/\r\n?/gu, "\n")]);
 			const after = this._file_io.file(this._path).metadata();
 			const before_fingerprint = { file: this._path, ...before, content_hash };
 			const after_fingerprint = { file: this._path, ...after, content_hash };
@@ -69,7 +70,7 @@ export class LintCacheInputFile {
 		try {
 			const metadata = this._file_io.file(this._path).metadata();
 			const text = this._file_io.file(this._path).file_text();
-			const content_hash = createHash("sha256").update(text.replace(/\r\n?/gu, "\n")).digest("hex");
+			const content_hash = this._crypto_adapter.digest_text([text.replace(/\r\n?/gu, "\n")]);
 			return { available: true, value: { file: this._path, ...metadata, content_hash } };
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.System)) {
@@ -109,15 +110,16 @@ export class LintCacheInputFile {
 	}
 
 	/** Responsibilities: _file IOContract ownership_. **/
-	public constructor(path: string, file_io: IOContract) {
+	public constructor(path: string, file_io: IOContract, crypto_adapter: NodeCryptoAdapterProtocol) {
 		this._path = path;
 		this._file_io = file_io;
+		this._crypto_adapter = crypto_adapter;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 	}
 
 	/** Responsibilities: _stable snapshot fingerprint_. **/
 	public snapshot_fingerprint(source_text: string): LintFileFingerprint {
-		const content_hash = createHash("sha256").update(source_text.replace(/\r\n?/gu, "\n")).digest("hex");
+		const content_hash = this._crypto_adapter.digest_text([source_text.replace(/\r\n?/gu, "\n")]);
 		let fingerprint: LintFileFingerprint = {
 			file: this._path,
 			size: -1,

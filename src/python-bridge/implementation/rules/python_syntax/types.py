@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerAliasStateContract,
@@ -29,6 +30,7 @@ class PythonDynamicImportNamesOptions:
     module_aliases: dict[str, str]
     builtin_module_aliases: set[str]
     function_aliases: dict[str, str]
+    assignment_aliases: PythonReferenceAliasesContract
 
 
 @dataclass
@@ -42,6 +44,7 @@ class PythonDynamicTypeRulesOptions:
     container_state: PythonContainerAliasStateContract
     container_values: PythonContainerValuesContract
     assignment_aliases: PythonReferenceAliasesContract
+    node_factory: PythonAstNodeFactoryAdapterProtocol
 
 
 @dataclass(frozen=True)

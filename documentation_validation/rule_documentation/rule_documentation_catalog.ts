@@ -1,4 +1,4 @@
-import { join, relative, sep } from "node:path";
+import { sep } from "node:path";
 import { MarkdownLoopExpander } from "documentation_validation/markdown/markdown_loop_expander";
 import { RuleDocumentationExamples } from "documentation_validation/rule_documentation/rule_documentation_examples";
 import { RuleDocumentationPaths } from "documentation_validation/rule_documentation/rule_documentation_paths";
@@ -14,6 +14,7 @@ import type { SystemFailureClassificationContract } from "src/analysis_protocols
 import { PYTHON_LANGUAGE, RULE_DOCUMENT_DIRECTORY, TYPESCRIPT_LANGUAGE } from "src/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _rule document collection_, _example indexing_. **/
@@ -22,11 +23,15 @@ export class RuleDocumentationCatalog {
 	private readonly _paths: RuleDocumentationPaths;
 	private readonly _loop_expander: MarkdownLoopExpander;
 	private readonly _source_io: ProjectSourceIOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _rule document folder language_. **/
 	private document_languages(file_path: string): readonly DocumentationLanguage[] {
-		const documentation_root = join(this._root, RULE_DOCUMENT_DIRECTORY);
-		const document_relative_path = relative(documentation_root, join(this._root, file_path));
+		const documentation_root = this._path_adapter.join(this._root, RULE_DOCUMENT_DIRECTORY);
+		const document_relative_path = this._path_adapter.relative(
+			documentation_root,
+			this._path_adapter.join(this._root, file_path),
+		);
 		for (const folder of document_relative_path.split(sep)) {
 			if (folder === TYPESCRIPT_LANGUAGE) {
 				return [DocumentationLanguage.TYPESCRIPT];
@@ -78,7 +83,7 @@ export class RuleDocumentationCatalog {
 
 	/** Responsibilities: _rule document loading_. **/
 	private describe_path(document_path: RuleDocumentPath): RuleDocumentationDocument {
-		const source = this._source_io.source_text(join(this._root, document_path.file_path));
+		const source = this._source_io.source_text(this._path_adapter.join(this._root, document_path.file_path));
 		const text = this.expanded_document(source);
 		const languages = this.document_languages(document_path.file_path);
 		const examples = this.examples_by_kind(document_path.rule_id, text);
@@ -104,10 +109,16 @@ export class RuleDocumentationCatalog {
 	}
 
 	/** Responsibilities: _catalog dependency ownership_. **/
-	public constructor(root: string, rule_ids: readonly string[], source_io: ProjectSourceIOContract) {
+	public constructor(
+		root: string,
+		rule_ids: readonly string[],
+		source_io: ProjectSourceIOContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._source_io = source_io;
-		this._paths = new RuleDocumentationPaths(root, rule_ids, source_io);
+		this._path_adapter = path_adapter;
+		this._paths = new RuleDocumentationPaths(root, rule_ids, source_io, path_adapter);
 		const boundary_failures: SystemFailureClassificationContract = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._loop_expander = new MarkdownLoopExpander(boundary_failures);
 	}

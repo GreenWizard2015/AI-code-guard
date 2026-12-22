@@ -7,6 +7,7 @@ from implementation.ast.constants import (
     PYTHON_AST_ALIAS_EVENT,
     PYTHON_AST_SCOPE_EVENT,
 )
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.types import (
     PythonAstNodeListIndex,
     PythonAstScopeIndex,
@@ -15,6 +16,8 @@ from implementation.types import (
 
 class PythonAstNodeIndex:
     """Responsibilities: _AST subtree traversal caching_, _parent scope indexing_."""
+
+    _ast_adapter: PythonAstTraversalAdapterProtocol
 
     def _event_kind(self, event_candidate: ast.AST) -> str:
         """Responsibilities: _AST event classification_."""
@@ -45,7 +48,7 @@ class PythonAstNodeIndex:
         scope = scopes[parent]
         if self._event_kind(parent) == PYTHON_AST_SCOPE_EVENT:
             scope = f"{scope}:{id(parent)}"
-        children = list(ast.iter_child_nodes(parent))
+        children = list(self._ast_adapter.children(parent))
         nodes.extend(children)
         self._children[parent] = children
         for child in children:
@@ -73,7 +76,7 @@ class PythonAstNodeIndex:
         self._publish_root_cache(cache_root, nodes, scopes)
         return nodes
 
-    def __init__(self) -> None:
+    def __init__(self, ast_adapter: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _initialization per-tree node caching_."""
         self._cache: PythonAstNodeListIndex = {}
         self._parents: PythonAstNodeListIndex = {}
@@ -81,6 +84,11 @@ class PythonAstNodeIndex:
         self._children: PythonAstNodeListIndex = {}
         self._roots: dict[ast.AST, ast.AST] = {}
         self._alias_events: PythonAstNodeListIndex = {}
+        self._ast_adapter = ast_adapter
+
+    def ast_module_adapter(self) -> PythonAstTraversalAdapterProtocol:
+        """Responsibilities: _shared traversal adapter retrieval_."""
+        return self._ast_adapter
 
     def nodes(self, requested_root: ast.AST) -> list[ast.AST]:
         """Responsibilities: _output caching nodes construction_."""

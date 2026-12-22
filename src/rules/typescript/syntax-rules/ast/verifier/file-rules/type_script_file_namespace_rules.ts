@@ -1,30 +1,38 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _namespace file boundaries_, _namespace declaration placement_. **/
 export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 	private readonly _namespace_rule: DiagnosticRuleContract;
 	private readonly _namespaces: WeakMap<RuleContextContract, ts.ModuleDeclaration[]>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _namespace declaration accumulation_. **/
-	private append_namespace(context: RuleContextContract, node: ts.ModuleDeclaration): void {
-		if (!ts.isIdentifier(node.name)) {
-			return;
+	/** Responsibilities: _non-namespace declaration placement_. **/
+	private first_non_namespace(source_file: ts.SourceFile): ts.Node[] {
+		for (const statement of source_file.statements) {
+			const is_import = this._typescript.module_import.import_declaration(statement).visit(() => true, () => false);
+			if (is_import) {
+				continue;
+			}
+			const is_import_equals = this._typescript.module_import.import_equals_declaration(statement).visit(() => true, () => false);
+			if (is_import_equals) {
+				continue;
+			}
+			const is_module_declaration = this._typescript.declaration_structure.module_declaration(statement).visit(() => true, () => false,);
+			if (!is_module_declaration) {
+				return [statement];
+			}
 		}
-		let namespaces = this._namespaces.get(context);
-		if (namespaces === undefined) {
-			namespaces = [];
-			this._namespaces.set(context, namespaces);
-		}
-		namespaces.push(node);
+		return [];
 	}
 
 	/** Responsibilities: _namespace placement violations_. **/
@@ -32,28 +40,21 @@ export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 		namespaces: readonly ts.ModuleDeclaration[],
 		source_file: ts.SourceFile,
 	): ts.Node[] {
-		if (namespaces.length > 1) {
-			const second_namespace = namespaces[1];
-			if (second_namespace !== undefined) {
-				return [second_namespace];
-			}
+		if (namespaces.length <= 1) {
+			return this.first_non_namespace(source_file);
+		}
+		const second_namespace = namespaces[1];
+		if (second_namespace === undefined) {
 			return [];
 		}
-		for (const statement of source_file.statements) {
-			if (ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) {
-				continue;
-			}
-			if (!ts.isModuleDeclaration(statement)) {
-				return [statement];
-			}
-		}
-		return [];
+		return [second_namespace];
 	}
 
 	/** Responsibilities: _namespace diagnostic rule setup_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._namespace_rule = new DiagnosticRule(RULE_IDS.typescript_namespace_file);
 		this._namespaces = new WeakMap();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _namespace source eligibility_. **/
@@ -63,10 +64,16 @@ export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _namespace node collection_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!ts.isModuleDeclaration(request.node)) {
-			return;
-		}
-		this.append_namespace(request.context, request.node);
+		this._typescript.declaration_structure.module_declaration(request.node).visit((declaration) => {
+			this._typescript.syntax.identifier(declaration.name).visit(() => {
+				let namespaces = this._namespaces.get(request.context);
+				if (namespaces === undefined) {
+					namespaces = [];
+					this._namespaces.set(request.context, namespaces);
+				}
+				namespaces.push(declaration);
+			}, () => undefined);
+		}, () => undefined);
 	}
 
 	/** Responsibilities: _namespace file policy_. **/

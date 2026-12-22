@@ -17,7 +17,7 @@ export const REPORT_COUNT_VIOLATIONS = [
 		message: "one",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	},
 	{
 		file: "a.ts",
@@ -25,7 +25,7 @@ export const REPORT_COUNT_VIOLATIONS = [
 		message: "one",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	},
 	{
 		file: "a.ts",
@@ -33,7 +33,7 @@ export const REPORT_COUNT_VIOLATIONS = [
 		message: "two",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	},
 ];
 
@@ -44,7 +44,7 @@ export const REPORT_SORTED_VIOLATIONS = [
 		message: "a",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	})),
 	...Array.from({ length: 3 }, (_, line) => ({
 		file: "b.ts",
@@ -52,7 +52,7 @@ export const REPORT_SORTED_VIOLATIONS = [
 		message: "b",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	})),
 	...Array.from({ length: 2 }, (_, line) => ({
 		file: "c.ts",
@@ -60,7 +60,7 @@ export const REPORT_SORTED_VIOLATIONS = [
 		message: "c",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	})),
 	{
 		file: "d.ts",
@@ -68,7 +68,7 @@ export const REPORT_SORTED_VIOLATIONS = [
 		message: "d",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 1 as const,
+		scope_category: "file",
 	},
 ];
 
@@ -79,7 +79,7 @@ export const CRITICAL_ONLY_VIOLATIONS = [
 		message: "module-level functions must be declared in the project-root functions file",
 		hint: "Move the operation and its state into a focused domain class. A file recognized as an entry point by the project scanner may contain one free function; keep all other behavior in domain classes.",
 		rule_id: "free-function-outside-entry-point",
-		priority: 3 as const,
+		scope_category: "file",
 	},
 	{
 		file: "worker.ts",
@@ -87,6 +87,6 @@ export const CRITICAL_ONLY_VIOLATIONS = [
 		message: "another problem",
 		hint: "fix",
 		rule_id: "parse-error",
-		priority: 2 as const,
+		scope_category: "file",
 	},
 ];

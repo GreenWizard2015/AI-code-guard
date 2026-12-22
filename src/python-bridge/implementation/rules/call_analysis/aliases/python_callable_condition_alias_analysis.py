@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.rules.call_analysis.aliases.python_name_access import PythonNameAccess
 
 
 class PythonCallableConditionAliasAnalysis:
     """Responsibilities: _condition alias tracking_, _alias reassignment detection_."""
+
+    _traversal: PythonAstTraversalAdapterProtocol
 
     def _assignment_precedes(self, first: ast.AST, second: ast.AST) -> bool:
         """Responsibilities: _same-scope statement order_."""
@@ -40,13 +43,9 @@ class PythonCallableConditionAliasAnalysis:
 
     def _condition_expressions(self, condition: ast.AST) -> list[ast.expr]:
         """Responsibilities: _conditional expression selection_."""
-        for field_name, field_value in ast.iter_fields(condition):
-            if field_name == "test":
-                return [field_value]
-            if field_name == "guard" and field_value is not None:
-                return [field_value]
-            if field_name == "ifs":
-                return list(field_value)
+        for field in self._traversal.child_fields(condition):
+            if field.field_name in ("test", "guard", "ifs"):
+                return list(field.nodes)
         return []
 
     def _reassigned_before(
@@ -73,7 +72,7 @@ class PythonCallableConditionAliasAnalysis:
         """Responsibilities: _alias target lookup_."""
         targets = self._assignment_targets(candidate)
         for target in targets:
-            name_access = PythonNameAccess(target, tracked_name)
+            name_access = PythonNameAccess(target, tracked_name, self._traversal)
             if name_access.writes():
                 return True
         return False
@@ -90,7 +89,7 @@ class PythonCallableConditionAliasAnalysis:
             return False
         expressions = self._condition_expressions(candidate_condition)
         for expression in expressions:
-            access = PythonNameAccess(expression, alias_name)
+            access = PythonNameAccess(expression, alias_name, self._traversal)
             if not access.reads():
                 continue
             if not self._assignment_precedes(alias_assignment, expression):
@@ -99,10 +98,16 @@ class PythonCallableConditionAliasAnalysis:
                 return True
         return False
 
-    def __init__(self, nodes: list[ast.AST], scopes: dict[ast.AST, str]) -> None:
+    def __init__(
+        self,
+        nodes: list[ast.AST],
+        scopes: dict[ast.AST, str],
+        traversal: PythonAstTraversalAdapterProtocol,
+    ) -> None:
         """Responsibilities: _condition alias source index_."""
         self._nodes: list[ast.AST] = nodes
         self._scopes: dict[ast.AST, str] = scopes
+        self._traversal = traversal
 
     def condition_variable(self, assignment: ast.AST) -> str:
         """Responsibilities: _condition assignment target_."""

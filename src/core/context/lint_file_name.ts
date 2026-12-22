@@ -8,8 +8,8 @@ import {
 	TYPESCRIPT_TEST_SUFFIXES,
 } from "src/constants";
 import { PYTHON_LANGUAGE, PYTHON_SOURCE_EXTENSION, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { LintFileNameContract } from "src/core/support/protocols";
-import type { AstLanguage } from "src/model/ast/normalized_ast_types";
+import type { LintFileNameContract } from "src/project_protocols";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _path normalization_, _test-path identity_. **/
 export class LintFileName implements LintFileNameContract {

@@ -1,12 +1,15 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewPathPolicy } from "src/core/support/task/review-agent/policy/paths/review_path_policy";
 import { ReviewReadPolicy } from "src/core/support/task/review-agent/policy/review_read_policy";
 import { NodeFileIO } from "src/io/node_file_io";
 
 describe("review hook command options", () => {
 	test("rejects recursive symlink traversal and additional sed scripts", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect({
 			rg_long_follow: policy.read_only("rg --follow -n needle ."),
 			rg_short_follow: policy.read_only("rg -L -n needle ."),
@@ -45,7 +48,9 @@ describe("review hook command options", () => {
 	});
 
 	test("keeps ordinary recursive reads and line printing available", () => {
-		const policy = new ReviewReadPolicy(new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd()));
+		const path_adapter = new NodePathAdapter();
+		const path_policy = new ReviewPathPolicy(new NodeFileIO(process.cwd()), process.cwd(), path_adapter);
+		const policy = new ReviewReadPolicy(path_policy, path_adapter);
 		expect({
 			rg_read: policy.read_only("rg -n needle src"),
 			sed_read: policy.read_only("sed -n '1,20p' package.json"),

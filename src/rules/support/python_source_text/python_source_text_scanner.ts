@@ -1,6 +1,5 @@
 import type { SourceTextOccurrence } from "src/model_types";
 import type { PythonQuoteTransitionsContract } from "src/rules/support/protocols";
-import { PythonQuoteTransitions } from "src/rules/support/python_source_text/python_quote_transitions";
 
 /** Responsibilities: _Python source comments_, _Python string literals_. **/
 export class PythonSourceTextScanner {
@@ -27,9 +26,9 @@ export class PythonSourceTextScanner {
 	}
 
 	/** Responsibilities: _quote scanner initialization_. **/
-	public constructor() {
+	public constructor(quote_transitions: PythonQuoteTransitionsContract) {
 		this._comment_occurrences = [];
-		this._quote_transitions = new PythonQuoteTransitions();
+		this._quote_transitions = quote_transitions;
 	}
 
 	/** Responsibilities: _Python source scanning_. **/

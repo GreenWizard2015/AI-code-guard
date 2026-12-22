@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.references.aliases.python_proxy_scope_alias_index import (
     PythonProxyScopeAliasIndex,
 )
@@ -16,6 +17,8 @@ from implementation.types import (
 
 class PythonProxyReceiverAliases(ast.NodeVisitor):
     """Responsibilities: _lexical receiver alias indexing_, _proxy owner resolution_."""
+
+    _traversal: PythonAstTraversalAdapterProtocol
 
     def generic_visit(self, node: ast.AST) -> dict[str, str]:
         """Responsibilities: _unclassified expression dispatch_."""
@@ -90,7 +93,7 @@ class PythonProxyReceiverAliases(ast.NodeVisitor):
     ) -> list[PythonProxyAliasAssignment]:
         """Responsibilities: _scoped receiver alias assignments_."""
         assignments: list[PythonProxyAliasAssignment] = []
-        for node in ast.walk(scope):
+        for node in self._traversal.walk(scope):
             if node is scope:
                 continue
             if self._function_scope(node) is not scope:
@@ -137,9 +140,10 @@ class PythonProxyReceiverAliases(ast.NodeVisitor):
                 current = parent
                 break
 
-    def __init__(self, tree: ast.AST) -> None:
+    def __init__(self, tree: ast.AST, traversal: PythonAstTraversalAdapterProtocol) -> None:
         """Responsibilities: _initialization receiver aliases_."""
         self._tree: ast.AST = tree
+        self._traversal = traversal
         self._parents: PythonAstParents = {}
         self._scope_aliases_by_id: dict[int, PythonProxyScopeAliasIndexContract] = {}
         self._assignment_values_by_id: dict[int, ast.AST] = {}
@@ -150,8 +154,8 @@ class PythonProxyReceiverAliases(ast.NodeVisitor):
         if self._parents:
             return self._parents
         parents: PythonAstParents = {}
-        for parent in ast.walk(self._tree):
-            for child in ast.iter_child_nodes(parent):
+        for parent in self._traversal.walk(self._tree):
+            for child in self._traversal.children(parent):
                 parents.setdefault(id(child), []).append(parent)
         self._parents.update(parents)
         return self._parents
@@ -172,7 +176,7 @@ class PythonProxyReceiverAliases(ast.NodeVisitor):
         self._assignment_values_by_id.clear()
         self._capture_assignment_values = True
         try:
-            for node in ast.walk(scope):
+            for node in self._traversal.walk(scope):
                 if self._function_scope(node) is not scope:
                     continue
                 match node:

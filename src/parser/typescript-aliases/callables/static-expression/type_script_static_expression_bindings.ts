@@ -1,6 +1,4 @@
 import type { ObjectPropertyIndex } from "src/model_types";
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticArrayExpressionBindings } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_expression_bindings";
 import type {
 	TypeScriptStaticArrayExpressionBindingsContract,
@@ -11,10 +9,13 @@ import type {
 	TypeScriptStaticObjectBindingSource,
 	TypeScriptStaticObjectBindingTarget,
 } from "src/parser/typescript-aliases/protocols";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { CallableMapValueAppender } from "src/runtime_types";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptExpressionAliasesContract,
+	TypeScriptObjectAliasDeclarationIndexContract,
+} from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object destructuring alias collection_, _assignment alias collection_. **/
@@ -25,6 +26,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	private readonly _object_properties: WeakMap<ts.ObjectLiteralExpression, ObjectPropertyIndex>;
 	private readonly _append_value: CallableMapValueAppender;
 	private readonly _array_bindings: TypeScriptStaticArrayExpressionBindingsContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
 
 	/** Responsibilities: _static object property index_. **/
 	private property_index(source: ts.ObjectLiteralExpression): ObjectPropertyIndex {
@@ -34,7 +36,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 		}
 		const properties = new Map<string, ts.PropertyAssignment>();
 		for (const candidate of source.properties) {
-			if (!ts.isPropertyAssignment(candidate)) {
+			if (candidate.kind !== ts.SyntaxKind.PropertyAssignment) {
 				continue;
 			}
 			const name = this._expression_names.static_property_name(candidate.name);
@@ -49,7 +51,9 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	/** Responsibilities: _static object source literal_. **/
 	private append_object_source(candidate: TypeScriptStaticExpressionSourceCandidate): boolean {
 		const { name, current } = candidate;
-		if (!ts.isObjectLiteralExpression(current) || this._object_sources.has(name)) {
+		const is_object_literal = this._expression_adapters.shape.is_object_literal(current);
+		const source_already_registered = this._object_sources.has(name);
+		if (!is_object_literal || source_already_registered) {
 			return false;
 		}
 		this._object_sources.set(name, current);
@@ -59,7 +63,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	/** Responsibilities: _static object source alias_. **/
 	private append_object_alias(candidate: TypeScriptStaticExpressionSourceCandidate): boolean {
 		const { name, current } = candidate;
-		if (!ts.isIdentifier(current) || this._object_sources.has(name)) {
+		if (!this._expression_adapters.shape.is_identifier(current) || this._object_sources.has(name)) {
 			return false;
 		}
 		const source = this._object_sources.get(current.text);
@@ -73,7 +77,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	/** Responsibilities: _object property alias resolution_. **/
 	private append_property_value(context: TypeScriptStaticObjectBindingTarget): boolean {
 		const { values, element, source } = context;
-		if (!ts.isIdentifier(element.name) || element.dotDotDotToken) {
+		if (element.name.kind !== ts.SyntaxKind.Identifier || element.dotDotDotToken) {
 			return false;
 		}
 		let source_name = element.name.text;
@@ -81,7 +85,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 			source_name = this._expression_names.static_property_name(element.propertyName);
 		}
 		const candidate = this.property_index(source).get(source_name);
-		if (candidate === undefined || !ts.isIdentifier(element.name)) {
+		if (candidate === undefined || element.name.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		return this._append_value(values, element.name.text, candidate.initializer);
@@ -92,7 +96,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 		const { values, binding, source } = context;
 		let changed = false;
 		for (const element of binding.elements) {
-			if (!ts.isBindingElement(element)) {
+			if (element.kind !== ts.SyntaxKind.BindingElement) {
 				continue;
 			}
 			if (this.append_property_value({ values, element, source })) {
@@ -105,10 +109,10 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	/** Responsibilities: _static object binding source_. **/
 	private append_binding_source(context: TypeScriptStaticObjectBindingSource): boolean {
 		const { values, binding, current } = context;
-		if (ts.isObjectLiteralExpression(current)) {
+		if (this._expression_adapters.shape.is_object_literal(current)) {
 			return this.append_object_elements({ values, binding, source: current });
 		}
-		if (!ts.isIdentifier(current)) {
+		if (!this._expression_adapters.shape.is_identifier(current)) {
 			return false;
 		}
 		const source = this._object_sources.get(current.text);
@@ -121,7 +125,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	/** Responsibilities: _static object binding values_. **/
 	private append_object_binding(context: TypeScriptStaticObjectBindingDeclaration): boolean {
 		const { values, node } = context;
-		if (!ts.isObjectBindingPattern(node.name)) {
+		if (node.name.kind !== ts.SyntaxKind.ObjectBindingPattern) {
 			return false;
 		}
 		if (node.initializer === undefined) {
@@ -132,18 +136,30 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 	}
 
 	/** Responsibilities: _static binding dependencies_. **/
-	public constructor(append_value: CallableMapValueAppender) {
-		this._expression_names = new TypeScriptExpressionNames();
-		this._expression_aliases = new TypeScriptExpressionAliases("", new TypeScriptObjectAliasDeclarationIndex());
+	public constructor(
+		append_value: CallableMapValueAppender,
+		expression_names: ExpressionNamesContract,
+		expression_aliases: TypeScriptExpressionAliasesContract,
+		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
+		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
+	) {
+		this._expression_names = expression_names;
+		this._expression_aliases = expression_aliases;
 		this._object_sources = new Map<string, ts.ObjectLiteralExpression>();
 		this._object_properties = new WeakMap<ts.ObjectLiteralExpression, ObjectPropertyIndex>();
 		this._append_value = append_value;
-		this._array_bindings = new TypeScriptStaticArrayExpressionBindings(append_value);
+		this._expression_adapters = expression_adapters;
+		this._array_bindings = new TypeScriptStaticArrayExpressionBindings(
+			append_value,
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
 	}
 
 	/** Responsibilities: _static object source collection_. **/
 	public append_source(node: ts.VariableDeclaration): boolean {
-		if (!ts.isIdentifier(node.name)) {
+		if (node.name.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		if (node.initializer === undefined) {
@@ -177,7 +193,7 @@ export class TypeScriptStaticExpressionBindings implements TypeScriptStaticExpre
 		if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return false;
 		}
-		if (!ts.isIdentifier(node.left)) {
+		if (node.left.kind !== ts.SyntaxKind.Identifier) {
 			return false;
 		}
 		return this._array_bindings.append_assignment(node);

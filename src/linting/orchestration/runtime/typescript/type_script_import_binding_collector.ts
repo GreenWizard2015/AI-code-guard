@@ -1,5 +1,5 @@
 import type { TypeScriptScannerOptions } from "src/model_types";
-import type { TypeScriptModuleResolverContract } from "src/module-resolution/protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _project import binding collection_, _project import ownership resolution_. **/
@@ -34,7 +34,7 @@ export class TypeScriptImportBindingCollector {
 
 	/** Responsibilities: _named import collection_. **/
 	private append_named_bindings(named: ts.NamedImportBindings): void {
-		if (ts.isNamespaceImport(named)) {
+		if (named.kind === ts.SyntaxKind.NamespaceImport) {
 			if (!this._project_files.has(this._module_path)) {
 				this._external_bindings.add(named.name.text);
 			}

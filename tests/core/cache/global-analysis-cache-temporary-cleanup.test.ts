@@ -2,50 +2,77 @@ import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { GlobalAnalysisCache } from "src/core/cache/global_analysis_cache";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { CachePublicationFaultFileIO } from "tests/bridge/ts/core/cache/cache_publication_fault_file_io";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CachePublicationFaultSchedule } from "tests/bridge/ts/core/cache/types";
 import { CacheFixtureBuilder } from "tests/bridge/ts/runner/orchestration/runtime/cache_fixture_builder";
 
 describe("GlobalAnalysisCache temporary cleanup", () => {
-	const fixtures = new CacheFixtureBuilder();
-
-	test("reclaims abandoned and missing-writer temporary records", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+	test("reclaims an abandoned PID temporary record", () => {
+		const ast_adapters = new TypeScriptAstAdapters();
+		const dependencies = ast_adapters.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), dependencies.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const cache = new GlobalAnalysisCache(fixture.global_cache_options(new Set([fixture._file]), new Set(), []));
 		const cache_directory = join(fixture._root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
 		const abandoned_temporary = join(cache_directory, `abandoned.json.${process.pid}.tmp`);
-		const abandoned_unique_temporary = join(
-			cache_directory,
-			`abandoned.json.${process.pid}.00000000-0000-4000-8000-000000000000.tmp`,
-		);
-		const missing_writer_temporary = join(
-			cache_directory,
-			"missing.json.2147483647.00000000-0000-4000-8000-000000000002.tmp",
-		);
 		fixture._file_io.create_directory(cache_directory);
 		fixture._file_io.file(abandoned_temporary).write_text("abandoned temporary record");
-		fixture._file_io.file(abandoned_unique_temporary).write_text("abandoned unique temporary record");
-		fixture._file_io.file(missing_writer_temporary).write_text("missing writer temporary record");
 
 		const result = cache.cached_violations();
-		const temporary_state = {
-			abandoned: fixture._file_io.file(abandoned_temporary).path_exists(),
-			abandoned_unique: fixture._file_io.file(abandoned_unique_temporary).path_exists(),
-			missing_writer: fixture._file_io.file(missing_writer_temporary).path_exists(),
-		};
-		expect({ available: result.available, temporary_state }).toEqual({
+		expect({ available: result.available, abandoned_exists: fixture._file_io.file(abandoned_temporary).path_exists() }).toEqual({
 			available: false,
-			temporary_state: { abandoned: false, abandoned_unique: false, missing_writer: false },
+			abandoned_exists: false,
+		});
+	});
+
+	test("reclaims an abandoned unique temporary record", () => {
+		const ast_adapters = new TypeScriptAstAdapters();
+		const dependencies = ast_adapters.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), dependencies.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
+		const cache = new GlobalAnalysisCache(fixture.global_cache_options(new Set([fixture._file]), new Set(), []));
+		const cache_directory = join(fixture._root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
+		const temporary = join(cache_directory, `abandoned.json.${process.pid}.00000000-0000-4000-8000-000000000000.tmp`);
+		fixture._file_io.create_directory(cache_directory);
+		fixture._file_io.file(temporary).write_text("abandoned unique temporary record");
+
+		const result = cache.cached_violations();
+		expect({ available: result.available, temporary_exists: fixture._file_io.file(temporary).path_exists() }).toEqual({
+			available: false,
+			temporary_exists: false,
+		});
+	});
+
+	test("reclaims a temporary record from a missing writer", () => {
+		const ast_adapters = new TypeScriptAstAdapters();
+		const dependencies = ast_adapters.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), dependencies.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
+		const cache = new GlobalAnalysisCache(fixture.global_cache_options(new Set([fixture._file]), new Set(), []));
+		const cache_directory = join(fixture._root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
+		const temporary = join(cache_directory, "missing.json.2147483647.00000000-0000-4000-8000-000000000002.tmp");
+		fixture._file_io.create_directory(cache_directory);
+		fixture._file_io.file(temporary).write_text("missing writer temporary record");
+
+		const result = cache.cached_violations();
+		expect({ available: result.available, temporary_exists: fixture._file_io.file(temporary).path_exists() }).toEqual({
+			available: false,
+			temporary_exists: false,
 		});
 	});
 
 	test("continues after another cleaner removes an inventoried temporary", () => {
+		const ast_adapters = new TypeScriptAstAdapters();
+		const dependencies = ast_adapters.dependencies();
 		const file_io = new CachePublicationFaultFileIO({
 			schedule: CachePublicationFaultSchedule.ConcurrentCleanupRace,
 			failure: new Error("injected concurrent cleanup race"),
 		});
-		const fixture = fixtures.create(file_io);
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), dependencies.typescript);
+		const fixture = fixture_builder.create(file_io);
 		const cache = new GlobalAnalysisCache(fixture.global_cache_options(new Set([fixture._file]), new Set(), []));
 		const cache_directory = join(fixture._root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
 		const orphan_name = "orphan.json.2147483647.00000000-0000-4000-8000-000000000002.tmp";
@@ -61,7 +88,10 @@ describe("GlobalAnalysisCache temporary cleanup", () => {
 	});
 
 	test("retains another process's active temporary record", () => {
-		const fixture = fixtures.create(new InMemoryFileIO());
+		const ast_adapters = new TypeScriptAstAdapters();
+		const dependencies = ast_adapters.dependencies();
+		const fixture_builder = new CacheFixtureBuilder(new SourceFileMapCache(), dependencies.typescript);
+		const fixture = fixture_builder.create(new InMemoryFileIO());
 		const cache = new GlobalAnalysisCache(fixture.global_cache_options(new Set([fixture._file]), new Set(), []));
 		const cache_directory = join(fixture._root, AI_CODE_GUARD_DIRECTORY, "cache", "global");
 		const active_temporary = join(

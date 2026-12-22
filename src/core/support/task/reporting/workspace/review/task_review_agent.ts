@@ -1,5 +1,4 @@
-import { join, resolve } from "node:path";
-import { AI_CODE_GUARD_DIRECTORY, REPORTING_PROJECT_ROOT, REVIEW_STAGES } from "src/constants";
+import { AI_CODE_GUARD_DIRECTORY, REVIEW_STAGES } from "src/constants";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { ReviewAgentDebugLog } from "src/core/support/task/reporting/workspace/review/review_agent_debug_log";
 import { TaskReviewAgentBatch } from "src/core/support/task/reporting/workspace/review/task_review_agent_batch";
@@ -89,15 +88,28 @@ export class TaskReviewAgent implements TaskReviewAgentContract {
 
 	/** Responsibilities: _review-agent initialization_. **/
 	public constructor(options: TaskReviewAgentOptions) {
-		const root = resolve(options.root);
-		const review_root = join(root, AI_CODE_GUARD_DIRECTORY, "review");
-		const documentation = new TaskReviewDocumentation(REPORTING_PROJECT_ROOT, options.file_io);
+		const root = options.path_adapter.resolve(options.root);
+		const review_root = options.path_adapter.join(root, AI_CODE_GUARD_DIRECTORY, "review");
+		const documentation = new TaskReviewDocumentation(options.reporting_root, options.file_io, options.path_adapter);
 		documentation.validate_review_documents();
-		const review_documents = new ReviewAgentFiles(review_root, options.file_io, "", Number.NEGATIVE_INFINITY);
+		const review_documents = new ReviewAgentFiles(
+			review_root,
+			options.file_io,
+			"",
+			Number.NEGATIVE_INFINITY,
+			options.path_adapter,
+		);
 		this._review_documents = review_documents;
-		this._review_identity = new ReviewStateIdentity(root, options.file_io);
-		this._debug_log = new ReviewAgentDebugLog(join(root, AI_CODE_GUARD_DIRECTORY), options.file_io);
+		const crypto_adapter = options.crypto_adapter;
+		this._review_identity = new ReviewStateIdentity(root, options.file_io, options.path_adapter, crypto_adapter);
+		this._debug_log = new ReviewAgentDebugLog(
+			options.path_adapter.join(root, AI_CODE_GUARD_DIRECTORY),
+			options.file_io,
+			options.path_adapter,
+		);
 		this._stage_batch = new TaskReviewAgentBatch({
+			reporting_root: options.reporting_root,
+			path_adapter: options.path_adapter,
 			execution: {
 				root,
 				review_root,
@@ -114,11 +126,14 @@ export class TaskReviewAgent implements TaskReviewAgentContract {
 				file_io: options.file_io,
 			},
 		});
-		this._run_lock = new ReviewRunLock(
-			root,
-			options.file_io,
-			new NodeProcessSignal(process, options.file_io, process.platform),
-		);
+		this._run_lock = new ReviewRunLock({
+			root: root,
+			file_io: options.file_io,
+			process_signal: new NodeProcessSignal(process, options.file_io, process.platform),
+			path_adapter: options.path_adapter,
+			crypto_adapter: crypto_adapter,
+			unique_token_adapter: options.unique_token_adapter,
+		});
 	}
 
 	/** Responsibilities: _architecture findings_. **/

@@ -10,10 +10,12 @@ from implementation.rules.coding_issues.states.python_coding_issue_boundary_stat
 from implementation.rules.coding_issues.states.python_coding_issue_structure_state import (
     PythonCodingIssueStructureState,
 )
+from implementation.rules.control_flow.python_test_issue_stages import PythonTestIssueStages
 from implementation.rules.data_models import PythonCodingIssueAssemblyBundle
 from implementation.rules.protocols import (
     PythonCodingIssueAssemblyBundleContract,
     PythonCodingIssueComponentContextContract,
+    PythonCodingIssueStructureBundleContract,
 )
 from implementation.rules.type_rule_protocols import (
     PythonSingleItemArrayStateRulesContract,
@@ -28,6 +30,17 @@ class PythonCodingIssueAssembly:
 
     _context: PythonCodingIssueComponentContextContract
     _primary: PythonPrimaryRulesContract
+
+    def _structure_bundle(self) -> PythonCodingIssueStructureBundleContract:
+        """Responsibilities: _structure analysis assembly_."""
+        primary_rules = self._primary.rule_set()
+        ast_adapters = self._context.ast_adapters()
+        structure_state = PythonCodingIssueStructureState(
+            self._context,
+            primary_rules.decorator_rules,
+            PythonTestIssueStages(ast_adapters.source, ast_adapters.traversal),
+        )
+        return structure_state.bundle()
 
     def __init__(
         self,
@@ -49,12 +62,7 @@ class PythonCodingIssueAssembly:
         type_bundle = type_state.bundle()
         boundary_state = PythonCodingIssueBoundaryState(self._context)
         boundary_bundle = boundary_state.bundle()
-        primary_rules = self._primary.rule_set()
-        structure_state = PythonCodingIssueStructureState(
-            self._context,
-            primary_rules.decorator_rules,
-        )
-        structure_bundle = structure_state.bundle()
+        structure_bundle = self._structure_bundle()
         array_rules = self.array_rules()
         return PythonCodingIssueAssemblyBundle(
             type_bundle,

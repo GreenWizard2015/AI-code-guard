@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.rules.coding_issues.python_coding_issue_contexts import (
     PythonCodingIssueRuleContext,
     PythonCodingIssueSourceContext,
@@ -10,6 +11,7 @@ from implementation.rules.protocols import (
     PythonCodingIssueOptionsContract,
     PythonCodingIssueRuleContextContract,
     PythonCodingIssueSourceContextContract,
+    PythonAstAdapterSetContract,
 )
 
 
@@ -18,8 +20,15 @@ class PythonCodingIssueComponentContext(PythonCodingIssueComponentContextContrac
 
     _source: PythonCodingIssueSourceContextContract
     _rules: PythonCodingIssueRuleContextContract
+    _ast_adapters: PythonAstAdapterSetContract
+    _performance_counter: PythonTimeAdapterProtocol
 
-    def __init__(self, options: PythonCodingIssueOptionsContract) -> None:
+    def __init__(
+        self,
+        options: PythonCodingIssueOptionsContract,
+        ast_adapters: PythonAstAdapterSetContract,
+        performance_counter: PythonTimeAdapterProtocol,
+    ) -> None:
         """Responsibilities: _component context initialization_."""
         source = options.source
         source_context = PythonCodingIssueSourceContext(
@@ -35,6 +44,8 @@ class PythonCodingIssueComponentContext(PythonCodingIssueComponentContextContrac
         )
         self._source = source_context
         self._rules = rule_context
+        self._ast_adapters = ast_adapters
+        self._performance_counter = performance_counter
 
     def source(self) -> PythonCodingIssueSourceContextContract:
         """Responsibilities: _source snapshot access_."""
@@ -43,3 +54,11 @@ class PythonCodingIssueComponentContext(PythonCodingIssueComponentContextContrac
     def rules(self) -> PythonCodingIssueRuleContextContract:
         """Responsibilities: _rule collaborator access_."""
         return self._rules
+
+    def ast_adapters(self) -> PythonAstAdapterSetContract:
+        """Responsibilities: _Python AST adapter access_."""
+        return self._ast_adapters
+
+    def performance_counter(self) -> PythonTimeAdapterProtocol:
+        """Responsibilities: _performance measurement access_."""
+        return self._performance_counter

@@ -1,7 +1,7 @@
 import type { TypeScriptPropertyInstanceFilesContract } from "src/model/protocols";
-import { ConstructorRules } from "src/parser/analysis/constructor_rules";
-import { DeclarationPredicates } from "src/parser/analysis/declaration_predicates";
+import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
 import type { TypeScriptPropertyInstanceFileEntryOptions } from "src/parser/references/identity/properties/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TypeScriptPropertyInstanceFileEntry } from "src/parser/references/identity/properties/type_script_property_instance_file_entry";
 import type { TypeScriptPropertySide } from "src/types";
 import type ts from "typescript";
@@ -10,7 +10,8 @@ import type ts from "typescript";
 export class TypeScriptPropertyInstanceFiles implements TypeScriptPropertyInstanceFilesContract {
 	private readonly _imported_binding_files: ReadonlyMap<string, string>;
 	private readonly _files: Map<string, string>;
-	private readonly _declaration_predicates: DeclarationPredicates;
+	private readonly _declaration_predicates: DeclarationPredicatesContract;
+	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 
 	/** Responsibilities: _unique property file lookup_. **/
 	private unique_file(search_owner_file: string, name: string, side: TypeScriptPropertySide): string {
@@ -28,10 +29,15 @@ export class TypeScriptPropertyInstanceFiles implements TypeScriptPropertyInstan
 	}
 
 	/** Responsibilities: _property instance state initialization_. **/
-	public constructor(imported_binding_files: ReadonlyMap<string, string>) {
+	public constructor(
+		imported_binding_files: ReadonlyMap<string, string>,
+		declaration_predicates: DeclarationPredicatesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._imported_binding_files = imported_binding_files;
 		this._files = new Map<string, string>();
-		this._declaration_predicates = new DeclarationPredicates(new ConstructorRules());
+		this._declaration_predicates = declaration_predicates;
+		this._ast_adapters = ast_adapters;
 	}
 
 	/** Responsibilities: _property instance collection_. **/
@@ -43,6 +49,7 @@ export class TypeScriptPropertyInstanceFiles implements TypeScriptPropertyInstan
 			imported_binding_files: this._imported_binding_files,
 			files: this._files,
 			declaration_predicates: this._declaration_predicates,
+			ast_adapters: this._ast_adapters,
 		};
 		const entry = new TypeScriptPropertyInstanceFileEntry(options);
 		entry.append_type();

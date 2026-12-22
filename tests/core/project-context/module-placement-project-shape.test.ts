@@ -1,22 +1,39 @@
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { ModulePlacementAnalyzer } from "src/rules/architecture/module_placement_analyzer";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("module placement project shape and ignore handling", () => {
 	test("skips ignored modules and their importer edges", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
-		const context_factory = new LintProjectContextCreator(
-			test_fixture.python_ast_data(),
-			new ProjectAnalysisIdentity(file_io),
-			new SourceText(),
+		const project_context_adapters = project_context_adapters_1;
+		const context_factory = new LintProjectContextCreator({
+			project_context_adapters,
+			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
+			python_ast_parser: test_fixture.python_ast_data(),
+			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), process.cwd()),
+			source_io: new SourceText(),
 			file_io,
-		);
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			map_cache: new SourceFileMapCache(),
+			registry_constructor: TypeScriptAstNodeObserverRegistry,
+		});
 
 		const value = test_fixture.fixture({
 			"a/c/b/parser.ts": "export class Parser {}\n",
@@ -43,14 +60,22 @@ describe("module placement project shape and ignore handling", () => {
 	});
 
 	test("uses the importer directory as the common path for one importer", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
-		const context_factory = new LintProjectContextCreator(
-			test_fixture.python_ast_data(),
-			new ProjectAnalysisIdentity(file_io),
-			new SourceText(),
+		const project_context_adapters = project_context_adapters_1;
+		const context_factory = new LintProjectContextCreator({
+			project_context_adapters,
+			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
+			python_ast_parser: test_fixture.python_ast_data(),
+			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), process.cwd()),
+			source_io: new SourceText(),
 			file_io,
-		);
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			map_cache: new SourceFileMapCache(),
+			registry_constructor: TypeScriptAstNodeObserverRegistry,
+		});
 
 		const value = test_fixture.fixture({
 			"x/h.ts": "export class Handler {}\n",
@@ -82,14 +107,22 @@ describe("module placement project shape and ignore handling", () => {
 	});
 
 	test("does not use a test-only importer as evidence", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
-		const context_factory = new LintProjectContextCreator(
-			test_fixture.python_ast_data(),
-			new ProjectAnalysisIdentity(file_io),
-			new SourceText(),
+		const project_context_adapters = project_context_adapters_1;
+		const context_factory = new LintProjectContextCreator({
+			project_context_adapters,
+			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
+			python_ast_parser: test_fixture.python_ast_data(),
+			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), process.cwd()),
+			source_io: new SourceText(),
 			file_io,
-		);
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			map_cache: new SourceFileMapCache(),
+			registry_constructor: TypeScriptAstNodeObserverRegistry,
+		});
 
 		const value = test_fixture.fixture({
 			"a/parser.ts": "export class Parser {}\n",
@@ -113,7 +146,7 @@ describe("module placement project shape and ignore handling", () => {
 	});
 
 	test.each([".ts", ".tsx", ".mts", ".cts"])("counts %s siblings for placement grouping", (extension) => {
-		const test_fixture = new TestFixture();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const options = test_fixture._project_source.with_in_memory_project(
 			{
 				[`a/shared/worker${extension}`]: "export class Worker {}\n",

@@ -10,6 +10,7 @@ from implementation.rules.constants import MAX_CALLABLE_BRANCHES
 from implementation.rules.protocols import PythonCodingIssueComponentContextContract, PythonTypeRulesContract
 from implementation.rules.type_rules.type_rules import TypeRules
 from implementation.rules.type_rules.type_rules_options import TypeRulesOptions
+from implementation.rules.type_rules.protocols import PythonTypeCastIssuesContract
 from implementation.types import CallablePythonRuleStage, JsonObject
 
 
@@ -112,6 +113,7 @@ class PythonCodingIssuePrimaryRules:
         self,
         context: PythonCodingIssueComponentContextContract,
         rule_set: PythonPrimaryRuleSetContract,
+        type_cast_issues: PythonTypeCastIssuesContract,
     ) -> None:
         """Responsibilities: _primary Python rule construction_."""
         type_rules = TypeRules(
@@ -122,6 +124,8 @@ class PythonCodingIssuePrimaryRules:
                 rule_set.decorator_aliases,
                 rule_set.type_factory_names,
                 rule_set.tuple_type_names,
+                type_cast_issues,
+                context.performance_counter(),
             ),
         )
         self._rule_set = rule_set

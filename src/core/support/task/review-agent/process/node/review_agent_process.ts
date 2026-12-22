@@ -1,5 +1,4 @@
 import type { SpawnSyncReturns } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import {
 	REVIEW_AGENT_GROUP_TOKEN_VARIABLE,
@@ -16,15 +15,15 @@ import type {
 	ReviewAgentProcessLifecycleContract,
 	ReviewAgentProcessRegistrationContract,
 	ReviewAgentProcessRequest,
-	ReviewAgentProcessSignalContract,
-	ReviewAgentProcessSpawnerContract,
+	ReviewAgentProcessOptions,
+	ReviewAgentProcessSpawnerAdapterProtocol,
 	ReviewAgentProcessTerminatorContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { RawHookPayload } from "src/core/support/task/review-agent/types";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
-import type { IOContract } from "src/io/protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentHookEvent, ReviewAgentProcessResult } from "src/task_review_types";
 
 /** Responsibilities: _review-agent process execution_, _agent hook lifecycle handling_. **/
@@ -34,7 +33,8 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 	private readonly _terminator: ReviewAgentProcessTerminatorContract;
 	private readonly _identity_reader: ReviewAgentIdentity;
 	private readonly _lifecycle: ReviewAgentProcessLifecycleContract;
-	private readonly _spawner: ReviewAgentProcessSpawnerContract;
+	private readonly _spawner: ReviewAgentProcessSpawnerAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 	private readonly _platform: NodeJS.Platform;
 
 	/** Responsibilities: _hook subprocess execution_. **/
@@ -80,7 +80,6 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 				cmd: "",
 				file_path: "",
 				path: "",
-				patch: "",
 				workdir: "",
 				shell: "",
 				login: false,
@@ -93,7 +92,7 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 
 	/** Responsibilities: _review-agent execution state creation_. **/
 	private create_execution(request: ReviewAgentProcessRequest): ReviewAgentProcessExecution {
-		const ownership_token = randomUUID();
+		const ownership_token = this._unique_token_adapter.unique_token();
 		return {
 			root: request.root,
 			ownership_token,
@@ -107,24 +106,25 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 	}
 
 	/** Responsibilities: _review-agent process collaborator initialization_. **/
-	public constructor(
-		file_io: IOContract,
-		spawner: ReviewAgentProcessSpawnerContract,
-		platform: NodeJS.Platform,
-		process_signal: ReviewAgentProcessSignalContract,
-	) {
-		this._spawner = spawner;
-		this._platform = platform;
+	public constructor(options: ReviewAgentProcessOptions) {
+		this._spawner = options.spawner;
+		this._unique_token_adapter = options.unique_token_adapter;
+		this._platform = options.platform;
 		this._process_timeout_ms = REVIEW_AGENT_PROCESS_TIMEOUT_MS;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
-		this._terminator = new ReviewAgentProcessTerminator(this._boundary_failures, process_signal, platform);
+		this._terminator = new ReviewAgentProcessTerminator(
+			this._boundary_failures,
+			options.process_signal,
+			options.platform,
+		);
 		this._identity_reader = new ReviewAgentIdentity({
 			pid: 0,
 			start_time: "",
 			boot_id: "",
 			available: false,
-			file_io,
+			file_io: options.file_io,
 			ownership_token: "",
+			path_adapter: options.path_adapter,
 		});
 		this._lifecycle = new ReviewAgentProcessLifecycle({
 			process_timeout_ms: this._process_timeout_ms,

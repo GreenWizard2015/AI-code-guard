@@ -1,136 +1,128 @@
-import type { LintExecutionCachePreparerContract } from "src/cache_protocols";
-import { LintExecutionCachePreparer } from "src/core/cache/lint_execution/lint_execution_cache_preparer";
-import type { CompleteCachePreparation } from "src/core/cache/types";
 import { EMPTY_SOURCE_TEXTS, NODE_ENV_VARIABLE } from "src/core/constants";
+import { ProjectSourceFilterCheck } from "src/core/lint-run/project_source_filter_check";
 import type {
 	ProjectLintExecutionContract,
 	ProjectLintExecutionOptions,
 	ProjectLintExecutionResult,
-} from "src/core/types";
-import { ProjectTestTargetImportPaths } from "src/linting/project_test_target_import_paths";
+} from "src/core/lint-run/types";
+import { ProjectLintCacheExecution } from "src/core/lint-run/project_lint_cache_execution";
+import { ProjectLintSnapshotExecution } from "src/core/lint-run/project_lint_snapshot_execution";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import type { FilterCheckStateContract } from "src/lint_execution_types";
+import { LintReportMode } from "src/lint_execution_types";
+import { ProjectTestTargetImportPaths } from "src/linting/test-target-imports/project_test_target_import_paths";
 import type { LintInputFiles } from "src/project_analysis_types";
+import type { ViolationContract } from "src/reporting_protocols";
 import type { LintExecutionReport } from "src/runtime_types";
 import type { TestTargetLink } from "src/task_types";
 
-/** Responsibilities: _cache execution_, _project input snapshot_. **/
+/** Responsibilities: _project lint execution_, _execution mode selection_. **/
 export class ProjectLintExecution implements ProjectLintExecutionContract {
 	private readonly _options: ProjectLintExecutionOptions;
+	private readonly _project_root: string;
 
-	/** Responsibilities: _run-scoped cache preparation_. **/
-	private cache_preparer(): LintExecutionCachePreparerContract {
-		const { options, stage_timer, lint_run_factory, file_io, source_io, analysis_identity } = this._options;
-		return new LintExecutionCachePreparer({
-			options,
-			stage_timer,
-			lint_input_discovery: lint_run_factory,
-			file_io,
-			source_io,
-			analysis_identity,
+	/** Responsibilities: _direct test link collection_. **/
+	private direct_links(context_report: LintExecutionReport): TestTargetLink[] {
+		const { options } = this._options;
+		if (options.task.agent_mode.package_count === 0) {
+			return [];
+		}
+		const path_adapter = this._options.project_context_adapters.node_path_adapter;
+		const import_paths = new ProjectTestTargetImportPaths({
+			root: this._project_root,
+			context: context_report.context,
+			map_cache: new SourceFileMapCache(),
+			import_index: new PythonImportFileIndex(path_adapter),
+			path_adapter,
+			ast_adapters: this._options.typescript_ast_adapters,
 		});
+		return import_paths.test_target_links();
 	}
 
-	/** Responsibilities: _uncached input selection_. **/
+	/** Responsibilities: _input scope policy_. **/
+	private source_filter_state(
+		input_snapshot: LintInputFiles,
+		filtered_execution: LintExecutionReport,
+		check_enabled: boolean,
+		mode: LintReportMode,
+	): FilterCheckStateContract {
+		let unfiltered_violations: readonly ViolationContract[] = [];
+		if (check_enabled) {
+			const snapshot = new ProjectLintSnapshotExecution({
+				execution: this._options,
+				request: {
+					inputs: input_snapshot,
+					source_texts: EMPTY_SOURCE_TEXTS,
+					configuration_snapshot_complete: false,
+					apply_source_filters: false,
+					mode,
+				},
+			});
+			const unfiltered_execution = snapshot.run();
+			unfiltered_violations = unfiltered_execution.report.violations;
+		}
+		return new ProjectSourceFilterCheck(
+			check_enabled,
+			filtered_execution.report.violations,
+			unfiltered_violations,
+			input_snapshot.files,
+			this._options.project_context_adapters.node_path_adapter,
+		);
+	}
+
+	/** Responsibilities: _direct result assembly_. **/
+	private direct_result(inputs: LintInputFiles, mode: LintReportMode): ProjectLintExecutionResult {
+		const { options } = this._options;
+		const snapshot = new ProjectLintSnapshotExecution({
+			execution: this._options,
+			request: {
+				inputs,
+				source_texts: EMPTY_SOURCE_TEXTS,
+				configuration_snapshot_complete: false,
+				apply_source_filters: true,
+				mode,
+			},
+		});
+		const execution = snapshot.run();
+		const check_source_filters = options.source_filter.check_source_filters;
+		const test_target_links = this.direct_links(execution);
+		return {
+			report: execution.report,
+			test_target_links,
+			source_filter_check: this.source_filter_state(inputs, execution, check_source_filters, mode),
+		};
+	}
+
+	/** Responsibilities: _direct project execution_. **/
 	private run_direct(): ProjectLintExecutionResult {
 		const { options, stage_timer, lint_run_factory } = this._options;
 		const inputs = stage_timer.measure("startup.file-discovery", () =>
-			lint_run_factory.input_files(options.root, options.ignored_directories),
+			lint_run_factory.input_files(options.project.root, options.project.ignored_directories),
 		);
-		const execution = this.run_inputs(inputs, EMPTY_SOURCE_TEXTS);
-		if (options.agent_mode.package_count === 0) {
-			return { report: execution.report, test_target_links: [] };
-		}
-		const import_paths = new ProjectTestTargetImportPaths(options.root, execution.context);
-		const test_target_links = import_paths.test_target_links();
-		return { report: execution.report, test_target_links };
-	}
-
-	/** Responsibilities: _complete-cache analysis_. **/
-	private prepared_cache_miss(
-		preparer: LintExecutionCachePreparerContract,
-		initial: CompleteCachePreparation,
-	): CompleteCachePreparation {
-		if (initial.snapshot_complete) {
-			return initial;
-		}
-		return this._options.stage_timer.measure("startup.cache-miss-preparation", () =>
-			preparer.prepare_for_inputs(initial.inputs),
-		);
-	}
-
-	/** Responsibilities: _test-target link collection_. **/
-	private test_target_links(execution: LintExecutionReport): TestTargetLink[] {
-		const import_paths = new ProjectTestTargetImportPaths(this._options.options.root, execution.context);
-		return this._options.stage_timer.measure("startup.complete-cache-test-target-links", () =>
-			import_paths.test_target_links(),
-		);
-	}
-
-	/** Responsibilities: _cache-miss result publication_. **/
-	private publish_cache_miss(prepared: CompleteCachePreparation): ProjectLintExecutionResult {
-		const execution = this.run_inputs(prepared.inputs, prepared.source_texts, prepared.snapshot_complete);
-		const test_target_links = this.test_target_links(execution);
-		this._options.stage_timer.measure("startup.complete-cache-write", () =>
-			prepared.cache.write_execution(execution.report, test_target_links),
-		);
-		return { report: execution.report, test_target_links };
-	}
-
-	/** Responsibilities: _complete-cache analysis_. **/
-	private run_cached(): ProjectLintExecutionResult {
-		const preparer = this.cache_preparer();
-		const prepared = preparer.complete_cache();
-		const cached_result = this._options.stage_timer.measure("startup.complete-cache-read", () =>
-			prepared.cache.cached_execution(),
-		);
-		if (cached_result.available) {
-			return cached_result.value;
-		}
-		const miss_prepared = this.prepared_cache_miss(preparer, prepared);
-		return this.publish_cache_miss(miss_prepared);
+		return this.direct_result(inputs, LintReportMode.PROJECT);
 	}
 
 	/** Responsibilities: _project execution initialization_. **/
 	public constructor(options: ProjectLintExecutionOptions) {
 		this._options = options;
+		this._project_root = options.options.project.root;
 	}
 
 	/** Responsibilities: _cache-aware project analysis_. **/
 	public run(): ProjectLintExecutionResult {
 		const { options } = this._options;
-		const review_requested = options.review_agent !== "none";
+		const review_requested = options.review.review_agent !== "none";
 		const test_run = process.env[NODE_ENV_VARIABLE] === "test";
-		const should_run_directly = review_requested || test_run;
+		const should_run_directly = review_requested || test_run || options.source_filter.check_source_filters;
 		if (should_run_directly) {
+			const allowed_misses = options.task.cache_miss_usage;
+			if (allowed_misses < 101) {
+				throw new Error("--cache-miss-usage requires a regular full-project cache lookup.");
+			}
 			return this.run_direct();
 		}
-		return this.run_cached();
-	}
-
-	/** Responsibilities: _project snapshot execution_. **/
-	public run_inputs(
-		inputs: LintInputFiles,
-		source_texts: ReadonlyMap<string, string>,
-		configuration_snapshot_complete = false,
-	): LintExecutionReport {
-		const { options, stage_timer, lint_run_factory } = this._options;
-		const execution = stage_timer.measure("startup", () =>
-			lint_run_factory.lint_report({
-				repo_root: options.root,
-				ignored_directories: options.ignored_directories,
-				stage_timer,
-				inputs,
-				source_texts,
-				configuration_snapshot_complete,
-				entry_files: options.entry_files,
-				project_analysis_enabled: false,
-			}),
-		);
-		const statistics = execution.context.statistics();
-		if (statistics.source_records !== inputs.project_files.length) {
-			throw new Error(
-				`Lint context and project inputs contain different file counts (${statistics.source_records} and ${inputs.project_files.length}).`,
-			);
-		}
-		return execution;
+		const cache_execution = new ProjectLintCacheExecution(this._options);
+		return cache_execution.run();
 	}
 }

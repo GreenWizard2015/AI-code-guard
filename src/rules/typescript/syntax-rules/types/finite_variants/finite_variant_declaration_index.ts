@@ -1,3 +1,4 @@
+import type { RuleContextContract } from "src/linting/types";
 import type {
 	FiniteVariantDiscriminantIndex,
 	FiniteVariantDiscriminatedUnionIndexContract,
@@ -10,8 +11,8 @@ import type {
 	FiniteVariantSourceCache,
 	FiniteVariantSourceIndex,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/types";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _finite declaration indexing_, _imported type resolution_. **/
 export class FiniteVariantDeclarationIndex {
@@ -20,21 +21,25 @@ export class FiniteVariantDeclarationIndex {
 	private readonly _imported_source_indexes: FiniteVariantSourceCache;
 	private readonly _enum_index: FiniteVariantEnumIndexContract;
 	private readonly _discriminated_unions: FiniteVariantDiscriminatedUnionIndexContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 	public readonly _members_by_type: ReadonlyMap<string, FiniteVariantMembers>;
 	public readonly _discriminants_by_type: ReadonlyMap<string, string>;
 
 	/** Responsibilities: _string union member extraction_. **/
 	private string_union_members(type_node: ts.TypeNode): FiniteVariantMembers {
-		let members: FiniteVariantNodeList = [type_node];
-		if (ts.isUnionTypeNode(type_node)) {
-			members = type_node.types;
-		}
+		const members = this._typescript.syntax.union_type_node(type_node).visit((union_type) => union_type.types, (): FiniteVariantNodeList => [type_node],);
 		const values: FiniteVariantMembers = new Set();
+		let all_strings = true;
 		for (const member of members) {
-			if (!ts.isLiteralTypeNode(member) || !ts.isStringLiteral(member.literal)) {
-				return new Set();
-			}
-			values.add(member.literal.text);
+			this._typescript.syntax.literal_type_node(member).visit((literal_type) =>
+					this._typescript.syntax.string_literal(literal_type.literal).visit((string_literal) => values.add(string_literal.text), () => {
+							all_strings = false;
+						},), () => {
+					all_strings = false;
+				},);
+		}
+		if (!all_strings) {
+			return new Set();
 		}
 		return values;
 	}
@@ -49,8 +54,10 @@ export class FiniteVariantDeclarationIndex {
 		this._discriminated_unions.reset_source();
 		const unions: ts.TypeAliasDeclaration[] = [];
 		const visit = (node: ts.Node): void => {
-			this.append_source_node(node, index, unions);
-			node.forEachChild(visit);
+			this._typescript.declaration_structure.enum_declaration(node).visit((declaration) => this.append_enum(declaration, index.members), () =>
+					this._typescript.member_declaration.type_alias_declaration(node).visit((declaration) => this.append_type_alias(declaration, index.members, unions), () =>
+							this._typescript.callable_declaration.interface_declaration(node).visit((declaration) => this._discriminated_unions.append_literals(declaration), () => undefined,),),);
+			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(imported_source_file);
 		this._discriminated_unions.append_unions(unions, index);
@@ -78,28 +85,7 @@ export class FiniteVariantDeclarationIndex {
 			members_by_type.set(declaration.name.text, values);
 		}
 		this._discriminated_unions.append_literals(declaration);
-		if (ts.isUnionTypeNode(declaration.type)) {
-			union_declarations.push(declaration);
-		}
-	}
-
-	/** Responsibilities: _source finite declarations_. **/
-	private append_source_node(
-		node: ts.Node,
-		index: FiniteVariantSourceIndex,
-		union_declarations: ts.TypeAliasDeclaration[],
-	): void {
-		if (ts.isEnumDeclaration(node)) {
-			this.append_enum(node, index.members);
-			return;
-		}
-		if (ts.isTypeAliasDeclaration(node)) {
-			this.append_type_alias(node, index.members, union_declarations);
-			return;
-		}
-		if (ts.isInterfaceDeclaration(node)) {
-			this._discriminated_unions.append_literals(node);
-		}
+		this._typescript.syntax.union_type_node(declaration.type).visit(() => union_declarations.push(declaration), () => undefined,);
 	}
 
 	/** Responsibilities: _named import specifier lookup_. **/
@@ -108,10 +94,7 @@ export class FiniteVariantDeclarationIndex {
 		if (clause === undefined || clause.namedBindings === undefined) {
 			return [];
 		}
-		if (!ts.isNamedImports(clause.namedBindings)) {
-			return [];
-		}
-		return clause.namedBindings.elements;
+		return this._typescript.module_import.named_imports(clause.namedBindings).visit((named_imports) => [...named_imports.elements], () => [],);
 	}
 
 	/** Responsibilities: _imported symbol name resolution_. **/
@@ -138,17 +121,16 @@ export class FiniteVariantDeclarationIndex {
 		rule_context: RuleContextContract,
 	): FiniteVariantSourceIndex {
 		const index: FiniteVariantSourceIndex = { members: new Map(), discriminants: new Map() };
-		if (!ts.isStringLiteral(module_import.moduleSpecifier)) {
-			return index;
-		}
-		const imported_file = rule_context
-			.state()
-			.analysis.module_resolver.module_symbol(importing_file.fileName, module_import.moduleSpecifier.text);
-		const source_resolver = rule_context.state().analysis.source_resolver;
-		if (!source_resolver.contains_source_file(imported_file)) {
-			return index;
-		}
-		return this.source_members(source_resolver.source_file(imported_file));
+		return this._typescript.syntax.string_literal(module_import.moduleSpecifier).visit((module_specifier) => {
+				const imported_file = rule_context
+					.state()
+					.analysis.module_resolver.module_symbol(importing_file.fileName, module_specifier.text);
+				const source_resolver = rule_context.state().analysis.source_resolver;
+				if (!source_resolver.contains_source_file(imported_file)) {
+					return index;
+				}
+				return this.source_members(source_resolver.source_file(imported_file));
+			}, () => index,);
 	}
 
 	/** Responsibilities: _finite type member indexing_. **/
@@ -175,7 +157,9 @@ export class FiniteVariantDeclarationIndex {
 	public constructor(
 		discriminated_unions: FiniteVariantDiscriminatedUnionIndexContract,
 		enum_index: FiniteVariantEnumIndexContract,
+		typescript: TypeScriptModuleAdapterDependencies,
 	) {
+		this._typescript = typescript;
 		this._members_index = new Map();
 		this._discriminants_index = new Map();
 		this._members_by_type = this._members_index;
@@ -196,7 +180,9 @@ export class FiniteVariantDeclarationIndex {
 		this._discriminated_unions.reset_source();
 		const unions: ts.TypeAliasDeclaration[] = [];
 		for (const node of nodes) {
-			this.append_source_node(node, index, unions);
+			this._typescript.declaration_structure.enum_declaration(node).visit((declaration) => this.append_enum(declaration, index.members), () =>
+					this._typescript.member_declaration.type_alias_declaration(node).visit((declaration) => this.append_type_alias(declaration, index.members, unions), () =>
+							this._typescript.callable_declaration.interface_declaration(node).visit((declaration) => this._discriminated_unions.append_literals(declaration), () => undefined,),),);
 		}
 		this._discriminated_unions.append_unions(unions, index);
 	}
@@ -204,9 +190,7 @@ export class FiniteVariantDeclarationIndex {
 	/** Responsibilities: _imported type index_. **/
 	public append_imports(import_source_file: ts.SourceFile, context: RuleContextContract): void {
 		for (const import_candidate of import_source_file.statements) {
-			if (ts.isImportDeclaration(import_candidate)) {
-				this.append_import(import_candidate, import_source_file, context);
-			}
+			this._typescript.module_import.import_declaration(import_candidate).visit((declaration) => this.append_import(declaration, import_source_file, context), () => undefined,);
 		}
 	}
 }

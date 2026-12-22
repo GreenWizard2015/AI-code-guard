@@ -2,7 +2,8 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.rules.union.python_conditional_type_alias_analysis import (
     PythonConditionalTypeAliasAnalysis,
@@ -23,13 +24,9 @@ class PythonBridgeTypeRuleTest(unittest.TestCase):
 
     """Responsibilities: _Python AST outputs verification_."""
 
-    def _python_ast_node_index(self) -> PythonAstNodeIndex:
-        """Responsibilities: _AST index creation_."""
-        return PythonAstNodeIndex()
-
     def test_union_issues(self) -> None:
         """Responsibilities: _union diagnostics verification_."""
-        parser = PythonAstTree(TYPE_SOURCE, ast.parse(TYPE_SOURCE))
+        parser = PythonAstTree(TYPE_SOURCE, ast.parse(TYPE_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         kinds = {issue["kind"] for issue in issues}
         self.assertIn("inline-generic-type", kinds)
@@ -37,7 +34,7 @@ class PythonBridgeTypeRuleTest(unittest.TestCase):
 
     def test_optional_assignment_alias(self) -> None:
         """Responsibilities: _optional assignment aliases verification_."""
-        parser = PythonAstTree(OPTIONAL_ALIAS_SOURCE, ast.parse(OPTIONAL_ALIAS_SOURCE))
+        parser = PythonAstTree(OPTIONAL_ALIAS_SOURCE, ast.parse(OPTIONAL_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             len([issue for issue in issues if issue["kind"] == "nullable-domain-type"]),
@@ -58,7 +55,7 @@ Choice = Maybe
 def read(value: Choice[str]) -> Choice[str]:
     return value
 """
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         nullable = [issue for issue in issues if issue["kind"] == "nullable-domain-type"]
 
@@ -74,20 +71,21 @@ def read(value: Choice[str]) -> Choice[str]:
             "VALUE = 1\n"
         )
         tree = ast.parse(source)
-        index = self._python_ast_node_index()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         declarations = PythonUnionDeclarationAnnotations(
             tree,
             index,
             PythonConditionalTypeAliasAnalysis(index),
         )
 
+        expected_module_alias_statements = [
+            "import builtins as native",
+            "from typing import Optional as Maybe",
+            "VALUE = 1",
+        ]
         self.assertEqual(
             [ast.unparse(statement) for statement in declarations.module_alias_statements()],
-            [
-                "import builtins as native",
-                "from typing import Optional as Maybe",
-                "VALUE = 1",
-            ],
+            expected_module_alias_statements,
         )
 
     def test_nested_conditional_type_alias(self) -> None:
@@ -101,7 +99,7 @@ def read(value: Choice[str]) -> Choice[str]:
             "if FEATURE_ENABLED:\n"
             "    value = 1\n",
         )
-        index = self._python_ast_node_index()
+        index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         analysis = PythonConditionalTypeAliasAnalysis(index)
 
         self.assertEqual(
@@ -112,7 +110,7 @@ def read(value: Choice[str]) -> Choice[str]:
     def test_collects_composite_union_issues(self) -> None:
         """Responsibilities: _composite union diagnostics verification_."""
         source = "Value = A | B\ndef read(value: A | B) -> A | B:\n    return value\n"
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             len([issue for issue in issues if issue["kind"] == "composite-state-type"]),
@@ -122,7 +120,7 @@ def read(value: Choice[str]) -> Choice[str]:
     def test_collects_composite_intersection_issues(self) -> None:
         """Responsibilities: _composite intersection diagnostics verification_."""
         source = "Value = A & B\ndef read(value: A & B) -> A & B:\n    return value\n"
-        parser = PythonAstTree(source, ast.parse(source))
+        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             len([issue for issue in issues if issue["kind"] == "composite-state-type"]),
@@ -131,7 +129,7 @@ def read(value: Choice[str]) -> Choice[str]:
 
     def test_annotation_names(self) -> None:
         """Responsibilities: _annotation aliases verification_."""
-        resolver = AnnotationNames(PythonAstNodeIndex())
+        resolver = AnnotationNames(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         aliases = {"Alias": "Payload"}
         transparent = {"list", "Optional", "Union"}
         self.assertEqual(
@@ -159,18 +157,19 @@ def read(value: Choice[str]) -> Choice[str]:
 
     def test_annotation_name_resolution_context_is_per_call(self) -> None:
         """Responsibilities: _annotation context isolation verification_."""
-        resolver = AnnotationNames(PythonAstNodeIndex())
+        resolver = AnnotationNames(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         annotation = ast.parse("list[Alias]", mode="eval").body
         names = [
             resolver.annotation_name(annotation, {"Alias": "First"}, {"list"}),
             resolver.annotation_name(annotation, {"Alias": "Second"}, {"list"}),
             resolver.annotation_name(annotation, {"Alias": "Ignored"}, set()),
         ]
-        self.assertEqual(names, ["First", "Second", ""])
+        expected_annotation_names = ["First", "Second", ""]
+        self.assertEqual(names, expected_annotation_names)
 
     def test_recognizes_static_method_aliases(self) -> None:
         """Responsibilities: _static decorator classification_."""
-        tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE))
+        tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
         source = (
             "from functools import partial\n"
@@ -180,7 +179,7 @@ def read(value: Choice[str]) -> Choice[str]:
             "    def normalize(value: str) -> str:\n"
             "        return value.strip().lower()\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         alias_kinds = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("python-static-method", kinds)
@@ -196,7 +195,7 @@ def read(value: Choice[str]) -> Choice[str]:
             "    def normalized(value: str) -> str:\n"
             "        return value.strip().lower()\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
         self.assertIn("python-static-method", kinds)
 
@@ -208,14 +207,14 @@ def read(value: Choice[str]) -> Choice[str]:
             "def normalize(value: CoordinateInput) -> CoordinateInput:\n"
             "    return value\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(kinds.count("tuple-type"), 2)
 
     def test_recognizes_class_method_aliases(self) -> None:
         """Responsibilities: _class decorator classification_."""
-        tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE))
+        tree = PythonAstTree(BUILTIN_DECORATOR_ALIAS_SOURCE, ast.parse(BUILTIN_DECORATOR_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
         self.assertEqual(kinds.count("python-class-method"), 3)
 
@@ -238,7 +237,7 @@ def read(value: Choice[str]) -> Choice[str]:
             "    def from_text_alias(cls, value: str):\n"
             "        return cls(value.strip())\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(kinds.count("python-class-method"), 2)
@@ -260,7 +259,7 @@ def read(value: Choice[str]) -> Choice[str]:
             "\n"
             "    name = visible_property(_normalized_name)\n"
         )
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(kinds.count("python-property"), 2)

@@ -1,169 +1,158 @@
-import { MAX_TESTS_PER_SUITE, MAX_TEST_LINES, MIN_TESTS_PER_SUITE, MIN_TEST_LINES } from "src/constants";
-import { PYTHON_TESTCASE_BASE, PYTHON_UNITTEST_FRAMEWORK } from "src/constants";
+import { PYTHON_UNITTEST_FRAMEWORK, TEST_PATH_SUFFIXES } from "src/constants";
+import { PYTHON_INTEGRATION_IMPORT_ROOTS, RULE_IDS } from "src/linting/constants";
+import { PythonTestHiddenOperations } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_hidden_operations";
+import { PythonTestIntegrationUsage } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_integration_usage";
 import { PythonTestMethodAssertions } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_method_assertions";
 import { PythonTestProductionUsage } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_production_usage";
+import { PythonTestShapeRules } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_shape_rules";
+import type {
+	PythonTestHiddenOperationsContract, PythonTestIntegrationUsageContract, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import { PythonTestFrameworkIdentity } from "src/linting/orchestration/runtime/test-targets/python_test_framework_identity";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode, AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { NormalizedAstFile } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonTestRuleCollectorContract } from "src/python_protocols";
-import type { RuleContract, ViolationContract } from "src/reporting_protocols";
+import type { RuleContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import type { PythonImportSessionContract } from "src/source_protocols";
+import { TestPathSyntax } from "src/test_path_syntax";
+import { TestPathKind } from "src/types";
 
 /** Responsibilities: _Python test assertion checks_, _production usage checks_. **/
 export class PythonTestRuleCollector implements PythonTestRuleCollectorContract {
 	private readonly _input: PythonRuleInput;
-	private readonly _inheritance_rule: RuleContract;
 	private readonly _production_usage: PythonTestProductionUsage;
-	private readonly _min_size_rule: RuleContract;
-	private readonly _max_size_rule: RuleContract;
-	private readonly _min_count_rule: RuleContract;
-	private readonly _max_count_rule: RuleContract;
-	private readonly _framework_identity: PythonTestFrameworkIdentity;
+	private readonly _test_shape_rules: PythonTestShapeRules;
 	private readonly _stage_timer: LintStageTimerContract;
+	private readonly _integration_scope: TestPathSyntax;
+	private readonly _integration_rule: RuleContract;
+	private readonly _missing_import_rule: RuleContract;
+	private readonly _hidden_operations: PythonTestHiddenOperationsContract;
+	private readonly _project_sources: ReadonlyMap<string, NormalizedAstFile>;
+	private readonly _project_source_texts: ReadonlyMap<string, string>;
+	private readonly _import_session: PythonImportSessionContract;
+	private readonly _framework_identity: PythonTestFrameworkIdentity;
 
-	/** Responsibilities: _test callable size diagnostics_. **/
-	private append_test_size(test: AstCallableNode): void {
-		const size = test.metrics.sloc;
-		if (size < MIN_TEST_LINES) {
-			this._input.violations.push(
-				this._min_size_rule.violation(this._input.file_name.value(), test.identity.start + 1),
-			);
-		}
-		if (size > MAX_TEST_LINES) {
-			this._input.violations.push(
-				this._max_size_rule.violation(this._input.file_name.value(), test.identity.start + 1),
-			);
-		}
+	/** Responsibilities: _test integration usage construction_. **/
+	private integration_usage(): PythonTestIntegrationUsageContract {
+		return new PythonTestIntegrationUsage({
+			source: {
+				source_file: this._input.source_file,
+				source_text: this._input.source.text,
+				classes: this._input.source.classes,
+				functions: this._input.source.functions,
+				imports: this._input.source.python_imports,
+			},
+			project: {
+				project_sources: this._project_sources,
+				project_source_texts: this._project_source_texts,
+				import_session: this._import_session,
+			},
+			analysis: {
+				symbol_references: this._input.operations.symbol_references,
+				path_syntax: this._integration_scope,
+				framework_identity: this._framework_identity,
+			},
+		});
 	}
 
-	/** Responsibilities: _test callable size collection_. **/
-	private append_test_sizes(): void {
-		const { classes } = this._input.source;
-		for (const class_node of classes.filter((node) => this.is_unittest_class(node))) {
-			for (const test of class_node.structure.methods.filter((node) => node.identity.name.startsWith("test_"))) {
-				if (!test.declaration.decorators.includes("fixture")) {
-					this.append_test_size(test);
-				}
+	/** Responsibilities: _test integration marker diagnostics_. **/
+	private append_integration_violations(usage: PythonTestIntegrationUsageContract): void {
+		const file = this._input.file_name.value();
+		const inside_tree = this._integration_scope.inside_integration_tree(file);
+		const marker_imported_outside = usage.marker_imported() && !inside_tree;
+		const misplaced_path = this._integration_scope.integration_path_misplaced(file);
+		if (marker_imported_outside || misplaced_path) {
+			this._input.violations.push(this._integration_rule.violation(file, 1));
+		}
+		const test_uses = usage.cases();
+		for (const test_use of test_uses) {
+			const has_no_integration = !test_use.has_integration_import;
+			const is_test_case = test_use.is_test_case;
+			const needs_marker = has_no_integration && is_test_case && inside_tree;
+			if (needs_marker) {
+				this._input.violations.push(this._missing_import_rule.violation(file, test_use.line));
 			}
 		}
 	}
 
-	/** Responsibilities: _class test counts_. **/
-	private append_test_count(class_node: AstClassNode): void {
-		const test_methods = class_node.structure.methods.filter(
-			(node) => node.identity.name.startsWith("test_") && !node.declaration.decorators.includes("fixture"),
+	/** Responsibilities: _integration test placement_. **/
+	private append_integration_scope(): void {
+		const stage_name = `rule.${RULE_IDS.e2e_scope}.python`;
+		this._stage_timer.measure(stage_name, () => {
+			const usage = this.integration_usage();
+			this.append_integration_violations(usage);
+		});
+	}
+
+	/** Responsibilities: _test file policy diagnostics_. **/
+	private append_test_diagnostics(): void {
+		this._test_shape_rules.append_size_diagnostics();
+		this._test_shape_rules.append_count_diagnostics();
+		this._test_shape_rules.append_shape_diagnostics();
+		this._stage_timer.measure("rule.test-production-usage.python", () =>
+			this._production_usage.append(this._production_usage.test_callables()),
 		);
-		const test_count = this.test_case_count(test_methods);
-		if (test_count === 0) {
+	}
+
+	/** Responsibilities: _integration tree diagnostics_. **/
+	private append_tree_diagnostics(file: string): void {
+		if (!this._integration_scope.classify(file).has(TestPathKind.RootTestsFile)) {
 			return;
 		}
-		const violations = this._input.violations;
-		const file_name = this._input.file_name;
-		const line = class_node.identity.start + 1;
-		const count = String(test_count);
-		if (test_count < MIN_TESTS_PER_SUITE) {
-			violations.push(this.count_violation(this._min_count_rule, file_name.value(), line, count));
-		}
-		if (test_count > MAX_TESTS_PER_SUITE) {
-			violations.push(this.count_violation(this._max_count_rule, file_name.value(), line, count));
-		}
-	}
-
-	/** Responsibilities: _test count diagnostic parameters_. **/
-	private count_violation(rule: RuleContract, file_name: string, line: number, count: string): ViolationContract {
-		return rule.parameterized_violation(
-			file_name,
-			line,
-			new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, count]])),
-		);
-	}
-
-	/** Responsibilities: _parameterized test case count_. **/
-	private test_case_count(test_methods: AstCallableNode[]): number {
-		return test_methods.reduce((count, method) => {
-			if (!method.declaration.decorators.includes("expand")) {
-				return count + 1;
-			}
-			return count + method.declaration.parameterized_case_count;
-		}, 0);
-	}
-
-	/** Responsibilities: _unittest class identity_. **/
-	private is_unittest_class(class_node: AstClassNode): boolean {
-		let base_count = 0;
-		let unittest_base = false;
-		for (const base_class_name of class_node.structure.base_class_names) {
-			base_count += 1;
-			unittest_base = this._framework_identity.resolve(base_class_name) === PYTHON_TESTCASE_BASE;
-		}
-		return base_count === 1 && unittest_base;
-	}
-
-	/** Responsibilities: _test-class inheritance violations addition_. **/
-	private append_inheritance(): void {
-		for (const node of this._input.source.classes) {
-			const has_test_method = node.structure.methods.some(
-				(method) => method.identity.name.startsWith("test_") && !method.declaration.decorators.includes("fixture"),
+		this.append_integration_scope();
+		if (this._integration_scope.classify(file).has(TestPathKind.TestFileName)) {
+			this._stage_timer.measure(`rule.${RULE_IDS.test_hidden_operations}.python`, () =>
+				this._input.violations.push(...this._hidden_operations.violations()),
 			);
-			if (has_test_method && !this.is_unittest_class(node)) {
-				this._input.violations.push(
-					this._inheritance_rule.violation(this._input.file_name.value(), node.identity.start + 1),
-				);
-			}
 		}
 	}
 
-	/** Responsibilities: _unittest class test counts_. **/
-	private append_test_counts(): void {
-		for (const class_node of this._input.source.classes) {
-			if (this.is_unittest_class(class_node)) {
-				this.append_test_count(class_node);
-			}
+	/** Responsibilities: _test policy diagnostics_. **/
+	private append_test_policy(): void {
+		if (!this._input.file_name.test()) {
+			return;
 		}
-	}
-
-	/** Responsibilities: _module-level test shape violations_. **/
-	private append_function_shape(): void {
-		const { file_name, operations } = this._input;
-		const rule = new DiagnosticRule("python-test-shape");
-		for (const node of operations.functions) {
-			if (node.identity.name.startsWith("test_") && !node.declaration.decorators.includes("fixture")) {
-				this._input.violations.push(rule.violation(file_name.value(), node.identity.start + 1));
-			}
-		}
+		this.append_test_diagnostics();
 	}
 
 	/** Responsibilities: _initialization Python test rule_. **/
-	public constructor(input: PythonRuleInput, stage_timer: LintStageTimerContract) {
-		this._inheritance_rule = new DiagnosticRule("python-test-class-inheritance");
+	public constructor(
+		input: PythonRuleInput,
+		stage_timer: LintStageTimerContract,
+		project_sources: ReadonlyMap<string, NormalizedAstFile>,
+		project_source_texts: ReadonlyMap<string, string>,
+		import_session: PythonImportSessionContract,
+	) {
 		this._production_usage = new PythonTestProductionUsage(input);
-		this._min_size_rule = new DiagnosticRule("test-min-size");
-		this._max_size_rule = new DiagnosticRule("test-max-size");
-		this._min_count_rule = new DiagnosticRule("test-min-count");
-		this._max_count_rule = new DiagnosticRule("test-max-count");
-		this._framework_identity = new PythonTestFrameworkIdentity(
+		const framework_identity = new PythonTestFrameworkIdentity(
 			input.source.reference_aliases,
 			input.source.python_imports,
 		);
+		this._framework_identity = framework_identity;
+		this._test_shape_rules = new PythonTestShapeRules(input, framework_identity);
 		this._input = input;
 		this._stage_timer = stage_timer;
+		this._project_source_texts = project_source_texts;
+		this._integration_scope = new TestPathSyntax(TEST_PATH_SUFFIXES, PYTHON_INTEGRATION_IMPORT_ROOTS, [
+			...project_source_texts.keys(),
+		]);
+		this._integration_rule = new DiagnosticRule(RULE_IDS.e2e_scope);
+		this._missing_import_rule = new DiagnosticRule(RULE_IDS.e2e_without_integration_import);
+		this._hidden_operations = new PythonTestHiddenOperations(input);
+		this._project_sources = project_sources;
+		this._import_session = import_session;
 	}
 
 	/** Responsibilities: _Python test shape diagnostics_. **/
 	public append_shape(): void {
 		const file_name = this._input.file_name;
-		if (!file_name.test() || !file_name.value().endsWith(".py")) {
+		const file = file_name.value();
+		if (!file.endsWith(".py")) {
 			return;
 		}
-		this.append_test_sizes();
-		this.append_test_counts();
-		this.append_function_shape();
-		this.append_inheritance();
-		this._stage_timer.measure("rule.test-production-usage.python", () =>
-			this._production_usage.append(this._production_usage.test_callables()),
-		);
+		this.append_tree_diagnostics(file);
+		this.append_test_policy();
 	}
 
 	/** Responsibilities: _aggregation assertion grouping complexity_. **/

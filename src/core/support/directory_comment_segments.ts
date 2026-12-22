@@ -1,10 +1,7 @@
-import type { AstSourceSpan } from "src/model/ast/normalized_ast_types";
-import type {
-	CommentLineScan,
-	CommentLineScannerContract,
-	DirectoryCommentSegmentsContract,
-} from "src/shared_services_protocols";
-import type { CommentScanOptions, CommentScanResult, SourceRange } from "src/types";
+import type { AstSourceSpan } from "src/types";
+import type { CommentScanResult, SourceRange } from "src/types";
+import type { CommentLineScan, CommentLineScannerContract, DirectoryCommentSegmentsContract, } from "src/shared_services_protocols";
+import type { CommentScanOptions } from "src/types";
 import type { CommentSegment } from "src/types";
 
 /** Responsibilities: _comment segment parsing_, _source line metric calculation_. **/

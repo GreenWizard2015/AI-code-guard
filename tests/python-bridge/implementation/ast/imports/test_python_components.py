@@ -5,9 +5,11 @@ from implementation.ast.callable_nodes.python_function_selector import (
     PythonFunctionSelector,
 )
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
-from implementation.ast.protocols import PythonFunctionNode
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.call_analysis.python_unnecessary_undefined_check import (
@@ -15,6 +17,9 @@ from implementation.rules.call_analysis.python_unnecessary_undefined_check impor
 )
 from implementation.rules.coding_issues.states.undefined_check_state import (
     UndefinedCheckState,
+)
+from implementation.rules.coding_issues.states.types import (
+    UndefinedCheckStateOptions,
 )
 from implementation.rules.control_flow.python_expression_boundary import (
     PythonExpressionBoundary,
@@ -32,33 +37,10 @@ class PythonComponentsMetricsTest(unittest.TestCase):
 
     """Responsibilities: _Python AST components verification_."""
 
-    def _python_ast_node_index(self) -> PythonAstNodeIndex:
-        """Responsibilities: _AST index creation_."""
-        return PythonAstNodeIndex()
-
-    def _function_node(self, tree: ast.Module) -> PythonFunctionNode:
-        """Responsibilities: _test function node extraction_."""
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
-        functions = function_selector.nodes()
-        return functions[0]
-
-    def _undefined_check(self, tree: ast.Module) -> PythonUnnecessaryUndefinedCheck:
-        """Responsibilities: _indexed undefined-check setup_."""
-        aliases = PythonReferenceAliases(PythonReferenceAliasState())
-        node_index = PythonAstNodeIndex()
-        builder = UndefinedCheckState({}, {}, aliases, node_index)
-        state = UndefinedCheckState(
-            builder.bindings_for(tree),
-            builder.fields_for(tree),
-            aliases,
-            node_index,
-        )
-        return PythonUnnecessaryUndefinedCheck(tree, state)
-
     def test_reuses_python_ast_node_index(self) -> None:
         """Responsibilities: _cached indexes verification_."""
         tree = ast.parse("value = 1")
-        python_ast_node_index = PythonAstNodeIndex()
+        python_ast_node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         expected_nodes = list(ast.walk(tree))
         first_nodes = python_ast_node_index.nodes(tree)
         second_nodes = python_ast_node_index.nodes(tree)
@@ -78,6 +60,7 @@ class PythonComponentsMetricsTest(unittest.TestCase):
         tree = PythonAstTree(
             'created = type("Generated", (), {})\n',
             ast.parse('created = type("Generated", (), {})\n'),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
 
         issues = [issue["kind"] for issue in tree.coding_issues()]
@@ -110,10 +93,66 @@ class PythonComponentsMetricsTest(unittest.TestCase):
             },
         )
 
+    def test_global_issue_assemblies_preserve_issue_and_timing_order(self) -> None:
+        """Responsibilities: _global issue assembly order_, _collection and state timing_."""
+        source = (
+            "shared = {}\n"
+            "def add():\n"
+            "    shared.update({'value': 1})\n"
+            "def clear():\n"
+            "    shared.clear()\n"
+            "def retry():\n"
+            "    while True:\n"
+            "        try:\n"
+            "            request()\n"
+            "        except Exception:\n"
+            "            continue\n"
+        )
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+
+        issues = tree.coding_issues()
+        timings = tree.timings_data()
+        expected_timing_order = [
+            "coding-issues.rule.finite-variant-mapping-is-incomplete.prepare",
+            "coding-issues.rule.finite-variant-mapping-is-incomplete.analysis",
+            "coding-issues.rule.finite-variant-mapping-is-incomplete",
+            "coding-issues.rule.concrete-collaborator-created-per-operation.prepare",
+            "coding-issues.rule.concrete-collaborator-created-per-operation.analysis",
+            "coding-issues.rule.concrete-collaborator-created-per-operation",
+            "coding-issues.rule.hidden-global-state",
+            "coding-issues.rule.runtime-patching.prepare",
+            "coding-issues.rule.runtime-patching.analysis",
+            "coding-issues.rule.runtime-patching",
+            "coding-issues.rule.temporal-coupling",
+            "coding-issues.rule.duplicate-error-translation",
+            "coding-issues.rule.unasserted-async-completion",
+            "coding-issues.rule.retry-without-ownership",
+        ]
+        issue_details = [
+            (issue["kind"], issue["line"], issue["name"])
+            for issue in issues
+            if issue["kind"] in {"hidden-global-state", "retry-without-ownership"}
+        ]
+        timing_order = [name for name in timings if name in expected_timing_order]
+
+        self.assertEqual(
+            {
+                "issues": issue_details,
+                "timings": timing_order,
+            },
+            {
+                "issues": [
+                    ("hidden-global-state", 0, "shared"),
+                    ("retry-without-ownership", 6, ""),
+                ],
+                "timings": expected_timing_order,
+            },
+        )
+
     def test_collects_each_dynamic_type_diagnostic_once(self) -> None:
         """Responsibilities: _dynamic type diagnostics collection_."""
         source = 'first = type("GeneratedFirst", (), {})\nsecond = type("GeneratedSecond", (), {})\n'
-        tree = PythonAstTree(source, ast.parse(source))
+        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         self.assertEqual(
@@ -124,10 +163,12 @@ class PythonComponentsMetricsTest(unittest.TestCase):
     def test_reuses_root_children_for_subtree_index(self) -> None:
         """Responsibilities: _cached subtree indexes verification_."""
         tree = ast.parse("def build():\n    value = 1\n    return value\n")
-        function = self._function_node(tree)
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        functions = function_selector.nodes()
+        function = functions[0]
         expected_nodes = list(ast.walk(tree))
         expected_function_nodes = list(ast.walk(function))
-        python_ast_node_index = PythonAstNodeIndex()
+        python_ast_node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         root_nodes = python_ast_node_index.nodes(tree)
         function_nodes = python_ast_node_index.nodes(function)
         self.assertEqual(
@@ -144,10 +185,10 @@ class PythonComponentsMetricsTest(unittest.TestCase):
     def test_children(self) -> None:
         """Responsibilities: _direct child cache_."""
         tree = ast.parse("def build():\n    value = 1\n    return value\n")
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         functions = function_selector.nodes()
         function = functions[0]
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         children = node_index.children(function)
         cached_children = node_index.children(function)
         self.assertEqual(
@@ -172,7 +213,7 @@ else:
         return "b"
 """
         tree = ast.parse(source)
-        python_ast_node_index = self._python_ast_node_index()
+        python_ast_node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         structure_issues = StructureIssues(python_ast_node_index)
         issues = structure_issues.repeated_branches(tree)
 
@@ -181,30 +222,60 @@ else:
     def test_collects_first_undefined_check_from_indexed_source(self) -> None:
         """Responsibilities: _indexed undefined-check diagnostic_."""
         tree = ast.parse(UNDEFINED_INDEX_SOURCE)
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         functions = function_selector.nodes()
         function = functions[0]
         support = PythonReferenceTestSupport()
         comparisons = support.comparisons(function)
         comparison = comparisons[0]
 
+        aliases = PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        node_factory = PythonAstTraversalAdapter()
+        builder = UndefinedCheckState(UndefinedCheckStateOptions({}, {}, aliases, node_index, node_factory))
+        state = UndefinedCheckState(
+            UndefinedCheckStateOptions(
+                builder.bindings_for(tree),
+                builder.fields_for(tree),
+                aliases,
+                node_index,
+                node_factory,
+            )
+        )
+        undefined_check = PythonUnnecessaryUndefinedCheck(tree, state, node_factory)
+
         self.assertEqual(
-            self._undefined_check(tree).collect_checks(comparison),
+            undefined_check.collect_checks(comparison),
             [{"line": 5, "kind": "unnecessary-undefined-check"}],
         )
 
     def test_collects_second_undefined_check_from_indexed_source(self) -> None:
         """Responsibilities: _indexed undefined-check diagnostic_."""
         tree = ast.parse(UNDEFINED_INDEX_SOURCE)
-        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex())
+        function_selector = PythonFunctionSelector(tree, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         functions = function_selector.nodes()
         function = functions[1]
         support = PythonReferenceTestSupport()
         comparisons = support.comparisons(function)
         comparison = comparisons[0]
 
+        aliases = PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        node_factory = PythonAstTraversalAdapter()
+        builder = UndefinedCheckState(UndefinedCheckStateOptions({}, {}, aliases, node_index, node_factory))
+        state = UndefinedCheckState(
+            UndefinedCheckStateOptions(
+                builder.bindings_for(tree),
+                builder.fields_for(tree),
+                aliases,
+                node_index,
+                node_factory,
+            )
+        )
+        undefined_check = PythonUnnecessaryUndefinedCheck(tree, state, node_factory)
+
         self.assertEqual(
-            self._undefined_check(tree).collect_checks(comparison),
+            undefined_check.collect_checks(comparison),
             [{"line": 8, "kind": "unnecessary-undefined-check"}],
         )
 
@@ -213,9 +284,11 @@ else:
         unicode_value = chr(0x0451) + chr(0x0436)
         source = "def build():\n    value = (\n        '" + unicode_value + "'\n    )\n"
         parsed_source = ast.parse(source)
-        source_function = self._function_node(parsed_source)
+        function_selector = PythonFunctionSelector(parsed_source, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        functions = function_selector.nodes()
+        source_function = functions[0]
         node = source_function.body[0]
-        segments = SourceSegments(source)
+        segments = SourceSegments(source, PythonAstTraversalAdapter())
 
         self.assertEqual(
             {
@@ -228,9 +301,11 @@ else:
         """Responsibilities: _Unicode CRLF segment extraction_."""
         source = "def read():\r\n    return 'ё' + 'x'\r\n"
         parsed_source = ast.parse(source)
-        function = self._function_node(parsed_source)
+        function_selector = PythonFunctionSelector(parsed_source, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        functions = function_selector.nodes()
+        function = functions[0]
         statement = function.body[0]
-        segments = SourceSegments(source)
+        segments = SourceSegments(source, PythonAstTraversalAdapter())
         expected = ast.get_source_segment(source, statement)
 
         first = segments.segment(statement)
@@ -242,9 +317,11 @@ else:
         """Responsibilities: _form-feed AST segment parity_."""
         source = "def read():\r\n    return 'ё' +\f 'x'\r\n"
         parsed_source = ast.parse(source)
-        function = self._function_node(parsed_source)
+        function_selector = PythonFunctionSelector(parsed_source, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        functions = function_selector.nodes()
+        function = functions[0]
         statement = function.body[0]
-        segments = SourceSegments(source)
+        segments = SourceSegments(source, PythonAstTraversalAdapter())
 
         self.assertEqual(
             segments.segment(statement),
@@ -255,7 +332,7 @@ else:
         """Responsibilities: _UTF-8 byte-column conversion_."""
         unicode_value = chr(0x0451) + chr(0x0436)
         source = "value = '" + unicode_value + "'"
-        segments = SourceSegments(source + "\n")
+        segments = SourceSegments(source + "\n", PythonAstTraversalAdapter())
 
         first = segments.character_column(source, 9)
         second = segments.character_column(source, 11)
@@ -269,7 +346,7 @@ else:
         """Responsibilities: _Boolean boundary operand reuse_."""
         source = "flag == 0 or " + " or ".join(f"ready_{index}" for index in range(7))
         expression = ast.parse(source, mode="eval").body
-        boundary = PythonExpressionBoundary(SourceSegments(source))
+        boundary = PythonExpressionBoundary(SourceSegments(source, PythonAstTraversalAdapter()))
 
         result = boundary.ungrouped(expression)
 

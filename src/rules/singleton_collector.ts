@@ -1,13 +1,13 @@
+import type { NormalizedAstFile } from "src/types";
 import type { PythonClassVariableSingletonsContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptSingletonCollectorContract } from "src/typescript_analysis_protocols";
-import type ts from "typescript";
-
 import { BUILTIN_CONSTRUCTORS } from "src/constants";
-import type { AstModuleInstance, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstModuleInstance } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptSingletonCollector } from "src/rules/type_script_singleton_collector";
 import { PythonClassVariableSingletons } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/python_class_variable_singletons";
+import type { SingletonCollectorOptions } from "src/rules/types";
 
 /** Responsibilities: _singleton instance detection_, _language-specific singleton diagnostics_. **/
 export class SingletonCollector {
@@ -105,17 +105,18 @@ export class SingletonCollector {
 	}
 
 	/** Responsibilities: _singleton analysis state initialization_. **/
-	public constructor(
-		file: string,
-		local_class_names: ReadonlySet<string>,
-		normalized_ast: NormalizedAstFile,
-		source_file: ts.SourceFile,
-	) {
-		this._file = file;
-		this._normalized_ast = normalized_ast;
-		this._local_class_names = local_class_names;
-		this._typescript = new TypeScriptSingletonCollector(file, source_file, local_class_names);
-		this._class_variable_singletons = new PythonClassVariableSingletons(file, normalized_ast);
+	public constructor(options: SingletonCollectorOptions) {
+		this._file = options.file;
+		this._normalized_ast = options.normalized_ast;
+		this._local_class_names = options.local_class_names;
+		this._typescript = new TypeScriptSingletonCollector(
+			options.file,
+			options.source_file,
+			options.local_class_names,
+			options.expression_names,
+			options.ast_adapters,
+		);
+		this._class_variable_singletons = new PythonClassVariableSingletons(options.file, options.normalized_ast);
 	}
 
 	/** Responsibilities: _collection singleton violations language_. **/

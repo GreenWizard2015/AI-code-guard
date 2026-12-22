@@ -1,143 +1,47 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import { TypeScriptCollaboratorTypeIndex } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_collaborator_type_index";
-import { TypeScriptCollaboratorTypeUsage } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_collaborator_type_usage";
+import { ConcreteCollaboratorCreationAnalysis } from "src/rules/typescript/syntax-rules/types/collaborators/concrete_collaborator_creation_analysis";
 import type {
+	ConcreteCollaboratorCreationAnalysisContract,
 	TypeScriptCollaboratorTypeIndexContract,
 	TypeScriptNameMap,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/types";
+import type { RuleContextContract } from "src/linting/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import ts from "typescript";
 
-/** Responsibilities: _per-operation collaborator detection_, _contract index lifecycle_. **/
+/** Responsibilities: _concrete collaborator detection_, _analysis cache lifecycle_. **/
 export class ConcreteCollaboratorCreation implements ASTSourceRuleContract {
 	private readonly _contract_indexes: WeakMap<ts.SourceFile, TypeScriptCollaboratorTypeIndexContract>;
+	private readonly _analyses: WeakMap<ts.SourceFile, ConcreteCollaboratorCreationAnalysisContract>;
+	private readonly _adapters: TypeScriptAstAdapterDependencies;
+	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
 
-	/** Responsibilities: _nearest method ownership_. **/
-	private owner(creation_candidate: ts.Node): ts.Node {
-		let current = creation_candidate.parent;
-		while (current !== undefined) {
-			if (ts.isMethodDeclaration(current)) {
-				return current;
-			}
-			if (ts.isConstructorDeclaration(current) || ts.isFunctionLike(current)) {
-				return creation_candidate.getSourceFile();
-			}
-			current = current.parent;
+	/** Responsibilities: _source analysis lookup_. **/
+	private analysis(source_file: ts.SourceFile): ConcreteCollaboratorCreationAnalysisContract {
+		let source_analysis = this._analyses.get(source_file);
+		if (source_analysis === undefined) {
+			source_analysis = new ConcreteCollaboratorCreationAnalysis(source_file, this._adapters);
+			this._analyses.set(source_file, source_analysis);
 		}
-		return creation_candidate.getSourceFile();
+		return source_analysis;
 	}
 
-	/** Responsibilities: _shadowed constructor detection_. **/
-	private shadowed(
-		creation_expression: ts.NewExpression,
-		owning_method: ts.MethodDeclaration,
-		candidate_class_name: string,
-	): boolean {
-		for (const parameter of owning_method.parameters) {
-			if (ts.isIdentifier(parameter.name) && parameter.name.text === candidate_class_name) {
-				return true;
-			}
-		}
-		let current = creation_expression.parent;
-		while (current !== undefined && current !== owning_method) {
-			if (ts.isBlock(current)) {
-				const shadow = this.block_declares(current, candidate_class_name);
-				if (shadow) {
-					return true;
-				}
-			}
-			current = current.parent;
-		}
-		return false;
-	}
-
-	/** Responsibilities: _block-scoped name lookup_. **/
-	private block_declares(scope_block: ts.Block, block_class_name: string): boolean {
-		for (const statement of scope_block.statements) {
-			const declarations = this.statement_declares(statement, block_class_name);
-			if (declarations) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Responsibilities: _single statement binding detection_. **/
-	private statement_declares(statement: ts.Statement, statement_class_name: string): boolean {
-		let found = false;
-		const visit = (node: ts.Node): void => {
-			if (found || this.is_nested_scope(node, statement)) {
-				return;
-			}
-			if (this.declares_name(node, statement_class_name)) {
-				found = true;
-				return;
-			}
-			node.forEachChild(visit);
-		};
-		visit(statement);
-		return found;
-	}
-
-	/** Responsibilities: _nested lexical scope classification_. **/
-	private is_nested_scope(node: ts.Node, statement: ts.Statement): boolean {
-		if (node === statement) {
-			return false;
-		}
-		return ts.isBlock(node) || ts.isFunctionLike(node) || ts.isClassLike(node);
-	}
-
-	/** Responsibilities: _declaration name match_. **/
-	private declares_name(declaration_candidate: ts.Node, declared_class_name: string): boolean {
-		if (ts.isVariableDeclaration(declaration_candidate) && ts.isIdentifier(declaration_candidate.name)) {
-			return declaration_candidate.name.text === declared_class_name;
-		}
-		if (ts.isFunctionDeclaration(declaration_candidate) || ts.isClassDeclaration(declaration_candidate)) {
-			if (declaration_candidate.name !== undefined) {
-				return declaration_candidate.name.text === declared_class_name;
-			}
-		}
-		return false;
-	}
-
-	/** Responsibilities: _method collaborator diagnosis_. **/
-	private append_method_creation(
-		method_creation: ts.NewExpression,
-		contracts: TypeScriptNameMap,
+	/** Responsibilities: _contract-backed creation diagnosis_. **/
+	private append_contract_usage(
+		creation_candidate: ts.NewExpression,
 		collaborator_class: string,
 		context: RuleContextContract,
 	): void {
-		const owning_method = this.owner(method_creation);
-		if (!ts.isMethodDeclaration(owning_method)) {
-			return;
-		}
-		if (this.shadowed(method_creation, owning_method, collaborator_class)) {
-			return;
-		}
-		const usage = new TypeScriptCollaboratorTypeUsage(
-			context.state().source.source_file,
-			context,
-			owning_method,
-			contracts,
-		);
-		usage.prepare();
-		if (usage.uses(method_creation)) {
-			context.for_node(method_creation).append_rule(RULE_IDS.concrete_collaborator_created_per_operation);
-		}
-	}
-
-	/** Responsibilities: _single collaborator creation analysis_. **/
-	private append_creation(creation_candidate: ts.NewExpression, context: RuleContextContract): void {
-		if (!ts.isIdentifier(creation_candidate.expression)) {
-			return;
-		}
-		const collaborator_class = creation_candidate.expression.text;
 		const source_file = context.state().source.source_file;
 		let contract_index = this._contract_indexes.get(source_file);
 		if (contract_index === undefined) {
-			contract_index = new TypeScriptCollaboratorTypeIndex(source_file, context);
+			contract_index = new TypeScriptCollaboratorTypeIndex(source_file, context, this._adapters);
 			contract_index.prepare();
 			this._contract_indexes.set(source_file, contract_index);
 		}
@@ -145,12 +49,41 @@ export class ConcreteCollaboratorCreation implements ASTSourceRuleContract {
 		if (contracts.size === 0) {
 			return;
 		}
-		this.append_method_creation(creation_candidate, contracts, collaborator_class, context);
+		this.report_usage(creation_candidate, collaborator_class, contracts, context);
+	}
+
+	/** Responsibilities: _contract usage reporting_. **/
+	private report_usage(
+		creation_candidate: ts.NewExpression,
+		collaborator_class: string,
+		contracts: TypeScriptNameMap,
+		context: RuleContextContract,
+	): void {
+		const source_file = context.state().source.source_file;
+		const analysis = this.analysis(source_file);
+		const owning_method = analysis.owner(creation_candidate);
+		if (!this._callables.is_method_declaration(owning_method)) {
+			return;
+		}
+		const diagnosed = analysis.method_uses_contract(
+			creation_candidate,
+			owning_method,
+			collaborator_class,
+			contracts,
+			context.state().analysis.module_resolver,
+		);
+		if (diagnosed) {
+			context.for_node(creation_candidate).append_rule(RULE_IDS.concrete_collaborator_created_per_operation);
+		}
 	}
 
 	/** Responsibilities: _contract analysis cache initialization_. **/
-	public constructor() {
+	public constructor(adapters: TypeScriptAstAdapterDependencies) {
 		this._contract_indexes = new WeakMap();
+		this._analyses = new WeakMap();
+		this._adapters = adapters;
+		this._expression_shape = adapters.expressions.shape;
+		this._callables = adapters.declarations.callables;
 	}
 
 	/** Responsibilities: _collaborator rule activation_. **/
@@ -160,13 +93,19 @@ export class ConcreteCollaboratorCreation implements ASTSourceRuleContract {
 
 	/** Responsibilities: _collaborator creation node dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		if (!request.context.state().source.test_file && ts.isNewExpression(request.node)) {
-			const creation = request.node;
-			request.context
-				.state()
-				.analysis.stage_timer.measure("rule.concrete-collaborator-created-per-operation.typescript", () =>
-					this.append_creation(creation, request.context),
-				);
+		const state = request.context.state();
+		if (state.source.test_file) {
+			return;
 		}
+		if (!this._expression_shape.is_new_expression(request.node)) {
+			return;
+		}
+		const creation = request.node;
+		state.analysis.stage_timer.measure("rule.concrete-collaborator-created-per-operation.typescript", () => {
+			if (!this._expression_shape.is_identifier(creation.expression)) {
+				return;
+			}
+			this.append_contract_usage(creation, creation.expression.text, request.context);
+		});
 	}
 }

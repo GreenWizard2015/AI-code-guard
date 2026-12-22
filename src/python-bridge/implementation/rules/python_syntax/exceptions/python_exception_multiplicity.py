@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.references.protocols import (
     PythonContainerValuesContract,
     PythonReferenceAliasesContract,
@@ -12,6 +13,8 @@ PythonExceptionFactoryReturns = list[ast.AST]
 
 class PythonExceptionMultiplicity:
     """Responsibilities: _exception sequence detection_, _multiplicity alias tracking_."""
+
+    _node_index: PythonAstNodeIndexContract
 
     def _tuple_many(self, source: ast.AST) -> bool:
         """Responsibilities: _tuple exception values_."""
@@ -56,7 +59,7 @@ class PythonExceptionMultiplicity:
     ) -> PythonExceptionFactoryReturns:
         """Responsibilities: _exception return collection_."""
         return_values: PythonExceptionFactoryReturns = []
-        for child in ast.walk(function_node):
+        for child in self._node_index.nodes(function_node):
             match child:
                 case ast.Return(value=value) if value is not None:
                     return_values.append(value)
@@ -67,12 +70,14 @@ class PythonExceptionMultiplicity:
         container_values: PythonContainerValuesContract,
         assignment_aliases: PythonReferenceAliasesContract,
         multiple_names: set[str],
+        node_index: PythonAstNodeIndexContract,
     ) -> None:
         """Responsibilities: _exception multiplicity setup_."""
         self._container_values: PythonContainerValuesContract = container_values
         self._assignment_aliases: PythonReferenceAliasesContract = assignment_aliases
         self._multiple_names: set[str] = set(multiple_names)
         self._function_returns: dict[str, PythonExceptionFactoryReturns] = {}
+        self._node_index: PythonAstNodeIndexContract = node_index
 
     def matches(self, source: ast.AST) -> bool:
         """Responsibilities: _multiple exception source_."""
@@ -91,7 +96,7 @@ class PythonExceptionMultiplicity:
     def configure_functions(self, tree: ast.AST) -> None:
         """Responsibilities: _exception factory indexing_."""
         self._function_returns.clear()
-        for node in ast.walk(tree):
+        for node in self._node_index.nodes(tree):
             match node:
                 case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
                     returns = self._return_expressions(node)

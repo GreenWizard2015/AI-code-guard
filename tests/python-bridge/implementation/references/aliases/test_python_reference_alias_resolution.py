@@ -2,6 +2,8 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 
@@ -12,10 +14,10 @@ class PythonReferenceAliasResolutionTest(unittest.TestCase):
     def test_compresses_acyclic_alias_suffixes(self) -> None:
         """Responsibilities: _acyclic alias resolution cache_."""
         state = PythonReferenceAliasState()
-        aliases = PythonReferenceAliases(state)
+        aliases = PythonReferenceAliases(state, PythonAstSourceAdapter())
         source = "\n".join(f"alias_{index} = alias_{index + 1}" for index in range(999))
         tree = ast.parse(source + "\nalias_999 = worker\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         nodes = node_index.nodes(tree)
         aliases.collect(tree, nodes)
 
@@ -30,25 +32,27 @@ class PythonReferenceAliasResolutionTest(unittest.TestCase):
 
     def test_keeps_cycle_results_root_sensitive_and_rebuilds_cache(self) -> None:
         """Responsibilities: _cycle resolution cache lifecycle_."""
-        aliases = PythonReferenceAliases(PythonReferenceAliasState())
+        aliases = PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())
         tree = ast.parse("prefix = first\nfirst = second\nsecond = first\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         nodes = node_index.nodes(tree)
         aliases.collect(tree, nodes)
-        cycle_results = [aliases.resolved_name(name, frozenset()) for name in ("prefix", "first", "second")]
+        cycle_results = {
+            name: aliases.resolved_name(name, frozenset()) for name in ("prefix", "first", "second")
+        }
         tree = ast.parse("prefix = worker\n")
         nodes = node_index.nodes(tree)
         aliases.collect(tree, nodes)
 
         self.assertEqual(
             {"cycle_roots": cycle_results, "replacement": aliases.resolved_name("prefix", frozenset())},
-            {"cycle_roots": ["first", "first", "second"], "replacement": "worker"},
+            {"cycle_roots": {"prefix": "first", "first": "first", "second": "second"}, "replacement": "worker"},
         )
 
     def test_alias_resolution_caches_chains_in_linear_state(self) -> None:
         """Responsibilities: _alias graph memoization_."""
         state = PythonReferenceAliasState()
-        resolution = PythonReferenceAliases(state)
+        resolution = PythonReferenceAliases(state, PythonAstSourceAdapter())
         state.aliases.extend(
             [
                 {"name": "first", "target": "second"},

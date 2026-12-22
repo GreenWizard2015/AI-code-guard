@@ -2,12 +2,14 @@ import type {
 	FiniteVariantEnumIndexContract,
 	FiniteVariantMembers,
 } from "src/rules/typescript/syntax-rules/types/types";
-import ts from "typescript";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _static enum identity_, _alias-safe member collection_. **/
 export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 	private readonly _names: FiniteVariantMembers;
 	private readonly _identities: Set<string>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _implicit enum value resolution_. **/
 	private implicit_identity(previous_identity: string): string {
@@ -23,16 +25,12 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 
 	/** Responsibilities: _explicit enum value resolution_. **/
 	private explicit_identity(explicit_member: ts.EnumMember): string {
-		if (explicit_member.initializer === undefined) {
+		const initializer = explicit_member.initializer;
+		if (initializer === undefined) {
 			return "";
 		}
-		if (ts.isStringLiteral(explicit_member.initializer)) {
-			return `string:${explicit_member.initializer.text}`;
-		}
-		if (ts.isNumericLiteral(explicit_member.initializer)) {
-			return `number:${Number(explicit_member.initializer.text)}`;
-		}
-		return "";
+		return this._typescript.syntax.string_literal(initializer).visit((literal) => `string:${literal.text}`, () =>
+				this._typescript.syntax.numeric_literal(initializer).visit((literal) => `number:${Number(literal.text)}`, () => "",),);
 	}
 
 	/** Responsibilities: _enum member identity resolution_. **/
@@ -43,11 +41,8 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 		return this.explicit_identity(identity_member);
 	}
 
-	/** Responsibilities: _single enum member registration_. **/
-	private append_member(candidate_member: ts.EnumMember, identity: string): boolean {
-		if (!ts.isIdentifier(candidate_member.name) && !ts.isStringLiteral(candidate_member.name)) {
-			return false;
-		}
+	/** Responsibilities: _enum identity registration_. **/
+	private append_member_identity(candidate_member: ts.EnumMember, identity: string): boolean {
 		if (identity.length === 0 || this._identities.has(identity)) {
 			return false;
 		}
@@ -57,9 +52,10 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 	}
 
 	/** Responsibilities: _enum index state initialization_. **/
-	public constructor() {
+	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._names = new Set();
 		this._identities = new Set();
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _enum member collection_. **/
@@ -69,7 +65,9 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 		let previous_identity = "";
 		for (const member of node.members) {
 			const identity = this.member_identity(member, previous_identity);
-			if (!this.append_member(member, identity)) {
+			const is_identifier = this._typescript.syntax.identifier(member.name).visit(() => true, () => false);
+			const is_string_literal = this._typescript.syntax.string_literal(member.name).visit(() => true, () => false);
+			if ((!is_identifier && !is_string_literal) || !this.append_member_identity(member, identity)) {
 				this._names.clear();
 				this._identities.clear();
 				return;

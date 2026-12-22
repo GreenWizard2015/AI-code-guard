@@ -1,22 +1,32 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
-import type { RuleContextContract } from "src/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _catch block diagnostics_, _error context preservation_. **/
 export class TypeScriptErrorRules implements ASTSourceRuleContract {
 	private readonly _error_name_suffix: string;
 	private readonly _context_loss_rule: DiagnosticRuleContract;
+	private readonly _expression_adapters: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _statement_adapters: TypeScriptAstStatementAdapterDependencies;
+	private readonly _typescript_adapters: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _caught name reference lookup_. **/
 	private contains_name(expression_node: ts.Node, identifier_name: string): boolean {
-		if (ts.isIdentifier(expression_node) && expression_node.text === identifier_name) {
-			return true;
+		if (this._expression_adapters.shape.is_identifier(expression_node)) {
+			if (expression_node.text === identifier_name) {
+				return true;
+			}
 		}
-		if (ts.isFunctionLike(expression_node)) {
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(expression_node).visit(() => true, () => false);
+		if (is_callable) {
 			return false;
 		}
 		let found = false;
@@ -30,23 +40,22 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _error throw identity_. **/
 	private translation_key(throw_statement: ts.ThrowStatement): string {
-		if (!ts.isNewExpression(throw_statement.expression)) {
-			return "";
-		}
-		const expression = throw_statement.expression.expression;
-		if (!ts.isIdentifier(expression)) {
-			return "";
-		}
-		if (!expression.text.endsWith(this._error_name_suffix)) {
-			return "";
-		}
-		const args = (throw_statement.expression.arguments ?? []).map((argument) => argument.getText());
-		return `${expression.text}(${args.join(",")})`;
+		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit((new_expression) => {
+				const expression = new_expression.expression;
+				if (!this._expression_adapters.shape.is_identifier(expression)) {
+					return "";
+				}
+				if (!expression.text.endsWith(this._error_name_suffix)) {
+					return "";
+				}
+				const args = (new_expression.arguments ?? []).map((argument) => argument.getText());
+				return `${expression.text}(${args.join(",")})`;
+			}, () => "");
 	}
 
 	/** Responsibilities: _translation key indexing_. **/
 	private append_translation_key(translation_node: ts.Node, keys: Set<string>): boolean {
-		if (!ts.isThrowStatement(translation_node)) {
+		if (!this._statement_adapters.control.is_throw_statement(translation_node)) {
 			return false;
 		}
 		const key = this.translation_key(translation_node);
@@ -62,7 +71,11 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _translation duplicate traversal_. **/
 	private has_duplicate_translation(translation_node: ts.Node, keys: Set<string>): boolean {
-		if (ts.isCatchClause(translation_node) || ts.isFunctionLike(translation_node)) {
+		if (this._statement_adapters.control.is_catch_clause(translation_node)) {
+			return false;
+		}
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(translation_node).visit(() => true, () => false);
+		if (is_callable) {
 			return false;
 		}
 		let duplicate = this.append_translation_key(translation_node, keys);
@@ -76,23 +89,25 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _caught error context omission_. **/
 	private omits_caught_name(throw_statement: ts.ThrowStatement, caught_identifier: string): boolean {
-		if (!ts.isNewExpression(throw_statement.expression)) {
-			return false;
-		}
-		const error_type = throw_statement.expression.expression;
-		if (!ts.isIdentifier(error_type)) {
-			return false;
-		}
-		if (!error_type.text.endsWith(this._error_name_suffix)) {
-			return false;
-		}
-		return !this.contains_name(throw_statement.expression, caught_identifier);
+		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit((new_expression) => {
+				const error_type = new_expression.expression;
+				if (!this._expression_adapters.shape.is_identifier(error_type)) {
+					return false;
+				}
+				if (!error_type.text.endsWith(this._error_name_suffix)) {
+					return false;
+				}
+				return !this.contains_name(new_expression, caught_identifier);
+			}, () => false);
 	}
 
 	/** Responsibilities: _caught context name lookup_. **/
 	private caught_context_name(catch_clause: ts.CatchClause): string {
 		const variable = catch_clause.variableDeclaration;
-		if (variable === undefined || !ts.isIdentifier(variable.name)) {
+		if (variable === undefined) {
+			return "";
+		}
+		if (!this._expression_adapters.shape.is_identifier(variable.name)) {
 			return "";
 		}
 		if (variable.name.text === "_") {
@@ -107,10 +122,14 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 		caught_identifier: string,
 		rule_context: RuleContextContract,
 	): void {
-		if (ts.isFunctionLike(context_node) || ts.isCatchClause(context_node)) {
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(context_node).visit(() => true, () => false);
+		if (is_callable) {
 			return;
 		}
-		if (ts.isThrowStatement(context_node)) {
+		if (this._statement_adapters.control.is_catch_clause(context_node)) {
+			return;
+		}
+		if (this._statement_adapters.control.is_throw_statement(context_node)) {
 			if (this.omits_caught_name(context_node, caught_identifier)) {
 				rule_context.for_node(context_node).append_diagnostic_rule(this._context_loss_rule);
 			}
@@ -130,7 +149,10 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _error rule initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._expression_adapters = ast_adapters.expressions;
+		this._statement_adapters = ast_adapters.statements;
+		this._typescript_adapters = ast_adapters.typescript;
 		this._error_name_suffix = "Error";
 		this._context_loss_rule = new DiagnosticRule(RULE_IDS.error_context_loss);
 	}
@@ -143,7 +165,7 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 	/** Responsibilities: _catch node verification_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { node, context } = request;
-		if (!ts.isCatchClause(node)) {
+		if (!this._statement_adapters.control.is_catch_clause(node)) {
 			return;
 		}
 		const stage_timer = context.state().analysis.stage_timer;

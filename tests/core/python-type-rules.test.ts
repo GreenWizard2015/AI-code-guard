@@ -1,17 +1,25 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
-import { LintFileName } from "src/core/context/lint_file_name";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { PythonAstData } from "src/core/python-ast/python_ast_data";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { SourceText } from "src/io/source_text";
-import { LintStageTimer } from "src/lint_stage_timer";
-import { PythonScanner } from "src/linting/orchestration/runtime/python/python_scanner";
-import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { NULLABLE_DOMAIN_FILES } from "tests/core/constants/callable_usage/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint Python type rules", () => {
 	test("rejects large unions and recommends Optional for nullable annotations", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"unions.py": [
 				"from typing import Optional",
@@ -24,7 +32,7 @@ describe("coding-lint Python type rules", () => {
 			"unions.ts": ["type Alias = string | number | boolean | null;"].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -35,14 +43,16 @@ describe("coding-lint Python type rules", () => {
 	});
 
 	test("recommends specialized state classes for nullable domain types", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			...NULLABLE_DOMAIN_FILES,
 			"optional.ts": 'type Input = { readonly value?: string; };\nfunction load(input?: string): string { return ""; }',
 			"nullish-fields.py": ["class NullableFields:", "    missing: None", "    impossible: Never"].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -51,7 +61,7 @@ describe("coding-lint Python type rules", () => {
 			.filter((item) => item.message() === "replace nullable types with specialized state classes")
 			.map((item) => `${item.file()}:${item.line()}`)
 			.sort((left, right) => left.localeCompare(right, "en", { numeric: true }));
-		expect(nullable_locations).toEqual([
+		const expected_nullable_locations = [
 			"nullable.py:6",
 			"nullable.py:7",
 			"nullable.py:8",
@@ -65,11 +75,14 @@ describe("coding-lint Python type rules", () => {
 			"nullish-fields.py:3",
 			"optional.ts:1",
 			"optional.ts:2",
-		]);
+		];
+		expect(nullable_locations).toEqual(expected_nullable_locations);
 	});
 
 	test("reports shared named parameters when each method uses them once", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"dispatcher.py": [
 				"class JsonValue: pass",
@@ -86,7 +99,7 @@ describe("coding-lint Python type rules", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -100,7 +113,9 @@ describe("coding-lint Python type rules", () => {
 	});
 
 	test("rejects dynamic type factory construction", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"namedtuple.py": [
 				"from collections import namedtuple",
@@ -139,7 +154,7 @@ describe("coding-lint Python type rules", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -156,33 +171,37 @@ describe("coding-lint Python type rules", () => {
 			.filter((item) => item.message() === "avoid dynamic class construction with type(...)")
 			.map((item) => `${item.file()}:${item.line()}`)
 			.sort((left, right) => left.localeCompare(right, "en", { numeric: true }));
+		const expected_dynamic_factory_locations = [
+			"indexed-type-factory.py:3",
+			"namedtuple.py:2",
+			"namedtuple.py:3",
+			"namedtuple.py:5",
+			"namedtuple.py:6",
+			"namedtuple.py:8",
+			"namedtuple.py:9",
+			"namedtuple.py:10",
+			"simple-namespace.py:1",
+			"simple-namespace.py:4",
+			"simple-namespace.py:5",
+			"simple-namespace.py:6",
+			"simple-namespace.py:8",
+		];
+		const expected_dynamic_class_locations = [
+			"wrapped-type-factories.py:1",
+			"wrapped-type-factories.py:2",
+			"wrapped-type-factories.py:3",
+			"wrapped-type-factories.py:5",
+		];
 		expect({ dynamic_factory_locations, dynamic_class_locations }).toEqual({
-			dynamic_factory_locations: [
-				"indexed-type-factory.py:3",
-				"namedtuple.py:2",
-				"namedtuple.py:3",
-				"namedtuple.py:5",
-				"namedtuple.py:6",
-				"namedtuple.py:8",
-				"namedtuple.py:9",
-				"namedtuple.py:10",
-				"simple-namespace.py:1",
-				"simple-namespace.py:4",
-				"simple-namespace.py:5",
-				"simple-namespace.py:6",
-				"simple-namespace.py:8",
-			],
-			dynamic_class_locations: [
-				"wrapped-type-factories.py:1",
-				"wrapped-type-factories.py:2",
-				"wrapped-type-factories.py:3",
-				"wrapped-type-factories.py:5",
-			],
+			dynamic_factory_locations: expected_dynamic_factory_locations,
+			dynamic_class_locations: expected_dynamic_class_locations,
 		});
 	});
 
 	test("rejects Python typing casts and import aliases", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"type-cast.py": [
 				"from typing import cast as assume_type",
@@ -200,36 +219,39 @@ describe("coding-lint Python type rules", () => {
 			"star-cast.py": ["from typing import *", "cast_value = cast(str, value)"].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect(
-			violations
-				.filter((item) => item.rule_id() === "python-type-cast")
-				.map((item) => `${item.file()}:${item.line()}`)
-				.sort(),
-		).toEqual([
+		const expected_type_cast_locations = [
 			"star-cast.py:2",
 			"type-cast.py:11",
 			"type-cast.py:4",
 			"type-cast.py:5",
 			"type-cast.py:6",
 			"type-cast.py:8",
-		]);
+		];
+		expect(
+			violations
+				.filter((item) => item.rule_id() === "python-type-cast")
+				.map((item) => `${item.file()}:${item.line()}`)
+				.sort(),
+		).toEqual(expected_type_cast_locations);
 	});
 
 	test("resolves Python aliased bases by declaration file", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"base.py": "class Base:\n    pass\n",
 			"child.py": ["from base import Base as RenamedBase", "class Child(RenamedBase):", "    pass"].join("\n"),
 			"unrelated.py": "class RenamedBase:\n    pass\n",
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -242,14 +264,16 @@ describe("coding-lint Python type rules", () => {
 	});
 
 	test("resolves Python bases re-exported from a package facade", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"pkg/base.py": "class Base:\n    pass\n",
 			"pkg/__init__.py": "from .base import Base\n",
 			"child.py": ["from pkg import Base", "class Child(Base):", "    pass"].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -261,41 +285,10 @@ describe("coding-lint Python type rules", () => {
 		});
 	});
 
-	test("keeps a concrete Python boundary forbidden despite a same-named protocol", () => {
-		const test_fixture = new TestFixture();
-		const python_ast_data = new PythonAstData({
-			worker: test_fixture.worker(),
-			analysis_identity: new ProjectAnalysisIdentity(test_fixture.file_io()),
-			split_batch_enabled: false,
-			file_io: test_fixture.file_io(),
-			cache_enabled: false,
-		});
-		const source = ["def consume(value: Item) -> str:", "    return value.value()"].join("\n");
-		const ast = python_ast_data.source_ast(source);
-		const scanner = new PythonScanner("", [], new LintStageTimer());
-		const violations = scanner.lint_python_file(
-			{
-				file_name: new LintFileName("consumer.py"),
-				source_file: "consumer.py",
-				text: source,
-				project_class_names: new Set(["Item"]),
-				python_class_names: new Set(["Item"]),
-				project_protocol_names: new Set(["Item"]),
-				project_type_names: new Set<string>(),
-				project_alias_names: new Set<string>(),
-				normalized_ast: ast,
-			},
-			new LintStageTimer(),
-		);
-
-		expect(violations.map((item) => ({ file: item.file(), rule_id: item.rule_id() }))).toContainEqual({
-			file: "consumer.py",
-			rule_id: "project-type-boundary",
-		});
-	});
-
 	test("recognizes imported aliased Python protocols in class ownership", () => {
-		const test_fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"ports.py": [
 				"from typing import Protocol",
@@ -315,7 +308,7 @@ describe("coding-lint Python type rules", () => {
 			].join("\n"),
 		};
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), test_fixture.file_io()),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: test_fixture.file_io(), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,

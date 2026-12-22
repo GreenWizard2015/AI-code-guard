@@ -74,6 +74,7 @@ class PythonReferenceSource:
             aliases,
             self._class_names(aliases),
             annotation_resolver,
+            self._node_index.ast_module_adapter(),
         )
         property_collector = PythonPropertyTypeCollector(
             self._tree,

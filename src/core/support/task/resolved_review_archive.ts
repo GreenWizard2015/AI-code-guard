@@ -1,4 +1,3 @@
-import { join, resolve } from "node:path";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	RESOLVED_REVIEW_DIRECTORY,
@@ -7,6 +6,7 @@ import {
 	REVIEW_FAILURE_FILE,
 	REVIEW_STATUS_RESOLVED,
 } from "src/core/support/task/review-agent/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ReviewFindingDocument } from "src/core/support/task/review-agent/review_finding_document";
 import type { IOContract } from "src/io/protocols";
 import type { ResolvedReviewArchiveContract } from "src/task_protocols";
@@ -16,6 +16,7 @@ export class ResolvedReviewArchive implements ResolvedReviewArchiveContract {
 	private readonly _review_root: string;
 	private readonly _resolved_review_root: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _review file selection_. **/
 	private resolved_review_files(): string[] {
@@ -30,7 +31,7 @@ export class ResolvedReviewArchive implements ResolvedReviewArchiveContract {
 			if ([REVIEW_COMPLETION_FILE, REVIEW_FAILURE_FILE].includes(entry.name)) {
 				continue;
 			}
-			const file = join(this._review_root, entry.name);
+			const file = this._path_adapter.join(this._review_root, entry.name);
 			if (this.status(file) === REVIEW_STATUS_RESOLVED) {
 				files.push(file);
 			}
@@ -40,7 +41,7 @@ export class ResolvedReviewArchive implements ResolvedReviewArchiveContract {
 
 	/** Responsibilities: _review archive movement_. **/
 	private archive_file(file: string): void {
-		const destination = join(this._resolved_review_root, file.slice(this._review_root.length + 1));
+		const destination = this._path_adapter.join(this._resolved_review_root, file.slice(this._review_root.length + 1));
 		if (this._file_io.file(destination).path_exists()) {
 			this._file_io.file(destination).write_text(this._file_io.file(file).file_text());
 			this._file_io.remove_path(file);
@@ -50,12 +51,13 @@ export class ResolvedReviewArchive implements ResolvedReviewArchiveContract {
 	}
 
 	/** Responsibilities: _review archive initialization_. **/
-	public constructor(root: string, file_io: IOContract) {
-		const project_root = resolve(root);
-		const state_root = join(project_root, AI_CODE_GUARD_DIRECTORY);
-		this._review_root = join(state_root, REVIEW_DIRECTORY);
-		this._resolved_review_root = join(state_root, RESOLVED_REVIEW_DIRECTORY);
+	public constructor(root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol) {
+		const project_root = path_adapter.resolve(root);
+		const state_root = path_adapter.join(project_root, AI_CODE_GUARD_DIRECTORY);
+		this._review_root = path_adapter.join(state_root, REVIEW_DIRECTORY);
+		this._resolved_review_root = path_adapter.join(state_root, RESOLVED_REVIEW_DIRECTORY);
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _review state lookup_. **/

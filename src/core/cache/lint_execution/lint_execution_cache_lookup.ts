@@ -1,4 +1,3 @@
-import { join, resolve } from "node:path";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
@@ -11,6 +10,8 @@ import {
 	LINT_EXECUTION_CACHE_FILE,
 	LINT_EXECUTION_CACHE_VERSION,
 } from "src/core/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
@@ -24,6 +25,8 @@ export class LintExecutionCacheLookup {
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
 	private readonly _directory_tree: CacheDirectoryTree;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 
 	/** Responsibilities: _cache record validation_. **/
 	private parse_record(text: string): CacheState<LintExecutionCacheRecord> {
@@ -33,6 +36,23 @@ export class LintExecutionCacheLookup {
 			return { available: false, value: this.empty_record() };
 		}
 		return { available: true, value: record };
+	}
+
+	/** Responsibilities: _order-independent selection comparison_. **/
+	private same_selection(left: readonly string[], right: readonly string[]): boolean {
+		if (left.length !== right.length) {
+			return false;
+		}
+		const ordered_left = [...left];
+		ordered_left.sort();
+		const ordered_right = [...right];
+		ordered_right.sort();
+		for (let index = 0; index < ordered_left.length; index += 1) {
+			if (ordered_left[index] !== ordered_right[index]) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Responsibilities: _empty cache record construction_. **/
@@ -52,10 +72,14 @@ export class LintExecutionCacheLookup {
 
 	/** Responsibilities: _cache selection comparison_. **/
 	private selection_matches(selection_record: LintExecutionCacheRecord, request_options: CliOptions): boolean {
-		if (JSON.stringify(selection_record.ignored_directories) !== JSON.stringify(request_options.ignored_directories)) {
+		const ignored_directories_match = this.same_selection(
+			selection_record.ignored_directories,
+			request_options.project.ignored_directories,
+		);
+		if (!ignored_directories_match) {
 			return false;
 		}
-		return JSON.stringify(selection_record.entry_files) === JSON.stringify(request_options.entry_files);
+		return this.same_selection(selection_record.entry_files, request_options.project.entry_files);
 	}
 
 	/** Responsibilities: _ignore-file content invalidation_. **/
@@ -66,7 +90,7 @@ export class LintExecutionCacheLookup {
 			if (previous === undefined) {
 				return false;
 			}
-			const input_file = new LintCacheInputFile(file, this._file_io);
+			const input_file = new LintCacheInputFile(file, this._file_io, this._crypto_adapter);
 			if (!input_file.ignore_file_matches(previous)) {
 				return false;
 			}
@@ -92,12 +116,14 @@ export class LintExecutionCacheLookup {
 	}
 
 	/** Responsibilities: _cache lookup initialization_. **/
-	public constructor(root: string, file_io: IOContract) {
-		this._root = resolve(root);
+	public constructor(root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol, crypto_adapter: NodeCryptoAdapterProtocol) {
+		this._path_adapter = path_adapter;
+		this._crypto_adapter = crypto_adapter;
+		this._root = this._path_adapter.resolve(root);
 		this._file_io = file_io;
 		const boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._boundary_failures = boundary_failures;
-		this._directory_tree = new CacheDirectoryTree(this._root, file_io);
+		this._directory_tree = new CacheDirectoryTree(this._root, file_io, this._path_adapter);
 	}
 
 	/** Responsibilities: _previous cache record lookup_. **/
@@ -105,7 +131,7 @@ export class LintExecutionCacheLookup {
 		try {
 			const text = this._file_io
 				.file(
-					join(
+					this._path_adapter.join(
 						this._root,
 						AI_CODE_GUARD_DIRECTORY,
 						CACHE_DIRECTORY,
@@ -127,7 +153,7 @@ export class LintExecutionCacheLookup {
 	public reusable_inputs(options: CliOptions): CacheState<LintInputFiles> {
 		const state = this.previous_record();
 		const empty = { files: [], project_files: [], ignored_files: [], markdown_files: [], ignore_files: [] };
-		if (!options.skip_review) {
+		if (!options.review.skip_review) {
 			return { available: false, value: empty };
 		}
 		if (!state.available) {

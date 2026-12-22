@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { basename, dirname, join } from "node:path";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewAbandonedAgentCleanupContract,
 	ReviewRecoveryClaimContract,
@@ -16,14 +16,16 @@ export class ReviewRunLockRecovery {
 	private readonly _failure_classification: SystemFailureClassificationContract;
 	private readonly _recovery_claim: ReviewRecoveryClaimContract;
 	private readonly _abandoned_agents: ReviewAbandonedAgentCleanupContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 	/** Responsibilities: _abandoned lock directory discovery_. **/
 	private stale_lock_paths(): string[] {
-		const parent = dirname(this._path);
-		const prefix = `${basename(this._path)}.stale.`;
+		const parent = this._path_adapter.dirname(this._path);
+		const prefix = `${this._path_adapter.basename(this._path)}.stale.`;
 		return this._file_io
 			.list_entries(parent)
 			.filter((entry) => entry.is_directory && entry.name.startsWith(prefix))
-			.map((entry) => join(parent, entry.name))
+			.map((entry) => this._path_adapter.join(parent, entry.name))
 			.sort();
 	}
 
@@ -70,6 +72,8 @@ export class ReviewRunLockRecovery {
 		this._failure_classification = options.failure_classification;
 		this._recovery_claim = options.recovery_claim;
 		this._abandoned_agents = options.abandoned_agents;
+		this._path_adapter = options.path_adapter;
+		this._unique_token_adapter = options.unique_token_adapter;
 	}
 
 	/** Responsibilities: _pending recovery detection_. **/
@@ -89,7 +93,7 @@ export class ReviewRunLockRecovery {
 		if (this._recovery_claim.owner_is_live(this._path)) {
 			return false;
 		}
-		const stale_path = `${this._path}.stale.${process.pid}.${randomUUID()}`;
+		const stale_path = `${this._path}.stale.${process.pid}.${this._unique_token_adapter.unique_token()}`;
 		if (!this.move_path(this._path, stale_path)) {
 			return false;
 		}

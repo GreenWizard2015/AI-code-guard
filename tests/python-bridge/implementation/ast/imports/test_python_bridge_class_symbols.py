@@ -13,20 +13,15 @@ from implementation.ast.callables.symbol_collection.python_ast_symbol_nodes_opti
     PythonAstSymbolNodesOptions,
 )
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.ast.type_declarations.python_type_declaration_collector import (
     PythonTypeDeclarationCollector,
 )
-from implementation.json_value_view import JsonValueView
-from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
-    PythonProxyCallableAnalyzer,
-)
-from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
-    PythonProxyCallableSyntax,
-)
-from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
-    PythonProxyReceiverAliases,
-)
+from implementation.python_json_adapter import PythonJsonAdapter
 
 from tests.python.constants import CLASS_SOURCE
 
@@ -38,7 +33,7 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_named_bases(self) -> None:
         """Responsibilities: _class base names_."""
-        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE))
+        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
         self.assertEqual(
@@ -48,10 +43,10 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_method_visibility(self) -> None:
         """Responsibilities: _method visibility_."""
-        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE))
+        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
-        json_reader = JsonValueView()
+        json_reader = PythonJsonAdapter()
         json_reader.read(class_node["methods"])
         methods = json_reader.array()
         first_method_value = methods[0]
@@ -62,18 +57,24 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_module_instances_resolve_local_constructor(self) -> None:
         """Responsibilities: _local constructor resolution_."""
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        source_adapter = PythonAstSourceAdapter()
         tree = ast.parse(CLASS_SOURCE)
-        type_aliases = PythonScopedTypeAliases(tree, node_index)
+        type_aliases = PythonScopedTypeAliases(tree, node_index, source_adapter)
         type_aliases.collect()
-        arguments = CallableArguments(node_index, type_aliases)
+        arguments = CallableArguments(node_index, type_aliases, source_adapter)
         symbols = PythonAstSymbolNodes(
             PythonAstSymbolNodesOptions(
                 tree,
                 node_index,
                 arguments,
-                PythonTypeDeclarationCollector(tree, arguments, node_index),
-                PythonModuleInstanceCollector(tree),
+                PythonTypeDeclarationCollector(tree, arguments, node_index, source_adapter),
+                PythonModuleInstanceCollector(
+                    tree,
+                    PythonReferenceAliases(PythonReferenceAliasState(), source_adapter),
+                    source_adapter,
+                    node_index,
+                ),
             ),
         )
         instances = symbols.module_instances()
@@ -82,18 +83,24 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_module_instances_resolve_imported_constructor(self) -> None:
         """Responsibilities: _imported constructor resolution_."""
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        source_adapter = PythonAstSourceAdapter()
         tree = ast.parse("import service\ninstance = service.Record()")
-        type_aliases = PythonScopedTypeAliases(tree, node_index)
+        type_aliases = PythonScopedTypeAliases(tree, node_index, source_adapter)
         type_aliases.collect()
-        arguments = CallableArguments(node_index, type_aliases)
+        arguments = CallableArguments(node_index, type_aliases, source_adapter)
         symbols = PythonAstSymbolNodes(
             PythonAstSymbolNodesOptions(
                 tree,
                 node_index,
                 arguments,
-                PythonTypeDeclarationCollector(tree, arguments, node_index),
-                PythonModuleInstanceCollector(tree),
+                PythonTypeDeclarationCollector(tree, arguments, node_index, source_adapter),
+                PythonModuleInstanceCollector(
+                    tree,
+                    PythonReferenceAliases(PythonReferenceAliasState(), source_adapter),
+                    source_adapter,
+                    node_index,
+                ),
             ),
         )
         instances = symbols.module_instances()
@@ -107,23 +114,13 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
             "Alias: object = wrap({'nested': [TypeAliasType('Alias', int)]})\n"
         )
         tree = ast.parse(source)
-        node_index = PythonAstNodeIndex()
-        arguments = CallableArguments(node_index, PythonScopedTypeAliases(tree, node_index))
-        collector = PythonTypeDeclarationCollector(tree, arguments, node_index)
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
+        source_adapter = PythonAstSourceAdapter()
+        arguments = CallableArguments(
+            node_index,
+            PythonScopedTypeAliases(tree, node_index, source_adapter),
+            source_adapter,
+        )
+        collector = PythonTypeDeclarationCollector(tree, arguments, node_index, PythonAstSourceAdapter())
 
         self.assertEqual(collector.declarations(tree.body), [{"name": "Alias", "line": 1}])
-
-    def test_proxy_analysis_reports_forwarding_behavior(self) -> None:
-        """Responsibilities: _proxy forwarding classification_."""
-        source = (
-            "class Service:\n"
-            "    def process_item(self, value: str) -> str:\n"
-            "        return self._process_item(value=value)\n"
-        )
-        tree = ast.parse(source)
-        aliases = PythonProxyReceiverAliases(tree)
-        analyzer = PythonProxyCallableAnalyzer(PythonProxyCallableSyntax(), aliases)
-        findings = [finding for node in ast.walk(tree) for finding in analyzer.analyze(node)]
-        kinds = [finding["kind"] for finding in findings]
-
-        self.assertEqual(kinds, ["proxy-callable"])

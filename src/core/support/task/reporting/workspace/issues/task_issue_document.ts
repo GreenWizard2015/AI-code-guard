@@ -1,4 +1,4 @@
-import { dirname, join } from "node:path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { TaskRuleLanguageGroups } from "src/core/support/task/reporting/task_rule_language_groups";
 import { TaskIssueRuleSection } from "src/core/support/task/reporting/workspace/issues/task_issue_rule_section";
@@ -13,6 +13,7 @@ import type {
 	TaskWorkspaceDocumentsContract,
 } from "src/task_protocols";
 import type { TaskWorkspaceDocument } from "src/task_types";
+import type { TaskIssueDocumentOptions } from "src/task_types";
 
 /** Responsibilities: _issue formatting_, _source context_. **/
 export class TaskIssueDocument implements TaskIssueDocumentContract {
@@ -22,6 +23,7 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 	private readonly _documentation: TaskRuleDocumentationContract;
 	private readonly _file_io: IOContract;
 	private readonly _boundary_failures: SystemFailureClassificationContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _architecture review section_. **/
 	private review_section(review_files: readonly string[]): string {
@@ -46,7 +48,7 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 			documents: this._documents,
 			file_io: this._file_io,
 			boundary_failures: this._boundary_failures,
-		});
+		}, this._path_adapter);
 		return section.format();
 	}
 
@@ -87,8 +89,8 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		rule_ids: readonly string[],
 		publication_documents: ReadonlyMap<TaskWorkspaceDocument, string>,
 	): void {
-		const staging_directory = this._file_io.temporary_directory(dirname(this._root), "ai-code-guard-task-");
-		const staged_rules = join(staging_directory, "rules");
+		const staging_directory = this._file_io.temporary_directory(this._path_adapter.dirname(this._root), "ai-code-guard-task-");
+		const staged_rules = this._path_adapter.join(staging_directory, "rules");
 		try {
 			this._documentation.stage_rule_docs(rule_ids, staged_rules, this._documents);
 			this._batch.replace({ staged_rules, rule_ids, documents: publication_documents });
@@ -98,18 +100,14 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 	}
 
 	/** Responsibilities: _initialization workspace paths task_. **/
-	public constructor(
-		root: string,
-		documents: TaskWorkspaceDocumentsContract,
-		batch: TaskBatchReplacementContract,
-		documentation: TaskRuleDocumentationContract,
-		file_io: IOContract,
-	) {
+	public constructor(options: TaskIssueDocumentOptions) {
+		const { root, documents, batch, documentation, file_io, path_adapter } = options;
 		this._root = root;
 		this._documents = documents;
 		this._batch = batch;
 		this._documentation = documentation;
 		this._file_io = file_io;
+		this._path_adapter = path_adapter;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 	}
 

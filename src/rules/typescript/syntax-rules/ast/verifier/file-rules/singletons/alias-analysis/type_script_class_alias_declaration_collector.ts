@@ -1,10 +1,12 @@
+import type { TypeScriptClassAliasDeclarationCollectorRequest } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/alias-analysis/type_script_class_alias_declaration_collector_types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptArrayDestructuredAliasesContract,
 	TypeScriptDestructuredAliasesContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptNamespaceAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _class declaration aliases_, _destructured aliases_. **/
 export class TypeScriptClassAliasDeclarationCollector {
@@ -13,14 +15,7 @@ export class TypeScriptClassAliasDeclarationCollector {
 	private readonly _namespace_aliases: TypeScriptNamespaceAliasesContract;
 	private readonly _destructured_aliases: TypeScriptDestructuredAliasesContract;
 	private readonly _array_destructured_aliases: TypeScriptArrayDestructuredAliasesContract;
-
-	/** Responsibilities: _alias target resolution_. **/
-	private alias_target(initializer: ts.Expression): string {
-		if (ts.isIdentifier(initializer)) {
-			return initializer.text;
-		}
-		return this._namespace_aliases.target(initializer);
-	}
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _alias iteration_. **/
 	private append_iteration(items: readonly ts.VariableDeclaration[]): boolean {
@@ -41,38 +36,40 @@ export class TypeScriptClassAliasDeclarationCollector {
 	}
 
 	/** Responsibilities: _alias collection dependencies_. **/
-	public constructor(
-		names: Set<string>,
-		expression_names: ExpressionNamesContract,
-		namespace_aliases: TypeScriptNamespaceAliasesContract,
-		destructured_aliases: TypeScriptDestructuredAliasesContract,
-		array_destructured_aliases: TypeScriptArrayDestructuredAliasesContract,
-	) {
-		this._names = names;
-		this._expression_names = expression_names;
-		this._namespace_aliases = namespace_aliases;
-		this._destructured_aliases = destructured_aliases;
-		this._array_destructured_aliases = array_destructured_aliases;
+	public constructor(request: TypeScriptClassAliasDeclarationCollectorRequest) {
+		this._names = request.names;
+		this._expression_names = request.expression_names;
+		this._namespace_aliases = request.namespace_aliases;
+		this._destructured_aliases = request.destructured_aliases;
+		this._array_destructured_aliases = request.array_destructured_aliases;
+		this._typescript = request.typescript;
 	}
 
 	/** Responsibilities: _class alias registration_. **/
 	public append_alias(declaration: ts.VariableDeclaration): boolean {
-		if (!ts.isIdentifier(declaration.name) || declaration.initializer === undefined) {
+		const initializer = declaration.initializer;
+		if (initializer === undefined) {
 			return false;
 		}
-		const initializer = this._expression_names.unwrap_transparent_expression(declaration.initializer);
-		const target = this.alias_target(initializer);
-		if (target.length === 0 || this._names.has(declaration.name.text)) {
-			return false;
-		}
-		if (!ts.isIdentifier(initializer)) {
-			this._names.add(target);
-		}
-		if (!this._names.has(target)) {
-			return false;
-		}
-		this._names.add(declaration.name.text);
-		return true;
+		return this._typescript.syntax.identifier(declaration.name).visit((name) => {
+				const unwrapped_initializer = this._expression_names.unwrap_transparent_expression(initializer);
+				const target = this._typescript.syntax.identifier(unwrapped_initializer).visit(
+					(identifier) => identifier.text,
+					() => this._namespace_aliases.target(unwrapped_initializer),
+				);
+				if (target.length === 0 || this._names.has(name.text)) {
+					return false;
+				}
+				const initializer_is_identifier = this._typescript.syntax.identifier(unwrapped_initializer).visit(() => true, () => false);
+				if (!initializer_is_identifier) {
+					this._names.add(target);
+				}
+				if (!this._names.has(target)) {
+					return false;
+				}
+				this._names.add(name.text);
+				return true;
+			}, () => false);
 	}
 
 	/** Responsibilities: _transitive class alias registration_. **/

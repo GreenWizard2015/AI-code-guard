@@ -5,6 +5,8 @@ from typing import Protocol
 
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
+    PythonAstTraversalAdapterProtocol,
     PythonFunctionSelectorContract,
     PythonSourceSegmentsContract,
     PythonTestAssertionDataContract,
@@ -32,3 +34,9 @@ class PythonFunctionNodesOptionsContract(Protocol):
 
     @property
     def type_aliases(self) -> PythonScopedTypeAliasesContract: ...
+
+    @property
+    def source_adapter(self) -> PythonAstSourceAdapterProtocol: ...
+
+    @property
+    def traversal(self) -> PythonAstTraversalAdapterProtocol: ...

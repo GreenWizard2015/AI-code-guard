@@ -1,8 +1,8 @@
 import type { CallableSourceIdentityGraphContract, CallableSymbolIndexContract } from "src/analysis_protocols";
 import type { ReadonlyStringSetMap, StringReadonlyMap, StringReadonlySetMap, StringSetMap } from "src/analysis_types";
 import { CallableSymbolIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_symbol_index";
-import type { CallableClassIndex, CallableProjectIndex, ParsedFile } from "src/metrics/types";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { CallableClassIndex, CallableProjectIndex, ParsedFile } from "src/analysis/metrics/types";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _source-qualified class identity_, _import-visible type identity_. **/
 export class CallableSourceIdentityGraph implements CallableSourceIdentityGraphContract {

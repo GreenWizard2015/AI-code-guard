@@ -1,13 +1,16 @@
 import { DocumentationExampleEvaluation } from "documentation_validation/examples/documentation_example_evaluation";
-import type { DocumentationLanguage, ExampleKind } from "documentation_validation/types";
+import type { DocumentationLanguage } from "documentation_validation/types";
 import type {
 	DocumentationExample,
 	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
 	ExampleResult,
+	ExampleKind,
 	RuleDocumentationDocument,
 } from "documentation_validation/types";
-import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "src/constants";
+import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "constants/constants";
+import type { DocumentationExampleGroupOptions } from "documentation_validation/examples/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _document kind examples_, _language example validation_. **/
 export class DocumentationExampleGroup {
@@ -16,6 +19,7 @@ export class DocumentationExampleGroup {
 	private readonly _examples: readonly DocumentationExample[];
 	private readonly _lint_runner: DocumentationExampleLintContract;
 	private readonly _executor: DocumentationExampleExecutorContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _missing language example_. **/
 	private missing_language_result(language: DocumentationLanguage): ExampleResult {
@@ -67,24 +71,24 @@ export class DocumentationExampleGroup {
 			return [this.missing_language_result(language)];
 		}
 		return matching.map((example) => {
-			const evaluation = new DocumentationExampleEvaluation(example, this._lint_runner, this._executor);
+			const evaluation = new DocumentationExampleEvaluation(
+				example,
+				this._lint_runner,
+				this._executor,
+				this._path_adapter,
+			);
 			return evaluation.language_result();
 		});
 	}
 
 	/** Responsibilities: _example group initialization_. **/
-	public constructor(
-		document: RuleDocumentationDocument,
-		kind: ExampleKind,
-		examples: readonly DocumentationExample[],
-		lint_runner: DocumentationExampleLintContract,
-		executor: DocumentationExampleExecutorContract,
-	) {
-		this._document = document;
-		this._kind = kind;
-		this._examples = examples;
-		this._lint_runner = lint_runner;
-		this._executor = executor;
+	public constructor(options: DocumentationExampleGroupOptions) {
+		this._document = options.document;
+		this._kind = options.kind;
+		this._examples = options.examples;
+		this._lint_runner = options.lint_runner;
+		this._executor = options.executor;
+		this._path_adapter = options.path_adapter;
 	}
 
 	/** Responsibilities: _document language scope_. **/

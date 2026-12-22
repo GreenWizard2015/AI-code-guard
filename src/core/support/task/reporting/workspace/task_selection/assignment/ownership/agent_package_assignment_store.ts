@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AGENT_PACKAGE_OWNED_PATHS_HEADING,
 	AGENT_PACKAGE_PRODUCTION_PATHS_HEADING,
@@ -13,6 +13,7 @@ import type { AgentPackageAssignmentStoreContract, AgentPackagePreviousAssignmen
 export class AgentPackageAssignmentStore implements AgentPackageAssignmentStoreContract {
 	private readonly _directory: string;
 	private readonly _file_io: IOContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _package document section lines_. **/
 	private section_lines(document: string, heading: string): string[] {
@@ -63,7 +64,7 @@ export class AgentPackageAssignmentStore implements AgentPackageAssignmentStoreC
 
 	/** Responsibilities: _previous package assignment parsing_. **/
 	private assignment_from_file(file_name: string, package_number: number): AgentPackagePreviousAssignment {
-		const document = this._file_io.file(join(this._directory, file_name)).file_text();
+		const document = this._file_io.file(this._path_adapter.join(this._directory, file_name)).file_text();
 		const path_scopes = this.section_paths(document, AGENT_PACKAGE_OWNED_PATHS_HEADING);
 		const production_files = this.section_paths(document, AGENT_PACKAGE_PRODUCTION_PATHS_HEADING);
 		const test_files = this.section_paths(document, AGENT_PACKAGE_TEST_PATHS_HEADING);
@@ -72,8 +73,9 @@ export class AgentPackageAssignmentStore implements AgentPackageAssignmentStoreC
 	}
 
 	/** Responsibilities: _package assignment history_. **/
-	public constructor(root: string, file_io: IOContract) {
-		this._directory = join(root, AI_CODE_GUARD_DIRECTORY, AGENT_PACKAGE_TASKS_DIRECTORY_NAME);
+	public constructor(root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol) {
+		this._path_adapter = path_adapter;
+		this._directory = path_adapter.join(root, AI_CODE_GUARD_DIRECTORY, AGENT_PACKAGE_TASKS_DIRECTORY_NAME);
 		this._file_io = file_io;
 	}
 

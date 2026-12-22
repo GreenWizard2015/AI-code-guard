@@ -1,5 +1,6 @@
+import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import type { LintReportOptions } from "src/core/types";
+import type { LintReportMode, LintReportOptions } from "src/lint_execution_types";
 import type {
 	GitIgnoreGlobMatchResult,
 	LintAnalysisStage,
@@ -18,7 +19,25 @@ import type { LintExecutionReport } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
+
+/** Responsibilities: _runtime policy dependency access_, _proxy policy access_. **/
+export interface TypeScriptRuntimePolicyDependenciesContract {
+	test_node_rules(): TypeScriptTestNodeRulesContract;
+	dynamic_runtime_usage(): DynamicRuntimeUsageContract;
+	proxy_rules(): ProxyRulesContract;
+}
+
+/** Responsibilities: _field mutation analysis_. **/
+export interface FieldWriteTargetContract {
+	field_write_violation(write_candidate: ts.Node): boolean;
+}
+
+/** Responsibilities: _structured value detection_. **/
+export interface StructuredValueRulesContract {
+	structured_value(node: ts.Node): boolean;
+}
 
 /** Responsibilities: _callable body metrics_. **/
 export interface CallableBodyMetricsContract {
@@ -39,16 +58,18 @@ export interface ClassNodeContract {
 /** Responsibilities: _analysis identity hashing_. **/
 export interface ProjectAnalysisIdentityContract {
 	analyzer(): string;
+	ast_cache_identity(project_identity: string): string;
 	content(value: string): string;
 	context(records: readonly LintSourceRecordData[]): string;
 	directory_context(root: string): string;
+	directory_entry_identity(directory: string): string;
 	selection(files: ReadonlySet<string>, ignored_files: ReadonlySet<string>, entry_files: ReadonlySet<string>): string;
 }
 
 /** Responsibilities: _project lint configuration access_. **/
 export interface LintRunConfigurationContract {
 	input_files(repo_root: string, configured: readonly string[]): LintInputFiles;
-	lint_report(options: LintReportOptions): LintExecutionReport;
+	lint_report(options: LintReportOptions, mode: LintReportMode): LintExecutionReport;
 }
 
 /** Responsibilities: _Python worker session recovery_, _parser access_. **/
@@ -146,13 +167,16 @@ export interface CompositeStateTypeRulesContract {
 	violation(node: ts.Node): boolean;
 }
 
-/** Responsibilities: _expression name resolution_. **/
-export interface ExpressionNamesContract {
+/** Responsibilities: _TypeScript expression naming_. **/
+export interface TypeScriptExpressionNamesAdapterProtocol {
 	unwrap_transparent_expression(expression: ts.Expression): ts.Expression;
 	static_property_name(node: ts.Node): string;
 	static_binding_name(element: ts.BindingElement): string;
 	static_element_name(element: ts.ObjectLiteralElementLike): string;
 }
+
+/** Responsibilities: _expression name resolution_. **/
+export interface ExpressionNamesContract extends TypeScriptExpressionNamesAdapterProtocol {}
 
 /** Responsibilities: _binding alias collection_. **/
 export interface BindingAliasesContract {
@@ -185,8 +209,14 @@ export interface ProxyCallContract {
 }
 
 /** Responsibilities: _dynamic runtime usage contract_. **/
+export type DynamicRuntimeUsageRequest = {
+	readonly node: ts.Node;
+	readonly source_file: ts.SourceFile;
+};
+
+/** Responsibilities: _dynamic runtime usage policy_. **/
 export interface DynamicRuntimeUsageContract extends ASTSourceRuleContract {
-	dynamic(node: ts.Node, source_file: ts.SourceFile): boolean;
+	dynamic(request: DynamicRuntimeUsageRequest): boolean;
 }
 
 /** Responsibilities: _dynamic runtime member contract_. **/

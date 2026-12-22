@@ -3,13 +3,10 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
-from time import perf_counter
 
-from implementation.ast.callables.coding_issue_protocols import (
-    CallablePythonDispatchedNodeAnalysis,
-    PythonRuleNodeDispatchIndex,
-)
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.python_coding_issue_node_analysis import PythonCodingIssueNodeAnalysis
+from coding_issue_types import CallablePythonDispatchedNodeAnalysis, PythonRuleNodeDispatchIndex
 from implementation.rules.constants import PYTHON_NODE_RULE_ANALYSIS_STAGE
 from implementation.types import CallablePythonAstIssueAnalysis, JsonObject
 
@@ -18,11 +15,12 @@ class PythonCodingIssueTiming:
     """Responsibilities: _proxy rule timing_, _node rule timing aggregation_."""
 
     _node_analysis: PythonCodingIssueNodeAnalysis
+    _performance_counter: PythonTimeAdapterProtocol
 
     def _publish_durations(self, started: float, proxy_duration: float) -> None:
         """Responsibilities: _node-stage timing publication_."""
-        elapsed_ms = (perf_counter() - started) * 1000
-        proxy_elapsed_ms = proxy_duration * 1000
+        elapsed_ms = self._performance_counter.elapsed_milliseconds(started)
+        proxy_elapsed_ms = self._performance_counter.milliseconds(proxy_duration)
         self._timings.update(
             {self._proxy_analysis_stage: proxy_elapsed_ms, PYTHON_NODE_RULE_ANALYSIS_STAGE: elapsed_ms},
         )
@@ -41,9 +39,16 @@ class PythonCodingIssueTiming:
         proxy_analysis: CallablePythonAstIssueAnalysis,
         node_analysis: CallablePythonDispatchedNodeAnalysis,
         node_dispatch: PythonRuleNodeDispatchIndex,
+        performance_counter: PythonTimeAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization coding timing_."""
-        self._node_analysis = PythonCodingIssueNodeAnalysis(proxy_analysis, node_analysis, node_dispatch)
+        self._node_analysis = PythonCodingIssueNodeAnalysis(
+            proxy_analysis,
+            node_analysis,
+            node_dispatch,
+            performance_counter,
+        )
+        self._performance_counter = performance_counter
         self._timings: dict[str, float] = {}
         self._proxy_analysis_stage: str = "proxy-analysis"
         self._rule_dispatch_overhead_stage: str = "rule-dispatch-overhead"
@@ -56,7 +61,7 @@ class PythonCodingIssueTiming:
         rule_issue_output: list[JsonObject],
     ) -> None:
         """Responsibilities: _timed coding issue collection_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         proxy_duration = self._node_analysis.collect(nodes, proxy_issue_output, rule_issue_output)
         self._publish_durations(started, proxy_duration)
         self._record_dispatch_overhead()
@@ -68,11 +73,11 @@ class PythonCodingIssueTiming:
     @contextmanager
     def measure(self, name: str) -> Iterator[None]:
         """Responsibilities: _coding issue stage duration_."""
-        started = perf_counter()
+        started = self._performance_counter.perf_counter()
         try:
             yield
         finally:
-            self.add_duration(name, (perf_counter() - started) * 1000)
+            self.add_duration(name, self._performance_counter.elapsed_milliseconds(started))
 
     def durations(self) -> dict[str, float]:
         """Responsibilities: _coding issue timing snapshot_."""

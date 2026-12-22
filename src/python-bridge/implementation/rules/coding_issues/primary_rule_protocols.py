@@ -19,6 +19,16 @@ from implementation.rules.type_rule_protocols import PythonDynamicTypeRulesContr
 from implementation.types import CallablePythonRuleStage, JsonObject
 
 
+class PythonPatchAliasContract(Protocol):
+    """Responsibilities: _patch alias query operations_."""
+
+    def patch_call(self, call_expression: ast.AST) -> bool: ...
+
+    def callable_replacement(self, replacement_expression: ast.AST) -> bool: ...
+
+    def dynamic_replacement(self, call_expression: ast.AST) -> bool: ...
+
+
 class PythonPrimaryRulesContract(Protocol):
     """Responsibilities: _primary Python rules_."""
 

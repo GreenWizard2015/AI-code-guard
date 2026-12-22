@@ -1,8 +1,19 @@
+import { AstResponsibilityTarget } from "src/types";
 import { MODULE_INTERFACE_KIND } from "src/constants";
-import { CONSTRUCTOR_NAME, METRIC_KIND_FUNCTION } from "src/metrics/constants";
-import type { AstResponsibilityKind, AstResponsibilityTarget } from "src/model/ast/normalized_ast_types";
+import { CONSTRUCTOR_NAME, METRIC_KIND_FUNCTION } from "src/constants";
+import type { AstResponsibilityKind } from "src/types";
 import { RESPONSIBILITY_CONTAINER_KIND } from "src/model/types";
 import type { ResponsibilityContainer } from "src/model/types";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstMetadataAdapterProtocol,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptResponsibilityTargetsContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -11,15 +22,11 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 	private readonly _source_file: ts.SourceFile;
 	private readonly _root_container: ResponsibilityContainer;
 	private readonly _method_kinds: Set<ts.SyntaxKind>;
-	/** Responsibilities: _TypeScript documentation access_. **/
-	private documentation(documented_node: ts.Node): string {
-		const comments = ts.getJSDocCommentsAndTags(documented_node);
-		const documentation = comments.find((comment) => comment.kind === ts.SyntaxKind.JSDoc);
-		if (documentation === undefined) {
-			return "";
-		}
-		return documentation.getText(this._source_file);
-	}
+	private readonly _metadata_adapter: TypeScriptAstMetadataAdapterProtocol;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
+	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _named: TypeScriptAstNamedDeclarationAdapterProtocol;
 
 	/** Responsibilities: _TypeScript responsibility targets collection_. **/
 	private target(kind: AstResponsibilityKind, name: string, target_node: ts.Node): AstResponsibilityTarget {
@@ -27,7 +34,7 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 			kind,
 			name,
 			line: this._source_file.getLineAndCharacterOfPosition(target_node.getStart(this._source_file)).line,
-			documentation: this.documentation(target_node),
+			documentation: this._metadata_adapter.documentation_text(target_node, this._source_file),
 		};
 	}
 
@@ -41,19 +48,19 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 
 	/** Responsibilities: _declaration names identification_. **/
 	private method_name(method_member: ts.Node): string {
-		if (ts.isConstructorDeclaration(method_member)) {
+		if (this._callables.is_constructor_declaration(method_member)) {
 			return CONSTRUCTOR_NAME;
 		}
-		if (ts.isMethodDeclaration(method_member)) {
+		if (this._callables.is_method_declaration(method_member)) {
 			return this.declaration_name(method_member);
 		}
-		if (ts.isGetAccessorDeclaration(method_member)) {
+		if (this._callables.is_get_accessor(method_member)) {
 			return this.declaration_name(method_member);
 		}
-		if (ts.isSetAccessorDeclaration(method_member)) {
+		if (this._callables.is_set_accessor(method_member)) {
 			return this.declaration_name(method_member);
 		}
-		if (ts.isMethodSignature(method_member)) {
+		if (this._members.is_method_signature(method_member)) {
 			return this.declaration_name(method_member);
 		}
 		return "";
@@ -65,8 +72,10 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 		method_candidate: ts.Node,
 		container: ResponsibilityContainer,
 	): void {
-		if (container.kind === RESPONSIBILITY_CONTAINER_KIND.Interface && ts.isMethodSignature(method_candidate)) {
-			return;
+		if (container.kind === RESPONSIBILITY_CONTAINER_KIND.Interface) {
+			if (this._members.is_method_signature(method_candidate)) {
+				return;
+			}
 		}
 		const name = this.method_name(method_candidate);
 		if (!name) {
@@ -126,13 +135,13 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 		if (variable_declaration.initializer === undefined) {
 			return true;
 		}
-		if (ts.isArrowFunction(variable_declaration.initializer)) {
+		if (this._callables.is_arrow_function(variable_declaration.initializer)) {
 			variable_targets.push(
 				this.target(METRIC_KIND_FUNCTION, variable_declaration.name.getText(this._source_file), variable_declaration),
 			);
 			return true;
 		}
-		if (ts.isFunctionExpression(variable_declaration.initializer)) {
+		if (this._callables.is_function_expression(variable_declaration.initializer)) {
 			variable_targets.push(
 				this.target(METRIC_KIND_FUNCTION, variable_declaration.name.getText(this._source_file), variable_declaration),
 			);
@@ -142,19 +151,19 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 
 	/** Responsibilities: _TypeScript declarations classification_. **/
 	private append_declaration(declaration_candidate: ts.Node, declaration_targets: AstResponsibilityTarget[]): boolean {
-		if (ts.isClassDeclaration(declaration_candidate)) {
+		if (this._callables.is_class_declaration(declaration_candidate)) {
 			return this.append_class(declaration_candidate, declaration_targets);
 		}
-		if (ts.isInterfaceDeclaration(declaration_candidate)) {
+		if (this._named.is_interface_declaration(declaration_candidate)) {
 			return this.append_interface(declaration_candidate, declaration_targets);
 		}
-		if (ts.isTypeAliasDeclaration(declaration_candidate)) {
+		if (this._named.is_type_alias(declaration_candidate)) {
 			return true;
 		}
-		if (ts.isFunctionDeclaration(declaration_candidate)) {
+		if (this._callables.is_function_declaration(declaration_candidate)) {
 			return this.append_function(declaration_candidate, declaration_targets);
 		}
-		if (ts.isVariableDeclaration(declaration_candidate)) {
+		if (this._members.is_variable_declaration(declaration_candidate)) {
 			return this.append_variable(declaration_candidate, declaration_targets);
 		}
 		return false;
@@ -173,11 +182,13 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 		if (this.append_declaration(visited_node, traversal_targets)) {
 			return;
 		}
-		ts.forEachChild(visited_node, (child) => this.visit(child, traversal_targets, this._root_container));
+		this._traversal.for_each_child(visited_node, (child) =>
+			this.visit(child, traversal_targets, this._root_container),
+		);
 	}
 
 	/** Responsibilities: _TypeScript responsibility targets collection_. **/
-	public constructor(source_file: ts.SourceFile) {
+	public constructor(source_file: ts.SourceFile, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._root_container = { kind: RESPONSIBILITY_CONTAINER_KIND.Root, line: 0 };
 		this._method_kinds = new Set([
 			ts.SyntaxKind.MethodDeclaration,
@@ -187,6 +198,11 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 			ts.SyntaxKind.MethodSignature,
 		]);
 		this._source_file = source_file;
+		this._metadata_adapter = ast_adapters.source_inspection.metadata;
+		this._traversal = ast_adapters.compiler.traversal;
+		this._callables = ast_adapters.declarations.callables;
+		this._members = ast_adapters.declarations.members;
+		this._named = ast_adapters.declarations.named;
 	}
 
 	/** Responsibilities: _TypeScript responsibility targets collection_. **/

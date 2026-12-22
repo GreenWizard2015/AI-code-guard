@@ -4,10 +4,14 @@ import { ValueRules } from "src/linting/value_rules";
 import { TypeScriptBooleanExpression } from "src/parser/internals/type_script_boolean_expression";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
+import { ModuleNamespaceImports } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/module_namespace_imports";
 import { TypeScriptOverloadRules } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_overload_rules";
 import { ProxyCall } from "src/rules/typescript/syntax-rules/callables/proxies/proxy_call";
 import { ProxyRules } from "src/rules/typescript/syntax-rules/callables/proxies/proxy_rules";
 import { TypeScriptConditionalRules } from "src/rules/typescript/syntax-rules/expressions/type_script_conditional_rules";
+import { TypeScriptExpressionContainers } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_containers";
+import { TypeScriptExpressionOperatorContainment } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_operator_containment";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptAnalysisScenario } from "tests/linting/type-script-analysis-scenario";
 import ts from "typescript";
 
@@ -15,7 +19,12 @@ describe("TypeScript analysis algorithm regressions", () => {
 	test("classifies a shared boolean initializer", () => {
 		const scenario = new TypeScriptAnalysisScenario("flags.ts", "const seed = true;\nconst shared = seed && seed;");
 		scenario.select_initializer("shared");
-		const boolean_expression = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const boolean_expression = new TypeScriptBooleanExpression(
+			new TypeScriptVariableDeclarationIndex(ast_adapters),
+			ast_adapters,
+		);
 		const result = boolean_expression.boolean_expression(scenario._initializer, scenario._source_file);
 		expect({ binding_found: scenario._binding_found, result }).toEqual({
 			binding_found: true,
@@ -29,7 +38,12 @@ describe("TypeScript analysis algorithm regressions", () => {
 			"const left = right;\nconst right = left;\nconst cycle = left;",
 		);
 		scenario.select_initializer("cycle");
-		const boolean_expression = new TypeScriptBooleanExpression(new TypeScriptVariableDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const boolean_expression = new TypeScriptBooleanExpression(
+			new TypeScriptVariableDeclarationIndex(ast_adapters),
+			ast_adapters,
+		);
 		const result = boolean_expression.boolean_expression(scenario._initializer, scenario._source_file);
 		expect({ binding_found: scenario._binding_found, result }).toEqual({
 			binding_found: true,
@@ -43,9 +57,16 @@ describe("TypeScript analysis algorithm regressions", () => {
 			"const count: number = 1;\nconst enabled: boolean = true;",
 		);
 		scenario.select_named_declarations();
-		const declaration_index = new TypeScriptVariableDeclarationIndex();
-		const primitive_rules = new ValueRules(declaration_index, new TypeScriptObjectAliasDeclarationIndex());
-		const boolean_rules = new TypeScriptBooleanExpression(declaration_index);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const declaration_index = new TypeScriptVariableDeclarationIndex(ast_adapters);
+		const primitive_rules = new ValueRules(
+			declaration_index,
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters,
+		);
+		const boolean_rules = new TypeScriptBooleanExpression(declaration_index, ast_adapters);
 		const primitive_result = primitive_rules.typed_primitive(scenario._count_name, scenario._source_file);
 		const boolean_result = boolean_rules.boolean_expression(scenario._enabled_name, scenario._source_file);
 		const first_index = declaration_index.declarations(scenario._source_file, "count");
@@ -75,7 +96,9 @@ describe("TypeScript analysis algorithm regressions", () => {
 			true,
 		);
 		const declaration = source_file.statements.find(ts.isInterfaceDeclaration);
-		const rules = new TypeScriptOverloadRules();
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new TypeScriptOverloadRules(ast_adapters.typescript);
 		const overloads: boolean[] = [];
 		if (declaration !== undefined) {
 			for (const member of declaration.members) {
@@ -104,9 +127,14 @@ describe("TypeScript analysis algorithm regressions", () => {
 		];
 		const source = source_lines.join("\n");
 		const source_file = ts.createSourceFile("forwarders.ts", source, ts.ScriptTarget.Latest, true);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
 		const rules = new ProxyRules(
-			new ProxyCall(new TypeScriptExpressionNames()),
-			new TypeScriptObjectAliasDeclarationIndex(),
+			new ProxyCall(new TypeScriptExpressionNames(), ast_adapters),
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			new ModuleNamespaceImports(ast_adapters.typescript),
+			ast_adapters,
 		);
 		const forwarders = source_file.statements.filter(ts.isFunctionDeclaration);
 		const classified = forwarders.map((node) => rules.proxy_callable(node));
@@ -122,7 +150,18 @@ describe("TypeScript analysis algorithm regressions", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const rules = new TypeScriptConditionalRules(new TypeScriptVariableDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const rules = new TypeScriptConditionalRules(
+			new TypeScriptVariableDeclarationIndex(ast_adapters),
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters,
+			new TypeScriptExpressionContainers(
+				new TypeScriptExpressionOperatorContainment(ast_adapters.typescript),
+				ast_adapters.typescript,
+			),
+		);
 		let append_count = 0;
 		/** Responsibilities: _conditional source traversal_. **/
 		const visit = (node: ts.Node): void => {

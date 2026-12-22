@@ -1,14 +1,14 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { NodeFileIO } from "src/io/node_file_io";
-import { SourceText } from "src/io/source_text";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("tuple type rules", () => {
 	test("reports positional tuple contracts across languages and aliases", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"readonly.ts": "export type Result = readonly [file: string, name: string];",
 				"positional.ts": "export type Result = [string, number];",
@@ -68,46 +68,43 @@ describe("tuple type rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const tuple_locations = violations
 			.filter((item) => item.rule_id() === "tuple-type")
 			.map((item) => `${item.file()}:${item.line()}`)
 			.sort();
-		expect(tuple_locations).toEqual(
-			[
-				"positional.ts:1",
-				"python-alias.py:3",
-				"python-alias.py:3",
-				"python-alias.py:6",
-				"python-alias.py:6",
-				"python-alias.py:9",
-				"python-alias.py:9",
-				"python-native-forms.py:2",
-				"python-native-forms.py:2",
-				"python-native-forms.py:4",
-				"python-native-forms.py:6",
-				"python-native-forms.py:9",
-				"python-native-forms.py:12",
-				"python-native-forms.py:16",
-				"python-native-forms.py:18",
-				"python-native-alias.py:3",
-				"python-union-alias.py:5",
-				"python-union-alias.py:5",
-				"tests/proxy/files/runtime/files_test_runtime.py:3",
-				"python-tuple.py:1",
-				"readonly.ts:1",
-			].sort(),
-		);
+		const tuple_location_counts = new Map<string, number>();
+		for (const location of tuple_locations) {
+			tuple_location_counts.set(location, (tuple_location_counts.get(location) ?? 0) + 1);
+		}
+		expect(Object.fromEntries(tuple_location_counts)).toEqual({
+			"positional.ts:1": 1,
+			"python-alias.py:3": 2,
+			"python-alias.py:6": 2,
+			"python-alias.py:9": 2,
+			"python-native-forms.py:2": 2,
+			"python-native-forms.py:4": 1,
+			"python-native-forms.py:6": 1,
+			"python-native-forms.py:9": 1,
+			"python-native-forms.py:12": 1,
+			"python-native-forms.py:16": 1,
+			"python-native-forms.py:18": 1,
+			"python-native-alias.py:3": 1,
+			"python-union-alias.py:5": 2,
+			"tests/proxy/files/runtime/files_test_runtime.py:3": 1,
+			"python-tuple.py:1": 1,
+			"readonly.ts:1": 1,
+		});
 	});
 
 	test("accepts named result contracts", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{ "named-result.ts": "export interface NamedResult { file: string; name: string; }" },
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const named_result_locations = violations
 			.filter((item) => item.file() === "named-result.ts" && item.rule_id() === "tuple-type")

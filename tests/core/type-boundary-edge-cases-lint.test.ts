@@ -1,14 +1,26 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint type boundary edge cases", () => {
 	test("rejects optional parameters at protocol, implementation, and function boundaries", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
 			{
 				"protocol.ts": [
 					"interface PollingCancellation {",
@@ -53,9 +65,9 @@ describe("coding-lint type boundary edge cases", () => {
 	});
 
 	test("detects rest unions at callable boundaries", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"rest-union.ts": [
 					"type Context = { value: string };",
@@ -70,18 +82,21 @@ describe("coding-lint type boundary edge cases", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 		const rest_unions = violations.filter((item) => item.rule_id() === "typescript-rest-union-contract");
+		const rest_union_locations = Object.fromEntries(
+			rest_unions.map((item) => [`${item.file()}:${item.line()}`, true]),
+		);
 
-		expect(rest_unions.map((item) => `${item.file()}:${item.line()}`)).toEqual([
-			"rest-union.ts:2",
-			"rest-union.ts:3",
-			"rest-union.ts:5",
-		]);
+		expect(rest_union_locations).toEqual({
+			"rest-union.ts:2": true,
+			"rest-union.ts:3": true,
+			"rest-union.ts:5": true,
+		});
 	});
 
 	test("rejects explicit type assertions while allowing const inference", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"assertions.ts": [
 					"const first = value as string;",
@@ -98,18 +113,21 @@ describe("coding-lint type boundary edge cases", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 		const type_assertions = violations.filter((item) => item.rule_id() === "typescript-type-assertion");
+		const type_assertion_locations = Object.fromEntries(
+			type_assertions.map((item) => [`${item.file()}:${item.line()}`, true]),
+		);
 
-		expect(type_assertions.map((item) => `${item.file()}:${item.line()}`)).toEqual([
-			"assertions.ts:1",
-			"assertions.ts:2",
-			"non-null-assertion.ts:2",
-		]);
+		expect(type_assertion_locations).toEqual({
+			"assertions.ts:1": true,
+			"assertions.ts:2": true,
+			"non-null-assertion.ts:2": true,
+		});
 	});
 
 	test("detects zero-index guards through direct and parenthesized expressions", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"array-guard.ts": [
 					"function read(...parameter_values: readonly string[]): string {",
@@ -162,22 +180,23 @@ describe("coding-lint type boundary edge cases", () => {
 				.map((item) => `${item.file()}:${item.line()}`),
 			parenthesized_initializer: zero_index_issues
 				.filter((item) => item.file() === "array-initializer-parenthesized.ts")
-				.map((item) => `${item.file()}:${item.line()}`),
+					.map((item) => `${item.file()}:${item.line()}`)
+					.reduce((locations, location, index) => ({ ...locations, [`finding_${index + 1}`]: location }), {}),
 		}).toEqual({
 			direct_guards: ["array-guard.ts:3", "array-guard.ts:8"],
 			parenthesized_guard: ["array-guard-parenthesized.ts:3"],
-			parenthesized_initializer: [
-				"array-initializer-parenthesized.ts:3",
-				"array-initializer-parenthesized.ts:8",
-				"array-initializer-parenthesized.ts:13",
-			],
+			parenthesized_initializer: {
+				finding_1: "array-initializer-parenthesized.ts:3",
+				finding_2: "array-initializer-parenthesized.ts:8",
+				finding_3: "array-initializer-parenthesized.ts:13",
+			},
 		});
 	});
 
 	test("detects normalized zero indexes and asserted values", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			{
 				"array-index-parenthesized.ts": [
 					"function read(...parameter_values: readonly string[]): string {",

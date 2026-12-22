@@ -1,12 +1,14 @@
 import type { ArrayStateInspectorContract, CallAliasesContract, ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptArrayCallableDeclarationsContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _array results_, _callable resolution_. **/
 export class TypeScriptArrayStateInspector implements ArrayStateInspectorContract {
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _call_aliases: CallAliasesContract;
 	private readonly _callable_declarations: TypeScriptArrayCallableDeclarationsContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _invocation alias name_. **/
 	private invocation_name(expression: ts.CallExpression, aliases: ReadonlyMap<string, string>): string {
@@ -21,33 +23,35 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 	/** Responsibilities: _callable name lookup_. **/
 	private indexed_call_name(expression: ts.Expression, aliases: ReadonlyMap<string, string>): string {
 		const unwrapped_expression = this._expression_names.unwrap_transparent_expression(expression);
-		if (ts.isCallExpression(unwrapped_expression)) {
-			return this.invocation_name(unwrapped_expression, aliases);
-		}
-		if (!ts.isIdentifier(unwrapped_expression)) {
-			return "";
-		}
-		const name = aliases.get(unwrapped_expression.text);
-		if (name === undefined) {
-			return "";
-		}
-		return name;
+		return this._typescript.expression_construction.call_expression(unwrapped_expression).visit(
+			 (call_expression) => this.invocation_name(call_expression, aliases),
+			 () =>
+				this._typescript.syntax.identifier(unwrapped_expression).visit(
+					 (identifier) => aliases.get(identifier.text) ?? "",
+					 () => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _zero-index array access_. **/
 	private zero_index_access(array_access_call: ts.CallExpression): boolean {
-		if (!ts.isPropertyAccessExpression(array_access_call.expression)) {
-			return false;
-		}
-		if (array_access_call.expression.name.text !== "at" || array_access_call.arguments.length !== 1) {
-			return false;
-		}
-		const argument_node = array_access_call.arguments.at(0);
-		if (argument_node === undefined) {
-			return false;
-		}
-		const argument = this._expression_names.unwrap_transparent_expression(argument_node);
-		return ts.isNumericLiteral(argument) && argument.text === "0";
+		return this._typescript.expression_shape.property_access_expression(array_access_call.expression).visit(
+			 (access) => {
+				if (access.name.text !== "at" || array_access_call.arguments.length !== 1) {
+					return false;
+				}
+				const argument_node = array_access_call.arguments.at(0);
+				if (argument_node === undefined) {
+					return false;
+				}
+				const argument = this._expression_names.unwrap_transparent_expression(argument_node);
+				return this._typescript.syntax.numeric_literal(argument).visit(
+					 (literal) => literal.text === "0",
+					 () => false,
+				);
+			},
+			 () => false,
+		);
 	}
 
 	/** Responsibilities: _array access callable name_. **/
@@ -55,23 +59,44 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 		if (!this.zero_index_access(array_access_call)) {
 			return "";
 		}
-		const expression = array_access_call.expression;
-		if (!ts.isPropertyAccessExpression(expression)) {
-			return "";
-		}
-		return this.indexed_call_name(expression.expression, this._call_aliases.names(method_source));
+		return this._typescript.expression_shape.property_access_expression(array_access_call.expression).visit(
+			 (access) => this.indexed_call_name(access.expression, this._call_aliases.names(method_source)),
+			 () => "",
+		);
 	}
 
-	/** Responsibilities: _single-item binding classification_. **/
-	private single_element_binding(binding_pattern: ts.ArrayBindingPattern): boolean {
-		if (binding_pattern.elements.length !== 1) {
+	/** Responsibilities: _single array binding element_. **/
+	private single_binding(direct_pattern: ts.ArrayBindingPattern): boolean {
+		const element = direct_pattern.elements.at(0);
+		if (direct_pattern.elements.length !== 1 || element === undefined) {
 			return false;
 		}
-		const element = binding_pattern.elements.at(0);
-		if (element === undefined || ts.isOmittedExpression(element)) {
-			return false;
-		}
-		return element.dotDotDotToken === undefined;
+		return this._typescript.syntax.omitted_expression(element).visit(
+			() => false,
+			() => this._typescript.declaration_structure.binding_element(element).visit(
+				(binding) => binding.dotDotDotToken === undefined,
+				() => false,
+			),
+		);
+	}
+
+	/** Responsibilities: _indexed array binding detection_. **/
+	private indexed_binding(binding: ts.ArrayBindingElement): boolean {
+		return !this._typescript.syntax.omitted_expression(binding).visit(
+			() => true,
+			() => this._typescript.declaration_structure.binding_element(binding).visit(
+				(candidate) => candidate.dotDotDotToken !== undefined,
+				() => true,
+			),
+		);
+	}
+
+	/** Responsibilities: _array binding initializer analysis_. **/
+	private binding_initializer(initializer_pattern: ts.ArrayBindingPattern): boolean {
+		return this._typescript.member_declaration.variable_declaration(initializer_pattern.parent).visit(
+			(variable) => variable.initializer !== undefined && this.single_item_expression(variable.initializer, initializer_pattern.getSourceFile()),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _array state composition_. **/
@@ -79,10 +104,12 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 		expression_names: ExpressionNamesContract,
 		call_aliases: CallAliasesContract,
 		callable_declarations: TypeScriptArrayCallableDeclarationsContract,
+		typescript: TypeScriptModuleAdapterDependencies,
 	) {
 		this._expression_names = expression_names;
 		this._call_aliases = call_aliases;
 		this._callable_declarations = callable_declarations;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _single-item array classification_. **/
@@ -112,20 +139,11 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 	}
 
 	/** Responsibilities: _single-item result binding detection_. **/
-	public single_item_binding(binding_pattern: ts.ArrayBindingPattern, binding_source: ts.SourceFile): boolean {
-		if (this.single_element_binding(binding_pattern)) {
+	public single_item_binding(binding_pattern: ts.ArrayBindingPattern): boolean {
+		if (this.single_binding(binding_pattern)) {
 			return true;
 		}
-		const has_indexed_binding = binding_pattern.elements.some(
-			(element) => !ts.isOmittedExpression(element) && element.dotDotDotToken === undefined,
-		);
-		if (!has_indexed_binding) {
-			return false;
-		}
-		const declaration = binding_pattern.parent;
-		if (!ts.isVariableDeclaration(declaration) || declaration.initializer === undefined) {
-			return false;
-		}
-		return this.single_item_expression(declaration.initializer, binding_source);
+		const has_indexed_binding = binding_pattern.elements.some((binding) => this.indexed_binding(binding));
+		return has_indexed_binding && this.binding_initializer(binding_pattern);
 	}
 }

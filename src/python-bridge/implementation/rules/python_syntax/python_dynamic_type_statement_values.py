@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.aliases.python_container_lookup import (
     PythonContainerLookup,
 )
@@ -12,6 +13,7 @@ class PythonDynamicTypeStatementValues:
     """Responsibilities: _statement values_, _dynamic type values_."""
 
     _statement: ast.AST
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _control_value(self) -> PythonContainerLookupContract:
         """Responsibilities: _control expression selection_."""
@@ -21,7 +23,7 @@ class PythonDynamicTypeStatementValues:
             case ast.For(iter=iterable) | ast.AsyncFor(iter=iterable):
                 return PythonContainerLookup(found_value=True, expression=iterable)
             case _:
-                return PythonContainerLookup(found_value=False, expression=ast.Constant(value=None))
+                return PythonContainerLookup(found_value=False, expression=self._node_factory.none_constant())
 
     def _class_values(self, definition: ast.ClassDef) -> list[ast.expr]:
         """Responsibilities: _class base values_, _class keyword values_."""
@@ -40,9 +42,14 @@ class PythonDynamicTypeStatementValues:
             return []
         return []
 
-    def __init__(self, statement: ast.AST) -> None:
+    def __init__(
+        self,
+        statement: ast.AST,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
+    ) -> None:
         """Responsibilities: _statement context ownership_."""
         self._statement = statement
+        self._node_factory = node_factory
 
     def statement_value(self) -> PythonContainerLookupContract:
         """Responsibilities: _primary statement value_."""

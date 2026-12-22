@@ -9,9 +9,6 @@ from implementation.rules.call_analysis.testing.protocols import (
     PythonAsyncModuleNameStateContract,
     PythonAsyncNameOverlayContract,
 )
-from implementation.rules.call_analysis.testing.python_async_module_name_state import (
-    PythonAsyncModuleNameState,
-)
 from implementation.rules.call_analysis.testing.python_async_name_overlay import (
     PythonAsyncNameOverlay,
 )
@@ -50,18 +47,26 @@ class PythonUnassertedAsyncCompletion:
         callables = definition.nested_callables()
         region = PythonTestExecutionRegion(function, callables, self._node_index)
         local_names = region.local_names()
-        visible_async_names = PythonAsyncNameOverlay(async_names, local_names)
+        visible_async_names = PythonAsyncNameOverlay(
+            async_names,
+            local_names,
+            self._node_index.ast_module_adapter(),
+        )
         issues: list[JsonObject] = []
         for node in region.nodes:
             visible_async_names.update_test_aliases(node)
             self._append_issue(node, visible_async_names, issues)
         return issues
 
-    def __init__(self, node_index: PythonAstNodeIndexContract) -> None:
+    def __init__(
+        self,
+        node_index: PythonAstNodeIndexContract,
+        module_names: PythonAsyncModuleNameStateContract,
+    ) -> None:
         """Responsibilities: _async completion rule initialization_."""
         self._rule_id: str = "unasserted-async-completion"
         self._node_index: PythonAstNodeIndexContract = node_index
-        self._module_names: PythonAsyncModuleNameStateContract = PythonAsyncModuleNameState()
+        self._module_names: PythonAsyncModuleNameStateContract = module_names
 
     def test_functions(self, tree: ast.Module) -> list[ast.AST]:
         """Responsibilities: _test function selection_."""

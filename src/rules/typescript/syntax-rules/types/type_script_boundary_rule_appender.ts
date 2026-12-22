@@ -1,3 +1,4 @@
+import type { RuleContextContract } from "src/linting/types";
 import {
 	BASIC_ALIAS_NODE_KINDS,
 	BOUNDARY_RULE_NODE_KINDS,
@@ -11,27 +12,28 @@ import {
 	SETATTR,
 	UNION_CONTRACT_BYPASS,
 } from "src/parser/internals/constants";
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptExpressionOperatorRules } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_expression_operator_rules";
-import { TypeScriptExpressionDeclarationRules } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_declaration_rules";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import { TypeScriptExpressionTerminalRules } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_terminal_rules";
 import { TypeScriptBasicRules } from "src/rules/typescript/syntax-rules/runtime/type_script_basic_rules";
+import { ExternalAstAdapterDelegateAnalysis } from "src/rules/typescript/syntax-rules/types/external_ast_adapter_delegate_analysis";
+import { ExternalAstBoundaryStructureAnalysis } from "src/rules/typescript/syntax-rules/types/external_ast_boundary_structure_analysis";
 import { UnionTypeBypass } from "src/rules/typescript/syntax-rules/types/shapes/union_type_bypass";
 import type {
 	DynamicCallRuleRequest,
 	TestExceptionRuleRequest,
 	UnionLimitRuleRequest,
 } from "src/rules/typescript/syntax-rules/types/types";
+import type { TypeScriptBoundaryRuleAppenderOptions } from "src/rules/typescript/syntax-rules/types/types";
 import type { CompositeStateTypeRulesContract, NullableTypeRulesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import { TestPathKind } from "src/types";
-import type { CallableRuleAppender, RuleContextContract } from "src/types";
-import type {
-	TypeScriptBoundaryRuleAppenderContract,
-	TypeScriptVariableDeclarationIndexContract,
-} from "src/typescript_analysis_protocols";
+import type { CallableRuleAppender } from "src/types";
+import type { TypeScriptBoundaryRuleAppenderContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptBasicRulesContract, TypeScriptExpressionRuleContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable boundary diagnostics_, _type boundary diagnostics_. **/
@@ -46,13 +48,19 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 	private readonly _nullable_type_rules: NullableTypeRulesContract;
 	private readonly _union_contract_bypass: UnionTypeBypass;
 	private readonly _composite_state_type: CompositeStateTypeRulesContract;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _member_declarations: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expression_shapes: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
+	private readonly _external_ast_protocols: ExternalAstBoundaryStructureAnalysis;
+	private readonly _external_ast_delegates: ExternalAstAdapterDelegateAnalysis;
 
 	/** Responsibilities: _count flattened union alternatives_. **/
 	private union_alternative_count(node: ts.TypeNode): number {
-		if (ts.isParenthesizedTypeNode(node)) {
+		if (this._type_nodes.is_parenthesized_type(node)) {
 			return this.union_alternative_count(node.type);
 		}
-		if (!ts.isUnionTypeNode(node)) {
+		if (!this._type_nodes.is_union_type(node)) {
 			return 1;
 		}
 		return node.types.reduce((total, member) => total + this.union_alternative_count(member), 0);
@@ -60,10 +68,10 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 
 	/** Responsibilities: _aggregation callable boundary rules_. **/
 	private append_call_rules(call_candidate: ts.Node, call_context: RuleContextContract): void {
-		if (ts.isCallExpression(call_candidate)) {
+		if (this._expression_shapes.is_call_expression(call_candidate)) {
 			this.append_dynamic_calls({ call: call_candidate, context: call_context });
 		}
-		if (ts.isUnionTypeNode(call_candidate)) {
+		if (this._type_nodes.is_union_type(call_candidate)) {
 			this.append_union_limit({ candidate: call_candidate, context: call_context });
 		}
 	}
@@ -71,7 +79,7 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 	/** Responsibilities: _dynamic builtin call rules_. **/
 	private append_dynamic_calls(request: DynamicCallRuleRequest): void {
 		const { call, context } = request;
-		if (!ts.isIdentifier(call.expression)) {
+		if (!this._expression_shapes.is_identifier(call.expression)) {
 			return;
 		}
 		if (this._getattr_aliases.receiver({ expression: call.expression, node: call })) {
@@ -82,9 +90,24 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 		}
 	}
 
+	/** Responsibilities: _external API union recognition_. **/
+	private external_api_union(candidate: ts.Node): boolean {
+		if (this._external_ast_protocols.api_protocol_member(candidate)) {
+			return true;
+		}
+		if (this._external_ast_protocols.contains_external_alias(candidate)) {
+			return true;
+		}
+		const source_uses_typescript = this._external_ast_protocols.imports_typescript(candidate.getSourceFile());
+		return this._external_ast_delegates.external_api_delegate(candidate, source_uses_typescript);
+	}
+
 	/** Responsibilities: _large union rule_. **/
 	private append_union_limit(request: UnionLimitRuleRequest): void {
 		const { candidate, context } = request;
+		if (this.external_api_union(candidate)) {
+			return;
+		}
 		if (this.union_alternative_count(candidate) > this.max_union_types) {
 			context.for_node(candidate).append_rule(LARGE_UNION);
 		}
@@ -92,6 +115,9 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 
 	/** Responsibilities: _aggregation union nullable boundary_. **/
 	private append_union_rules(union_candidate: ts.Node, union_context: RuleContextContract): void {
+		if (this.external_api_union(union_candidate)) {
+			return;
+		}
 		if (this._nullable_type_rules.nullable_type(union_candidate)) {
 			union_context.for_node(union_candidate).append_rule(NULLABLE_DOMAIN_TYPE);
 		}
@@ -105,13 +131,14 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 
 	/** Responsibilities: _aggregation inline composite union_. **/
 	private append_union_types(type_candidate: ts.Node, type_context: RuleContextContract): void {
-		const call_candidate = ts.isCallExpression(type_candidate) || ts.isUnionTypeNode(type_candidate);
+		const call_candidate =
+			this._expression_shapes.is_call_expression(type_candidate) || this._type_nodes.is_union_type(type_candidate);
 		const composite_candidate =
-			ts.isParameter(type_candidate) ||
-			ts.isPropertyDeclaration(type_candidate) ||
-			ts.isPropertySignature(type_candidate) ||
-			ts.isUnionTypeNode(type_candidate) ||
-			ts.isIntersectionTypeNode(type_candidate);
+			this._member_declarations.is_parameter(type_candidate) ||
+			this._member_declarations.is_property_declaration(type_candidate) ||
+			this._member_declarations.is_property_signature(type_candidate) ||
+			this._type_nodes.is_union_type(type_candidate) ||
+			this._type_nodes.is_intersection_type(type_candidate);
 		if (!call_candidate && !composite_candidate) {
 			return;
 		}
@@ -127,7 +154,7 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 		if (!context.state().source.path_kinds.has(TestPathKind.TestFileName)) {
 			return;
 		}
-		if (ts.isThrowStatement(candidate)) {
+		if (this._control_statements.is_throw_statement(candidate)) {
 			context.for_node(candidate).append_rule(EXCEPTION_RAISING);
 		}
 	}
@@ -155,24 +182,33 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 	}
 
 	/** Responsibilities: _basic type rule initialization_. **/
-	public constructor(
-		nullable_type_rules: NullableTypeRulesContract,
-		composite_state_type: CompositeStateTypeRulesContract,
-		variable_declaration_index: TypeScriptVariableDeclarationIndexContract,
-		declaration_index: TypeScriptObjectAliasDeclarationIndexContract,
-	) {
-		this._getattr_aliases = new TypeScriptExpressionAliases("getattr", declaration_index);
-		this._setattr_aliases = new TypeScriptExpressionAliases("setattr", declaration_index);
-		this._union_contract_bypass = new UnionTypeBypass(new Set([ts.SyntaxKind.UnionType]));
-		this._basic_rules = new TypeScriptBasicRules(variable_declaration_index);
-		this._expression_declaration_rules = new TypeScriptExpressionDeclarationRules();
-		this._expression_operator_rules = new TypeScriptExpressionOperatorRules(declaration_index);
-		this._expression_terminal_rules = new TypeScriptExpressionTerminalRules(
-			variable_declaration_index,
-			declaration_index,
+	public constructor(options: TypeScriptBoundaryRuleAppenderOptions, ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._getattr_aliases = options.getattr_aliases;
+		this._setattr_aliases = options.setattr_aliases;
+		this._union_contract_bypass = new UnionTypeBypass(new Set([ts.SyntaxKind.UnionType]), ast_adapters.typescript);
+		this._basic_rules = new TypeScriptBasicRules(
+			options.variable_declaration_index,
+			options.declaration_index,
+			options.expression_names,
+			options.declaration_predicates,
+			ast_adapters,
 		);
-		this._nullable_type_rules = nullable_type_rules;
-		this._composite_state_type = composite_state_type;
+		this._expression_declaration_rules = options.expression_declaration_rules;
+		this._expression_operator_rules = options.expression_operator_rules;
+		this._expression_terminal_rules = new TypeScriptExpressionTerminalRules(
+			options.variable_declaration_index,
+			options.declaration_index,
+			options.expression_names,
+			ast_adapters,
+		);
+		this._nullable_type_rules = options.nullable_type_rules;
+		this._composite_state_type = options.composite_state_type;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
+		this._external_ast_protocols = new ExternalAstBoundaryStructureAnalysis(ast_adapters);
+		this._external_ast_delegates = new ExternalAstAdapterDelegateAnalysis(ast_adapters);
+		this._member_declarations = ast_adapters.declarations.members;
+		this._expression_shapes = ast_adapters.expressions.shape;
+		this._control_statements = ast_adapters.statements.control;
 	}
 
 	/** Responsibilities: _boundary rule application_. **/
@@ -186,7 +222,7 @@ export class TypeScriptBoundaryRuleAppender implements TypeScriptBoundaryRuleApp
 		if (BASIC_ALIAS_NODE_KINDS.has(boundary_candidate.kind)) {
 			this._basic_rules.append_alias_rules(boundary_candidate, append_rule);
 		}
-		if (ts.isParameter(boundary_candidate)) {
+		if (this._member_declarations.is_parameter(boundary_candidate)) {
 			this._basic_rules.append_parameter_rules(boundary_candidate, append_rule);
 		}
 		this.append_expression_rules(boundary_candidate, append_rule, boundary_context);

@@ -1,12 +1,13 @@
 import { AstModel } from "src/core/ast_model";
 import { LintFileName } from "src/core/context/lint_file_name";
 import { TypeScriptPrecomputedRuleResults } from "src/core/project-context/type_script_precomputed_rule_results";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
-import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import type { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstClassNode } from "src/types";
 import { TypeScriptPrecomputedRuleResultsMode } from "src/typescript_analysis_protocols";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _Python type declaration metadata_, _AST node construction_. **/
 export class ProjectNameRegistryPythonSource {
@@ -27,8 +28,8 @@ export class ProjectNameRegistryPythonSource {
 	}
 
 	/** Responsibilities: _source registry initialization_. **/
-	public constructor() {
-		this._map_cache = new SourceFileMapCache();
+	public constructor(map_cache: SourceFileMapCache) {
+		this._map_cache = map_cache;
 	}
 
 	/** Responsibilities: _Python source record construction_. **/
@@ -46,8 +47,12 @@ export class ProjectNameRegistryPythonSource {
 		}
 		normalized_ast.source.classes.push(this.class_node("Service", []));
 		normalized_ast.source.classes.push(this.class_node("ReaderContract", ["Protocol"], true));
-		const typescript_ast = new TypeScriptAstFile(file, "");
-		const traversal = new TypeScriptAstTraversal(typescript_ast.source_file_node());
+		const ast_file_fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
+		const typescript_ast = ast_file_fixture.create(file, "");
+		const traversal = new TypeScriptAstTraversal(
+			typescript_ast.source_file_node(),
+			ast_file_fixture.module_dependencies(),
+		);
 		return {
 			absolute_path: file,
 			relative_path: "status.py",

@@ -1,13 +1,14 @@
 import type { NamingSourceLocation, NamingValidationContract } from "src/analysis_protocols";
 import { MODULE_CONSTANT_KIND, MODULE_TYPE_KIND, TYPE_ALIAS_KIND, TYPE_FIELD_SYMBOL_KIND } from "src/constants";
-import type { NamedSymbol } from "src/model/ast/normalized_ast_types";
-import type { NamedLine } from "src/model/ast/normalized_ast_types";
+import type { NamedSymbol } from "src/types";
+import type { NamedLine } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MAX_NAME_WORDS, PASCAL_CASE_PATTERN, SNAKE_CASE_PATTERN, UPPER_CASE_PATTERN } from "src/rules/constants";
 import { NamingValidationCandidate } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/naming_validation_candidate";
-import type { NamingValidationCandidateContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/naming_validation_types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import type { NamingValidationCandidateContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _symbol naming validation_, _name-specific diagnostic reporting_. **/
 export class NamingValidation implements NamingValidationContract {

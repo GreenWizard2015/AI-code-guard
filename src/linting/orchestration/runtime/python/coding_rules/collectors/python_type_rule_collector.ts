@@ -3,10 +3,9 @@ import { PythonCallableTypeRules } from "src/linting/orchestration/runtime/pytho
 import { PythonClassFieldTypeRules } from "src/linting/orchestration/runtime/python/type_rules/python_class_field_type_rules";
 import { PythonNestedGenericTypeRules } from "src/linting/orchestration/runtime/python/type_rules/python_nested_generic_type_rules";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode } from "src/model/ast/normalized_ast_types";
-import { TypeScriptTypeAliases } from "src/parser/typescript-aliases/type_script_type_aliases";
 import type { PythonTypeRuleCollectorContract } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _Python type rule coordination_, _Python type metadata collection_. **/
 export class PythonTypeRuleCollector implements PythonTypeRuleCollectorContract {
@@ -48,7 +47,12 @@ export class PythonTypeRuleCollector implements PythonTypeRuleCollectorContract 
 
 	/** Responsibilities: _Python type information_. **/
 	public append_type_information(): void {
-		const any_types = new AnyTypes(new TypeScriptTypeAliases(), this._stage_timer);
+		const any_types = new AnyTypes(
+			{
+				resolve: (name) => name,
+			},
+			this._stage_timer,
+		);
 		any_types.append_any_info({
 			violations: this._input.violations,
 			file: this._input.file_name.value(),

@@ -2,12 +2,12 @@ import { PYTHON_LANGUAGE, TEST_PATH_SUFFIXES, TYPESCRIPT_CACHE_OWNER } from "src
 import type { CompositionModelContract } from "src/contracts/protocols/composition_protocols";
 import type { GlobalAnalysisStagesContract } from "src/contracts/protocols/global_analysis_protocols";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { CompositionAnalyzer } from "src/linting/composition/composition_analyzer";
 import { CompositionModel } from "src/linting/composition/composition_model";
 import { GlobalAnalysisCallableStages } from "src/linting/orchestration/runtime/global-analysis/diagnostics/global_analysis_callable_stages";
 import type { GlobalAnalysisStageOptions } from "src/linting/orchestration/runtime/global-analysis/diagnostics/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ClassRules } from "src/rules/classes/class_rules";
 import type {
@@ -23,7 +23,9 @@ import type ts from "typescript";
 /** Responsibilities: _global analysis coordination_, _stage violation collection_. **/
 export class GlobalAnalysisStages implements GlobalAnalysisStagesContract {
 	private readonly _repo_root: string;
+	private readonly _reporting_root: string;
 	private readonly _project_files: string[];
+	private readonly _project_file_set: ReadonlySet<string>;
 	private readonly _context: LintProjectContextContract;
 	private readonly _stage_timer: LintStageTimerContract;
 	private readonly _composition_model: CompositionModelContract;
@@ -33,12 +35,13 @@ export class GlobalAnalysisStages implements GlobalAnalysisStagesContract {
 
 	/** Responsibilities: _time collection project-wide class-field_. **/
 	private class_fields(): ViolationContract[] {
-		const class_rules = new ClassRules(this._import_context);
+		const class_rules = new ClassRules(this._import_context, new NodePathAdapter());
 		return this._stage_timer.measure("global-analysis.class-fields", () =>
 			class_rules.python_context_fields(
 				{ files: this._project_files, repo_root: this._repo_root },
 				this._context,
 				this._stage_timer,
+				this._reporting_root,
 			),
 		);
 	}
@@ -60,6 +63,9 @@ export class GlobalAnalysisStages implements GlobalAnalysisStagesContract {
 			if (source.language !== PYTHON_LANGUAGE) {
 				continue;
 			}
+			if (!this._project_file_set.has(source.absolute_path)) {
+				continue;
+			}
 			if (this._test_path_syntax.classify(source.relative_path).has(TestPathKind.TestFile)) {
 				continue;
 			}
@@ -71,41 +77,49 @@ export class GlobalAnalysisStages implements GlobalAnalysisStagesContract {
 	/** Responsibilities: _shared analysis initialization_. **/
 	public constructor(options: GlobalAnalysisStageOptions) {
 		this._repo_root = options.repo_root;
+		this._reporting_root = options.reporting_root;
 		this._project_files = options.project_files;
-		this._context = options.context;
-		this._stage_timer = options.stage_timer;
+		this._project_file_set = new Set(options.project_files);
+		this._context = options.services.context;
+		this._stage_timer = options.services.stage_timer;
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		this._import_context = {
 			root: options.repo_root,
 			files: new Set(options.project_files),
-			resolver: new ProjectSourcePython(options.repo_root),
+			resolver: new ProjectSourcePython(options.repo_root, options.import_index),
 		};
 		const project_source_scanner = options.project_scope.scanner();
 		this._callable_stages = new GlobalAnalysisCallableStages({
 			repo_root: options.repo_root,
 			project_files: options.project_files,
 			project_type_names: options.project_type_names,
-			context: options.context,
-			stage_timer: options.stage_timer,
+			context: options.services.context,
+			stage_timer: options.services.stage_timer,
 			project_source_scanner,
 			import_context: this._import_context,
+			source_map_cache: options.source_map_cache,
+			path_adapter: options.project_scope.path_adapter(),
+			typescript_ast_adapters: options.typescript_ast_adapters,
 		});
-		const typescript_source = options.context.files().find((source) => source.language === TYPESCRIPT_CACHE_OWNER);
+		const typescript_source = options.services.context
+			.files()
+			.find((source) => source.language === TYPESCRIPT_CACHE_OWNER);
 		let source_resolver: SourceFileResolverContract;
 		if (typescript_source === undefined) {
 			const source_files = new Map<string, ts.SourceFile>();
-			const map_cache = new SourceFileMapCache();
-			source_resolver = map_cache.for_map(source_files);
+			source_resolver = options.source_map_cache.for_map(source_files);
 		} else {
 			source_resolver = typescript_source.source_resolver;
 		}
-		this._composition_model = new CompositionModel(
-			options.repo_root,
-			this._import_context,
+		this._composition_model = new CompositionModel({
+			project_root: options.repo_root,
+			import_context: this._import_context,
 			source_resolver,
-			false,
-			options.context.source_io(),
-		);
+			filesystem_fallback: false,
+			source_io: options.services.context.source_io(),
+			path_adapter: options.project_scope.path_adapter(),
+			ast_adapters: options.typescript_ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _collection shared analysis violations_. **/

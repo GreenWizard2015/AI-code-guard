@@ -22,6 +22,52 @@ export class ProjectSourceImportCache implements ProjectSourceImportCacheContrac
 		return paths;
 	}
 
+	/** Responsibilities: _Python dotted module suffix_. **/
+	private unknown_py_suffix(extension: string, dotted_module: boolean): boolean {
+		const recognized_import_extensions = ["py", "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "json"];
+		const recognized_extension = recognized_import_extensions.includes(extension);
+		if (!dotted_module) {
+			return false;
+		}
+		if (recognized_extension) {
+			return false;
+		}
+		return true;
+	}
+
+	/** Responsibilities: _specifier extension extraction_. **/
+	private extension_of(specifier: string): string {
+		const extension_match = /\.([a-z0-9]+)$/i.exec(specifier);
+		if (extension_match === null) {
+			return "";
+		}
+		const extension_capture = extension_match[1];
+		if (extension_capture === undefined) {
+			return "";
+		}
+		return extension_capture.toLowerCase();
+	}
+
+	/** Responsibilities: _source extension ownership_. **/
+	private supported_source_extension(specifier: string, path: string): boolean {
+		const extension = this.extension_of(specifier);
+		if (extension === "") {
+			return true;
+		}
+		const python_source = path.endsWith(".py");
+		if (python_source) {
+			const slash_qualified = specifier.includes("/");
+			const backslash_qualified = specifier.includes("\\");
+			const path_qualified = slash_qualified || backslash_qualified;
+			const dotted_module = !path_qualified;
+			if (this.unknown_py_suffix(extension, dotted_module)) {
+				return true;
+			}
+		}
+		const source_extensions = path.endsWith(".py") ? ["py"] : ["ts", "tsx", "mts", "cts"];
+		return source_extensions.includes(extension);
+	}
+
 	/** Responsibilities: _initialization project import resolver_. **/
 	public constructor(
 		context_state: ProjectContextState,
@@ -53,6 +99,9 @@ export class ProjectSourceImportCache implements ProjectSourceImportCacheContrac
 
 	/** Responsibilities: _project import classification_. **/
 	public should_check(input: UnresolvedSpecifierInput): boolean {
+		if (!this.supported_source_extension(input.specifier, input.path)) {
+			return false;
+		}
 		if (input.specifier.startsWith(".")) {
 			return true;
 		}

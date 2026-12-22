@@ -1,4 +1,3 @@
-import { basename, extname } from "node:path";
 import { PYTHON_INDEX_MODULE, TYPESCRIPT_INDEX_MODULE } from "src/constants";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
@@ -6,22 +5,25 @@ import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { FileNameRulesContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathKind } from "src/types";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
-import type { AstClassNode } from "src/model/ast/normalized_ast_types";
+import type { AstClassNode } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _source file naming rules_, _filename diagnostics_. **/
 export class FileNameRules implements FileNameRulesContract {
 	private readonly _class_rule: RuleContract;
 	private readonly _numeric_rule: RuleContract;
 	private readonly _test_path_syntax: TestPathSyntaxContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _file eligibility classification_. **/
 	private excluded_file(candidate_file: string): boolean {
 		if (this._test_path_syntax.classify(candidate_file).has(TestPathKind.TestFile)) {
 			return true;
 		}
-		const name = basename(candidate_file);
+		const name = this._path_adapter.basename(candidate_file);
 		return name === TYPESCRIPT_INDEX_MODULE || name === PYTHON_INDEX_MODULE || name === PYTHON_PACKAGE_MARKER;
 	}
 
@@ -31,7 +33,7 @@ export class FileNameRules implements FileNameRulesContract {
 		source_file: string,
 		class_node: AstClassNode,
 	): void {
-		const actual_name = basename(source_file);
+		const actual_name = this._path_adapter.basename(source_file);
 		const expected_name = this.expected_file_name(class_node.identity.name, source_file);
 		if (actual_name === expected_name) {
 			return;
@@ -46,15 +48,16 @@ export class FileNameRules implements FileNameRulesContract {
 	}
 
 	/** Responsibilities: _single-class file-name rule initialization_. **/
-	public constructor(test_path_syntax: TestPathSyntaxContract) {
+	public constructor(test_path_syntax: TestPathSyntaxContract, path_adapter: NodePathAdapterProtocol) {
 		this._class_rule = new DiagnosticRule("single-class-file-name");
 		this._numeric_rule = new DiagnosticRule("numeric-file-name");
 		this._test_path_syntax = test_path_syntax;
+		this._path_adapter = path_adapter;
 	}
 
 	/** Responsibilities: _numeric file-name diagnostics_. **/
 	public append_numeric(violations: ViolationContract[], file: string): void {
-		const name = basename(file).replace(/\.d\.(?:ts|mts|cts)$|\.(?:ts|tsx|mts|cts|py)$/u, "");
+		const name = this._path_adapter.basename(file).replace(/\.d\.(?:ts|mts|cts)$|\.(?:ts|tsx|mts|cts|py)$/u, "");
 		const numbers = name.match(/\d+/gu);
 		let valid_name = numbers === null;
 		if (!valid_name && numbers !== null) {
@@ -83,7 +86,7 @@ export class FileNameRules implements FileNameRulesContract {
 	public expected_file_name(class_name: string, source_path: string): string {
 		const separated = class_name.replace(/([A-Z]+)([A-Z][a-z])/gu, "$1_$2").replace(/([a-z0-9])([A-Z])/gu, "$1_$2");
 		const words = separated.split(/[_\s-]+/u).filter((word) => word.length > 0);
-		let extension = extname(source_path);
+		let extension = this._path_adapter.extname(source_path);
 		if (/\.d\.(?:ts|mts|cts)$/u.test(source_path)) {
 			extension = source_path.slice(source_path.lastIndexOf(".d."));
 		}

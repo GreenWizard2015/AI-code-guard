@@ -1,5 +1,3 @@
-import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { JestExceptionFlagBindings } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_exception_flag_bindings";
 import type {
 	JestAssertionAnalysisContract,
@@ -7,12 +5,20 @@ import type {
 	JestTestAssertionContract,
 } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _exception flag analysis_, _result assertion validation_. **/
 export class JestTestResultShapeRule implements JestTestAssertionContract {
 	private readonly _assertion_shape_rule: JestAssertionAnalysisContract;
 	private readonly _expect_aliases: TypeScriptExpressionAliasesContract;
+	private readonly _ast_adapters: JestExceptionFlagAstAdapterDependencies;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _statements: TypeScriptAstStatementAdapterDependencies;
+	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
 
 	/** Responsibilities: _try-catch detection_. **/
 	private contains_try_catch(body: ts.Block): boolean {
@@ -21,15 +27,15 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 			if (found) {
 				return;
 			}
-			if (!ts.isTryStatement(child)) {
-				ts.forEachChild(child, visit);
+			if (!this._statements.control.is_try_statement(child)) {
+				this._traversal.for_each_child(child, visit);
 				return;
 			}
 			if (child.catchClause !== undefined) {
 				found = true;
 				return;
 			}
-			ts.forEachChild(child, visit);
+			this._traversal.for_each_child(child, visit);
 		};
 		visit(body);
 		return found;
@@ -50,7 +56,7 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 				found = true;
 				return;
 			}
-			ts.forEachChild(node, visit);
+			this._traversal.for_each_child(node, visit);
 		};
 		visit(assertion);
 		return found;
@@ -60,7 +66,7 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 	private inside_catch(node: ts.Node): boolean {
 		let current: ts.Node | undefined = node;
 		while (current !== undefined) {
-			if (ts.isCatchClause(current)) {
+			if (this._statements.control.is_catch_clause(current)) {
 				return true;
 			}
 			current = current.parent;
@@ -89,14 +95,17 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 		if (callback === undefined) {
 			return false;
 		}
-		if (!ts.isArrowFunction(callback)) {
+		if (!this._declarations.callables.is_arrow_function(callback)) {
 			return false;
 		}
-		if (!ts.isBlock(callback.body)) {
+		if (!this._statements.loops.is_block(callback.body)) {
 			return false;
 		}
-		const bindings = new JestExceptionFlagBindings(callback.getSourceFile(), this._expect_aliases);
-		bindings.index_declarations();
+		const bindings = new JestExceptionFlagBindings(
+			callback.getSourceFile(),
+			this._expect_aliases,
+			this._ast_adapters,
+		);
 		const exception_flags = bindings.exception_flags(callback);
 		return assertions.some((assertion) => this.observable_assertion(assertion, exception_flags, bindings));
 	}
@@ -107,10 +116,10 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 		if (callback === undefined) {
 			return false;
 		}
-		if (!ts.isArrowFunction(callback)) {
+		if (!this._declarations.callables.is_arrow_function(callback)) {
 			return false;
 		}
-		if (!ts.isBlock(callback.body)) {
+		if (!this._statements.loops.is_block(callback.body)) {
 			return false;
 		}
 		return this.contains_try_catch(callback.body);
@@ -125,9 +134,17 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 	}
 
 	/** Responsibilities: _Jest result-shape dependency initialization_. **/
-	public constructor(assertion_shape_rule: JestAssertionAnalysisContract) {
+	public constructor(
+		assertion_shape_rule: JestAssertionAnalysisContract,
+		expect_aliases: TypeScriptExpressionAliasesContract,
+		adapters: JestExceptionFlagAstAdapterDependencies,
+	) {
 		this._assertion_shape_rule = assertion_shape_rule;
-		this._expect_aliases = new TypeScriptExpressionAliases("expect", new TypeScriptObjectAliasDeclarationIndex());
+		this._expect_aliases = expect_aliases;
+		this._ast_adapters = adapters;
+		this._declarations = adapters.declarations;
+		this._statements = adapters.statements;
+		this._traversal = adapters.traversal;
 	}
 
 	/** Responsibilities: _type-only test identification_. **/

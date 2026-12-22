@@ -97,7 +97,7 @@ class PythonSysPathAttributeAliases(PythonSysPathAttributeAliasesContract):
             case ast.Attribute():
                 return f"{self._owner_key(owner.value, instance_receiver)}.{owner.attr}"
             case _:
-                return ast.dump(owner, include_attributes=False)
+                return self._node_index.ast_module_adapter().dump(owner, include_attributes=False)
 
     def _instance_scope(
         self,

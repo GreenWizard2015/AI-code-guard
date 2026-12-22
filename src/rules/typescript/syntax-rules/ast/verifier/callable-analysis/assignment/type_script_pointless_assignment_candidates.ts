@@ -1,4 +1,5 @@
 import type { Assignment } from "src/model_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _single assignment return detection_, _assignment-chain return detection_. **/
@@ -6,29 +7,28 @@ export class TypeScriptPointlessAssignmentCandidates {
 	private readonly _candidates: Assignment[];
 	private readonly _returned_name: string;
 	private readonly _function_initializer_kinds: ReadonlySet<ts.SyntaxKind>;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _initializer logical-operation check_. **/
 	private is_logical_expression(node: ts.Node): boolean {
-		if (!ts.isBinaryExpression(node)) {
-			return false;
-		}
-		if (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
-			return true;
-		}
-		if (node.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
-			return true;
-		}
-		return node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken;
+		return this._typescript.expression_construction.binary_expression(node).visit(
+			(expression) =>
+				expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+				expression.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+				expression.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _initializer identifier collection_. **/
 	private identifier_names(node: ts.Node): Set<string> {
 		const names = new Set<string>();
 		const visit = (child: ts.Node): void => {
-			if (ts.isIdentifier(child)) {
-				names.add(child.text);
-			}
-			ts.forEachChild(child, visit);
+			this._typescript.syntax.identifier(child).visit(
+				(identifier) => names.add(identifier.text),
+				() => undefined,
+			);
+			this._typescript.traversal.for_each_child(child, visit);
 		};
 		visit(node);
 		return names;
@@ -59,10 +59,12 @@ export class TypeScriptPointlessAssignmentCandidates {
 		candidates: Assignment[],
 		returned_name: string,
 		function_initializer_kinds: ReadonlySet<ts.SyntaxKind>,
+		typescript: TypeScriptModuleAdapterDependencies,
 	) {
 		this._candidates = candidates;
 		this._returned_name = returned_name;
 		this._function_initializer_kinds = function_initializer_kinds;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _single assignment state check_. **/

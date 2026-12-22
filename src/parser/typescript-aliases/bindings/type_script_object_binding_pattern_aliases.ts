@@ -3,10 +3,11 @@ import { TypeScriptObjectBindingElementAliases } from "src/parser/typescript-ali
 import type {
 	BindingAliasTraversalContract,
 	BindingPropertyNameResolverContract,
+	ResolvedStaticBindingQuery,
 } from "src/parser/typescript-aliases/protocols";
 import type { BindingAliasesContract } from "src/runtime_protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
-import type ts from "typescript";
+import ts from "typescript";
 
 /** Responsibilities: _object pattern state_, _object binding alias traversal_. **/
 export class TypeScriptObjectBindingPatternAliases implements BindingAliasTraversalContract {
@@ -14,6 +15,22 @@ export class TypeScriptObjectBindingPatternAliases implements BindingAliasTraver
 	private readonly _initializer: ts.ObjectLiteralExpression;
 	private readonly _property_names: BindingPropertyNameResolverContract;
 	private readonly _binding_aliases: BindingAliasesContract;
+
+	/** Responsibilities: _object binding element targets_. **/
+	private element_targets(element: ts.BindingElement): ResolvedStaticBindingQuery[] {
+		const element_aliases = new TypeScriptObjectBindingElementAliases(element, this._property_names);
+		const targets: ResolvedStaticBindingQuery[] = [];
+		for (const property of element_aliases.properties(this._initializer)) {
+			if (property.kind === ts.SyntaxKind.SpreadAssignment) {
+				targets.push({ binding: this._binding, current: property.expression });
+				continue;
+			}
+			for (const child of element_aliases.property_values(property)) {
+				targets.push({ binding: element.name, current: child });
+			}
+		}
+		return targets;
+	}
 
 	/** Responsibilities: _object binding pattern initialization_. **/
 	public constructor(
@@ -45,8 +62,7 @@ export class TypeScriptObjectBindingPatternAliases implements BindingAliasTraver
 			if (element.dotDotDotToken) {
 				continue;
 			}
-			const element_aliases = new TypeScriptObjectBindingElementAliases(element, this._binding, this._property_names);
-			if (application.append_all(element_aliases.targets(this._initializer))) {
+			if (application.append_all(this.element_targets(element))) {
 				changed = true;
 			}
 		}

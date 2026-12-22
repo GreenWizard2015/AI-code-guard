@@ -1,7 +1,9 @@
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import type { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { TypeScriptModuleExportsContext } from "src/module-resolution/exports/type_script_module_exports_context";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _cycle graph_, _export results_. **/
@@ -10,10 +12,16 @@ export class CyclicNamedExportFixture {
 	public readonly value_file = "/project/value.ts";
 	private readonly _resolver: TypeScriptModuleExportsContract;
 	private readonly _map_cache: SourceFileMapCache;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _scenario construction_. **/
-	public constructor() {
-		this._map_cache = new SourceFileMapCache();
+	public constructor(
+		map_cache: SourceFileMapCache,
+		path_adapter: NodePathAdapterProtocol,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
+		this._map_cache = map_cache;
+		this._path_adapter = path_adapter;
 		const cycle_file = "/project/cycle.ts";
 		const source_files = new Map([
 			[
@@ -31,12 +39,14 @@ export class CyclicNamedExportFixture {
 				ts.createSourceFile(this.value_file, "export const Value = 3;\n", ts.ScriptTarget.Latest, true),
 			],
 		]);
-		const resolver_context = new TypeScriptModuleExportsContext(
-			"/project",
-			this._map_cache.for_map(source_files),
-			false,
-			new InMemoryProjectSourceIO(new Map()),
-		);
+		const resolver_context = new TypeScriptModuleExportsContext({
+			project_root: "/project",
+			source_files: this._map_cache.for_map(source_files),
+			filesystem_fallback: false,
+			source_io: new InMemoryProjectSourceIO(new Map(), this._path_adapter),
+			path_adapter: this._path_adapter,
+			typescript,
+		});
 		this._resolver = resolver_context.module_exports();
 	}
 

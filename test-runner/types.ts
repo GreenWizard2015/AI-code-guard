@@ -1,6 +1,9 @@
 import type { SpawnSyncOptions, SpawnSyncReturns } from "node:child_process";
 import type { Writable } from "node:stream";
 import type { ReviewAgentSelection } from "src/task_review_types";
+import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 
 export type CommandResult = { status: number; error_message: string };
 export type CommandSpawnResult = SpawnSyncReturns<Buffer>;
@@ -48,6 +51,15 @@ export type PythonUnusedChecks = {
 export type QualityCheckRunOptions = {
 	readonly force_review: boolean;
 	readonly review_agent: ReviewAgentSelection;
+};
+
+export type QualityCheckProcessOptions = {
+	readonly project_root: string;
+	readonly command_runner: CommandRunnerContract;
+	readonly output: TestRunnerOutput;
+	readonly source_text: ProjectSourceIOContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly operating_system: NodeOperatingSystemAdapterProtocol;
 };
 
 export type QualityStageRequest = {

@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonModuleInstanceStatementContract
+from implementation.ast.protocols import (
+    PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
+    PythonModuleInstanceStatementContract,
+)
 from implementation.references.protocols import PythonReferenceAliasesContract
 from implementation.types import JsonObject
 
@@ -10,10 +14,17 @@ from implementation.types import JsonObject
 class PythonModuleInstanceAliasState:
     """Responsibilities: _module alias ownership_, _instance construction records_."""
 
-    def __init__(self, reference_aliases: PythonReferenceAliasesContract) -> None:
+    def __init__(
+        self,
+        reference_aliases: PythonReferenceAliasesContract,
+        source_adapter: PythonAstSourceAdapterProtocol,
+        node_index: PythonAstNodeIndexContract,
+    ) -> None:
         """Responsibilities: _module alias state initialization_."""
         self._aliases: dict[str, str] = {}
         self._reference_aliases: PythonReferenceAliasesContract = reference_aliases
+        self._source_adapter: PythonAstSourceAdapterProtocol = source_adapter
+        self._node_index: PythonAstNodeIndexContract = node_index
 
     def resolved_alias(self, name: str) -> str:
         """Responsibilities: _class alias chain resolution_."""
@@ -35,7 +46,7 @@ class PythonModuleInstanceAliasState:
         for target, target_value in target_values.items():
             match target_value:
                 case ast.Name() | ast.Attribute():
-                    self._aliases.update({target: self.resolved_alias(ast.unparse(target_value))})
+                    self._aliases.update({target: self.resolved_alias(self._source_adapter.unparse(target_value))})
                 case _:
                     self._aliases.pop(target, None)
 
@@ -45,9 +56,14 @@ class PythonModuleInstanceAliasState:
             case ast.Constant(value=None):
                 return []
         records: list[JsonObject] = []
-        for call in ast.walk(value):
+        pending = [value]
+        position = 0
+        while position < len(pending):
+            call = pending[position]
+            position += 1
             match call:
                 case ast.Call(func=ast.Name() | ast.Attribute()) as instance_call:
-                    constructor = self.resolved_alias(ast.unparse(instance_call.func))
+                    constructor = self.resolved_alias(self._source_adapter.unparse(instance_call.func))
                     records.append({"line": instance_call.lineno - 1, "constructor": constructor})
+            pending.extend(self._node_index.children(call))
         return records

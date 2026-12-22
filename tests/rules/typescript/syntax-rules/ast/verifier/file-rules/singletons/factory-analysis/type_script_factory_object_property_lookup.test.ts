@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptFactoryObjectPropertyLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_object_property_lookup";
 import ts from "typescript";
 
@@ -11,13 +12,16 @@ describe("factory object property lookup", () => {
 		const current = ts.factory.createObjectLiteralExpression([
 			ts.factory.createSpreadAssignment(ts.factory.createIdentifier("base")),
 		]);
-		const lookup = new TypeScriptFactoryObjectPropertyLookup(
-			current,
-			"create",
-			new Map([["base", base]]),
-			new TypeScriptExpressionNames(),
-			new Map(),
-		);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const lookup = new TypeScriptFactoryObjectPropertyLookup({
+			initializer: current,
+			property_name: "create",
+			object_sources: new Map([["base", base]]),
+			expression_names: new TypeScriptExpressionNames(),
+			collected_expressions: new Map(),
+			ast_adapters,
+		});
 
 		expect(lookup.source()).toBe("provider");
 	});
@@ -34,13 +38,16 @@ describe("factory object property lookup", () => {
 		const initializer = ts.factory.createObjectLiteralExpression([
 			ts.factory.createPropertyAssignment("create", callable),
 		]);
-		const lookup = new TypeScriptFactoryObjectPropertyLookup(
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const lookup = new TypeScriptFactoryObjectPropertyLookup({
 			initializer,
-			"create",
-			new Map(),
-			new TypeScriptExpressionNames(),
-			new Map(),
-		);
+			property_name: "create",
+			object_sources: new Map(),
+			expression_names: new TypeScriptExpressionNames(),
+			collected_expressions: new Map(),
+			ast_adapters,
+		});
 		const expressions = lookup.expressions();
 		const expression_list = Array.from(expressions.values());
 		expect(expression_list.map((expression) => expression.kind)).toEqual([ts.SyntaxKind.ArrowFunction]);

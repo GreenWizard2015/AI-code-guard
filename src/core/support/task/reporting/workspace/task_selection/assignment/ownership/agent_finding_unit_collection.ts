@@ -1,11 +1,9 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
-import { AgentPackageComponents } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_components";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type {
 	AgentFindingUnit,
 	AgentFindingUnitCollectionContract,
-	AgentPackageComponentsContract,
 	AgentPackageHistoryContract,
 	AgentPackageOwnershipContract,
 	AgentPackageUnitBuildRequest,
@@ -19,40 +17,6 @@ export class AgentFindingUnitCollection implements AgentFindingUnitCollectionCon
 	private readonly _history: AgentPackageHistoryContract;
 	private readonly _test_path_syntax: TestPathSyntaxContract;
 
-	/** Responsibilities: _file component index_. **/
-	private component_index(request: AgentPackageUnitBuildRequest): AgentPackageComponentsContract {
-		const components = new AgentPackageComponents();
-		for (const violation of request.violations) {
-			components.component(this._history.normalized_path(violation.file()));
-		}
-		for (const link of request.links) {
-			const test_file = this._history.normalized_path(link.test_file);
-			for (const production_file of link.production_files) {
-				components.link(test_file, this._history.normalized_path(production_file));
-			}
-		}
-		return components;
-	}
-
-	/** Responsibilities: _component violation map_. **/
-	private group_violations(
-		violations: readonly ViolationContract[],
-		components: AgentPackageComponentsContract,
-	): Map<string, ViolationContract[]> {
-		const grouped = new Map<string, ViolationContract[]>();
-		for (const violation of violations) {
-			const file = this._history.normalized_path(violation.file());
-			const component = components.component(file);
-			let group = grouped.get(component);
-			if (group === undefined) {
-				group = [];
-				grouped.set(component, group);
-			}
-			group.push(violation);
-		}
-		return grouped;
-	}
-
 	/** Responsibilities: _production violation selection_. **/
 	private counted_violations(grouped_findings: readonly ViolationContract[]): ViolationContract[] {
 		const counted: ViolationContract[] = [];
@@ -65,49 +29,26 @@ export class AgentFindingUnitCollection implements AgentFindingUnitCollectionCon
 		return counted;
 	}
 
-	/** Responsibilities: _priority frequency table_. **/
-	private priority_counts(counted_violations: readonly ViolationContract[]): Map<number, number> {
-		const counts = new Map<number, number>();
-		for (const violation of counted_violations) {
-			const priority = violation.priority();
-			counts.set(priority, (counts.get(priority) ?? 0) + 1);
-		}
-		return counts;
-	}
-
-	/** Responsibilities: _ordered component files_. **/
-	private component_paths(paths: readonly string[]): string[] {
-		const files: string[] = [];
-		files.push(...paths);
-		files.sort();
-		return files;
-	}
-
 	/** Responsibilities: _violation unit construction_. **/
 	private materialize_unit(
 		violations: readonly ViolationContract[],
-		component_members: readonly string[],
+		file: string,
 	): AgentFindingUnit {
-		const files = this.component_paths(component_members);
+		const files = [file];
 		const counted_violations = this.counted_violations(violations);
 		return {
 			files,
 			violations,
 			counted_violations,
-			counts_by_priority: this.priority_counts(counted_violations),
 			directories: this.directories(files),
 		};
 	}
 
-	/** Responsibilities: _violation unit collection_. **/
-	private materialize_units(
-		grouped_violations: ReadonlyMap<string, readonly ViolationContract[]>,
-		components_by_root: ReadonlyMap<string, readonly string[]>,
-	): AgentFindingUnit[] {
+	/** Responsibilities: _per-file unit collection_. **/
+	private materialize_units(grouped_violations: ReadonlyMap<string, readonly ViolationContract[]>): AgentFindingUnit[] {
 		const units: AgentFindingUnit[] = [];
-		for (const [root, violations] of grouped_violations) {
-			const component_members = components_by_root.get(root) ?? [];
-			units.push(this.materialize_unit(violations, component_members));
+		for (const [file, violations] of grouped_violations) {
+			units.push(this.materialize_unit(violations, file));
 		}
 		return units;
 	}
@@ -138,10 +79,18 @@ export class AgentFindingUnitCollection implements AgentFindingUnitCollectionCon
 		return units.sort((left, right) => this._ownership.compare_units(left, right));
 	}
 
-	/** Responsibilities: _component units_. **/
+/** Responsibilities: _agent unit collection_. **/
 	public units(request: AgentPackageUnitBuildRequest): AgentFindingUnit[] {
-		const components = this.component_index(request);
-		const grouped_violations = this.group_violations(request.violations, components);
-		return this.materialize_units(grouped_violations, components.groups());
+		const grouped_violations = new Map<string, ViolationContract[]>();
+		for (const violation of request.violations) {
+			const file = this._history.normalized_path(violation.file());
+			let file_violations = grouped_violations.get(file);
+			if (file_violations === undefined) {
+				file_violations = [];
+				grouped_violations.set(file, file_violations);
+			}
+			file_violations.push(violation);
+		}
+		return this.materialize_units(grouped_violations);
 	}
 }

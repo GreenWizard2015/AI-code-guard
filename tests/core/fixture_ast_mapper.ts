@@ -1,8 +1,9 @@
+import { AstClassNode, AstTypeKind, AstVisibility } from "src/types";
 import { LintFileName } from "src/core/context/lint_file_name";
 import { LintStageTimer } from "src/lint_stage_timer";
-import { ClassStructureReporter } from "src/metrics/class_structure_reporter";
-import { EMPTY_MUTATED_FIELDS } from "src/metrics/constants";
-import type { AstCallableNode, AstClassNode, AstTypeKind, AstVisibility } from "src/model/ast/normalized_ast_types";
+import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
+import { EMPTY_MUTATED_FIELDS } from "src/constants";
+import type { AstCallableNode } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { FixtureLists } from "tests/core/fixture-lists";
 import type { FixtureCallableNode, FixtureClassNode } from "tests/core/types";
@@ -103,6 +104,8 @@ export class FixtureAstMapper {
 			},
 			signature: {
 				statements: lists._statements,
+				exception_bindings: [],
+				local_bindings: [],
 				parameter_types: lists._parameter_types,
 				return_type: this.text_value(node.return_type),
 				argument_uses: lists._argument_uses,

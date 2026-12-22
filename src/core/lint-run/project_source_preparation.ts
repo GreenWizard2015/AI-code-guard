@@ -1,13 +1,13 @@
+import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import { PythonSourceFiles } from "src/core/context/python_source_files";
 import { TypeScriptSourceFiles } from "src/core/context/type_script_source_files";
-import { PYTHON_AST_STAGE_PREFIX } from "src/core/python-ast/constants";
 import type {
 	ProjectSourcePreparationContract,
 	ProjectSourcePreparationOptions,
 	PythonSourceBatchPreparation,
-} from "src/core/types";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
-import type ts from "typescript";
+	TypeScriptSourcePreparationResult,
+} from "src/core/project-context/types";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _TypeScript source parsing_, _Python source AST preparation_. **/
 export class ProjectSourcePreparation implements ProjectSourcePreparationContract {
@@ -19,11 +19,21 @@ export class ProjectSourcePreparation implements ProjectSourcePreparationContrac
 	}
 
 	/** Responsibilities: _TypeScript project source parsing_. **/
-	public typescript_source_files(): Map<string, ts.SourceFile> {
-		const { files, texts, stage_timer } = this._options;
+	public typescript_source_files(): TypeScriptSourcePreparationResult {
+		const { files, texts, stage_timer, ts_source_cache } = this._options;
 		return stage_timer.measure("startup.project-context.typescript-source-files", () => {
-			const source_files = new TypeScriptSourceFiles(files, texts);
-			return source_files.source_files();
+			const parser = new TypeScriptSourceFiles(
+				files,
+				texts,
+				ts_source_cache,
+				this._options.path_adapter,
+			);
+			const initial_parse_count = ts_source_cache.parsed_file_total();
+			const source_files = parser.source_files();
+			return {
+				source_files,
+				parsed_file_total: ts_source_cache.parsed_file_total() - initial_parse_count,
+			};
 		});
 	}
 

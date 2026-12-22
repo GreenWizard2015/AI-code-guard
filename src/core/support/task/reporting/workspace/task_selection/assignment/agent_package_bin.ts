@@ -6,30 +6,10 @@ import type {
 	AgentPackageBinEvaluationRequest,
 } from "src/task_selection_types";
 
-/** Responsibilities: _package membership_, _priority distribution_, _file capacity_. **/
+/** Responsibilities: _package membership_, _scope distribution_, _file capacity_. **/
 export class AgentPackageBin implements AgentPackageBinContract {
 	private readonly _number: number;
 	private readonly _units: AgentFindingUnit[];
-	private readonly _counts_by_priority: Map<number, number>;
-
-	/** Responsibilities: _priority count changes_. **/
-	private update_priority_counts(change: AgentPackageBinChange): void {
-		for (const [priority, count] of change.unit.counts_by_priority) {
-			const current_count = this._counts_by_priority.get(priority) ?? 0;
-			let next_count = current_count;
-			if (change.adding) {
-				next_count += count;
-			} else {
-				next_count -= count;
-			}
-			if (next_count === 0) {
-				this._counts_by_priority.delete(priority);
-			} else {
-				this._counts_by_priority.set(priority, next_count);
-			}
-		}
-	}
-
 	/** Responsibilities: _package file distribution_. **/
 	private file_balance_score(package_number: number, target_count: number, additional_count: number): number {
 		let next_count = this.file_count();
@@ -57,28 +37,10 @@ export class AgentPackageBin implements AgentPackageBinContract {
 		return additional;
 	}
 
-	/** Responsibilities: _priority distribution_. **/
-	private priority_balance_score(
-		package_number: number,
-		unit_priorities: ReadonlyMap<number, number>,
-		target_priorities: ReadonlyMap<number, number>,
-	): number {
-		let score = 0;
-		for (const [priority, target] of target_priorities) {
-			let priority_count = this._counts_by_priority.get(priority) ?? 0;
-			if (package_number === this._number) {
-				priority_count += unit_priorities.get(priority) ?? 0;
-			}
-			score += ((priority_count - target) / Math.max(1, target)) ** 2;
-		}
-		return score;
-	}
-
 	/** Responsibilities: _package-bin initialization_. **/
 	public constructor(package_number: number) {
 		this._number = package_number;
 		this._units = [];
-		this._counts_by_priority = new Map();
 	}
 
 	/** Responsibilities: _package number access_. **/
@@ -117,10 +79,7 @@ export class AgentPackageBin implements AgentPackageBinContract {
 
 	/** Responsibilities: _search state signature_. **/
 	public signature(): string {
-		const priorities = [...this._counts_by_priority.entries()];
-		priorities.sort(([left], [right]) => left - right);
-		const signature_parts = priorities.map(([priority, count]) => `${priority}=${count}`);
-		return `${this.file_count()}/${this.finding_count()}[${signature_parts.join(",")}]`;
+		return `${this.file_count()}/${this.finding_count()}`;
 	}
 
 	/** Responsibilities: _candidate balance scoring_. **/
@@ -128,12 +87,7 @@ export class AgentPackageBin implements AgentPackageBinContract {
 		const incoming_file_count = this.additional_file_count(request.unit);
 		const within_capacity = this.file_count() + incoming_file_count <= request.batch_size;
 		const file_score = this.file_balance_score(request.package_number, request.target_file_count, incoming_file_count);
-		const priority_score = this.priority_balance_score(
-			request.package_number,
-			request.unit.counts_by_priority,
-			request.target_priorities,
-		);
-		return { within_capacity, balance_score: file_score + priority_score };
+		return { within_capacity, balance_score: file_score };
 	}
 
 	/** Responsibilities: _package-bin reversible update_. **/
@@ -143,6 +97,5 @@ export class AgentPackageBin implements AgentPackageBinContract {
 		} else {
 			this._units.pop();
 		}
-		this.update_priority_counts(change);
 	}
 }

@@ -57,7 +57,7 @@ class PythonScopedTypeAliasNode:
                 case ast.Name() | ast.Attribute():
                     self._alias_index.add_alias(
                         target,
-                        ast.unparse(value),
+                        self._alias_index.source_adapter().unparse(value),
                         self._scope_owner(),
                         node.lineno,
                     )

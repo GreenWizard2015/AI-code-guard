@@ -1,22 +1,24 @@
-import { basename, relative } from "node:path";
+import type { DirectoryFacadeRulesContract } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { PYTHON_INDEX_MODULE, TYPESCRIPT_INDEX_MODULE } from "src/constants";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _directory facade classification_, _declaration and re-export validation_. **/
-export class DirectoryFacadeRules {
+export class DirectoryFacadeRules implements DirectoryFacadeRulesContract {
 	private readonly _facade_file_names: Set<string>;
 	private readonly _facade_rule: RuleContract;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _selection facade-like files directory_. **/
 	private facade_files(source_files: readonly string[]): readonly string[] {
 		if (source_files.length === 0) {
 			return [];
 		}
-		if (!source_files.every((file) => this._facade_file_names.has(basename(file)))) {
+		if (!source_files.every((file) => this._facade_file_names.has(this._path_adapter.basename(file)))) {
 			return [];
 		}
 		return source_files;
@@ -27,7 +29,7 @@ export class DirectoryFacadeRules {
 		if (!this.declarations(source_ast)) {
 			return [];
 		}
-		return [this._facade_rule.violation(relative(repo_root, file), 1)];
+		return [this._facade_rule.violation(this._path_adapter.relative(repo_root, file), 1)];
 	}
 
 	/** Responsibilities: _named declaration detection_. **/
@@ -46,9 +48,10 @@ export class DirectoryFacadeRules {
 
 	/** Responsibilities: _reporting normalization AST contains_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor() {
+	public constructor(path_adapter: NodePathAdapterProtocol) {
 		this._facade_file_names = new Set([PYTHON_PACKAGE_MARKER, TYPESCRIPT_INDEX_MODULE, PYTHON_INDEX_MODULE]);
 		this._facade_rule = new DiagnosticRule("facade-file-content");
+		this._path_adapter = path_adapter;
 	}
 	/** Responsibilities: _public operation_. **/
 	public declarations(ast: NormalizedAstFile): boolean {

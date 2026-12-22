@@ -9,8 +9,12 @@ from io import StringIO
 from pathlib import Path
 
 from performance.constants import TEXT_ENCODING
-from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO
+from performance.performance_adapters import (
+    PerformanceAdapters,
+    PerformancePathIdentityAdapter,
+)
 from performance.performance_report import PerformanceReport
+from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO
 
 if __name__ == "__main__":
     argument_parser = argparse.ArgumentParser(
@@ -19,7 +23,14 @@ if __name__ == "__main__":
     argument_parser.add_argument("snapshots", nargs="+", help="performance.md files or directories")
     argument_parser.add_argument("-o", "--output", type=Path, help="write Markdown to this file")
     options = argument_parser.parse_args()
-    report = PerformanceReport(options.snapshots, PathPerformanceSnapshotIO())
+    adapters = PerformanceAdapters(
+        PerformancePathIdentityAdapter(),
+    )
+    report = PerformanceReport(
+        options.snapshots,
+        PathPerformanceSnapshotIO(),
+        adapters,
+    )
     output = StringIO()
     status = report.write_report(output, sys.stderr)
     if status != 0:

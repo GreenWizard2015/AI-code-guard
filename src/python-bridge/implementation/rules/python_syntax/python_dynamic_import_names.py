@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import ast
 
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonReferenceAliasesContract,
@@ -117,7 +115,7 @@ class PythonDynamicImportNames:
         self._container_aliases: PythonContainerAliasesContract = options.container_aliases
         self._function_aliases: dict[str, str] = options.function_aliases
         self._references: PythonDynamicImportReferenceResolverContract = options.references
-        self._assignment_aliases: PythonReferenceAliasesContract = PythonReferenceAliases(PythonReferenceAliasState())
+        self._assignment_aliases: PythonReferenceAliasesContract = options.assignment_aliases
 
     def configure(self) -> None:
         """Responsibilities: _configuration dynamic import aliases_."""

@@ -3,6 +3,7 @@ import { describe, expect, test } from "@jest/globals";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("TypeScript expression aliases", () => {
@@ -19,9 +20,21 @@ describe("TypeScript expression aliases", () => {
 				expression = statement.expression;
 			}
 		}
-		const declaration_index = new TypeScriptObjectAliasDeclarationIndex();
-		const reflect_aliases = new TypeScriptExpressionAliases("Reflect", declaration_index);
-		const proxy_aliases = new TypeScriptExpressionAliases("Proxy", declaration_index);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const declaration_index = new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies());
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const reflect_aliases = new TypeScriptExpressionAliases(
+			"Reflect",
+			declaration_index,
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
+		const proxy_aliases = new TypeScriptExpressionAliases(
+			"Proxy",
+			declaration_index,
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const reflect_expression = reflect_aliases.unwrapped(expression);
 		const proxy_expression = proxy_aliases.unwrapped(expression);
 
@@ -43,7 +56,14 @@ describe("TypeScript expression aliases", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const aliases = new TypeScriptExpressionAliases("this", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"this",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const statement = source_file.statements.find(ts.isExpressionStatement);
 		let access: ts.Expression | undefined;
 		if (statement !== undefined) {
@@ -68,7 +88,14 @@ describe("TypeScript expression aliases", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const aliases = new TypeScriptExpressionAliases("this", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"this",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const statement = source_file.statements.find(ts.isExpressionStatement);
 		let access: ts.Expression | undefined;
 		if (statement !== undefined) {
@@ -93,13 +120,30 @@ describe("TypeScript expression aliases", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const aliases = new TypeScriptExpressionAliases("Reflect.construct", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"Reflect.construct",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const expressions = source_file.statements
 			.filter(ts.isExpressionStatement)
 			.map((statement) => statement.expression);
 		const resolved = expressions.map((expression) => aliases.receiver({ expression, node: source_file }));
 
-		expect(resolved).toEqual([true, true, false]);
+		expect({
+			expression_count: resolved.length,
+			wrapped_reflect_target: resolved[0],
+			string_index_reflect_target: resolved[1],
+			object_member_not_target: resolved[2],
+		}).toEqual({
+			expression_count: 3,
+			wrapped_reflect_target: true,
+			string_index_reflect_target: true,
+			object_member_not_target: false,
+		});
 	});
 
 	test("shares declaration inventories without sharing target aliases", () => {
@@ -109,9 +153,22 @@ describe("TypeScript expression aliases", () => {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const declaration_index = new TypeScriptObjectAliasDeclarationIndex();
-		const reflect_aliases = new TypeScriptExpressionAliases("Reflect", declaration_index);
-		const object_aliases = new TypeScriptExpressionAliases("Object", declaration_index);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const declaration_index = new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies());
+
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const reflect_aliases = new TypeScriptExpressionAliases(
+			"Reflect",
+			declaration_index,
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
+		const object_aliases = new TypeScriptExpressionAliases(
+			"Object",
+			declaration_index,
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		expect({
 			reflect_alias: reflect_aliases.receiver({
 				expression: ts.factory.createIdentifier("reflect_alias"),
@@ -146,7 +203,14 @@ describe("TypeScript expression aliases", () => {
 		);
 		const statement = source_file.statements.find(ts.isExpressionStatement);
 		assert.ok(statement);
-		const aliases = new TypeScriptExpressionAliases("target", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"target",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 		const first = aliases.unwrapped(statement.expression);
 		const second = aliases.unwrapped(statement.expression);
 
@@ -162,7 +226,14 @@ describe("TypeScript expression aliases", () => {
 		);
 		const statement = source_file.statements.find(ts.isExpressionStatement);
 		assert.ok(statement);
-		const aliases = new TypeScriptExpressionAliases("target", new TypeScriptObjectAliasDeclarationIndex());
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const aliases = new TypeScriptExpressionAliases(
+			"target",
+			new TypeScriptObjectAliasDeclarationIndex(ast_adapter_factory.dependencies()),
+			new TypeScriptExpressionNames(),
+			ast_adapters.expressions,
+		);
 
 		expect(aliases.unwrapped(statement.expression).getText(source_file)).toBe("target");
 	});

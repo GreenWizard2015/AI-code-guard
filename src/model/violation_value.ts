@@ -1,4 +1,5 @@
 import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
+import type { RuleScopeCategory } from "src/model/types";
 
 /** Responsibilities: _diagnostic value construction_, _diagnostic field access_, _line invariant validation_. **/
 export class ViolationValue implements ViolationContract {
@@ -32,8 +33,8 @@ export class ViolationValue implements ViolationContract {
 	public rule_id(): string {
 		return this._options.rule_id;
 	}
-	/** Responsibilities: _diagnostic priority access_. **/
-	public priority(): number {
-		return this._options.priority;
+	/** Responsibilities: _rule scope category access_. **/
+	public scope_category(): RuleScopeCategory {
+		return this._options.scope_category;
 	}
 }

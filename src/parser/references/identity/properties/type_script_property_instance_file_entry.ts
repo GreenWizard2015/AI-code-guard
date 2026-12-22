@@ -4,6 +4,9 @@ import type {
 	TypeScriptPropertyInstanceFileEntryContract,
 	TypeScriptPropertyInstanceFileEntryOptions,
 } from "src/parser/references/identity/properties/protocols";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptPropertySide } from "src/types";
 import ts from "typescript";
 
@@ -15,30 +18,38 @@ export class TypeScriptPropertyInstanceFileEntry implements TypeScriptPropertyIn
 	private readonly _imported_binding_files: ReadonlyMap<string, string>;
 	private readonly _files: Map<string, string>;
 	private readonly _declaration_predicates: DeclarationPredicatesContract;
+	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+	private readonly _expressions: TypeScriptAstExpressionShapeAdapterProtocol;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
 
 	/** Responsibilities: _property declaration name lookup_. **/
 	private instance_name(): string {
-		if (ts.isPropertyDeclaration(this._node) || ts.isPropertySignature(this._node)) {
-			if (ts.isIdentifier(this._node.name)) {
-				return this._node.name.text;
+		const node = this._node;
+		if (this._members.is_property_declaration(node) || this._members.is_property_signature(node)) {
+			if (node.name.kind === ts.SyntaxKind.Identifier) {
+				return node.name.text;
 			}
 			return "";
 		}
-		if (!ts.isParameter(this._node) || !this._declaration_predicates.parameter_property(this._node)) {
+		if (!this._members.is_parameter(node)) {
 			return "";
 		}
-		if (!ts.isIdentifier(this._node.name)) {
+		if (!this._declaration_predicates.parameter_property(node)) {
 			return "";
 		}
-		return this._node.name.text;
+		if (node.name.kind === ts.SyntaxKind.Identifier) {
+			return node.name.text;
+		}
+		return "";
 	}
 
 	/** Responsibilities: _property storage side classification_. **/
 	private property_side(): TypeScriptPropertySide {
-		if (!ts.isPropertyDeclaration(this._node)) {
+		const node = this._node;
+		if (!this._members.is_property_declaration(node)) {
 			return INSTANCE_PROPERTY_SIDE;
 		}
-		const modifiers = this._node.modifiers;
+		const modifiers = node.modifiers;
 		if (modifiers !== undefined && modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword)) {
 			return STATIC_PROPERTY_SIDE;
 		}
@@ -60,20 +71,48 @@ export class TypeScriptPropertyInstanceFileEntry implements TypeScriptPropertyIn
 
 	/** Responsibilities: _type reference registration_. **/
 	private append_reference_type(type: ts.TypeNode): void {
-		if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
-			this.append_file(type.typeName.text);
+		if (!this._type_nodes.is_type_reference(type)) {
+			return;
 		}
+		if (!this._expressions.is_identifier(type.typeName)) {
+			return;
+		}
+		this.append_file(type.typeName.text);
 	}
 
 	/** Responsibilities: _property annotation extraction_. **/
 	private append_type_reference(node: ts.Node): void {
-		if (!ts.isPropertyDeclaration(node) && !ts.isPropertySignature(node)) {
-			if (!ts.isParameter(node)) {
-				return;
-			}
+		if (this._members.is_property_declaration(node)) {
+			this.append_decl_type(node);
+			return;
 		}
-		if (node.type !== undefined) {
-			this.append_reference_type(node.type);
+		if (this._members.is_property_signature(node)) {
+			this.append_decl_type(node);
+			return;
+		}
+		if (this._members.is_parameter(node)) {
+			this.append_decl_type(node);
+		}
+	}
+
+	/** Responsibilities: _property declaration type traversal_. **/
+	private append_decl_type(node: ts.Node): void {
+		if (this._members.is_property_declaration(node)) {
+			if (node.type !== undefined) {
+				this.append_reference_type(node.type);
+			}
+			return;
+		}
+		if (this._members.is_property_signature(node)) {
+			if (node.type !== undefined) {
+				this.append_reference_type(node.type);
+			}
+			return;
+		}
+		if (this._members.is_parameter(node)) {
+			if (node.type !== undefined) {
+				this.append_reference_type(node.type);
+			}
 		}
 	}
 
@@ -85,6 +124,9 @@ export class TypeScriptPropertyInstanceFileEntry implements TypeScriptPropertyIn
 		this._imported_binding_files = options.imported_binding_files;
 		this._files = options.files;
 		this._declaration_predicates = options.declaration_predicates;
+		this._members = options.ast_adapters.declarations.members;
+		this._expressions = options.ast_adapters.expressions.shape;
+		this._type_nodes = options.ast_adapters.module_analysis.type_nodes;
 	}
 
 	/** Responsibilities: _property type import collection_. **/
@@ -94,12 +136,19 @@ export class TypeScriptPropertyInstanceFileEntry implements TypeScriptPropertyIn
 
 	/** Responsibilities: _property initializer import collection_. **/
 	public append_initializer(): void {
-		if (!ts.isPropertyDeclaration(this._node) && !ts.isParameter(this._node)) {
+		if (!this._members.is_property_declaration(this._node) && !this._members.is_parameter(this._node)) {
 			return;
 		}
 		const initializer = this._node.initializer;
-		if (initializer !== undefined && ts.isNewExpression(initializer) && ts.isIdentifier(initializer.expression)) {
-			this.append_file(initializer.expression.text);
+		if (initializer === undefined) {
+			return;
 		}
+		if (!this._expressions.is_new_expression(initializer)) {
+			return;
+		}
+		if (!this._expressions.is_identifier(initializer.expression)) {
+			return;
+		}
+		this.append_file(initializer.expression.text);
 	}
 }

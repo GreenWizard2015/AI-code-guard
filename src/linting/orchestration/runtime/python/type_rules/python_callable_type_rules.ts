@@ -1,11 +1,13 @@
+import { NamedLine } from "src/types";
 import { CALLABLE_TYPE_NAME, PYTHON_CALLABLE_TYPE_PREFIX } from "src/constants";
 import type { PythonRuleInput, PythonRuleSource } from "src/linting/types";
-import type { AstCallableNode, NamedLine } from "src/model/ast/normalized_ast_types";
+import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _callable annotation checks_, _callback contract limits_. **/
 export class PythonCallableTypeRules {

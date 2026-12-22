@@ -1,7 +1,9 @@
 import ast
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from implementation.ast.python_ast_tree import PythonAstTree
+from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
 
 
 class PythonClassNodeMetricsTest(unittest.TestCase):
@@ -24,13 +26,13 @@ class Cache:
 '''
 
         module = ast.parse(source)
-        class_tree = PythonAstTree(source, module)
+        class_tree = PythonAstTree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_metrics = class_nodes[0]
 
         documented_source = 'class Empty:\n    """Documentation only."""\n'
         documented_module = ast.parse(documented_source)
-        documented_tree = PythonAstTree(documented_source, documented_module)
+        documented_tree = PythonAstTree(documented_source, documented_module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         documented_nodes = documented_tree.class_nodes()
         documented_metrics = documented_nodes[0]
 
@@ -50,7 +52,7 @@ class Cache:
     second = 2
 '''
         module = ast.parse(source)
-        class_tree = PythonAstTree(source, module)
+        class_tree = PythonAstTree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_metrics = class_nodes[0]
 

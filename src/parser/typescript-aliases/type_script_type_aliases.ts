@@ -1,3 +1,12 @@
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
+import type {
+	TypeScriptModuleDeclarationStructureAdapterProtocol,
+	TypeScriptModuleMemberDeclarationAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptTypeAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
@@ -5,25 +14,39 @@ import ts from "typescript";
 export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 	private readonly _aliases: Map<string, string>;
 	private readonly _keyword_type_kinds: Set<ts.SyntaxKind>;
+	private readonly _type_operator_adapter: TypeScriptModuleDeclarationStructureAdapterProtocol;
+	private readonly _type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol;
+	private readonly _member_declaration_adapter: TypeScriptModuleMemberDeclarationAdapterProtocol;
+	private readonly _traversal_adapter: TypeScriptAstTraversalAdapterProtocol;
+
+	/** Responsibilities: _type alias target text_. **/
+	private alias_target_text(type_node: ts.TypeNode): string {
+		if (this._type_node_adapter.is_type_reference(type_node)) {
+			return type_node.getText();
+		}
+		if (this._keyword_type_kinds.has(type_node.kind)) {
+			return type_node.getText();
+		}
+		if (this._type_node_adapter.is_array_type(type_node)) {
+			return type_node.getText();
+		}
+		return this._type_operator_adapter.type_operator_node(type_node).visit(
+			(operator_node) => {
+				if (operator_node.operator === ts.SyntaxKind.ReadonlyKeyword) {
+					return operator_node.getText();
+				}
+				return "";
+			},
+			() => "",
+		);
+	}
 
 	/** Responsibilities: _resolution type alias target_. **/
 	private alias_target(statement: ts.Statement): string {
-		if (!ts.isTypeAliasDeclaration(statement)) {
-			return "";
-		}
-		if (ts.isTypeReferenceNode(statement.type) || this._keyword_type_kinds.has(statement.type.kind)) {
-			return statement.type.getText();
-		}
-		if (ts.isArrayTypeNode(statement.type)) {
-			return statement.type.getText();
-		}
-		if (!ts.isTypeOperatorNode(statement.type)) {
-			return "";
-		}
-		if (statement.type.operator === ts.SyntaxKind.ReadonlyKeyword) {
-			return statement.type.getText();
-		}
-		return "";
+		return this._member_declaration_adapter.type_alias_declaration(statement).visit(
+			(declaration) => this.alias_target_text(declaration.type),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _collection nested type aliases_. **/
@@ -34,10 +57,13 @@ export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 			if (node === undefined) {
 				continue;
 			}
-			if (ts.isTypeAliasDeclaration(node)) {
-				declarations.push(node);
-			}
-			node.forEachChild((child) => {
+			this._member_declaration_adapter.type_alias_declaration(node).visit(
+				(declaration) => {
+					declarations.push(declaration);
+				},
+				() => {},
+			);
+			this._traversal_adapter.for_each_child(node, (child) => {
 				pending.push(child);
 			});
 		}
@@ -65,7 +91,11 @@ export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 
 	/** Responsibilities: _collection aliases from source_. **/
 	/** Responsibilities: _field initialization_. **/
-	public constructor() {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._type_operator_adapter = ast_adapters.typescript.declaration_structure;
+		this._type_node_adapter = ast_adapters.module_analysis.type_nodes;
+		this._member_declaration_adapter = ast_adapters.typescript.member_declaration;
+		this._traversal_adapter = ast_adapters.compiler.traversal;
 		this._aliases = new Map<string, string>();
 		this._keyword_type_kinds = new Set([
 			ts.SyntaxKind.StringKeyword,

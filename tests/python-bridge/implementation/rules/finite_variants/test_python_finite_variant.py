@@ -5,6 +5,7 @@ import unittest
 
 from derived_module_fixture import DerivedModule
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
 from implementation.rules.finite_variants.finite_variant_mapping import FiniteVariantMapping
 from implementation.rules.finite_variants.python_finite_variant_index import (
@@ -18,7 +19,7 @@ class PythonFiniteVariantTest(unittest.TestCase):
     def test_returns_a_copy_of_members_and_its_discriminant(self) -> None:
         """Responsibilities: _variant snapshot result verification_."""
         tree = ast.parse("import enum\nclass Status(enum.Enum):\n    READY = 1\n    FAILED = 2\n")
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         index = PythonFiniteVariantIndex(node_index)
         index.add_source(tree)
@@ -50,7 +51,7 @@ class PythonFiniteVariantTest(unittest.TestCase):
                 ),
             ],
         )
-        index = PythonFiniteVariantIndex(PythonAstNodeIndex())
+        index = PythonFiniteVariantIndex(PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         index.add_source(tree)
 
@@ -66,7 +67,7 @@ class PythonFiniteVariantTest(unittest.TestCase):
 
     def test_unknown_variant_has_no_members_or_discriminant(self) -> None:
         """Responsibilities: _unknown variant result verification_."""
-        index = PythonFiniteVariantIndex(PythonAstNodeIndex())
+        index = PythonFiniteVariantIndex(PythonAstNodeIndex(PythonAstTraversalAdapter()))
         variant = index.variant("Missing")
 
         self.assertEqual(
@@ -95,7 +96,7 @@ class PythonFiniteVariantTest(unittest.TestCase):
             "        case _:\n"
             "            return TargetState.ERROR\n",
         )
-        node_index = PythonAstNodeIndex()
+        node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         node_index.nodes(tree)
         analysis = FiniteVariantMapping(tree, node_index, PythonAstParentMapIndex(node_index))
 

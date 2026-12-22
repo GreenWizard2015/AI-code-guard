@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessId } from "src/analysis_protocols";
 import {
 	AI_CODE_GUARD_DIRECTORY,
@@ -12,6 +12,8 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import type { ReviewAgentIdentityOptions } from "src/core/support/task/review-agent/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
 
@@ -23,26 +25,22 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 	private readonly _available: boolean;
 	private readonly _ownership_token: string;
 	private readonly _file_io: IOContract;
+	private readonly _boundary_failures: BoundaryFailureClassifier;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 
-	/** Responsibilities: _system failure code recognition_. **/
-	private system_failure(message: string): boolean {
-		const words = message.split(/[^A-Z0-9]+/u);
-		for (const word of words) {
-			if (SYSTEM_FAILURE_CODES.includes(word)) {
-				return true;
-			}
+	/** Responsibilities: _process stat parsing_. **/
+	private process_start_time(stat: string): string {
+		const command_end = stat.lastIndexOf(") ");
+		if (command_end < 0) {
+			return "";
 		}
-		return false;
+		const fields = stat.slice(command_end + 2).split(" ");
+		return fields.slice(19, 20).join("").trim();
 	}
 
 	/** Responsibilities: _process identity record parsing_. **/
 	private identity_from_stat(candidate: ProcessId, stat: string): ReviewAgentIdentityContract {
-		const command_end = stat.lastIndexOf(") ");
-		if (command_end < 0) {
-			return this.unavailable_identity(candidate);
-		}
-		const fields = stat.slice(command_end + 2).split(" ");
-		const start_time = fields.slice(19, 20).join("").trim();
+		const start_time = this.process_start_time(stat);
 		const boot_id = this._file_io.file("/proc/sys/kernel/random/boot_id").file_text().trim();
 		const available = start_time.length > 0 && boot_id.length > 0;
 		if (!available) {
@@ -55,6 +53,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			available: true,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 	}
 
@@ -67,13 +66,14 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			available: false,
 			file_io: this._file_io,
 			ownership_token: "",
+			path_adapter: this._path_adapter,
 		});
 	}
 
 	/** Responsibilities: _agent identity file removal_. **/
 	private remove_identity_file(execution: ReviewAgentProcessExecution): void {
 		const identity_file = this._file_io.file(
-			resolve(
+			this._path_adapter.resolve(
 				execution.root,
 				AI_CODE_GUARD_DIRECTORY,
 				REVIEW_DIRECTORY,
@@ -99,7 +99,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 
 	/** Responsibilities: _agent identity file publication_. **/
 	private write_identity_file(root: string, record: string): void {
-		const directory = resolve(
+		const directory = this._path_adapter.resolve(
 			root,
 			AI_CODE_GUARD_DIRECTORY,
 			REVIEW_DIRECTORY,
@@ -107,7 +107,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			REVIEW_AGENT_DIRECTORY,
 		);
 		this._file_io.create_directory(directory);
-		this._file_io.file(join(directory, String(this._pid))).write_text(record);
+		this._file_io.file(this._path_adapter.join(directory, String(this._pid))).write_text(record);
 	}
 
 	/** Responsibilities: _review-agent identity state_. **/
@@ -118,6 +118,8 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 		this._available = options.available;
 		this._ownership_token = options.ownership_token;
 		this._file_io = options.file_io;
+		this._path_adapter = options.path_adapter;
+		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 	}
 
 	/** Responsibilities: _current process identity_. **/
@@ -129,7 +131,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			const stat = this._file_io.file(`/proc/${process_id.value}/stat`).file_text();
 			return this.identity_from_stat(process_id, stat);
 		} catch (error) {
-			if (!this.system_failure(String(error))) {
+			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.System)) {
 				throw error;
 			}
 			return this.unavailable_identity(process_id);
@@ -151,6 +153,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			available,
 			file_io: this._file_io,
 			ownership_token,
+			path_adapter: this._path_adapter,
 		});
 	}
 
@@ -189,7 +192,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			const record = this.identity_record(serialized_identity, ownership_token);
 			this.write_identity_file(root, record);
 		} catch (error) {
-			if (!this.system_failure(String(error))) {
+			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.System)) {
 				throw error;
 			}
 			return String(error);
@@ -206,7 +209,7 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 			this.remove_identity_file(execution);
 			return "";
 		} catch (error) {
-			if (!this.system_failure(String(error))) {
+			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.System)) {
 				throw error;
 			}
 			return String(error);

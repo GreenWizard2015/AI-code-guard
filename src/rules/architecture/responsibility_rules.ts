@@ -3,16 +3,14 @@ import { MODULE_CLASS_KIND, MODULE_INTERFACE_KIND } from "src/constants";
 import type { ResponsibilityWordingCheckerContract } from "src/contracts/protocols/lint_runtime_protocols";
 import type { ResponsibilityTarget } from "src/contracts/protocols/lint_runtime_protocols";
 import type {
-	ResponsibilityCountContext,
-	ResponsibilityTargetContext,
-	ResponsibilityViolationContext,
-} from "src/contracts/types/responsibility_wording_types";
+	ResponsibilityCountContext, ResponsibilityTargetContext, ResponsibilityViolationContext, } from "src/contracts/types/responsibility_wording_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { ResponsibilityDocumentation } from "src/model/responsibility_documentation";
 import type { ResponsibilityValues } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _responsibility text parsing_, _documentation rule validation_. **/
 export class ResponsibilityRules {
@@ -110,15 +108,21 @@ export class ResponsibilityRules {
 	}
 
 	/** Responsibilities: _responsibility documentation validation_. **/
+	private missing_responsibility_line(line_context: ResponsibilityTargetContext, line_count: number): ResponsibilityValues {
+		const issue = line_count === 0 ? "missing a Responsibilities line" : "use exactly one Responsibilities line";
+		this.append_violation({ ...line_context, rule: this._rule, issue });
+		return { present: false, values: [], format_valid: false };
+	}
+
+	/** Responsibilities: _responsibility documentation validation_. **/
 	private documented_values(context: ResponsibilityTargetContext): ResponsibilityValues {
 		const documentation = new ResponsibilityDocumentation(context.target.documentation);
-		const line_count = documentation.line_count();
-		if (line_count !== 1) {
-			const issue = line_count === 0 ? "missing a Responsibilities line" : "use exactly one Responsibilities line";
-			this.append_violation({ ...context, rule: this._rule, issue });
-			return { present: false, values: [], format_valid: false };
+		const responsibility_lines = documentation.responsibility_lines();
+		if (responsibility_lines.length !== 1) {
+			return this.missing_responsibility_line(context, responsibility_lines.length);
 		}
-		const values = this.values_for_line(documentation.line());
+		const responsibility_line = responsibility_lines[0] ?? "";
+		const values = this.values_for_line(responsibility_line);
 		if (!values.format_valid) {
 			this.append_violation({
 				...context,

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.references.alias_types import (
     ExpandedContainerValues,
     SequenceExpression,
@@ -21,6 +22,8 @@ from implementation.references.protocols import (
 
 class PythonContainerValues:
     """Responsibilities: _sequence value expansion_, _nested value resolution_."""
+
+    _node_factory: PythonAstNodeFactoryAdapterProtocol
 
     def _sequence_values(
         self,
@@ -140,11 +143,7 @@ class PythonContainerValues:
         nested_expression = resolved.expression_node()
         match nested_expression:
             case ast.expr() as expression_value:
-                expression = ast.Attribute(
-                    value=expression_value,
-                    attr=value.attr,
-                    ctx=ast.Load(),
-                )
+                expression = self._node_factory.attribute_expression(expression_value, value.attr)
             case _:
                 return PythonContainerLookup(found_value=False, expression=value)
         return PythonContainerLookup(found_value=True, expression=expression)
@@ -154,11 +153,13 @@ class PythonContainerValues:
         state: PythonContainerAliasStateContract,
         keys: PythonContainerKeysContract,
         items: PythonContainerItemsContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _container expansion dependencies_."""
         self._state: PythonContainerAliasStateContract = state
         self._keys: PythonContainerKeysContract = keys
         self._items: PythonContainerItemsContract = items
+        self._node_factory: PythonAstNodeFactoryAdapterProtocol = node_factory
 
     def container_value(self, value: ast.Subscript) -> PythonContainerLookupContract:
         """Responsibilities: _container value resolution_."""

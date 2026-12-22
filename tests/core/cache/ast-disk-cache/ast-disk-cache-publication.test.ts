@@ -5,14 +5,16 @@ import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
 import { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { IntermittentMoveFileIO } from "tests/bridge/ts/core/cache/intermittent_move_file_io";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("AstDiskCache publication", () => {
 	test("publishes one record for a successful write", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), "ast-cache-single-record");
+		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-single-record");
 		const ast_model = new AstModel("python");
 		const source_file = fixture.path("module.py");
 		fixture.write(source_file, "value = 1\n");
-		const cache = new AstDiskCache(fixture._root, "project-a", fixture._identity, "typescript", fixture._file_io);
+		const cache = new AstDiskCache({ repo_root: fixture._root, project_identity: "project-a", analysis_identity: fixture._identity, cache_owner: "typescript", file_io: fixture._file_io, path_adapter: fixture._path_adapter, crypto_adapter: fixture._crypto_adapter, unique_token_adapter: fixture._unique_token_adapter });
 		cache.write(source_file, "value = 1\n", ast_model.empty_ast_file());
 		const cache_directory = join(fixture._root, ".ai-code-guard", "cache", "ast", "typescript");
 
@@ -20,10 +22,10 @@ describe("AstDiskCache publication", () => {
 	});
 
 	test("does not publish a record after a failed write", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), "ast-cache-failed-publication");
+		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-failed-publication");
 		const file_io = new IntermittentMoveFileIO(1);
 		const source_file = fixture.path("module.py");
-		const cache = new AstDiskCache(fixture._root, "project-a", fixture._identity, "python", file_io);
+		const cache = new AstDiskCache({ repo_root: fixture._root, project_identity: "project-a", analysis_identity: fixture._identity, cache_owner: "python", file_io, path_adapter: fixture._path_adapter, crypto_adapter: fixture._crypto_adapter, unique_token_adapter: fixture._unique_token_adapter });
 		const cache_directory = join(fixture._root, ".ai-code-guard", "cache", "ast", "python");
 		const ast_model = new AstModel("python");
 		const ast = ast_model.empty_ast_file();
@@ -39,10 +41,10 @@ describe("AstDiskCache publication", () => {
 	});
 
 	test("publishes one clean record when retrying after a failed write", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), "ast-cache-publication-retry");
+		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-publication-retry");
 		const file_io = new IntermittentMoveFileIO(1);
 		const source_file = fixture.path("module.py");
-		const cache = new AstDiskCache(fixture._root, "project-a", fixture._identity, "python", file_io);
+		const cache = new AstDiskCache({ repo_root: fixture._root, project_identity: "project-a", analysis_identity: fixture._identity, cache_owner: "python", file_io, path_adapter: fixture._path_adapter, crypto_adapter: fixture._crypto_adapter, unique_token_adapter: fixture._unique_token_adapter });
 		const cache_directory = join(fixture._root, ".ai-code-guard", "cache", "ast", "python");
 		const ast_model = new AstModel("python");
 		const ast = ast_model.empty_ast_file();

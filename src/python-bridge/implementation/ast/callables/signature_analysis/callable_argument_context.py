@@ -6,7 +6,7 @@ from implementation.ast.callables.signature_analysis.callable_decorator_metadata
     CallableDecoratorMetadata,
 )
 from implementation.ast.constants import BUILTIN_TYPES, PYTHON_DECORATORS_KEY
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.references.protocols import PythonScopedTypeAliasesContract
 from implementation.types import JsonObject, JsonValueList
 
@@ -17,12 +17,32 @@ class CallableArgumentContext:
     _node: ast.AST
     _node_index: PythonAstNodeIndexContract
     _type_aliases: PythonScopedTypeAliasesContract
+    _source_adapter: PythonAstSourceAdapterProtocol
     _arguments: list[ast.arg]
     _callable_name: str
     _decorator_names: list[str]
     _parameterized_case_count: int
     _static_method: bool
     _decorators_ready: bool
+
+    def _callable_parameters(self, callable_node: ast.AST) -> list[ast.arg]:
+        """Responsibilities: _callable parameter selection_."""
+        match callable_node:
+            case ast.FunctionDef() | ast.AsyncFunctionDef():
+                arguments = [
+                    *callable_node.args.posonlyargs,
+                    *callable_node.args.args,
+                    *callable_node.args.kwonlyargs,
+                ]
+                if callable_node.args.vararg:
+                    arguments.append(callable_node.args.vararg)
+                if callable_node.args.kwarg:
+                    arguments.append(callable_node.args.kwarg)
+                return arguments
+            case _:
+                raise TypeError(
+                    f"Expected a function AST node, received {type(callable_node).__name__}.",
+                )
 
     def _typed_argument(self, argument: ast.arg) -> list[JsonObject]:
         """Responsibilities: _typed callable parameter normalization_."""
@@ -48,7 +68,7 @@ class CallableArgumentContext:
         parameter_types: JsonValueList = []
         for argument in self._arguments:
             if argument.annotation is not None:
-                parameter_types.append(ast.unparse(argument.annotation))
+                parameter_types.append(self._source_adapter.unparse(argument.annotation))
         return parameter_types
 
     def _typed_arguments(self) -> JsonValueList:
@@ -98,7 +118,7 @@ class CallableArgumentContext:
 
     def _annotation_type(self, argument: ast.arg, annotation: ast.AST) -> str:
         """Responsibilities: _parameter annotation names_."""
-        type_name = ast.unparse(annotation)
+        type_name = self._source_adapter.unparse(annotation)
         match annotation:
             case ast.Name():
                 resolved_type = self._type_aliases.resolve(annotation.id, argument)
@@ -130,18 +150,23 @@ class CallableArgumentContext:
         node: ast.AST,
         node_index: PythonAstNodeIndexContract,
         type_aliases: PythonScopedTypeAliasesContract,
-        arguments: list[ast.arg],
+        source_adapter: PythonAstSourceAdapterProtocol,
     ) -> None:
         """Responsibilities: _callable signature ownership_."""
-        self._node: ast.AST = node
-        self._node_index: PythonAstNodeIndexContract = node_index
-        self._type_aliases: PythonScopedTypeAliasesContract = type_aliases
-        self._arguments: list[ast.arg] = arguments
+        self._node = node
+        self._node_index = node_index
+        self._type_aliases = type_aliases
+        self._source_adapter = source_adapter
+        self._arguments = []
         self._callable_name = ""
         self._decorator_names = []
         self._parameterized_case_count = 0
         self._static_method = False
         self._decorators_ready = False
+
+    def initialize_parameters(self) -> None:
+        """Responsibilities: _callable parameter initialization_."""
+        self._arguments = self._callable_parameters(self._node)
 
     def visibility(self) -> str:
         """Responsibilities: _Python method visibility classification_."""

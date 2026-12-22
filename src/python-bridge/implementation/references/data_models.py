@@ -4,14 +4,17 @@ import ast
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.references.alias_types import AssignmentAliasCache, TreeAliasCache
 from implementation.types import JsonObject
 
 if TYPE_CHECKING:
     from implementation.references.protocols import (
         PythonAnnotationResolverContract,
-        PythonReferenceBuilderContract,
-        PythonReferenceContextContract,
+        PythonReferenceCollectorOptionsContract,
+        PythonCallReturnsContract,
+        PythonCallReturnStateContract,
+        PythonReferenceStateContract,
     )
 
 
@@ -21,6 +24,17 @@ class PythonContainerItemRequest:
 
     expression: ast.AST
     key: str
+
+
+@dataclass(frozen=True)
+class PythonReferenceCollectorOptions:
+    """Responsibilities: _reference collector dependency bundle_."""
+
+    tree: ast.Module
+    call_returns: PythonCallReturnsContract
+    node_index: PythonAstNodeIndexContract
+    call_return_state: PythonCallReturnStateContract
+    state: PythonReferenceStateContract
 
 
 @dataclass
@@ -43,11 +57,3 @@ class PythonInstanceBindingSource:
     annotation_resolver: PythonAnnotationResolverContract
 
 
-@dataclass
-class PythonReferenceState:
-    """Responsibilities: _reference context storage_, _reference builder records_."""
-
-    context: PythonReferenceContextContract = field(init=False)
-    builder: PythonReferenceBuilderContract = field(init=False)
-    references: list[JsonObject] = field(default_factory=list)
-    current_owner: str = ""

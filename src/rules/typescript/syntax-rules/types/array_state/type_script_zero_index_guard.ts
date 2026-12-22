@@ -1,5 +1,6 @@
-import { UNDEFINED_TYPE_NAME } from "src/metrics/constants";
+import { UNDEFINED_TYPE_NAME } from "src/constants";
 import type { CallableStatementPredicate } from "src/runtime_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptNumericExpressionEvaluatorContract } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -9,17 +10,31 @@ export class TypeScriptZeroIndexGuard {
 	private readonly _guarded_names: WeakMap<ts.Expression, string>;
 	private readonly _zero_index_names: WeakMap<ts.Statement, readonly string[]>;
 	private readonly _numeric_evaluator: TypeScriptNumericExpressionEvaluatorContract;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _statement sibling lookup_. **/
 	private statements(statement_node: ts.Statement): readonly ts.Statement[] {
 		const parent = statement_node.parent;
-		if (ts.isSourceFile(parent) || ts.isBlock(parent) || ts.isModuleBlock(parent)) {
-			return parent.statements;
-		}
-		if (ts.isCaseClause(parent) || ts.isDefaultClause(parent)) {
-			return parent.statements;
-		}
-		return [];
+		return this._typescript.syntax.source_file(parent).visit(
+			(source) => source.statements,
+			() =>
+				this._typescript.statement.block(parent).visit(
+					(block) => block.statements,
+					() =>
+						this._typescript.statement.module_block(parent).visit(
+							(block) => block.statements,
+							() =>
+								this._typescript.statement.case_clause(parent).visit(
+									(clause) => clause.statements,
+									() =>
+										this._typescript.statement.default_clause(parent).visit(
+											(clause) => clause.statements,
+											(): readonly ts.Statement[] => [],
+										),
+								),
+						),
+			),
+		);
 	}
 
 	/** Responsibilities: _preceding statement match_. **/
@@ -38,28 +53,36 @@ export class TypeScriptZeroIndexGuard {
 
 	/** Responsibilities: _zero-index variable assignment_. **/
 	private zero_index_name(declaration: ts.VariableDeclaration): string {
-		if (!ts.isIdentifier(declaration.name) || declaration.initializer === undefined) {
-			return "";
-		}
-		const expression = this._numeric_evaluator.unwrap(declaration.initializer);
-		if (!ts.isElementAccessExpression(expression)) {
-			return "";
-		}
-		const index = expression.argumentExpression;
-		if (index === undefined || this._numeric_evaluator.value(index) !== 0) {
-			return "";
-		}
-		return declaration.name.text;
+		return this._typescript.syntax.identifier(declaration.name).visit(
+			 (identifier) => {
+				if (declaration.initializer === undefined) {
+					return "";
+				}
+				const expression = this._numeric_evaluator.unwrap(declaration.initializer);
+				return this._typescript.expression_construction.element_access_expression(expression).visit(
+					 (element_access) => {
+						const index = element_access.argumentExpression;
+						if (index !== undefined && this._numeric_evaluator.value(index) === 0) {
+							return identifier.text;
+						}
+						return "";
+					},
+					 () => "",
+				);
+			},
+			 () => "",
+		);
 	}
 
 	/** Responsibilities: _zero-index declarations in statement_. **/
 	private zero_index_names(candidate_statement: ts.Statement): readonly string[] {
-		if (!ts.isVariableStatement(candidate_statement)) {
-			return [];
-		}
-		return candidate_statement.declarationList.declarations
-			.map((declaration) => this.zero_index_name(declaration))
-			.filter((name) => name.length > 0);
+		return this._typescript.member_declaration.variable_statement(candidate_statement).visit(
+			 (variable_statement) =>
+				variable_statement.declarationList.declarations
+					.map((declaration) => this.zero_index_name(declaration))
+					.filter((name) => name.length > 0),
+			 () => [],
+		);
 	}
 
 	/** Responsibilities: _zero-index assignment lookup_. **/
@@ -77,13 +100,15 @@ export class TypeScriptZeroIndexGuard {
 		identifier_expression: ts.Expression,
 		undefined_expression: ts.Expression,
 	): string {
-		if (!ts.isIdentifier(identifier_expression)) {
-			return "";
-		}
-		if (undefined_expression.getText() !== UNDEFINED_TYPE_NAME) {
-			return "";
-		}
-		return identifier_expression.text;
+		return this._typescript.syntax.identifier(identifier_expression).visit(
+			(identifier) => {
+				if (undefined_expression.getText() === UNDEFINED_TYPE_NAME) {
+					return identifier.text;
+				}
+				return "";
+			},
+			 () => "",
+		);
 	}
 
 	/** Responsibilities: _strict undefined comparison name_. **/
@@ -100,14 +125,17 @@ export class TypeScriptZeroIndexGuard {
 
 	/** Responsibilities: _guard expression name resolution_. **/
 	private guarded_identifier(expression: ts.Expression): string {
-		if (!ts.isBinaryExpression(expression)) {
-			return "";
-		}
-		return this.strict_guard_name(expression);
+		return this._typescript.expression_construction.binary_expression(expression).visit(
+			 (binary) => this.strict_guard_name(binary),
+			 () => "",
+		);
 	}
 
 	/** Responsibilities: _zero-index guard initialization_. **/
-	public constructor(numeric_evaluator: TypeScriptNumericExpressionEvaluatorContract) {
+	public constructor(
+		numeric_evaluator: TypeScriptNumericExpressionEvaluatorContract,
+		typescript: TypeScriptModuleAdapterDependencies,
+	) {
 		this._strict_undefined_operators = new Set([
 			ts.SyntaxKind.ExclamationEqualsEqualsToken,
 			ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -115,6 +143,7 @@ export class TypeScriptZeroIndexGuard {
 		this._guarded_names = new WeakMap<ts.Expression, string>();
 		this._zero_index_names = new WeakMap<ts.Statement, readonly string[]>();
 		this._numeric_evaluator = numeric_evaluator;
+		this._typescript = typescript;
 	}
 
 	/** Responsibilities: _strict undefined guard name_. **/

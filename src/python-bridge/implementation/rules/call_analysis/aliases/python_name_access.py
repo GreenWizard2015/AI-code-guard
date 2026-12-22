@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 
 class PythonNameAccess:
     """Responsibilities: _name access modes_, _expression context matching_."""
+
+    _traversal: PythonAstTraversalAdapterProtocol
 
     def _matches(self, expression: ast.AST, context: type[ast.expr_context]) -> bool:
         """Responsibilities: _expression context matching_."""
@@ -24,12 +27,18 @@ class PythonNameAccess:
             case ast.FunctionDef() | ast.AsyncFunctionDef() | ast.Lambda():
                 return False
             case _:
-                return any(self._matches(child, context) for child in ast.iter_child_nodes(expression))
+                return any(self._matches(child, context) for child in self._traversal.children(expression))
 
-    def __init__(self, expression: ast.AST, name: str) -> None:
+    def __init__(
+        self,
+        expression: ast.AST,
+        name: str,
+        traversal: PythonAstTraversalAdapterProtocol,
+    ) -> None:
         """Responsibilities: _expression access state_."""
         self._expression: ast.AST = expression
         self._name: str = name
+        self._traversal = traversal
 
     def reads(self) -> bool:
         """Responsibilities: _name access state_."""

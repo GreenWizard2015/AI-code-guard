@@ -1,6 +1,9 @@
+import { NormalizedAstFile } from "src/types";
 import { dirname, join, resolve } from "node:path";
 import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
-import type { AstLanguage, NormalizedAstFile } from "src/model/ast/normalized_ast_types";
+import type { AstLanguage } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ANALYZER_FILES_V1 } from "tests/bridge/ts/core/constants";
@@ -11,6 +14,9 @@ export class AstDiskCacheFixture {
 	public readonly _analyzer_root: string;
 	public readonly _file_io: InMemoryFileIO;
 	public readonly _identity: ProjectAnalysisIdentity;
+	public readonly _crypto_adapter: NodeCryptoAdapterProtocol;
+	public readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	public readonly _path_adapter: NodePathAdapterProtocol;
 
 	/** Responsibilities: _analyzer source snapshot creation_. **/
 	private analyzer_source_files(root: string): ReadonlyMap<string, string> {
@@ -22,13 +28,21 @@ export class AstDiskCacheFixture {
 	}
 
 	/** Responsibilities: _virtual analyzer project construction_. **/
-	public constructor(file_io: InMemoryFileIO, project_name = "ast-cache") {
+	public constructor(file_io: InMemoryFileIO, crypto_adapter: NodeCryptoAdapterProtocol, path_adapter: NodePathAdapterProtocol, unique_token_adapter: NodeUniqueTokenAdapterProtocol, project_name = "ast-cache") {
 		const root = resolve("/virtual", project_name);
 		this._root = root;
 		this._analyzer_root = join(root, "analyzer");
 		this._file_io = file_io;
 		this._file_io.seed_files(this.analyzer_source_files(root));
-		this._identity = new ProjectAnalysisIdentity(this._file_io, this._analyzer_root);
+		this._crypto_adapter = crypto_adapter;
+		this._path_adapter = path_adapter;
+		this._unique_token_adapter = unique_token_adapter;
+		this._identity = new ProjectAnalysisIdentity(
+			this._file_io,
+			this._crypto_adapter,
+			this._path_adapter,
+			this._analyzer_root,
+		);
 	}
 
 	/** Responsibilities: _virtual project path construction_. **/
@@ -49,9 +63,19 @@ export class AstDiskCacheFixture {
 		source_text: string,
 		language: AstLanguage,
 		ast: NormalizedAstFile,
+		project_identity = "project-a",
 	): AstDiskCache {
 		this.write(source_file, source_text);
-		const cache = new AstDiskCache(this._root, "project-a", this._identity, language, this._file_io);
+		const cache = new AstDiskCache({
+			repo_root: this._root,
+			project_identity,
+			analysis_identity: this._identity,
+			cache_owner: language,
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+			crypto_adapter: this._crypto_adapter,
+			unique_token_adapter: this._unique_token_adapter,
+		});
 		cache.write(source_file, source_text, ast);
 		return cache;
 	}

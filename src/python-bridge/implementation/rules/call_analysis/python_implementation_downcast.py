@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstTraversalAdapterProtocol
 from implementation.rules.call_analysis.data_models import PythonImplementationDowncastCandidate
 from implementation.rules.call_analysis.options_protocols import PythonImplementationDowncastCandidateContract
 from implementation.rules.call_analysis.python_structural_member_index import (
@@ -24,6 +24,7 @@ class PythonImplementationDowncast:
     _contracts: PythonStructuralMemberIndex
     _node_index: PythonAstNodeIndexContract
     _binding_index: PythonNameBindingIndexContract
+    _traversal: PythonAstTraversalAdapterProtocol
 
     def _function(self, node: ast.AST) -> ast.AST:
         """Responsibilities: _nearest callable lookup_."""
@@ -74,7 +75,7 @@ class PythonImplementationDowncast:
         owner = self._function(branch)
         if owner is self._tree:
             return False
-        for node in ast.walk(branch):
+        for node in self._traversal.walk(branch):
             if self._function(node) is not owner:
                 continue
             if self._matches_implementation_member(node, receiver, methods):
@@ -150,6 +151,7 @@ class PythonImplementationDowncast:
         tree: ast.AST,
         node_index: PythonAstNodeIndexContract,
         binding_index: PythonNameBindingIndexContract,
+        traversal: PythonAstTraversalAdapterProtocol,
     ) -> None:
         """Responsibilities: _analysis state initialization_."""
         self._tree = tree
@@ -157,6 +159,7 @@ class PythonImplementationDowncast:
         self._node_index = node_index
         self._contracts = PythonStructuralMemberIndex(tree, node_index)
         self._binding_index = binding_index
+        self._traversal = traversal
 
     def prepare(self) -> None:
         """Responsibilities: _AST parent indexing_."""

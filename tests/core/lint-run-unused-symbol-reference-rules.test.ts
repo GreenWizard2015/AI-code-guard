@@ -1,12 +1,26 @@
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("unused symbol references", () => {
 	test("reports unused fields declared by TypeScript types and interfaces", () => {
-		const fixture = new TestFixture();
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const project_context_adapters_1 = adapter_fixture_1.adapters();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
 		const files = {
 			"contracts.ts": [
 				"export type UnusedType = {",
@@ -26,7 +40,7 @@ describe("unused symbol references", () => {
 			].join("\n"),
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			configuration,
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -43,7 +57,7 @@ describe("unused symbol references", () => {
 		]);
 	});
 	test("reports public fields referenced only by tests in both languages", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"source.ts": "export class Service { public value = 1; }",
 			"tests/service.test.ts": "import { Service } from '../source'; const service = new Service(); service.value;",
@@ -51,7 +65,7 @@ describe("unused symbol references", () => {
 			"tests/test_service.py": "from source import Service\nservice = Service()\nservice.value",
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -62,13 +76,13 @@ describe("unused symbol references", () => {
 	});
 
 	test("does not let an unrelated same-name local reference hide a declaration", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"dead.ts": "export class Widget {}\n",
 			"other.ts": "export function read(Widget: number): number { return Widget; }\n",
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -82,7 +96,7 @@ describe("unused symbol references", () => {
 	});
 
 	test("keeps imported symbol usage scoped to matching definition names", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const definitions = Array.from({ length: 40 }, (_, index) => `export const UNUSED_${index} = ${index};`);
 		const files = {
 			"definitions.ts": definitions.concat("export const USED_VALUE = 1;").join("\n"),
@@ -91,7 +105,7 @@ describe("unused symbol references", () => {
 			),
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -104,7 +118,7 @@ describe("unused symbol references", () => {
 	});
 
 	test("does not let a parameter shadowing a class hide its unused diagnostic", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"dead.ts": "export class Widget {}\nexport const LIVE = 1;\n",
 			"use.ts": [
@@ -113,7 +127,7 @@ describe("unused symbol references", () => {
 			].join("\n"),
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -127,7 +141,7 @@ describe("unused symbol references", () => {
 	});
 
 	test("includes nested function parameters in shadow intervals", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"dead.ts": "export class Widget {}\nexport const LIVE = 1;\n",
 			"use.ts": [
@@ -139,7 +153,7 @@ describe("unused symbol references", () => {
 			].join("\n"),
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -151,7 +165,7 @@ describe("unused symbol references", () => {
 	});
 
 	test("matches repeated parameter names across disjoint function intervals", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const functions = Array.from(
 			{ length: 80 },
 			(_, index) => `export function shadow_${index}(Widget: number): number { return Widget; }`,
@@ -161,7 +175,7 @@ describe("unused symbol references", () => {
 			"use.ts": "import { LIVE } from './dead'; export const used = LIVE;\n",
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -173,13 +187,13 @@ describe("unused symbol references", () => {
 	});
 
 	test("does not share field usage between unrelated classes", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
 			"dead.ts": "export class Dead { public value = 1; }\n",
 			"other.ts": "export function read(value: { value: number }): number { return value.value; }\n",
 		};
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration(new SourceText(), new NodeFileIO(process.cwd())),
+			fixture.lint_configuration(),
 			files,
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,

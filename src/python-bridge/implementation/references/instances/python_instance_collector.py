@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.instances.python_instance_bindings import (
     PythonInstanceBindings,
@@ -65,6 +65,7 @@ class PythonInstanceCollector(ast.NodeVisitor):
         tree: ast.Module,
         context: PythonReferenceContextContract,
         node_index: PythonAstNodeIndexContract,
+        node_factory: PythonAstNodeFactoryAdapterProtocol,
     ) -> None:
         """Responsibilities: _initialization AST context node_."""
         self._tree: ast.Module = tree
@@ -72,6 +73,7 @@ class PythonInstanceCollector(ast.NodeVisitor):
         self._binding_recorder: PythonInstanceBindingsContract = PythonInstanceBindings(
             context,
             node_index,
+            node_factory,
         )
         self._current_owner = ""
         self._receiver_owner = ""

@@ -1,14 +1,34 @@
 import ts from "typescript";
 
-import type { AstSourceSpan, AstTypeMemberRecord, AstTypeMembers } from "src/model/ast/normalized_ast_types";
 import type { TypeScriptAstDeclarationMetadataOptions, TypeScriptMetadataSpans } from "src/model/types";
 import type { TypeMember } from "src/parser/types";
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstDeclarationAdapterDependencies,
+	TypeScriptAstExpressionAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstSourceSpan, AstTypeMemberRecord, AstTypeMembers } from "src/types";
 
 /** Responsibilities: _TypeScript declaration spans_, _type-member metadata_. **/
 export class TypeScriptAstDeclarationMetadata {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _stage_timer: LintStageTimerContract;
+	private readonly _declarations: TypeScriptAstDeclarationAdapterDependencies;
+	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
+	private readonly _type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
+
+	/** Responsibilities: _referenced type-name extraction_. **/
+	private referenced_type_name(type_node: ts.TypeNode): string {
+		if (!this._type_nodes.is_type_reference(type_node)) {
+			return "";
+		}
+		if (!this._expressions.shape.is_identifier(type_node.typeName)) {
+			return "";
+		}
+		return type_node.typeName.text;
+	}
 
 	/** Responsibilities: _declaration source range_. **/
 	private statement_span(statement: ts.Statement): AstSourceSpan {
@@ -27,14 +47,16 @@ export class TypeScriptAstDeclarationMetadata {
 		const spans: AstSourceSpan[] = [];
 		const collect = (statements: readonly ts.Statement[]): void => {
 			for (const statement of statements) {
-				if (ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0) {
-					spans.push(this.statement_span(statement));
+				if (this._declarations.members.is_variable_statement(statement)) {
+					if ((statement.declarationList.flags & ts.NodeFlags.Const) !== 0) {
+						spans.push(this.statement_span(statement));
+					}
 					continue;
 				}
-				if (!ts.isModuleDeclaration(statement) || statement.body === undefined) {
+				if (!this._declarations.named.is_module_declaration(statement) || statement.body === undefined) {
 					continue;
 				}
-				if (ts.isModuleBlock(statement.body)) {
+				if (this._declarations.named.is_module_block(statement.body)) {
 					collect(statement.body.statements);
 				}
 			}
@@ -43,30 +65,39 @@ export class TypeScriptAstDeclarationMetadata {
 		return spans;
 	}
 
+	/** Responsibilities: _named type-member declaration_. **/
+	private named_type_member(name: ts.PropertyName, type_node: ts.TypeNode): TypeMember[] {
+		if (!this._expressions.shape.is_identifier(name)) {
+			return [];
+		}
+		const type_name = this.referenced_type_name(type_node);
+		return [{ name: name.text, type: type_name }];
+	}
+
 	/** Responsibilities: _type-member declaration_. **/
 	private type_member(member: ts.TypeElement): TypeMember[] {
-		if (!ts.isPropertySignature(member) && !ts.isMethodSignature(member)) {
-			return [];
+		if (this._declarations.members.is_property_signature(member)) {
+			if (member.type === undefined) {
+				return [];
+			}
+			return this.named_type_member(member.name, member.type);
 		}
-		if (member.name === undefined) {
-			return [];
+		if (this._declarations.members.is_method_signature(member)) {
+			if (member.type === undefined) {
+				return [];
+			}
+			return this.named_type_member(member.name, member.type);
 		}
-		if (!ts.isIdentifier(member.name)) {
-			return [];
-		}
-		if (member.type === undefined) {
-			return [];
-		}
-		let type_name = "";
-		if (ts.isTypeReferenceNode(member.type) && ts.isIdentifier(member.type.typeName)) {
-			type_name = member.type.typeName.text;
-		}
-		return [{ name: member.name.text, type: type_name }];
+		return [];
 	}
 
 	/** Responsibilities: _declared type members_. **/
 	private type_member_types(declaration: ts.Node): AstTypeMemberRecord {
-		if (!ts.isTypeLiteralNode(declaration) && !ts.isInterfaceDeclaration(declaration)) {
+		if (this._type_nodes.is_type_literal(declaration)) {
+			const members = declaration.members.flatMap((member) => this.type_member(member));
+			return new Map(members.map((member) => [member.name, member.type]));
+		}
+		if (!this._declarations.named.is_interface_declaration(declaration)) {
 			return new Map();
 		}
 		const members = declaration.members.flatMap((member) => this.type_member(member));
@@ -77,7 +108,11 @@ export class TypeScriptAstDeclarationMetadata {
 	private module_type_spans(): AstSourceSpan[] {
 		const spans: AstSourceSpan[] = [];
 		for (const statement of this._source_file.statements) {
-			if (ts.isTypeAliasDeclaration(statement) || ts.isEnumDeclaration(statement)) {
+			if (this._declarations.named.is_type_alias(statement)) {
+				spans.push(this.statement_span(statement));
+				continue;
+			}
+			if (this._declarations.named.is_enum_declaration(statement)) {
 				spans.push(this.statement_span(statement));
 			}
 		}
@@ -88,7 +123,7 @@ export class TypeScriptAstDeclarationMetadata {
 	private module_protocol_spans(): AstSourceSpan[] {
 		const spans: AstSourceSpan[] = [];
 		for (const statement of this._source_file.statements) {
-			if (ts.isInterfaceDeclaration(statement)) {
+			if (this._declarations.named.is_interface_declaration(statement)) {
 				spans.push(this.statement_span(statement));
 			}
 		}
@@ -96,20 +131,26 @@ export class TypeScriptAstDeclarationMetadata {
 	}
 
 	/** Responsibilities: _TypeScript declaration metadata inputs_. **/
-	public constructor(options: TypeScriptAstDeclarationMetadataOptions) {
+	public constructor(options: TypeScriptAstDeclarationMetadataOptions, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._source_file = options.source_file;
 		this._stage_timer = options.stage_timer;
+		this._declarations = ast_adapters.declarations;
+		this._expressions = ast_adapters.expressions;
+		this._type_nodes = ast_adapters.module_analysis.type_nodes;
 	}
 
 	/** Responsibilities: _source type-member index_. **/
 	public collect_type_members(): AstTypeMembers {
 		const members: AstTypeMembers = new Map();
 		for (const statement of this._source_file.statements) {
-			if (ts.isInterfaceDeclaration(statement)) {
+			if (this._declarations.named.is_interface_declaration(statement)) {
 				members.set(statement.name.text, this.type_member_types(statement));
 				continue;
 			}
-			if (ts.isTypeAliasDeclaration(statement) && ts.isTypeLiteralNode(statement.type)) {
+			if (!this._declarations.named.is_type_alias(statement)) {
+				continue;
+			}
+			if (this._type_nodes.is_type_literal(statement.type)) {
 				members.set(statement.name.text, this.type_member_types(statement.type));
 			}
 		}

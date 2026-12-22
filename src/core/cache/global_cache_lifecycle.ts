@@ -1,13 +1,14 @@
-import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { BoundaryFailureCategory, type SystemFailureClassificationContract } from "src/analysis_protocols";
 import type {
 	CachePublicationAttempt,
 	CallableCacheCleanupFailureHandler,
+	GlobalCacheLifecycleOptions,
 	GlobalAnalysisCacheCleanupRequest,
 	GlobalAnalysisCacheWriterIdentity,
 } from "src/core/cache/types";
 import type { FileEntry, IOContract } from "src/io/protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _global cache cleanup_, _temporary file ownership_, _cache record publication_. **/
 export class GlobalCacheLifecycle {
@@ -16,6 +17,8 @@ export class GlobalCacheLifecycle {
 	private readonly _failure_classification: SystemFailureClassificationContract;
 	private readonly _temporary_write_paths: Set<string>;
 	private readonly _preserve_publication_failure: boolean;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _temporary writer identity_. **/
 	private writer_identity(entry_name: string): GlobalAnalysisCacheWriterIdentity {
@@ -96,7 +99,7 @@ export class GlobalCacheLifecycle {
 		if (!entry.is_file) {
 			return;
 		}
-		const entry_path = join(this._cache_directory, entry.name);
+		const entry_path = this._path_adapter.join(this._cache_directory, entry.name);
 		const writer = this.writer_identity(entry.name);
 		if (writer.recognized) {
 			if (!this.writer_is_active(entry_path, writer.process_id)) {
@@ -166,18 +169,14 @@ export class GlobalCacheLifecycle {
 	}
 
 	/** Responsibilities: _cache lifecycle state_. **/
-	public constructor(
-		cache_directory: string,
-		file_io: IOContract,
-		failure_classification: SystemFailureClassificationContract,
-		temporary_write_paths: Set<string>,
-		preserve_publication_failure = false,
-	) {
-		this._cache_directory = cache_directory;
-		this._file_io = file_io;
-		this._failure_classification = failure_classification;
-		this._temporary_write_paths = temporary_write_paths;
-		this._preserve_publication_failure = preserve_publication_failure;
+	public constructor(options: GlobalCacheLifecycleOptions) {
+		this._cache_directory = options.cache_directory;
+		this._file_io = options.file_io;
+		this._failure_classification = options.failure_classification;
+		this._temporary_write_paths = options.temporary_write_paths;
+		this._path_adapter = options.path_adapter;
+		this._unique_token_adapter = options.unique_token_adapter;
+		this._preserve_publication_failure = options.preserve_publication_failure;
 	}
 
 	/** Responsibilities: _global cache record cleanup_. **/
@@ -192,7 +191,7 @@ export class GlobalCacheLifecycle {
 		if (!this.prepare_publication(record_path)) {
 			return;
 		}
-		const temporary_path = `${record_path}.${process.pid}.${randomUUID()}.tmp`;
+		const temporary_path = `${record_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.tmp`;
 		this._temporary_write_paths.add(temporary_path);
 		try {
 			this.publish_record({ temporary_path, record_path, contents });

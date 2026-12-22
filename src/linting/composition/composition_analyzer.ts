@@ -1,14 +1,13 @@
 import { MAX_COMPOSITION_DEPTH, MAX_CONSTRUCTOR_DEPENDENCIES, TYPESCRIPT_LANGUAGE } from "src/constants";
 import type {
-	CompositionChainContract,
-	CompositionComponentsContract,
-} from "src/contracts/protocols/composition_protocols";
+	CompositionChainContract, CompositionComponentsContract, } from "src/contracts/protocols/composition_protocols";
 import { CompositionChain } from "src/linting/composition/components/composition_chain";
 import { CompositionComponents } from "src/linting/composition/components/composition_components";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ClassGraph, CodeClass } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, RuleParameters } from "src/types";
+import { RuleParameterName } from "src/types";
+import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _composition depth analysis_, _dependency count diagnostics_. **/
 export class CompositionAnalyzer {

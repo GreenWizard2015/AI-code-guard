@@ -1,31 +1,36 @@
 import { ContextSourceRecordSet } from "src/core/context/context_source_record_set";
+import type { TypeScriptSourceFileCacheAdapterProtocol } from "src/core/context/type_script_source_file_cache_types";
+import type { ContextSourceRecordSetContract } from "src/core/context/types";
 import { ProjectSourcePreparation } from "src/core/lint-run/project_source_preparation";
 import { LintProjectContextStore } from "src/core/project-context/lint_project_context_store";
 import { ProjectTextSnapshot } from "src/core/project-context/project_text_snapshot";
-import { TypeScriptReadyRulePrepass } from "src/core/project-context/type_script_ready_rule_prepass";
 import type {
+	LintProjectContextCreatorOptions,
 	LintProjectContextSnapshot,
 	ProjectContextAssemblyOptions,
 	ProjectContextSourcePreparationOptions,
 	ProjectTextSnapshotOptions,
 	SourceRecordCreationOptions,
-} from "src/core/types";
+} from "src/core/project-context/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import type { IOContract } from "src/io/protocols";
-import type { NormalizedAstFile } from "src/model/ast/normalized_ast_types";
 import type { LintProjectContextRequest } from "src/project_analysis_types";
 import type { PythonAstDataContract } from "src/python_protocols";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ContextSourceRecordsOptions } from "src/source_types";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _source language preparation_, _AST integration_, _project context assembly_. **/
 export class LintProjectContextCreator {
-	private readonly _source_record_factory: ContextSourceRecordSet;
+	private readonly _source_record_factory: ContextSourceRecordSetContract;
 	private readonly _source_io: ProjectSourceIOContract;
 	private readonly _python_ast_parser: PythonAstDataContract;
+	private readonly _ts_source_cache: TypeScriptSourceFileCacheAdapterProtocol;
+	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _original source-record order restoration_. **/
 	private ordered_source_records(
@@ -69,7 +74,7 @@ export class LintProjectContextCreator {
 		try {
 			const typescript_files = files.filter((file) => source_files.has(file));
 			const python_files = files.filter((file) => !source_files.has(file));
-			const prepared_typescript_records = this.prepared_typescript_records(options, typescript_files);
+			const prepared_typescript_records = this.source_records(options, [...typescript_files], new Map());
 			const python_file_asts = options.source_preparation.complete_python_ast(options.python_batch);
 			const python_records = this.source_records(options, python_files, python_file_asts);
 			completed = true;
@@ -81,28 +86,16 @@ export class LintProjectContextCreator {
 		}
 	}
 
-	/** Responsibilities: _ready TypeScript rule preparation_. **/
-	private prepared_typescript_records(
-		options: ProjectContextAssemblyOptions,
-		files: readonly string[],
-	): LintSourceRecordData[] {
-		const records = this.source_records(options, [...files], new Map());
-		const prepass = new TypeScriptReadyRulePrepass(options.repo_root, options.source_io, options.stage_timer);
-		return options.stage_timer.measure("startup.project-context.typescript-ready-rules", () =>
-			prepass.prepare(records),
-		);
-	}
-
 	/** Responsibilities: _project context assembly_. **/
 	private project_context(
 		assembly: ProjectContextAssemblyOptions,
 		source_io: ProjectSourceIOContract,
 	): LintProjectContextContract {
-		const { files, source_files, stage_timer } = assembly;
+		const { files, stage_timer } = assembly;
 		const sources = stage_timer.measure("startup.project-context.source-records", () =>
 			this.assemble_source_records(assembly),
 		);
-		const statistics = this._source_record_factory.statistics(files, source_files);
+		const statistics = this._source_record_factory.statistics(files, assembly.typescript_parses);
 		return stage_timer.measure(
 			"startup.project-context.context-store",
 			() => new LintProjectContextStore(sources, statistics, source_io),
@@ -127,7 +120,7 @@ export class LintProjectContextCreator {
 					snapshot.set(file, source_text);
 				}
 			}
-			return new InMemoryProjectSourceIO(snapshot);
+			return new InMemoryProjectSourceIO(snapshot, this._path_adapter);
 		}
 		return this._source_io;
 	}
@@ -138,13 +131,21 @@ export class LintProjectContextCreator {
 			files: options.files,
 			texts: options.texts,
 			repo_root: options.repo_root,
+			path_adapter: this._path_adapter,
 			stage_timer: options.stage_timer,
 			virtual_project: options.virtual_project,
 			python_ast_parser: this._python_ast_parser,
+			ts_source_cache: this._ts_source_cache,
 		});
 		const python_batch = preparation.begin_python_ast();
-		const source_files = preparation.typescript_source_files();
-		return { ...options, source_files, python_batch, source_preparation: preparation };
+		const prepared_typescript = preparation.typescript_source_files();
+		return {
+			...options,
+			source_files: prepared_typescript.source_files,
+			typescript_parses: prepared_typescript.parsed_file_total,
+			python_batch,
+			source_preparation: preparation,
+		};
 	}
 
 	/** Responsibilities: _project text snapshot options_. **/
@@ -160,19 +161,27 @@ export class LintProjectContextCreator {
 			stage_timer: request.stage_timer,
 			virtual_project: request.in_memory,
 			source_io,
+			path_adapter: this._path_adapter,
+			typescript: this._typescript,
 		};
 	}
 
 	/** Responsibilities: _Python AST data ownership_, _project source identity_. **/
-	public constructor(
-		parser: PythonAstDataContract,
-		analysis_identity: ProjectAnalysisIdentityContract,
-		source_io: ProjectSourceIOContract,
-		file_io: IOContract,
-	) {
-		this._source_record_factory = new ContextSourceRecordSet(analysis_identity, file_io);
-		this._source_io = source_io;
-		this._python_ast_parser = parser;
+	public constructor(options: LintProjectContextCreatorOptions) {
+		this._source_record_factory = new ContextSourceRecordSet({
+			analysis_identity: options.analysis_identity,
+			project_context_adapters: options.project_context_adapters,
+			type_node_adapter: options.type_node_adapter,
+			traversal_adapter: options.project_context_adapters.traversal_adapter,
+			file_io: options.file_io,
+			map_cache: options.map_cache,
+			registry_constructor: options.registry_constructor,
+		});
+		this._source_io = options.source_io;
+		this._python_ast_parser = options.python_ast_parser;
+		this._ts_source_cache = options.ts_source_cache;
+		this._path_adapter = options.project_context_adapters.node_path_adapter;
+		this._typescript = options.project_context_adapters.typescript_ast_adapters.typescript;
 	}
 
 	/** Responsibilities: _construction complete project context_. **/
@@ -186,7 +195,7 @@ export class LintProjectContextCreator {
 			texts,
 			stage_timer: request.stage_timer,
 			virtual_project: request.in_memory,
-			source_io: new InMemoryProjectSourceIO(texts),
+			source_io: new InMemoryProjectSourceIO(texts, this._path_adapter),
 		};
 	}
 

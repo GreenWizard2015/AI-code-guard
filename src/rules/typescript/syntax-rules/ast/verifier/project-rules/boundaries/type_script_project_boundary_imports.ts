@@ -1,17 +1,22 @@
-import { ResolvedTypeScriptDeclarationKind } from "src/module-resolution/types";
-import type { TypeScriptModuleExportsContract } from "src/module-resolution/types";
-import ts from "typescript";
+import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import { ResolvedTypeScriptDeclarationKind } from "src/type_script_module_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _import binding classification_, _contract import collection_. **/
 export class TypeScriptProjectBoundaryImports {
 	private readonly _module_resolver: TypeScriptModuleExportsContract;
+	private readonly _module_bindings: ModuleBindingAdapterProtocol;
+	private readonly _expression_literals: TypeScriptAstExpressionLiteralAdapterProtocol;
 
 	/** Responsibilities: _import binding selection_. **/
 	private import_candidates(import_clause: ts.ImportClause): { local_name: string; exported_name: string }[] {
 		const candidates: { local_name: string; exported_name: string }[] = [];
 		this.append_default_candidate(import_clause, candidates);
 		const bindings = import_clause.namedBindings;
-		if (bindings !== undefined && ts.isNamedImports(bindings)) {
+		if (bindings !== undefined && this._module_bindings.is_named_imports(bindings)) {
 			this.append_named_candidates(bindings, candidates);
 		}
 		return candidates;
@@ -50,7 +55,10 @@ export class TypeScriptProjectBoundaryImports {
 	/** Responsibilities: _import statement classification_. **/
 	private imported_names(statement: ts.Statement, source_file: ts.SourceFile): ReadonlySet<string> {
 		const names = new Set<string>();
-		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+		if (!this._module_bindings.is_import_declaration(statement)) {
+			return names;
+		}
+		if (!this._expression_literals.is_string_literal(statement.moduleSpecifier)) {
 			return names;
 		}
 		const clause = statement.importClause;
@@ -65,8 +73,10 @@ export class TypeScriptProjectBoundaryImports {
 	}
 
 	/** Responsibilities: _module resolver binding_. **/
-	public constructor(module_resolver: TypeScriptModuleExportsContract) {
+	public constructor(module_resolver: TypeScriptModuleExportsContract, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._module_resolver = module_resolver;
+		this._module_bindings = ast_adapters.module_analysis.module_bindings;
+		this._expression_literals = ast_adapters.expressions.literals;
 	}
 
 	/** Responsibilities: _imported contract collection_. **/

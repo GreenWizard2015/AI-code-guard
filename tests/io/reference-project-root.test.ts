@@ -3,38 +3,41 @@ import { describe, expect, test } from "@jest/globals";
 import { ProjectSourceImports } from "src/core/project-source/imports/project_source_imports";
 import { ProjectSourceContextImports } from "src/core/project-source/project_source_context_imports";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { TypeScriptModuleExports } from "src/parser/analysis/module-resolution/type_script_module_exports";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
-import ts from "typescript";
+import { ReferenceProjectRootTestFixture } from "tests/io/reference_project_root_test_fixture";
 
 describe("TypeScript reference project root", () => {
-	const source_file_map_cache = new SourceFileMapCache();
 	test("resolves imports against the selected project root", () => {
 		const root = "/virtual/typescript-project-root";
 		const factory_file = join(root, "src/factory.ts");
 		const entry_file = join(root, "entry.ts");
 		const factory_text = 'export function create(): string { return "target"; }\n';
 		const entry_text = 'import { create } from "factory";\n';
-		const texts = new Map([
+		const source_texts = new Map([
 			[factory_file, factory_text],
 			[entry_file, entry_text],
 		]);
-		const source = ts.createSourceFile(entry_file, entry_text, ts.ScriptTarget.Latest, true);
-		const statement = source.statements.find(ts.isImportDeclaration);
-		const resolver = new TypeScriptModuleExports(
-			root,
-			source_file_map_cache.for_map(
-				new Map([[factory_file, ts.createSourceFile(factory_file, factory_text, ts.ScriptTarget.Latest, true)]]),
-			),
-			false,
-			new InMemoryProjectSourceIO(texts),
-		);
-		let result = "";
-		if (statement !== undefined) {
-			result = resolver.imported_file(source, statement);
-		}
-
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const import_fixture = new ReferenceProjectRootTestFixture({
+			source_file_map_cache: new SourceFileMapCache(),
+			path_adapter: new NodePathAdapter(),
+			ast_adapters,
+		});
+		const result = import_fixture.imported_file_for({
+			project_root: root,
+			entry_file,
+			entry_text,
+			source_texts,
+			source_files: new Map([[factory_file, factory_text]]),
+		});
 		expect(result).toBe(factory_file);
 	});
 
@@ -44,25 +47,24 @@ describe("TypeScript reference project root", () => {
 		const entry_file = join(root, "entry.ts");
 		const factory_text = 'export function create(): string { return "target"; }\n';
 		const entry_text = 'import { create } from "./src/factory";\n';
-		const texts = new Map([
+		const source_texts = new Map([
 			[factory_file, factory_text],
 			[entry_file, entry_text],
 		]);
-		const source = ts.createSourceFile(entry_file, entry_text, ts.ScriptTarget.Latest, true);
-		const statement = source.statements.find(ts.isImportDeclaration);
-		const resolver = new TypeScriptModuleExports(
-			root,
-			source_file_map_cache.for_map(
-				new Map([[factory_file, ts.createSourceFile(factory_file, factory_text, ts.ScriptTarget.Latest, true)]]),
-			),
-			false,
-			new InMemoryProjectSourceIO(texts),
-		);
-		let result = "";
-		if (statement !== undefined) {
-			result = resolver.imported_file(source, statement);
-		}
-
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const import_fixture = new ReferenceProjectRootTestFixture({
+			source_file_map_cache: new SourceFileMapCache(),
+			path_adapter: new NodePathAdapter(),
+			ast_adapters,
+		});
+		const result = import_fixture.imported_file_for({
+			project_root: root,
+			entry_file,
+			entry_text,
+			source_texts,
+			source_files: new Map([[factory_file, factory_text]]),
+		});
 		expect(result).toBe(factory_file);
 	});
 
@@ -70,60 +72,109 @@ describe("TypeScript reference project root", () => {
 		const root = "/virtual/typescript-import-language";
 		const entry = join(root, "entry.ts");
 		const helper = join(root, "helper.py");
-		const project_source_imports = new ProjectSourceImports(root);
+		const adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = adapter_factory.dependencies();
+		const project_source_imports = new ProjectSourceImports({
+			root,
+			reporting_root: PROJECT_ROOT,
+			source_io: new InMemoryProjectSourceIO(new Map(), new NodePathAdapter()),
+			map_cache: new SourceFileMapCache(),
+			import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			path_adapter: new NodePathAdapter(),
+			ast_adapters,
+			source_file_adapter: ast_adapters.compiler.source_files,
+		});
 
 		expect(project_source_imports.specifier_path(entry, "./helper", new Set([entry, helper]))).toBe("");
 	});
 
-	test("resolves compiler path aliases from the project configuration", () => {
+	test("maps a configured compiler alias", () => {
 		const root = "/virtual/typescript-compiler-path-alias";
-		const config_file = join(root, "tsconfig.json");
 		const worker = join(root, "src/domain/worker.ts");
 		const entry = join(root, "entry.ts");
 		const worker_text = "export const value = 1;\n";
 		const entry_text = 'import { value } from "@domain/worker";\n';
-		const texts = new Map([
-			[config_file, JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@domain/*": ["src/domain/*"] } } })],
+		const source_texts = new Map([
+			[
+				join(root, "tsconfig.json"),
+				JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@domain/*": ["src/domain/*"] } } }),
+			],
 			[worker, worker_text],
 			[entry, entry_text],
 		]);
-		const source = ts.createSourceFile(entry, entry_text, ts.ScriptTarget.Latest, true);
-		const statement = source.statements.find(ts.isImportDeclaration);
-		const resolver = new TypeScriptModuleExports(
-			root,
-			source_file_map_cache.for_map(
-				new Map([[worker, ts.createSourceFile(worker, worker_text, ts.ScriptTarget.Latest, true)]]),
-			),
-			false,
-			new InMemoryProjectSourceIO(texts),
-		);
-		let actual = "";
-		if (statement !== undefined) {
-			actual = resolver.imported_file(source, statement);
-		}
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const import_fixture = new ReferenceProjectRootTestFixture({
+			source_file_map_cache: new SourceFileMapCache(),
+			path_adapter: new NodePathAdapter(),
+			ast_adapters,
+		});
+		const actual = import_fixture.imported_file_for({
+			project_root: root,
+			entry_file: entry,
+			entry_text,
+			source_texts,
+			source_files: new Map([[worker, worker_text]]),
+		});
+		expect(actual).toBe(join("/virtual/typescript-compiler-path-alias", "src/domain/worker.ts"));
+	});
 
-		expect(actual).toBe(worker);
+	test("leaves a missing compiler alias unresolved", () => {
+		const root = "/virtual/typescript-compiler-path-alias";
+		const worker = join(root, "src/domain/worker.ts");
+		const entry = join(root, "entry.ts");
+		const worker_text = "export const value = 1;\n";
+		const entry_text = 'import { value } from "@missing/worker";\n';
+		const source_texts = new Map([
+			[
+				join(root, "tsconfig.json"),
+				JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@domain/*": ["src/domain/*"] } } }),
+			],
+			[worker, worker_text],
+			[entry, entry_text],
+		]);
+		const ast_adapter_factory = new TypeScriptAstAdapters();
+		const ast_adapters = ast_adapter_factory.dependencies();
+		const import_fixture = new ReferenceProjectRootTestFixture({
+			source_file_map_cache: new SourceFileMapCache(),
+			path_adapter: new NodePathAdapter(),
+			ast_adapters,
+		});
+		const actual = import_fixture.imported_file_for({
+			project_root: root,
+			entry_file: entry,
+			entry_text,
+			source_texts,
+			source_files: new Map([[worker, worker_text]]),
+		});
+		expect(actual).toBe("");
 	});
 
 	test("resolves compiler path aliases from a shared source context", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const result = fixture._project_source.with_in_memory_project(
 			{
 				"src/domain/worker.ts": ['export class Worker { public value(): string { return "ok"; } }', ""].join("\n"),
 				"entry.ts": ['import { Worker } from "@domain/worker";', "new Worker();", ""].join("\n"),
 			},
 			({ root, context, files, source_texts }) => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const ast_adapters = adapter_factory.dependencies();
 				const entry = join(root, "entry.ts");
 				const worker = join(root, "src/domain/worker.ts");
 				source_texts.set(
 					join(root, "tsconfig.json"),
 					JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@domain/*": ["src/domain/*"] } } }),
 				);
-				const project_imports = new ProjectSourceContextImports(
+				const project_imports = new ProjectSourceContextImports({
 					root,
 					context,
-					new InMemoryProjectSourceIO(source_texts),
-				);
+					source_io: new InMemoryProjectSourceIO(source_texts, new NodePathAdapter()),
+					map_cache: new SourceFileMapCache(),
+					import_index: new PythonImportFileIndex(new NodePathAdapter()),
+					path_adapter: new NodePathAdapter(),
+					ast_adapters,
+				});
 				return {
 					files: files.length,
 					actual: project_imports.resolve(entry, "@domain/worker").path(),
@@ -137,19 +188,29 @@ describe("TypeScript reference project root", () => {
 	});
 
 	test("resolves imported declarations from the imported module", () => {
-		const fixture = new TestFixture();
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const result = fixture._project_source.with_in_memory_project(
 			{
 				"src/domain/worker.ts": ['export class Worker { public value(): string { return "ok"; } }', ""].join("\n"),
 				"entry.ts": ['import { Worker } from "@domain/worker";', "new Worker();", ""].join("\n"),
 			},
 			({ root, context, source_texts }) => {
+				const adapter_factory = new TypeScriptAstAdapters();
+				const ast_adapters = adapter_factory.dependencies();
 				source_texts.set(
 					join(root, "tsconfig.json"),
 					JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@domain/*": ["src/domain/*"] } } }),
 				);
 				const worker = join(root, "src/domain/worker.ts");
-				const imports = new ProjectSourceContextImports(root, context, new InMemoryProjectSourceIO(source_texts));
+				const imports = new ProjectSourceContextImports({
+					root,
+					context,
+					source_io: new InMemoryProjectSourceIO(source_texts, new NodePathAdapter()),
+					map_cache: new SourceFileMapCache(),
+					import_index: new PythonImportFileIndex(new NodePathAdapter()),
+					path_adapter: new NodePathAdapter(),
+					ast_adapters,
+				});
 				return {
 					actual: imports.resolve(join(root, "entry.ts"), "@domain/worker").declaration_path("Worker"),
 					expected: worker,

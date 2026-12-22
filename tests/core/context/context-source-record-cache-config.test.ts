@@ -1,25 +1,31 @@
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { describe, expect, test } from "@jest/globals";
-import { ContextSourceRecordCacheIdentity } from "src/core/context/context_source_record_cache_identity";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 
 describe("TypeScript source-record cache configuration identity", () => {
 	test("changes identity when a project alias changes", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const adapters = adapter_fixture.adapters();
 		const root = "/virtual/source-record-cache";
-		const caller_file = `${root}/caller.ts`;
-		const caller_text = 'import { value } from "alias/module"; value();\n';
-		const wildcard = "*";
-		const alias_pattern = ["alias", wildcard].join("/");
-		const first_target = ["first", wildcard].join("/");
-		const second_target = ["second", wildcard].join("/");
-		const source_texts = new Map([[caller_file, caller_text]]);
+		const alias_pattern = ["alias", "*"].join("/");
+		const first_target = ["first", "*"].join("/");
+		const second_target = ["second", "*"].join("/");
 		const first_source_io = new InMemoryProjectSourceIO(
 			new Map([
 				[
 					`${root}/tsconfig.json`,
 					JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { [alias_pattern]: [first_target] } } }),
 				],
-				[caller_file, caller_text],
 			]),
+			adapters.node_path_adapter,
 		);
 		const changed_source_io = new InMemoryProjectSourceIO(
 			new Map([
@@ -27,76 +33,122 @@ describe("TypeScript source-record cache configuration identity", () => {
 					`${root}/tsconfig.json`,
 					JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { [alias_pattern]: [second_target] } } }),
 				],
-				[caller_file, caller_text],
 			]),
+			adapters.node_path_adapter,
 		);
-		const first = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts, first_source_io);
-		const changed = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts, changed_source_io);
+		const first = new TypeScriptProjectResolution(
+			root,
+			first_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
+		const changed = new TypeScriptProjectResolution(
+			root,
+			changed_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
 
-		expect(changed.cache_identity()).not.toBe(first.cache_identity());
+		expect(changed.configuration_identity()).not.toBe(first.configuration_identity());
 	});
 
 	test("keeps identity stable while project configuration stays unchanged", () => {
-		const root = "/virtual/source-record-cache";
-		const caller_file = `${root}/caller.ts`;
-		const caller_text = 'import { value } from "alias/module"; value();\n';
-		const wildcard = "*";
-		const alias_pattern = ["alias", wildcard].join("/");
-		const first_target = ["first", wildcard].join("/");
-		const source_texts = new Map([[caller_file, caller_text]]);
-		/** Responsibilities: _stable project source setup_. **/
-		const create_source_io = (): InMemoryProjectSourceIO =>
-			new InMemoryProjectSourceIO(
-				new Map([
-					[
-						`${root}/tsconfig.json`,
-						JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { [alias_pattern]: [first_target] } } }),
-					],
-					[caller_file, caller_text],
-				]),
-			);
-		const first = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts, create_source_io());
-		const second = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts, create_source_io());
-
-		expect(second.cache_identity()).toBe(first.cache_identity());
-	});
-
-	test("changes identity when a source file enters the project snapshot", () => {
-		const root = "/virtual/source-record-cache";
-		const caller_file = `${root}/caller.ts`;
-		const dependency_file = `${root}/dependency.ts`;
-		const caller_text = 'import { value } from "./dependency"; value();\n';
-		const dependency_text = "export const value = true;\n";
-		const source_io = new InMemoryProjectSourceIO(
-			new Map([
-				[caller_file, caller_text],
-				[dependency_file, dependency_text],
-			]),
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
 		);
-		const source_texts = new Map([
-			[caller_file, caller_text],
-			[dependency_file, dependency_text],
-		]);
-		const before = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts, source_io);
-		const after = new ContextSourceRecordCacheIdentity(root, [caller_file, dependency_file], source_texts, source_io);
+		const adapters = adapter_fixture.adapters();
+		const root = "/virtual/source-record-cache";
+		const alias_pattern = ["alias", "*"].join("/");
+		const first_target = ["first", "*"].join("/");
+		const config = JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { [alias_pattern]: [first_target] } } });
+		const first_source_io = new InMemoryProjectSourceIO(
+			new Map([[`${root}/tsconfig.json`, config]]),
+			adapters.node_path_adapter,
+		);
+		const second_source_io = new InMemoryProjectSourceIO(
+			new Map([[`${root}/tsconfig.json`, config]]),
+			adapters.node_path_adapter,
+		);
+		const first = new TypeScriptProjectResolution(
+			root,
+			first_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
+		const second = new TypeScriptProjectResolution(
+			root,
+			second_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
 
-		expect(after.cache_identity()).not.toBe(before.cache_identity());
+		expect(second.configuration_identity()).toBe(first.configuration_identity());
 	});
 
-	test("changes identity when a runtime re-export target changes", () => {
+	test("keeps identity stable when project source files change", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const adapters = adapter_fixture.adapters();
 		const root = "/virtual/source-record-cache";
-		const caller_file = `${root}/main.ts`;
-		const runtime_file = `${root}/bridge.mjs`;
-		/** Responsibilities: _source text fixtures_. **/
-		const source_texts = (target: string): Map<string, string> =>
-			new Map([
-				[caller_file, 'import { run } from "./bridge.mjs"; run();'],
-				[runtime_file, `export { run } from "./${target}.js";`],
-			]);
-		const source_io = new InMemoryProjectSourceIO(new Map());
-		const first = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts("first"), source_io);
-		const changed = new ContextSourceRecordCacheIdentity(root, [caller_file], source_texts("second"), source_io);
+		const first_source_io = new InMemoryProjectSourceIO(
+			new Map([[`${root}/dependency.ts`, "export const value = true;\n"]]),
+			adapters.node_path_adapter,
+		);
+		const changed_source_io = new InMemoryProjectSourceIO(
+			new Map([[`${root}/dependency.ts`, "export const value = false;\n"]]),
+			adapters.node_path_adapter,
+		);
+		const first = new TypeScriptProjectResolution(
+			root,
+			first_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
+		const changed = new TypeScriptProjectResolution(
+			root,
+			changed_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
 
-		expect(changed.cache_identity()).not.toBe(first.cache_identity());
+		expect(changed.configuration_identity()).toBe(first.configuration_identity());
+	});
+
+	test("keeps identity stable when a runtime re-export changes", () => {
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
+		const adapters = adapter_fixture.adapters();
+		const root = "/virtual/source-record-cache";
+		const runtime_file = `${root}/bridge.mjs`;
+		const first_source_io = new InMemoryProjectSourceIO(
+			new Map([[runtime_file, 'export { run } from "./first.js";']]),
+			adapters.node_path_adapter,
+		);
+		const changed_source_io = new InMemoryProjectSourceIO(
+			new Map([[runtime_file, 'export { run } from "./second.js";']]),
+			adapters.node_path_adapter,
+		);
+		const first = new TypeScriptProjectResolution(
+			root,
+			first_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
+		const changed = new TypeScriptProjectResolution(
+			root,
+			changed_source_io,
+			adapters.node_path_adapter,
+			adapters.typescript_ast_adapters.typescript,
+		);
+
+		expect(changed.configuration_identity()).toBe(first.configuration_identity());
 	});
 });
