@@ -1,9 +1,9 @@
-import type { JestSuite } from "src/types";
 import type { JestSuiteCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { JestBindingIndexContract } from "src/testing_protocols";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { JestSuite } from "src/types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 

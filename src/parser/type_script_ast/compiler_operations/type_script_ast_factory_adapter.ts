@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstFactoryAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _AST node construction_, _AST node mutation_. **/
 export class TypeScriptAstFactoryAdapter implements TypeScriptAstFactoryAdapterProtocol {
@@ -31,7 +31,10 @@ export class TypeScriptAstFactoryAdapter implements TypeScriptAstFactoryAdapterP
 	}
 
 	/** Responsibilities: _property access construction_. **/
-	public property_access_expression(target_expression: ts.Expression, member_name: string): ts.PropertyAccessExpression {
+	public property_access_expression(
+		target_expression: ts.Expression,
+		member_name: string,
+	): ts.PropertyAccessExpression {
 		return ts.factory.createPropertyAccessExpression(target_expression, member_name);
 	}
 

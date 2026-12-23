@@ -39,7 +39,7 @@ export class GlobalProcessLiteralAnalysis {
 		);
 	}
 
-/** Responsibilities: _conitional literal process values_. **/
+	/** Responsibilities: _conitional literal process values_. **/
 	public resolve_conditional(request: GlobalProcessConditionalLiteralRequest): boolean {
 		const expression = request.expression;
 		const true_branch = this._analyze_expression({ ...request, expression: expression.whenTrue });
@@ -63,7 +63,7 @@ export class GlobalProcessLiteralAnalysis {
 							(conditional) => this.resolve_conditional({ ...request, expression: conditional }),
 							() => false,
 						),
-					),
-			);
+				),
+		);
 	}
 }

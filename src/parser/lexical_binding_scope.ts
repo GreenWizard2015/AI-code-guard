@@ -1,11 +1,14 @@
+import { LexicalDeclarationScope } from "src/parser/lexical_declaration_scope";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	LexicalBindingScopeContract,
 	LexicalScopedNameQuery,
 	LexicalShadowedNameQuery,
 } from "src/typescript_runtime_protocols";
-import { LexicalDeclarationScope } from "src/parser/lexical_declaration_scope";
-import type { TypeScriptAstAdapterDependencies, TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _lexical declaration lookup_, _scope ownership_. **/

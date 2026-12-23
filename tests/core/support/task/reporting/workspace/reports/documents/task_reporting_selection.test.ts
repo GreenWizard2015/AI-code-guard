@@ -1,10 +1,10 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
-import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
+import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 
 describe("coding-lint task reporting selection", () => {
 	test("includes every finding from selected files in the first category", () => {
@@ -123,7 +123,8 @@ describe("coding-lint task reporting selection", () => {
 		});
 		const first_output = reporting.format(violations, { batch_size: 9999, skip_review: true });
 		const repeated_output = reporting.format(violations, { batch_size: 9999, skip_review: true });
-		const first_output_has_totals = first_output.includes("Total issues: 5.") && first_output.includes("Total files: 3.");
+		const first_output_has_totals =
+			first_output.includes("Total issues: 5.") && first_output.includes("Total files: 3.");
 		const repeated_output_has_totals =
 			repeated_output.includes("Total issues: 5.") && repeated_output.includes("Total files: 3.");
 

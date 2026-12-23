@@ -1,16 +1,16 @@
 import type { ASTSourceRuleContract, ASTVerifierRegistrationContract } from "src/ast_verifier_protocols";
 import type { RuleContextContract } from "src/linting/types";
 import type { RuleContract } from "src/reporting_protocols";
+import type { TypeScriptNamingCandidateKind } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/types";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { FakeObjectContract } from "src/shared_services_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { NamingCandidates, ObjectReturnNodes } from "src/typescript_analysis_types";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NamingCandidates, ObjectReturnNodes } from "src/typescript_analysis_types";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptNamingCandidateKind } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/types";
 import type ts from "typescript";
 
 /** Responsibilities: _runtime fake object assembly dependencies_. **/

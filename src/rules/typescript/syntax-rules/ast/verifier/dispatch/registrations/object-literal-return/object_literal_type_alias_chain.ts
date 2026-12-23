@@ -10,7 +10,8 @@ export class ObjectLiteralTypeAliasChain {
 
 	/** Responsibilities: _alias candidate registration_. **/
 	private append_alias(statement: ts.TypeAliasDeclaration): boolean {
-		return this._typescript.syntax.type_reference_node(statement.type).visit((reference) => {
+		return this._typescript.syntax.type_reference_node(statement.type).visit(
+			(reference) => {
 				const target = this.type_name(reference.typeName);
 				if (!this._names.contains(target)) {
 					return false;
@@ -20,17 +21,20 @@ export class ObjectLiteralTypeAliasChain {
 				}
 				this._names.register_alias(statement.name.text);
 				return true;
-		}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _type reference name_. **/
 	private type_name(node: ts.EntityName): string {
 		return this._typescript.syntax.identifier(node).visit(
 			(identifier) => identifier.text,
-			() => this._typescript.syntax.qualified_name(node).visit(
-				(qualified_name) => qualified_name.right.text,
-				() => "",
-			),
+			() =>
+				this._typescript.syntax.qualified_name(node).visit(
+					(qualified_name) => qualified_name.right.text,
+					() => "",
+				),
 		);
 	}
 

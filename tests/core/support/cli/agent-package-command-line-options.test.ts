@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { CommandLineOptions } from "src/core/support/cli/command_line_options";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("agent package command line options", () => {
 	test("defaults to one package and records whether --agents was explicit", () => {
@@ -37,7 +37,10 @@ describe("agent package command line options", () => {
 	});
 
 	test("enforces the hidden minimum batch size with default and explicit package modes", () => {
-		const agent_parser = new CommandLineOptions(["node", "cli", "--agents", "2", "--batch-size", "9"], new NodePathAdapter());
+		const agent_parser = new CommandLineOptions(
+			["node", "cli", "--agents", "2", "--batch-size", "9"],
+			new NodePathAdapter(),
+		);
 		const solo_parser = new CommandLineOptions(["node", "cli", "--batch-size", "9"], new NodePathAdapter());
 		const agent_result = agent_parser.validated_options();
 		const solo_result = solo_parser.validated_options();
@@ -82,7 +85,10 @@ describe("agent package command line options", () => {
 	});
 
 	test.each(["codex", "cx", "cxa", "claude"] as const)("enables review with provider %s", (agent) => {
-		const command_line_options = new CommandLineOptions(["node", "cli", "--review-agent", agent], new NodePathAdapter());
+		const command_line_options = new CommandLineOptions(
+			["node", "cli", "--review-agent", agent],
+			new NodePathAdapter(),
+		);
 		const options = command_line_options.value();
 
 		expect({ review_agent: options.review.review_agent, skip_review: options.review.skip_review }).toEqual({

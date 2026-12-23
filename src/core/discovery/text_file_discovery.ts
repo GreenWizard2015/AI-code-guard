@@ -1,10 +1,10 @@
 import { TextFileProject } from "src/core/discovery/text_file_project";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 import type { TextFileDiscoveryContract, TextFileProjectContract } from "src/runtime_protocols";
 import type { GitIgnoredPathsContract } from "src/runtime_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _text file project contexts_, _Git ignore cache ownership_. **/
 export class TextFileDiscovery implements TextFileDiscoveryContract {
@@ -38,11 +38,14 @@ export class TextFileDiscovery implements TextFileDiscoveryContract {
 
 	/** Responsibilities: _project-scoped text file discovery_. **/
 	public for_project(repo_root: string, configured_ignored: ReadonlySet<string>): TextFileProjectContract {
-		return new TextFileProject({
-			repo_root,
-			configured_ignored,
-			source_io: this._source_io,
-			git_ignored_paths: this.git_filter(repo_root),
-		}, this._path_adapter);
+		return new TextFileProject(
+			{
+				repo_root,
+				configured_ignored,
+				source_io: this._source_io,
+				git_ignored_paths: this.git_filter(repo_root),
+			},
+			this._path_adapter,
+		);
 	}
 }

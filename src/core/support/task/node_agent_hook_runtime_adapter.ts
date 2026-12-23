@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import type { NodeUrlAdapterProtocol } from "src/node_adapter_protocols";
 import type { AgentHookRuntimeAdapterProtocol } from "src/core/support/task/review-agent/protocols";
 import type { RawHookPayload, RawHookToolInput } from "src/core/support/task/review-agent/types";
+import type { NodeUrlAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _hook path conversion_, _payload decoding_. **/
 export class NodeAgentHookRuntimeAdapter implements AgentHookRuntimeAdapterProtocol {

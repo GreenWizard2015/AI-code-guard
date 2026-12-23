@@ -1,12 +1,15 @@
-import type ts from "typescript";
 import type { TypeScriptStaticExpressionBindingsContract } from "src/parser/typescript-aliases/protocols";
-import type { TypeScriptAstExpressionAdapterDependencies, TypeScriptAstObjectLiteralFactoryAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type {
+	TypeScriptAstExpressionAdapterDependencies,
+	TypeScriptAstObjectLiteralFactoryAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _static expression value collection_. **/
 export type TypeScriptStaticExpressionValueCollection<TNode extends ts.Node = ts.Node> = {

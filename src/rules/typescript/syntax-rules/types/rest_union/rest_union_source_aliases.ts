@@ -23,19 +23,25 @@ export class RestUnionSourceAliases {
 		namespace: readonly string[],
 		aliases: Map<string, ts.TypeAliasDeclaration>,
 	): void {
-		const module_declaration = this._typescript.declaration_structure.module_declaration(node).visit((declaration) => {
+		const module_declaration = this._typescript.declaration_structure.module_declaration(node).visit(
+			(declaration) => {
 				if (declaration.body !== undefined) {
 					this.collect_aliases(declaration.body, [...namespace, declaration.name.getText()], aliases);
 				}
 				return true;
-			}, () => false);
+			},
+			() => false,
+		);
 		if (module_declaration) {
 			return;
 		}
-		this._typescript.member_declaration.type_alias_declaration(node).visit((declaration) => {
+		this._typescript.member_declaration.type_alias_declaration(node).visit(
+			(declaration) => {
 				const name_parts = [...namespace, declaration.name.text];
 				aliases.set(name_parts.join("."), declaration);
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 		this._typescript.traversal.for_each_child(node, (child) => this.collect_aliases(child, namespace, aliases));
 	}
 
@@ -93,13 +99,17 @@ export class RestUnionSourceAliases {
 		if (bindings === undefined) {
 			return new Map<string, ts.TypeAliasDeclaration>();
 		}
-		return this._typescript.module_import.named_imports(bindings).visit((named_imports) =>
-				this._typescript.syntax.string_literal(statement.moduleSpecifier).visit((module_specifier) => {
+		return this._typescript.module_import.named_imports(bindings).visit(
+			(named_imports) =>
+				this._typescript.syntax.string_literal(statement.moduleSpecifier).visit(
+					(module_specifier) => {
 						const file = this._module_path.module_symbol(this._source_file.fileName, module_specifier.text);
 						return this.aliases_from_bindings(named_imports, file);
-					}, () => new Map<string, ts.TypeAliasDeclaration>()),
-				() => new Map<string, ts.TypeAliasDeclaration>(),
-			);
+					},
+					() => new Map<string, ts.TypeAliasDeclaration>(),
+				),
+			() => new Map<string, ts.TypeAliasDeclaration>(),
+		);
 	}
 
 	/** Responsibilities: _source alias resolver setup_. **/
@@ -116,11 +126,14 @@ export class RestUnionSourceAliases {
 	public imported_aliases(): RestUnionAliasDeclarations {
 		const aliases = new Map<string, ts.TypeAliasDeclaration>();
 		for (const statement of this._source_file.statements) {
-			this._typescript.module_import.import_declaration(statement).visit((import_statement) => {
+			this._typescript.module_import.import_declaration(statement).visit(
+				(import_statement) => {
 					for (const [name, declaration] of this.aliases_from_import(import_statement)) {
 						aliases.set(name, declaration);
 					}
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 		}
 		return aliases;
 	}

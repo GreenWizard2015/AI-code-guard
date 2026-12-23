@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlanner } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_planner";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("agent package planner with a large linked scope", () => {
 	test("[local-process] finishes within the deadline and splits a large link across independent packages", () => {

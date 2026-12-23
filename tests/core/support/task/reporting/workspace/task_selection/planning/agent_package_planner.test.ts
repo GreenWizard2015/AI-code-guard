@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlanner } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_planner";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlannerFindingFactory } from "tests/core/support/task/reporting/workspace/task_selection/agent_package_planner_finding_factory";
 
 describe("agent package planner", () => {
@@ -83,7 +83,10 @@ describe("agent package planner", () => {
 			first_package_size: package_sizes[0],
 			second_package_size: package_sizes[1],
 			third_package_size: package_sizes[2],
-			assigned_finding_count: plan.packages.reduce((total, agent_package) => total + agent_package.violations.length, 0),
+			assigned_finding_count: plan.packages.reduce(
+				(total, agent_package) => total + agent_package.violations.length,
+				0,
+			),
 		}).toEqual({
 			package_count: 3,
 			first_package_size: 1,
@@ -144,7 +147,9 @@ describe("agent package planner", () => {
 			linked_test_finding_count: linked_package_findings.filter((finding) => {
 				return finding.file().startsWith("tests/");
 			}).length,
-			all_linked_files_assigned_once: linked_files.every((file) => linked_package_files.filter((owned) => owned === file).length === 1),
+			all_linked_files_assigned_once: linked_files.every(
+				(file) => linked_package_files.filter((owned) => owned === file).length === 1,
+			),
 			linked_test_targets,
 		}).toEqual({
 			package_count: 2,
@@ -153,9 +158,7 @@ describe("agent package planner", () => {
 			linked_production_count: 20,
 			linked_test_finding_count: 40,
 			all_linked_files_assigned_once: true,
-			linked_test_targets: expect.arrayContaining([
-				{ test_file: "tests/a.test.ts", production_files: ["src/b.ts"] },
-			]),
+			linked_test_targets: expect.arrayContaining([{ test_file: "tests/a.test.ts", production_files: ["src/b.ts"] }]),
 		});
 	});
 
@@ -206,7 +209,10 @@ describe("agent package planner", () => {
 			files,
 			path_scopes,
 		}));
-		const next_findings = [...initial_findings, ...finding_factory.indexed("src/0-new/file-{index}.ts", 10, 1, "folder")];
+		const next_findings = [
+			...initial_findings,
+			...finding_factory.indexed("src/0-new/file-{index}.ts", 10, 1, "folder"),
+		];
 		const next_planner = new AgentPackagePlanner("/project", new NodePathAdapter(), previous_assignments);
 		const next_plan = next_planner.plan(next_findings, [], 3, 10);
 

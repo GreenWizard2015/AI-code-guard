@@ -1,6 +1,9 @@
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol, TypeScriptAstExpressionWrapperAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _expect expression normalization_, _assertion chain traversal_. **/
@@ -130,12 +133,13 @@ export class JestAssertionChain {
 
 	/** Responsibilities: _expect expression unwrapping_. **/
 	public unwrapped_expression(candidate: ts.Expression): ts.Expression {
-		let wrapped = this.wrapped_expression(candidate);
-		while (wrapped !== candidate) {
-			candidate = wrapped;
-			wrapped = this.wrapped_expression(candidate);
+		let current = candidate;
+		let wrapped = this.wrapped_expression(current);
+		while (wrapped !== current) {
+			current = wrapped;
+			wrapped = this.wrapped_expression(current);
 		}
-		return candidate;
+		return current;
 	}
 
 	/** Responsibilities: _supported expect assertion collection_. **/

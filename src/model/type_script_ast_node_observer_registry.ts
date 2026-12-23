@@ -13,7 +13,9 @@ import type {
 import ts from "typescript";
 
 /** Responsibilities: _phase observer groups_, _phase callback context_. **/
-export class TypeScriptAstNodeObserverRegistry<TContext> implements TypeScriptAstNodeObserverRegistryContract<TContext> {
+export class TypeScriptAstNodeObserverRegistry<TContext>
+	implements TypeScriptAstNodeObserverRegistryContract<TContext>
+{
 	private readonly _phase_states: TypeScriptAstDispatchPhaseStateMap<TContext>;
 
 	/** Responsibilities: _node-kind observer association_, _observer uniqueness_. **/

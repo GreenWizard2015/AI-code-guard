@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("finite variant mapping", () => {
 	test("reports a TypeScript enum fallback that collapses unhandled source variants", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"enum Source { Ready, Failed, Pending }",
@@ -53,11 +65,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("accepts a TypeScript mapping with an explicit case for every source variant", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"enum Source { Ready, Failed, Pending }",
@@ -78,11 +102,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("accepts a TypeScript fallback that preserves the original enum value", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"enum Source { Ready, Failed, Pending }",
@@ -100,11 +136,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("accepts a TypeScript fallback that rejects unmapped enum values", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"enum Source { Ready, Failed, Pending }",
@@ -123,11 +171,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("does not infer finite variants from an ordinary string parameter", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"function convert(value: string): string {",
@@ -141,11 +201,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("reports a TypeScript literal-union mapping with a lossy fallback", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					'type Source = "ready" | "failed" | "pending";',
@@ -164,11 +236,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("reports lossy mappings between statically declared discriminated unions", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					'type Ready = { kind: "ready"; value: string };',
@@ -193,11 +277,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("resolves discriminated unions when branch declarations follow the union", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"functions.ts": [
 					"type Source = Ready | Failed;",
@@ -220,11 +316,23 @@ describe("finite variant mapping", () => {
 	});
 
 	test("resolves imported TypeScript enums when checking variant coverage", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.collect_fixture_violations_with(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"src/states.ts": "export enum SourceState { Ready, Failed }\nexport enum TargetState { Available, Error }",
 				"functions.ts": [

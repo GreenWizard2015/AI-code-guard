@@ -11,7 +11,8 @@ export class TypeScriptBooleanIdentityAnalysis implements TypeScriptBooleanIdent
 
 	/** Responsibilities: _single return statement shape_. **/
 	private single_return_statement(branch_statement: ts.Statement): boolean {
-		return this._typescript.statement.block(branch_statement).visit((block) => {
+		return this._typescript.statement.block(branch_statement).visit(
+			(block) => {
 				if (block.statements.length !== 1) {
 					return false;
 				}
@@ -19,8 +20,17 @@ export class TypeScriptBooleanIdentityAnalysis implements TypeScriptBooleanIdent
 				if (returned_statement === undefined) {
 					return false;
 				}
-				return this._typescript.statement.return_statement(returned_statement).visit(() => true, () => false);
-			}, () => this._typescript.statement.return_statement(branch_statement).visit(() => true, () => false));
+				return this._typescript.statement.return_statement(returned_statement).visit(
+					() => true,
+					() => false,
+				);
+			},
+			() =>
+				this._typescript.statement.return_statement(branch_statement).visit(
+					() => true,
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _equality branch identifier lookup_. **/
@@ -31,7 +41,10 @@ export class TypeScriptBooleanIdentityAnalysis implements TypeScriptBooleanIdent
 				if (!is_equality_comparison) {
 					return "";
 				}
-				return this._typescript.syntax.identifier(binary.left).visit((identifier) => identifier.text, () => "");
+				return this._typescript.syntax.identifier(binary.left).visit(
+					(identifier) => identifier.text,
+					() => "",
+				);
 			},
 			() => "",
 		);
@@ -87,14 +100,19 @@ export class TypeScriptBooleanIdentityAnalysis implements TypeScriptBooleanIdent
 
 	/** Responsibilities: _boolean identity expression classification_. **/
 	public identity_expression(candidate_expression: ts.Expression): boolean {
-		return this._typescript.expression_construction.binary_expression(candidate_expression).visit((binary) => {
+		return this._typescript.expression_construction.binary_expression(candidate_expression).visit(
+			(binary) => {
 				if (!EQUALITY_COMPARISON_OPERATOR_KINDS.includes(binary.operatorToken.kind)) {
 					return false;
 				}
-				const left_boolean = binary.left.kind === ts.SyntaxKind.TrueKeyword || binary.left.kind === ts.SyntaxKind.FalseKeyword;
-				const right_boolean = binary.right.kind === ts.SyntaxKind.TrueKeyword || binary.right.kind === ts.SyntaxKind.FalseKeyword;
+				const left_boolean =
+					binary.left.kind === ts.SyntaxKind.TrueKeyword || binary.left.kind === ts.SyntaxKind.FalseKeyword;
+				const right_boolean =
+					binary.right.kind === ts.SyntaxKind.TrueKeyword || binary.right.kind === ts.SyntaxKind.FalseKeyword;
 				return left_boolean !== right_boolean;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _boolean identity return classification_. **/

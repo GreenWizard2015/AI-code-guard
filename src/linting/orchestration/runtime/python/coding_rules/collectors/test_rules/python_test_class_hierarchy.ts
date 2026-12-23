@@ -1,9 +1,16 @@
-import { AstClassNode } from "src/types";
 import { PYTHON_TESTCASE_BASE } from "src/constants";
 import type {
-	PythonTestBaseClassVisit, PythonTestClassBaseQuery, PythonTestClassQuery, PythonTestClassScope, PythonTestClassVisit, PythonTestEffectiveMethods, PythonTestMethodClassification, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
-import type { AstCallableNode } from "src/types";
+	PythonTestBaseClassVisit,
+	PythonTestClassBaseQuery,
+	PythonTestClassQuery,
+	PythonTestClassScope,
+	PythonTestClassVisit,
+	PythonTestEffectiveMethods,
+	PythonTestMethodClassification,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import type { PythonTestFrameworkIdentityContract } from "src/python_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _Python test class hierarchy_, _inherited setup methods_. **/
 export class PythonTestClassHierarchy {

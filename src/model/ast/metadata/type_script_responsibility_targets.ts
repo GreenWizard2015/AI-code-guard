@@ -1,7 +1,5 @@
-import { AstResponsibilityTarget } from "src/types";
 import { MODULE_INTERFACE_KIND } from "src/constants";
 import { CONSTRUCTOR_NAME, METRIC_KIND_FUNCTION } from "src/constants";
-import type { AstResponsibilityKind } from "src/types";
 import { RESPONSIBILITY_CONTAINER_KIND } from "src/model/types";
 import type { ResponsibilityContainer } from "src/model/types";
 import type {
@@ -14,6 +12,8 @@ import type {
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
+import type { AstResponsibilityTarget } from "src/types";
+import type { AstResponsibilityKind } from "src/types";
 import type { TypeScriptResponsibilityTargetsContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -182,9 +182,7 @@ export class TypeScriptResponsibilityTargets implements TypeScriptResponsibility
 		if (this.append_declaration(visited_node, traversal_targets)) {
 			return;
 		}
-		this._traversal.for_each_child(visited_node, (child) =>
-			this.visit(child, traversal_targets, this._root_container),
-		);
+		this._traversal.for_each_child(visited_node, (child) => this.visit(child, traversal_targets, this._root_container));
 	}
 
 	/** Responsibilities: _TypeScript responsibility targets collection_. **/

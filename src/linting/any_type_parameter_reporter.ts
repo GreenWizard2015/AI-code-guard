@@ -1,7 +1,7 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { RuleParameters } from "src/rule_parameters";
 import type { AnyTypeParameterDiagnosticsContext } from "src/shared_services_protocols";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _parameter type diagnostics_, _TypeScript unknown type reporting_. **/
 export class AnyTypeParameterReporter {

@@ -1,6 +1,4 @@
 import { TWO_COLUMN_MARKDOWN_DIVIDER } from "src/constants";
-import type { PerformanceReportOptions } from "src/model_types";
-import type { CacheStatistic, LintStageDuration } from "src/runtime_types";
 import {
 	PERFORMANCE_CACHE_MISS_FILES_LABEL,
 	PERFORMANCE_CACHE_MISS_NONE_LABEL,
@@ -8,6 +6,8 @@ import {
 	PERFORMANCE_CACHE_TABLE_DIVIDER,
 	PERFORMANCE_CACHE_TABLE_HEADER,
 } from "src/core/support/reporting/constants";
+import type { PerformanceReportOptions } from "src/model_types";
+import type { CacheStatistic, LintStageDuration } from "src/runtime_types";
 
 /** Responsibilities: _performance document formatting_, _language file counts_. **/
 export class PerformanceReport {

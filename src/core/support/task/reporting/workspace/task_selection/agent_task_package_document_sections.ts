@@ -1,6 +1,4 @@
-import {
-	AGENT_PACKAGE_NO_PACKAGES_MESSAGE,
-} from "src/core/support/task/reporting/workspace/task_selection/constants";
+import { AGENT_PACKAGE_NO_PACKAGES_MESSAGE } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { AgentWorkPackage } from "src/task_selection_types";
 import { TestPathKind } from "src/types";
@@ -10,9 +8,7 @@ export class AgentTaskPackageDocumentSections {
 	private readonly _test_path_syntax: TestPathSyntaxContract;
 
 	/** Responsibilities: _document section dependencies_. **/
-	public constructor(
-		test_path_syntax: TestPathSyntaxContract,
-	) {
+	public constructor(test_path_syntax: TestPathSyntaxContract) {
 		this._test_path_syntax = test_path_syntax;
 	}
 
@@ -42,5 +38,4 @@ export class AgentTaskPackageDocumentSections {
 	public package_document_name(package_number: number): string {
 		return `agent-${String(package_number).padStart(2, "0")}.md`;
 	}
-
 }

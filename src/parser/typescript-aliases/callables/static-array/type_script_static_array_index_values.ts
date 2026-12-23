@@ -2,8 +2,8 @@ import type { StaticExpressionArrayContract } from "src/analysis_protocols";
 import type { StaticArraySourceAppenderContract } from "src/analysis_protocols";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticArrayIndexOperation } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_index_operation";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptStaticArrayIndexValuesContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
@@ -102,7 +102,12 @@ export class TypeScriptStaticArrayIndexValues implements TypeScriptStaticArrayIn
 	) {
 		this._expression_names = expression_names;
 		this._expression_adapters = expression_adapters;
-		this._expression_aliases = new TypeScriptExpressionAliases("", declaration_index, this._expression_names, expression_adapters);
+		this._expression_aliases = new TypeScriptExpressionAliases(
+			"",
+			declaration_index,
+			this._expression_names,
+			expression_adapters,
+		);
 		this._operation_categories = new Map<ts.SyntaxKind, number>([
 			[ts.SyntaxKind.PlusToken, 1],
 			[ts.SyntaxKind.MinusToken, 1],

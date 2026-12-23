@@ -1,5 +1,3 @@
-import { MIN_ARGUMENT_USES, MIN_SHARED_METHODS } from "src/constants";
-import { SharedParameterCandidateExplorer } from "src/analysis/shared_parameter/shared_parameter_candidate_explorer";
 import type {
 	AnalyzedCallable,
 	AnalyzedParameter,
@@ -10,6 +8,8 @@ import type {
 	SharedParameterNeighborIndexContract,
 	SharedParameterNode,
 } from "src/analysis/metrics/types";
+import { SharedParameterCandidateExplorer } from "src/analysis/shared_parameter/shared_parameter_candidate_explorer";
+import { MIN_ARGUMENT_USES, MIN_SHARED_METHODS } from "src/constants";
 
 import type { MutableParameterNode } from "src/analysis/metrics/types";
 
@@ -163,10 +163,7 @@ export class SharedParameterAnalyzer {
 	}
 
 	/** Responsibilities: _initialization analyzer normalization callable_. **/
-	public constructor(
-		callables: readonly AnalyzedCallable[],
-		neighbor_index: SharedParameterNeighborIndexContract,
-	) {
+	public constructor(callables: readonly AnalyzedCallable[], neighbor_index: SharedParameterNeighborIndexContract) {
 		this._callables = callables;
 		const first_callable = callables[0];
 		this._has_kind = first_callable !== undefined;

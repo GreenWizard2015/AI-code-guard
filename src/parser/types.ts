@@ -1,6 +1,6 @@
-import type { AstVisibility } from "src/types";
 import type { TypeScriptInstanceBinding } from "src/model/protocols";
 import type { CallableStaticObjectBranchAppender, CallableStaticObjectValueAppender } from "src/runtime_types";
+import type { AstVisibility } from "src/types";
 import type ts from "typescript";
 
 export type CallableLineOf = (position: number) => number;

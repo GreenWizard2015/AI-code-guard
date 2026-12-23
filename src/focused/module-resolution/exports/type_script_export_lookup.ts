@@ -41,7 +41,9 @@ export class TypeScriptExportLookup {
 				}
 				this._typescript.module_import.named_exports(export_clause).visit(
 					(named_exports) => {
-						for (const element of named_exports.elements) this.append_link(index, { statement: declaration, element });
+						for (const element of named_exports.elements) {
+							this.append_link(index, { statement: declaration, element });
+						}
 						return true;
 					},
 					() => false,

@@ -16,10 +16,10 @@ import type {
 	UnusedSymbolDefinition,
 	UnusedSymbolUsageByFile,
 } from "src/core/unused_symbol_types";
-import type { UnusedSymbolReferenceIndexOptions } from "src/rules/unused_symbol_rule_types";
 import { UnusedSymbolImportIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_import_index";
 import { UnusedSymbolOwnership } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_ownership";
 import { UnusedSymbolPropertyUsageIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_property_usage_index";
+import type { UnusedSymbolReferenceIndexOptions } from "src/rules/unused_symbol_rule_types";
 import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";
 

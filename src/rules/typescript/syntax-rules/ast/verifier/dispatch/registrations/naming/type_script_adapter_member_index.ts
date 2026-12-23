@@ -1,12 +1,12 @@
 import { ADAPTER_PROTOCOL_SUFFIX } from "src/constants";
+import type { TypeScriptAdapterMemberIndexContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/types";
+import type { TypeScriptAdapterMemberQuery } from "src/rules/typescript_syntax_types";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAdapterMemberQuery } from "src/rules/typescript_syntax_types";
-import type { TypeScriptAdapterMemberIndexContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/types";
 import ts from "typescript";
 
 /** Responsibilities: _adapter protocol member lookup_, _adapter implementation recognition_. **/

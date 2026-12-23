@@ -5,6 +5,7 @@ import { TypeScriptStoredBindAlias } from "src/model/ast/declarations/type_scrip
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { ModuleNamespaceImports } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/module_namespace_imports";
 import type { TypeScriptRuntimeRegistrationsContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
@@ -15,7 +16,6 @@ import { TypeScriptProjectAstRegistrations } from "src/rules/typescript/syntax-r
 import { TypeScriptNodeRuntimeRuleSet } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_runtime_rule_set";
 import type { TypeScriptNodeRuntimeRuleSetOptions } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 

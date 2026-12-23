@@ -47,11 +47,15 @@ export class TypeScriptLocalImportTable implements TypeScriptLocalImportTableCon
 				if (named_bindings !== undefined) {
 					this._typescript.module_import.named_imports(named_bindings).visit(
 						(imports) => this.collect_named_bindings(import_statement, imports),
-						() => {},
+						() => {
+							// Ignore non-named import bindings.
+						},
 					);
 				}
 			},
-			() => {},
+			() => {
+				// Ignore statements that are not import declarations.
+			},
 		);
 	}
 

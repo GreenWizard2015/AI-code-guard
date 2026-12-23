@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("type contract policies", () => {
 	test("reports every interface field, including readonly snapshots", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"io.ts": [
 					"interface MutableStoreContract { cache: Map<string, string>; }",
@@ -41,18 +53,32 @@ describe("type contract policies", () => {
 			file_entry_line_count: contract_field_lines.filter((line) => line === 2).length,
 		}).toEqual({ field_count: 3, mutable_store_line_count: 1, file_entry_line_count: 2 });
 		expect({
-			mutable_store_cache: field_messages.includes('interface "MutableStoreContract" must not declare any field "cache"'),
+			mutable_store_cache: field_messages.includes(
+				'interface "MutableStoreContract" must not declare any field "cache"',
+			),
 			file_entry_name: field_messages.includes('interface "FileEntry" must not declare any field "name"'),
 			file_entry_is_file: field_messages.includes('interface "FileEntry" must not declare any field "is_file"'),
 		}).toEqual({ mutable_store_cache: true, file_entry_name: true, file_entry_is_file: true });
 	});
 
 	test("reports invalid TypeScript and Python type contract shapes", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"alias.ts": "type AstClassNode = { base_class_name?: string; base_class_names?: string[]; };",
 				"field-count.ts": [
@@ -106,15 +132,13 @@ describe("type contract policies", () => {
 			.filter((item) => item.file() === "nullable.ts")
 			.filter((item) => item.rule_id() === "nullable-domain-type")
 			.map((item) => item.line());
-		expect(
-			{
-				count: nullable_lines.length,
-				line_four: nullable_lines.includes(4),
-				line_five: nullable_lines.includes(5),
-				line_six: nullable_lines.includes(6),
-				line_seven: nullable_lines.includes(7),
-			},
-		).toEqual({ count: 4, line_four: true, line_five: true, line_six: true, line_seven: true });
+		expect({
+			count: nullable_lines.length,
+			line_four: nullable_lines.includes(4),
+			line_five: nullable_lines.includes(5),
+			line_six: nullable_lines.includes(6),
+			line_seven: nullable_lines.includes(7),
+		}).toEqual({ count: 4, line_four: true, line_five: true, line_six: true, line_seven: true });
 		expect({
 			alias_type: reported_rule_set.has("alias.ts:typescript-singular-plural-alias"),
 			type_field_count_ts: reported_rule_set.has("field-count.ts:type-field-count"),
@@ -139,11 +163,23 @@ describe("type contract policies", () => {
 	});
 
 	test("accepts type contracts using named shapes and concrete state classes", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"valid.ts": [
 					"type ClassName = string;",

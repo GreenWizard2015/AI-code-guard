@@ -2,11 +2,11 @@ import { describe, expect, test } from "@jest/globals";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { JestSuiteCollector } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_collector";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import ts from "typescript";
 
 describe("Jest suite collection", () => {

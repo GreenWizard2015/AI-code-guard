@@ -1,12 +1,24 @@
-import { MAX_CALLABLE_CHARACTERS, MAX_CALLABLE_NESTING_DEPTH, MAX_FUNCTION_ARGUMENTS, MAX_FUNCTION_LINES, MIN_FUNCTION_LINES, } from "src/constants";
-import {
-	CONSTRUCTOR_NAME, METRIC_KIND_LONG_FUNCTION, METRIC_KIND_LONG_METHOD, METRIC_KIND_SHORT_FUNCTION, METRIC_KIND_SHORT_METHOD, PYTHON_CONSTRUCTOR_NAME, } from "src/constants";
 import { MetricViolations } from "src/analysis/metrics/metric_violations";
-import type { AstCallableNode } from "src/types";
+import {
+	MAX_CALLABLE_CHARACTERS,
+	MAX_CALLABLE_NESTING_DEPTH,
+	MAX_FUNCTION_ARGUMENTS,
+	MAX_FUNCTION_LINES,
+	MIN_FUNCTION_LINES,
+} from "src/constants";
+import {
+	CONSTRUCTOR_NAME,
+	METRIC_KIND_LONG_FUNCTION,
+	METRIC_KIND_LONG_METHOD,
+	METRIC_KIND_SHORT_FUNCTION,
+	METRIC_KIND_SHORT_METHOD,
+	PYTHON_CONSTRUCTOR_NAME,
+} from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { CallableMetricsContract, MetricViolationsContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstCallableNode } from "src/types";
 import type { MetricViolationKind } from "src/types";
 
 /** Responsibilities: _callable size diagnostics_, _control-flow metric reporting_. **/

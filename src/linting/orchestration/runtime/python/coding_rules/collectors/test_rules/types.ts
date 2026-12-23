@@ -1,15 +1,15 @@
-import type { AstClassNode, AstPythonImport, NamedLine } from "src/types";
-import type { PythonResolvedText } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
-import type { AstCallableNode } from "src/types";
-import type { NormalizedAstFile } from "src/types";
-import type { PythonTestFrameworkIdentityContract } from "src/python_protocols";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
-import type { PythonImportSessionContract } from "src/source_protocols";
 import type {
 	PythonTestFixtureDecoratorMetadataContract,
 	PythonTestFixtureMetadataContract,
 } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/fixtures/protocols";
+import type { PythonResolvedText } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
+import type { PythonTestFrameworkIdentityContract } from "src/python_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
+import type { PythonImportSessionContract } from "src/source_protocols";
+import type { AstClassNode, AstPythonImport, NamedLine } from "src/types";
+import type { AstCallableNode } from "src/types";
+import type { NormalizedAstFile } from "src/types";
 
 export type PythonTestIntegrationUse = {
 	readonly line: number;

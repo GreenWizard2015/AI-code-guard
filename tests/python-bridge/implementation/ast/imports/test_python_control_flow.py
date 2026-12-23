@@ -8,7 +8,8 @@ from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAd
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.ast.imports.python_sys_path_rules import PythonSysPathRules
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -28,6 +29,8 @@ from import_rules_fixture import ImportRulesFixture
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 from tests.python.constants import EDGE_SOURCE
+
+
 
 
 class PythonControlFlowTest(unittest.TestCase):
@@ -58,14 +61,16 @@ class PythonControlFlowTest(unittest.TestCase):
 
     def test_private_access_is_detected_in_edge_source(self) -> None:
         """Responsibilities: _private access detection_."""
+        helper = PythonAstAdapterTestHelper()
         source_text = ast.unparse(ast.parse(EDGE_SOURCE))
-        python_tree = PythonAstTree(source_text, ast.parse(source_text), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_tree = helper.python_ast_tree(source_text, ast.parse(source_text), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = python_tree.ast()
 
         self.assertTrue(parsed["private_accesses"])
 
     def test_import_analysis_keeps_dynamic_and_path_mutation_results(self) -> None:
         """Responsibilities: _import dispatch results_."""
+        helper = PythonAstAdapterTestHelper()
         source = (
             "import importlib\n"
             "import sys\n"
@@ -74,7 +79,7 @@ class PythonControlFlowTest(unittest.TestCase):
             "    return loader('module')\n"
             "sys.path.append('module-path')\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.analysis_state().imports().import_rules().import_issues(tree.tree())
 
         self.assertCountEqual(

@@ -1,11 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { PythonTypeRuleCollector } from "src/linting/orchestration/runtime/python/coding_rules/collectors/python_type_rule_collector";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ParsedSourceFiles } from "tests/bridge/ts/core/parsed_source_files";
 import { PROJECT_ROOT } from "tests/core/constants";
 
@@ -46,11 +46,11 @@ describe("coding-lint Python callable boundaries", () => {
 		const source_files = new ParsedSourceFiles(
 			{
 				process_launcher: new NodePythonAstProcessLauncher(spawn, spawnSync),
-					reporting_root: PROJECT_ROOT,
-					path_adapter: new NodePathAdapter(),
-					crypto_adapter: new NodeCryptoAdapter(),
-					unique_token_adapter: new NodeCryptoAdapter(),
-				},
+				reporting_root: PROJECT_ROOT,
+				path_adapter: new NodePathAdapter(),
+				crypto_adapter: new NodeCryptoAdapter(),
+				unique_token_adapter: new NodeCryptoAdapter(),
+			},
 			new SourceFileMapCache(),
 			new LintStageTimer(),
 		);

@@ -1,10 +1,10 @@
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptCallableAliasAstAdapters } from "src/linting/test-support/types";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _callable alias scope collection_, _callable alias names_. **/
@@ -34,10 +34,7 @@ export class TypeScriptCallableAliasCollector {
 		if (callable_value && this.append_name(alias_name)) {
 			return true;
 		}
-		if (
-			!this._expressions.is_identifier(current) ||
-			!this._aliases.has(current.text)
-		) {
+		if (!this._expressions.is_identifier(current) || !this._aliases.has(current.text)) {
 			return false;
 		}
 		return this.append_name(alias_name);
@@ -143,10 +140,7 @@ export class TypeScriptCallableAliasCollector {
 	/** Responsibilities: _callable alias tree traversal_. **/
 	private append_node(node: ts.Node): boolean {
 		let changed = this.append_declaration(node);
-		if (
-			this._expressions.is_binary_expression(node) &&
-			this.append_assignment_node(node)
-		) {
+		if (this._expressions.is_binary_expression(node) && this.append_assignment_node(node)) {
 			changed = true;
 		}
 		if (node !== this._root && this._callables.is_function_like(node)) {

@@ -1,10 +1,20 @@
-import { AstPythonImport } from "src/types";
-import { PYTEST_FIXTURE_NAME, PYTEST_MODULE_NAMES, PYTEST_USEFIXTURES_NAME, PYTHON_CLASS_PARAMETER, PYTHON_EXPAND_DECORATOR, PYTHON_PARAMETRIZE_DECORATOR, PYTHON_SELF_PARAMETER, PYTHON_SETUP_NAMES, PYTHON_TEST_CALLABLE_PREFIX, } from "src/constants";
+import {
+	PYTEST_FIXTURE_NAME,
+	PYTEST_MODULE_NAMES,
+	PYTEST_USEFIXTURES_NAME,
+	PYTHON_CLASS_PARAMETER,
+	PYTHON_EXPAND_DECORATOR,
+	PYTHON_PARAMETRIZE_DECORATOR,
+	PYTHON_SELF_PARAMETER,
+	PYTHON_SETUP_NAMES,
+	PYTHON_TEST_CALLABLE_PREFIX,
+} from "src/constants";
 import type { PythonTestHiddenOperationsContract } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract, ViolationContract } from "src/reporting_protocols";
+import type { AstPythonImport } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _hidden test scanning_, _violation reporting_. **/
 export class PythonTestHiddenOperations implements PythonTestHiddenOperationsContract {

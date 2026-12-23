@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("Python string type annotations", () => {
 	test("reports quoted field, parameter, and return annotations", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"service.py": [
 					"class Service:",
@@ -40,11 +52,23 @@ describe("Python string type annotations", () => {
 	});
 
 	test("allows direct annotations", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"service.py": [
 					"class Service:",
@@ -63,11 +87,23 @@ describe("Python string type annotations", () => {
 	});
 
 	test("reports quoted types in legacy function type comments", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const execution = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"formatter.py": [
 					"class Formatter:",

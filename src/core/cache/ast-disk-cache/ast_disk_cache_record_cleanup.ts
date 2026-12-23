@@ -2,12 +2,12 @@ import type { SystemFailureClassificationContract } from "src/analysis_protocols
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstCacheRecordState } from "src/core/cache/ast-disk-cache/records/ast_cache_record_state";
-import type { AstDiskCacheRecordCleanupOptions, AstCacheSourceIdentity } from "src/core/cache/ast-disk-cache/types";
+import type { AstCacheSourceIdentity, AstDiskCacheRecordCleanupOptions } from "src/core/cache/ast-disk-cache/types";
 import type { IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
-import type { AstCacheEntryContract } from "src/source_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstCacheEntryContract } from "src/source_protocols";
 
 /** Responsibilities: _cache record validation_, _cache entry retention_. **/
 export class AstDiskCacheRecordCleanup {

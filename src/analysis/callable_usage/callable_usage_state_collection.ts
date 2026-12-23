@@ -1,5 +1,6 @@
-import { CallableUsageDeclarations } from "src/analysis/callable_usage/callable_usage_declarations";
 import { CallableSourceAnalysis } from "src/analysis/callable_usage/callable_source_analysis";
+import { CallableUsageDeclarations } from "src/analysis/callable_usage/callable_usage_declarations";
+import type { CallableDefinition, ParsedFile } from "src/analysis/metrics/types";
 import type {
 	CallableOwnershipIndexes,
 	CallableUsageAnalysisState,
@@ -13,9 +14,8 @@ import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analys
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { CallableOwnership } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_ownership";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
-import type { CallableDefinition, ParsedFile } from "src/analysis/metrics/types";
-import type { AstClassNode } from "src/types";
 import type { CallableMethodCountsContract } from "src/shared_services_protocols";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _callable ownership indexes_, _callable usage state_. **/
 export class CallableUsageStateCollection {

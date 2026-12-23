@@ -79,19 +79,19 @@ export class TypeScriptNumericExpressionEvaluator implements TypeScriptNumericEx
 	/** Responsibilities: _numeric expression evaluation_. **/
 	private evaluate(numeric_candidate: ts.Expression): number {
 		return this._typescript.syntax.numeric_literal(numeric_candidate).visit(
-			 (literal) => Number(literal.text.replaceAll("_", "")),
-			 () => this.evaluate_non_literal(numeric_candidate),
+			(literal) => Number(literal.text.replaceAll("_", "")),
+			() => this.evaluate_non_literal(numeric_candidate),
 		);
 	}
 
 	/** Responsibilities: _nonliteral numeric evaluation_. **/
 	private evaluate_non_literal(numeric_candidate: ts.Expression): number {
 		return this._typescript.syntax.prefix_unary_expression(numeric_candidate).visit(
-			 (prefix_expression) => this.prefix_value(prefix_expression),
-			 () =>
+			(prefix_expression) => this.prefix_value(prefix_expression),
+			() =>
 				this._typescript.expression_construction.binary_expression(numeric_candidate).visit(
-					 (binary_expression) => this.binary_value(binary_expression),
-					 () => Number.NaN,
+					(binary_expression) => this.binary_value(binary_expression),
+					() => Number.NaN,
 				),
 		);
 	}

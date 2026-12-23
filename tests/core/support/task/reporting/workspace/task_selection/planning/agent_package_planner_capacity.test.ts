@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlanner } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_planner";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentPackagePlannerFindingFactory } from "tests/core/support/task/reporting/workspace/task_selection/agent_package_planner_finding_factory";
 
 describe("agent package capacity independent of category", () => {
@@ -152,6 +152,4 @@ describe("agent package capacity independent of category", () => {
 
 		expect(included_files_are_complete).toBe(true);
 	});
-
-
 });

@@ -28,9 +28,25 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 		return READONLY_BUILTIN_TYPES.has(name);
 	}
 
+	/** Responsibilities: _restricted field modifier recognition_. **/
+	private restricted_visibility(modifiers: readonly ts.Modifier[]): boolean {
+		for (const modifier of modifiers) {
+			if (modifier.kind === ts.SyntaxKind.PrivateKeyword) {
+				return true;
+			}
+			if (modifier.kind === ts.SyntaxKind.ProtectedKeyword) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Responsibilities: _field visibility classification_. **/
 	private is_public(field_member: ts.PropertyDeclaration): boolean {
-		const can_have_modifiers = this._typescript.traversal.modifier_target(field_member).visit(() => true, () => false);
+		const can_have_modifiers = this._typescript.traversal.modifier_target(field_member).visit(
+			() => true,
+			() => false,
+		);
 		if (!can_have_modifiers) {
 			return true;
 		}
@@ -38,15 +54,7 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 		if (modifiers === undefined) {
 			return true;
 		}
-		for (const modifier of modifiers) {
-			if (modifier.kind === ts.SyntaxKind.PrivateKeyword) {
-				return false;
-			}
-			if (modifier.kind === ts.SyntaxKind.ProtectedKeyword) {
-				return false;
-			}
-		}
-		return true;
+		return !this.restricted_visibility(modifiers);
 	}
 
 	/** Responsibilities: _inferred collection field classification_. **/
@@ -73,10 +81,10 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 			return { data: collection, scalar: false, collection, is_public: this.is_public(field_member) };
 		}
 		const shape = new TypeScriptAstTypeShape(
-				type,
-				this._ast_adapters.module_analysis.type_nodes,
-				this._ast_adapters.expressions.shape,
-			);
+			type,
+			this._ast_adapters.module_analysis.type_nodes,
+			this._ast_adapters.expressions.shape,
+		);
 		return {
 			data: shape.data_type(),
 			scalar: shape.scalar_type(),
@@ -105,7 +113,10 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 	/** Responsibilities: _collection field availability check_. **/
 	private has_collection_field(): boolean {
 		for (const member of this._declaration.members) {
-			const has_collection = this._typescript.member_declaration.property_declaration(member).visit((property) => this.field_shape(property).collection, () => false);
+			const has_collection = this._typescript.member_declaration.property_declaration(member).visit(
+				(property) => this.field_shape(property).collection,
+				() => false,
+			);
 			if (has_collection) {
 				return true;
 			}
@@ -121,7 +132,10 @@ export class TypeScriptClassFieldClassifier implements TypeScriptClassFieldClass
 			if (node === undefined) {
 				continue;
 			}
-			const delegates = this._typescript.expression_construction.new_expression(node).visit((expression) => this.has_collection_argument(expression), () => false);
+			const delegates = this._typescript.expression_construction.new_expression(node).visit(
+				(expression) => this.has_collection_argument(expression),
+				() => false,
+			);
 			if (delegates) {
 				return true;
 			}

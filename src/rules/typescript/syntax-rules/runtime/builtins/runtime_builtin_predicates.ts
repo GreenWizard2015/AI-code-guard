@@ -1,13 +1,13 @@
 import { TYPESCRIPT_PROTOTYPE_NAME } from "src/constants";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
+import type { RuntimeBuiltinAliasAnalysisContract } from "src/rules/typescript/syntax-rules/runtime/builtins/types";
+import type { RuntimeBuiltinPredicatesOptions } from "src/rules/typescript/syntax-rules/runtime/builtins/types";
+import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstExpressionWrapperAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { RuntimeBuiltinAliasAnalysisContract } from "src/rules/typescript/syntax-rules/runtime/builtins/types";
-import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptProxyExpressionsContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptBuiltinMutationContract } from "src/typescript_runtime_protocols";
-import type { RuntimeBuiltinPredicatesOptions } from "src/rules/typescript/syntax-rules/runtime/builtins/types";
 import { SyntaxKind } from "typescript";
 import type ts from "typescript";
 

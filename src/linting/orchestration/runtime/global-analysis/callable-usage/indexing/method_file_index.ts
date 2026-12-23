@@ -1,10 +1,10 @@
+import type { ParsedFile } from "src/analysis/metrics/types";
 import type { MethodFileIndexContract } from "src/contracts/protocols/global_analysis_protocols";
 import type {
 	CallableMethodFiles,
 	CallableUsageFile,
 	MethodFileIndexSnapshot,
 } from "src/contracts/types/callable_usage_types";
-import type { ParsedFile } from "src/analysis/metrics/types";
 import type { SourceReference } from "src/source_types";
 
 /** Responsibilities: _method candidate files_, _candidate cache_. **/

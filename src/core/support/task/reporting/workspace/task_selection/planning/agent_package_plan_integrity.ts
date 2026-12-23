@@ -1,5 +1,5 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { INVALID_FINDING_PARTITION_MESSAGE } from "src/core/support/task/reporting/workspace/task_selection/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	AgentPackageBoundsValidation,

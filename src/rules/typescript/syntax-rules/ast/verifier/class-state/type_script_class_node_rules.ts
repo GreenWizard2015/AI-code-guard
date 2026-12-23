@@ -1,15 +1,15 @@
 import type { ValueRulesContract } from "src/analysis_protocols";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
-import type { TypeScriptClassDeclarationPredicatesContract } from "src/typescript_runtime_protocols";
+import type { RuleContextContract } from "src/linting/types";
 import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
 import { TypeScriptClassDeclarationRuleAnalyzer } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_class_declaration_rule_analyzer";
-import type { FieldWriteTargetContract } from "src/runtime_protocols";
-import type { TypeScriptBuiltinMutationContract } from "src/typescript_runtime_protocols";
-import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ClassNodeRulesOptions } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/types";
+import type { FieldWriteTargetContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import type { TypeScriptClassDeclarationPredicatesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptBuiltinMutationContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _TypeScript declaration rules_, _class field rules_. **/

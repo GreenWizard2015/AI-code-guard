@@ -95,8 +95,8 @@ export class PythonProjectImportSession implements PythonImportSessionContract {
 	/** Responsibilities: _Python import resolution_. **/
 	public resolve_import(request: PythonImportRequest): string {
 		if (request.specifier.startsWith(".")) {
-				const relative_path = this._file_index.relative_module_path(request.importer, request.specifier);
-				return this.select_import_candidate(relative_path);
+			const relative_path = this._file_index.relative_module_path(request.importer, request.specifier);
+			return this.select_import_candidate(relative_path);
 		}
 		return this.absolute_path(request.specifier);
 	}

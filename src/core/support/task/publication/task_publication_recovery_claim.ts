@@ -1,13 +1,17 @@
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProcessLivenessContract, SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
-import type { StaleClaimOwnerSnapshot, TaskPublicationOwnerContract, TaskPublicationRecoveryClaimOptions } from "src/task_types";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	StaleClaimOwnerSnapshot,
+	TaskPublicationOwnerContract,
+	TaskPublicationRecoveryClaimOptions,
+} from "src/task_types";
 
 /** Responsibilities: _recovery claim acquisition_, _stale claim reclamation_. **/
 export class TaskPublicationRecoveryClaim {

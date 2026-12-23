@@ -10,8 +10,8 @@ import {
 	EMPTY_REPORT_MARKDOWN_ROW,
 	REPORT_MARKDOWN_DIVIDER,
 	REPORT_MARKDOWN_HEADER,
-	TYPESCRIPT_TYPE_PREFIX,
 	TWO_COLUMN_MARKDOWN_DIVIDER,
+	TYPESCRIPT_TYPE_PREFIX,
 } from "src/constants";
 
 /** Responsibilities: _validation outcome ownership_, _diagnostic summary reporting_. **/

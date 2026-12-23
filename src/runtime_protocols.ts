@@ -5,7 +5,6 @@ import type {
 	GitIgnoreGlobMatchResult,
 	LintAnalysisStage,
 	LintRunResult,
-	LintRunState,
 } from "src/project_analysis_types";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type {
@@ -16,7 +15,6 @@ import type {
 import type { ViolationContract } from "src/reporting_protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
 import type { LintExecutionReport } from "src/runtime_types";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
@@ -122,9 +120,6 @@ export interface GitIgnoreGlobCandidateEvaluationContract {
 
 /** Responsibilities: _lint stage analysis coordination_. **/
 export interface LintRunAnalysisContract {
-	collect_directory(state: LintRunState): ViolationContract[];
-	collect_file(state: LintRunState, stage_timer: LintStageTimerContract, context_identity: string): ViolationContract[];
-	collect_global(stage: LintAnalysisStage): ViolationContract[];
 	collect(stage: LintAnalysisStage): LintRunResult;
 }
 

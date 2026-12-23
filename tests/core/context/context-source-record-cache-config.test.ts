@@ -1,10 +1,10 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { describe, expect, test } from "@jest/globals";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
+import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("TypeScript source-record cache configuration identity", () => {
 	test("changes identity when a project alias changes", () => {

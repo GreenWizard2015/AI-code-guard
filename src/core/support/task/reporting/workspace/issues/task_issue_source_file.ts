@@ -1,10 +1,10 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { SOURCE_UNAVAILABLE } from "src/core/support/task/constants";
-import type { TaskSourceText } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskIssueSourceFileContract } from "src/task_protocols";
+import type { TaskSourceText } from "src/task_types";
 
 /** Responsibilities: _issue source context_, _issue path classification_. **/
 export class TaskIssueSourceFile implements TaskIssueSourceFileContract {

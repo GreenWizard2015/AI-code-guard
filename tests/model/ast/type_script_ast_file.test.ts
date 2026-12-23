@@ -1,6 +1,6 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import { AST_SOURCE } from "tests/core/constants/ast_nodes/constants";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("TypeScript callable and normalized AST results", () => {

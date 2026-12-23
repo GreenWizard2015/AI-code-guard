@@ -1,4 +1,3 @@
-import { MIN_SHARED_METHODS } from "src/constants";
 import { SharedParameterPairCountMap } from "src/analysis/metrics/types";
 import type {
 	SharedParameterLocationPostings,
@@ -6,6 +5,7 @@ import type {
 	SharedParameterNode,
 	SharedParameterPairCounts,
 } from "src/analysis/metrics/types";
+import { MIN_SHARED_METHODS } from "src/constants";
 
 /** Responsibilities: _shared-parameter neighbor graph_, _qualifying neighbor index_. **/
 export class SharedParameterNeighborIndex implements SharedParameterNeighborIndexContract {

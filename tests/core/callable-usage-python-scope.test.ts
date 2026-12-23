@@ -16,14 +16,25 @@ import { describe, expect, test } from "@jest/globals";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
-
 describe("coding-lint callable usage - typed ownership", () => {
 	test("keeps Python local instance types scoped to their method", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"options.py": ["class Options:", "    def initialize(self):", "        return self"].join("\n"),
 				"caller.py": [
@@ -46,11 +57,23 @@ describe("coding-lint callable usage - typed ownership", () => {
 	});
 
 	test("keeps Python local instance types scoped to their function", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"options.py": ["class Options:", "    def initialize(self):", "        return self"].join("\n"),
 				"caller.py": [

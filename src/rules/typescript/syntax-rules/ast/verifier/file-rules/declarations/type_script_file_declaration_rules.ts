@@ -1,4 +1,5 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import {
 	MODULE_CONSTANT_FILES,
@@ -8,10 +9,9 @@ import {
 } from "src/rules/constants";
 import { FileNameRules } from "src/rules/support/file_name_rules";
 import { ModuleDeclarationsRule } from "src/rules/support/module_declarations_rule";
+import type { TypeScriptModuleDeclarationRequest } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import { TestPathSyntax } from "src/test_path_syntax";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptModuleDeclarationRequest } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _class file naming_, _module declaration placement_. **/
 export class TypeScriptFileDeclarationRules {
@@ -51,5 +51,4 @@ export class TypeScriptFileDeclarationRules {
 			request.context.append_violation(violation);
 		}
 	}
-
 }

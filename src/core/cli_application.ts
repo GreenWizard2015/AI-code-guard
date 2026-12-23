@@ -74,7 +74,6 @@ export class CliApplication implements CliProjectRunnerContract {
 		);
 	}
 
-
 	/** Responsibilities: _CLI initialization_, _reporting dependencies_. **/
 	public constructor(
 		file_io: IOContract,
@@ -109,7 +108,7 @@ export class CliApplication implements CliProjectRunnerContract {
 		const run_context: CliProjectRunContext = { options, stage_timer };
 		try {
 			const execution = await this.project_execution(run_context).run();
-			return this.report_review_selection({ ...run_context, report: execution });
+			return await this.report_review_selection({ ...run_context, report: execution });
 		} finally {
 			await this._lint_run_configuration.close_worker_session();
 		}

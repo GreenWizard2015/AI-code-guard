@@ -3,13 +3,13 @@ import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { FileNameRulesContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathKind } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
-import type { AstClassNode } from "src/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _source file naming rules_, _filename diagnostics_. **/
 export class FileNameRules implements FileNameRulesContract {

@@ -18,19 +18,41 @@ export class TypeScriptTypeShapeRules implements TypeScriptTypeShapeRulesContrac
 
 	/** Responsibilities: _callable member classification_. **/
 	private member_kind(member: ts.TypeElement): TypeShapeMemberKind {
-		const call_signature = this._typescript.callable_declaration.call_signature_declaration(member).visit(() => true, () => false);
-		const method_signature = this._typescript.callable_declaration.method_signature(member).visit(() => true, () => false);
-		const property = this._typescript.member_declaration.property_signature(member).visit((value) => value, () => undefined);
-		let property_callable = false;
-		if (property !== undefined && property.type !== undefined) {
-			property_callable = this._typescript.callable_declaration.function_type_node(property.type).visit(() => true, () => false);
-		}
-		const index_signature = this._typescript.declaration_structure.index_signature_declaration(member).visit(() => true, () => false);
+		const call_signature = this._typescript.callable_declaration.call_signature_declaration(member).visit(
+			() => true,
+			() => false,
+		);
+		const method_signature = this._typescript.callable_declaration.method_signature(member).visit(
+			() => true,
+			() => false,
+		);
+		const property_kind = this.property_kind(member);
+		const index_signature = this._typescript.declaration_structure.index_signature_declaration(member).visit(
+			() => true,
+			() => false,
+		);
 		return {
-			callable: call_signature || method_signature || property_callable,
-			data: index_signature || (property !== undefined && !property_callable),
+			callable: call_signature || method_signature || property_kind.callable,
+			data: index_signature || property_kind.data,
 			method: method_signature,
 		};
+	}
+
+	/** Responsibilities: _property member classification_. **/
+	private property_kind(member: ts.TypeElement): TypeShapeMemberKind {
+		return this._typescript.member_declaration.property_signature(member).visit(
+			(property) => {
+				if (property.type === undefined) {
+					return { callable: false, data: true, method: false };
+				}
+				const callable = this._typescript.callable_declaration.function_type_node(property.type).visit(
+					() => true,
+					() => false,
+				);
+				return { callable, data: !callable, method: false };
+			},
+			() => ({ callable: false, data: false, method: false }),
+		);
 	}
 
 	/** Responsibilities: _type member count_. **/
@@ -56,10 +78,7 @@ export class TypeScriptTypeShapeRules implements TypeScriptTypeShapeRulesContrac
 	}
 
 	/** Responsibilities: _interface shape classification_. **/
-	private _interface_shape(candidate: ts.TypeAliasDeclaration, test_file: boolean): boolean {
-		if (test_file) {
-			return false;
-		}
+	private _interface_shape(candidate: ts.TypeAliasDeclaration): boolean {
 		if (!this._type_nodes.is_type_literal(candidate.type)) {
 			return false;
 		}
@@ -70,25 +89,34 @@ export class TypeScriptTypeShapeRules implements TypeScriptTypeShapeRulesContrac
 		return has_methods || callable_only || empty_shape;
 	}
 
-	/** Responsibilities: _type diagnostic selection_. **/
-	private _diagnostic_ids(type_candidate: ts.Node, test_file: boolean): string[] {
-		const rule_ids: string[] = [];
-		if (this._open_type_analysis.unbounded(type_candidate)) {
+	/** Responsibilities: _type openness analysis_. **/
+	private open_type_rules(open_type_node: ts.Node, rule_ids: string[]): boolean {
+		if (this._open_type_analysis.unbounded(open_type_node)) {
 			rule_ids.push(UNBOUNDED_TYPE);
 		}
-		if (this._open_type_analysis.index_signature(type_candidate)) {
+		if (this._open_type_analysis.index_signature(open_type_node)) {
 			rule_ids.push(INDEX_SIGNATURE);
-			return rule_ids;
+			return true;
 		}
-		if (this._open_type_analysis.record_signature(type_candidate)) {
+		if (this._open_type_analysis.record_signature(open_type_node)) {
 			rule_ids.push(INDEX_SIGNATURE);
 		}
-		this._typescript.member_declaration.type_alias_declaration(type_candidate).visit((alias) => {
-				if (this._interface_shape(alias, test_file)) {
+		return false;
+	}
+
+	/** Responsibilities: _interface type classification_. **/
+	private interface_rules(interface_node: ts.Node, test_file: boolean, rule_ids: string[]): void {
+		if (test_file) {
+			return;
+		}
+		this._typescript.member_declaration.type_alias_declaration(interface_node).visit(
+			(alias) => {
+				if (this._interface_shape(alias)) {
 					rule_ids.push(INTERFACE_RULE_ID);
 				}
-			}, () => undefined);
-		return rule_ids;
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _type shape initialization_. **/
@@ -105,7 +133,11 @@ export class TypeScriptTypeShapeRules implements TypeScriptTypeShapeRulesContrac
 		if (candidate === source.source_file) {
 			this._open_type_analysis.collect(source.source_file);
 		}
-		for (const rule_id of this._diagnostic_ids(candidate, source.test_file)) {
+		const rule_ids: string[] = [];
+		if (!this.open_type_rules(candidate, rule_ids)) {
+			this.interface_rules(candidate, source.test_file, rule_ids);
+		}
+		for (const rule_id of rule_ids) {
 			context.for_node(candidate).append_rule(rule_id);
 		}
 	}

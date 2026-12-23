@@ -1,10 +1,10 @@
+import type { ObjectCallableExpressionDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/object-literal-return/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { FakeObjectContract, ObjectCallableAliasesContract } from "src/shared_services_protocols";
 import type { ObjectLiteralAliasesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { ObjectCallableExpressionDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/object-literal-return/types";
 import ts from "typescript";
 
 /** Responsibilities: _conditional callable detection_, _indexed callback detection_. **/
@@ -142,9 +142,7 @@ export class ObjectCallableExpression {
 	}
 
 	/** Responsibilities: _callable object dependencies_. **/
-	public constructor(
-		dependencies: ObjectCallableExpressionDependencies,
-	) {
+	public constructor(dependencies: ObjectCallableExpressionDependencies) {
 		this._declaration_adapters = dependencies.ast_adapters.declarations;
 		this._expression_adapters = dependencies.ast_adapters.expressions;
 		this._typescript_adapters = dependencies.ast_adapters.typescript;

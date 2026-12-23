@@ -1,4 +1,3 @@
-import type { AstSourceSpan } from "src/types";
 import type { SourceTextAnalysisOptions, SourceTextOccurrence } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -7,8 +6,9 @@ import { PythonFStringExpressionScanner } from "src/rules/support/python_source_
 import { PythonQuoteTransitions } from "src/rules/support/python_source_text/python_quote_transitions";
 import { PythonSourceTextScanner } from "src/rules/support/python_source_text/python_source_text_scanner";
 import { TypeScriptSourceTextScanner } from "src/rules/support/type_script_source_text_scanner";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { NonEnglishSourceTextRulesContract } from "src/shared_services_protocols";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import type { AstSourceSpan } from "src/types";
 
 /** Responsibilities: _non-English source text detection_, _text-file diagnostics_. **/
 export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContract {

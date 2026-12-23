@@ -1,10 +1,10 @@
-import type { TypeScriptBooleanDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptBooleanDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _boolean property names_, _boolean callable names_. **/

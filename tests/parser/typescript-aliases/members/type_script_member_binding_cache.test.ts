@@ -34,7 +34,6 @@ describe("TypeScript member binding cache", () => {
 	});
 
 	test("reuses the resolved aliases for the same AST scope", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-binding.ts",
 			"const first = this.value; const second = first;",
@@ -58,7 +57,6 @@ describe("TypeScript member binding cache", () => {
 	});
 
 	test("keeps aliases for different AST scopes separate", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-binding.ts",
 			"const first = this.value;",

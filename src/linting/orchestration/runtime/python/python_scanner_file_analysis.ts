@@ -10,11 +10,11 @@ import type {
 } from "src/linting/orchestration/runtime/python/python_scanner_file_types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonProjectNames } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonClassOwnershipStateContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { SyntaxContract, TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { PythonImportFileIndexContract, PythonImportSessionContract } from "src/source_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { AstClassNode, AstCodingIssue, NormalizedAstFile } from "src/types";
 import { TestPathKind } from "src/types";
 
@@ -129,10 +129,7 @@ export class PythonScannerFileAnalysis {
 	}
 
 	/** Responsibilities: _project constructor findings_. **/
-	private append_project_finding(
-		candidate: AstCodingIssue,
-		context: PythonProjectFindingContext,
-	): void {
+	private append_project_finding(candidate: AstCodingIssue, context: PythonProjectFindingContext): void {
 		if (candidate.kind !== "zero-argument-project-object-constructor-candidate") {
 			return;
 		}
@@ -162,7 +159,10 @@ export class PythonScannerFileAnalysis {
 	}
 
 	/** Responsibilities: _Python file rule collection_. **/
-	public file_rule_violations(request: PythonScannerFileAnalysisRequest, names: PythonProjectNames): ViolationContract[] {
+	public file_rule_violations(
+		request: PythonScannerFileAnalysisRequest,
+		names: PythonProjectNames,
+	): ViolationContract[] {
 		const { input, stage_timer } = request;
 		const ast = this.create_python_rules(
 			input.source_file,
@@ -200,5 +200,4 @@ export class PythonScannerFileAnalysis {
 		}
 		return context.violations;
 	}
-
 }

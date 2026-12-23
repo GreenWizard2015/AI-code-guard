@@ -6,17 +6,51 @@ import {
 } from "src/constants";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleAnalysisAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleCallableDeclarationAdapterProtocol, TypeScriptModuleMemberDeclarationAdapterProtocol, TypeScriptModuleSyntaxAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptModuleCallableDeclarationAdapterProtocol,
+	TypeScriptModuleMemberDeclarationAdapterProtocol,
+	TypeScriptModuleSyntaxAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _external API protocol analysis_, _external guard protocol analysis_. **/
 export class ExternalAstBoundaryStructureAnalysis {
+	private readonly _typescript_type: RegExp;
+	private readonly _refinement_type: RegExp;
 	private readonly _module_analysis: TypeScriptModuleAnalysisAdapterProtocol;
 	private readonly _callables: TypeScriptModuleCallableDeclarationAdapterProtocol;
 	private readonly _syntax: TypeScriptModuleSyntaxAdapterProtocol;
 	private readonly _member_declarations: TypeScriptModuleMemberDeclarationAdapterProtocol;
 	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
+
+	/** Responsibilities: _refinement type recognition_. **/
+	private refinement(parts: readonly string[]): boolean {
+		if (parts.length !== 2) {
+			return false;
+		}
+		let base = "";
+		let refinement = "";
+		let component_count = 0;
+		for (const component of parts) {
+			if (component_count === 0) {
+				base = component;
+			} else {
+				refinement = component;
+			}
+			component_count += 1;
+		}
+		return this._typescript_type.test(base) && this._refinement_type.test(refinement);
+	}
+
+	/** Responsibilities: _guard target recognition_. **/
+	private matches(type: string): boolean {
+		const components = type.split("&").map((part) => part.trim());
+		if (components.length === 1) {
+			return components.every((component) => this._typescript_type.test(component));
+		}
+		return components.length === 2 && this.refinement(components);
+	}
 
 	/** Responsibilities: _adapter protocol declaration lookup_. **/
 	private has_adapter_protocol(source_file: ts.SourceFile): boolean {
@@ -24,14 +58,17 @@ export class ExternalAstBoundaryStructureAnalysis {
 			return false;
 		}
 		for (const statement of source_file.statements) {
-			const includes_typescript_api = this._callables.interface_declaration(statement).visit((declaration) => {
-				if (!EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text)) {
-					return false;
-				}
+			const includes_typescript_api = this._callables.interface_declaration(statement).visit(
+				(declaration) => {
+					if (!EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text)) {
+						return false;
+					}
 					return (declaration.heritageClauses ?? [])
 						.flatMap((clause) => clause.types)
 						.some((heritage_type) => /^Pick\s*<\s*typeof\s+ts\s*,/u.test(heritage_type.getText()));
-				}, () => false,);
+				},
+				() => false,
+			);
 			if (includes_typescript_api) {
 				return true;
 			}
@@ -45,10 +82,16 @@ export class ExternalAstBoundaryStructureAnalysis {
 		if (parameter_type === undefined) {
 			return false;
 		}
-		return this._syntax.identifier(parameter.name).visit(() => {
-				const parameter_types = parameter_type.getText().split("|").map((part) => part.trim());
+		return this._syntax.identifier(parameter.name).visit(
+			() => {
+				const parameter_types = parameter_type
+					.getText()
+					.split("|")
+					.map((part) => part.trim());
 				return parameter_types.every((type) => type === UNDEFINED_TYPE_NAME || /^ts\.[A-Za-z_$][\w$]*$/u.test(type));
-			}, () => false,);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _guard method signature validation_. **/
@@ -73,27 +116,7 @@ export class ExternalAstBoundaryStructureAnalysis {
 			return false;
 		}
 		const result_types = guarded_types.split("|").map((part) => part.trim());
-		return result_types.length > 0 && result_types.every((type) => this.guard_target(type));
-	}
-
-	/** Responsibilities: _guard target validation_. **/
-	private guard_target(type: string): boolean {
-		const components = type.split("&").map((part) => part.trim());
-		if (components.length === 1) {
-			const component = components[0];
-			return component !== undefined && /^ts\.[A-Za-z_$][\w$]*$/u.test(component);
-		}
-		if (components.length !== 2) {
-			return false;
-		}
-		const refinement = components[1];
-		if (refinement === undefined) {
-			return false;
-		}
-		if (!/^ts\.[A-Za-z_$][\w$]*$/u.test(components[0] ?? "")) {
-			return false;
-		}
-		return /^\{\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*(?:\s*;\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*)*\s*;?\s*\}$/u.test(refinement);
+		return result_types.length > 0 && result_types.every((type) => this.matches(type));
 	}
 
 	/** Responsibilities: _adapter protocol ownership lookup_. **/
@@ -101,14 +124,20 @@ export class ExternalAstBoundaryStructureAnalysis {
 		let owner: ts.Node | undefined = protocol_member.parent;
 		while (
 			owner !== undefined &&
-			!this._callables.interface_declaration(owner).visit(() => true, () => false)
+			!this._callables.interface_declaration(owner).visit(
+				() => true,
+				() => false,
+			)
 		) {
 			owner = owner.parent;
 		}
 		if (owner === undefined) {
 			return false;
 		}
-		return this._callables.interface_declaration(owner).visit((declaration) => EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text), () => false,);
+		return this._callables.interface_declaration(owner).visit(
+			(declaration) => EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _AST descendant containment_. **/
@@ -125,6 +154,8 @@ export class ExternalAstBoundaryStructureAnalysis {
 
 	/** Responsibilities: _protocol analysis initialization_. **/
 	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
+		this._typescript_type = /^ts\.[A-Za-z_$][\w$]*$/u;
+		this._refinement_type = /^\{\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*(?:\s*;\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*)*\s*;?\s*\}$/u;
 		this._module_analysis = ast_adapters.typescript.module_analysis;
 		this._callables = ast_adapters.typescript.callable_declaration;
 		this._syntax = ast_adapters.typescript.syntax;
@@ -135,7 +166,8 @@ export class ExternalAstBoundaryStructureAnalysis {
 	/** Responsibilities: _TypeScript module import recognition_. **/
 	public imports_typescript(source_file: ts.SourceFile, include_type_only = false): boolean {
 		for (const statement of source_file.statements) {
-			const found = this._module_analysis.string_specifier_import(statement).visit((module_import) => {
+			const found = this._module_analysis.string_specifier_import(statement).visit(
+				(module_import) => {
 					if (module_import.module_specifier().text !== TYPESCRIPT_CACHE_OWNER) {
 						return false;
 					}
@@ -145,10 +177,12 @@ export class ExternalAstBoundaryStructureAnalysis {
 					}
 					const default_import = import_clause.name;
 					return default_import !== undefined && default_import.text === "ts";
-				}, () => false,);
-				if (found) {
-					return true;
-				}
+				},
+				() => false,
+			);
+			if (found) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -160,7 +194,10 @@ export class ExternalAstBoundaryStructureAnalysis {
 			return false;
 		}
 		const owner = guard_member.parent;
-		return this._callables.interface_declaration(owner).visit((declaration) => EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text), () => false,);
+		return this._callables.interface_declaration(owner).visit(
+			(declaration) => EXTERNAL_ADAPTER_PROTOCOL_NAMES.has(declaration.name.text),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _external protocol member recognition_. **/
@@ -179,13 +216,16 @@ export class ExternalAstBoundaryStructureAnalysis {
 			return false;
 		}
 		for (const statement of source_file.statements) {
-			const contains_alias = this._member_declarations.type_alias_declaration(statement).visit((declaration) =>
+			const contains_alias = this._member_declarations.type_alias_declaration(statement).visit(
+				(declaration) =>
 					declaration.name.text.startsWith(TYPESCRIPT_TYPE_PREFIX) &&
 					/\bts\s*\./u.test(declaration.type.getText()) &&
-					this.contains_node(declaration, candidate_node), () => false,);
-				if (contains_alias) {
-					return true;
-				}
+					this.contains_node(declaration, candidate_node),
+				() => false,
+			);
+			if (contains_alias) {
+				return true;
+			}
 		}
 		return false;
 	}

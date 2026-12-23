@@ -1,5 +1,5 @@
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _callable traversal_, _declaration name insertion_. **/
 export class TypeScriptArrayCallableDeclarationIndex {
@@ -12,12 +12,12 @@ export class TypeScriptArrayCallableDeclarationIndex {
 	): void {
 		for (const member of class_declaration.members) {
 			this._typescript.callable_declaration.method_declaration(member).visit(
-				 (method) => {
+				(method) => {
 					if (method.name !== undefined) {
 						this.append_named(method.name.getText(), method, method_groups);
 					}
 				},
-				 () => undefined,
+				() => undefined,
 			);
 		}
 	}
@@ -32,18 +32,17 @@ export class TypeScriptArrayCallableDeclarationIndex {
 			return;
 		}
 		this._typescript.syntax.identifier(declaration.name).visit(
-			 (name) => {
+			(name) => {
 				this._typescript.expression_construction.arrow_function(initializer).visit(
-					 (arrow) => this.append_named(name.text, arrow, variable_groups),
-					 () =>
+					(arrow) => this.append_named(name.text, arrow, variable_groups),
+					() =>
 						this._typescript.callable_declaration.function_expression(initializer).visit(
-							 (function_expression) =>
-								this.append_named(name.text, function_expression, variable_groups),
-							 () => undefined,
+							(function_expression) => this.append_named(name.text, function_expression, variable_groups),
+							() => undefined,
 						),
 				);
 			},
-			 () => undefined,
+			() => undefined,
 		);
 	}
 
@@ -69,20 +68,20 @@ export class TypeScriptArrayCallableDeclarationIndex {
 	/** Responsibilities: _callable declaration traversal_. **/
 	public append_node(node: ts.Node, callable_groups: Map<string, ts.FunctionLikeDeclaration[]>): void {
 		this._typescript.callable_declaration.function_declaration(node).visit(
-			 (declaration) => {
+			(declaration) => {
 				if (declaration.name !== undefined) {
 					this.append_named(declaration.name.text, declaration, callable_groups);
 				}
 			},
-			 () => undefined,
+			() => undefined,
 		);
 		this._typescript.declaration_structure.class_like(node).visit(
-			 (declaration) => this.append_class_methods(declaration, callable_groups),
-			 () => undefined,
+			(declaration) => this.append_class_methods(declaration, callable_groups),
+			() => undefined,
 		);
 		this._typescript.member_declaration.variable_declaration(node).visit(
-			 (declaration) => this.append_variable_callable(declaration, callable_groups),
-			 () => undefined,
+			(declaration) => this.append_variable_callable(declaration, callable_groups),
+			() => undefined,
 		);
 		this._typescript.traversal.for_each_child(node, (child) => this.append_node(child, callable_groups));
 	}

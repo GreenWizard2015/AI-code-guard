@@ -30,12 +30,12 @@ describe("external AST adapter boundary intersections", () => {
 					"  is_variable(node: ts.Node): node is ts.VariableDeclaration & { name: ts.Identifier; initializer: ts.Expression };",
 					"}",
 				].join("\n"),
-			"external-adapter-type-only.ts": [
-				'import type ts from "typescript";',
-				"interface TypeScriptBindingAnalysisAdapterProtocol extends Pick<typeof ts, \"isIdentifier\"> {",
-				"  is_variable(node: ts.Node): node is ts.VariableDeclaration & { name: ts.Identifier; initializer: ts.Expression };",
-				"}",
-			].join("\n"),
+				"external-adapter-type-only.ts": [
+					'import type ts from "typescript";',
+					'interface TypeScriptBindingAnalysisAdapterProtocol extends Pick<typeof ts, "isIdentifier"> {',
+					"  is_variable(node: ts.Node): node is ts.VariableDeclaration & { name: ts.Identifier; initializer: ts.Expression };",
+					"}",
+				].join("\n"),
 			},
 			(configuration, options, mode) =>
 				LintRunConfiguration.prototype.lint_report.call(configuration, options, mode).report.violations,
@@ -112,7 +112,7 @@ describe("external AST adapter boundary intersections", () => {
 					"    return ts.isIdentifier(node);",
 					"  }",
 					"}",
-				"class InvalidTypeScriptAstNamedDeclarationAdapter implements TypeScriptAstNamedDeclarationAdapterProtocol {",
+					"class InvalidTypeScriptAstNamedDeclarationAdapter implements TypeScriptAstNamedDeclarationAdapterProtocol {",
 					"  isIdentifier(node: ts.Node): node is ts.Identifier {",
 					"    const other = node;",
 					"    return ts.isIdentifier(other);",

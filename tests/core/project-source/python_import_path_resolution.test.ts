@@ -111,13 +111,17 @@ describe("Python import path resolution", () => {
 	});
 
 	test("keeps outside and noncanonical paths on the existing relative-path semantics", () => {
-		const index = new PythonAbsoluteImportIndex("/project", [
-			"/project/main.py",
-			"/project/nested/module.py",
-			"/outside/module.py",
-			"/project/../outside.py",
-			"/projected/sibling.py",
-		], new NodePathAdapter());
+		const index = new PythonAbsoluteImportIndex(
+			"/project",
+			[
+				"/project/main.py",
+				"/project/nested/module.py",
+				"/outside/module.py",
+				"/project/../outside.py",
+				"/projected/sibling.py",
+			],
+			new NodePathAdapter(),
+		);
 		const modules = [...index.imports().keys()];
 		modules.sort();
 

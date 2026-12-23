@@ -1,7 +1,7 @@
+import type { TestTargetImportAstAdapters } from "src/linting/test-support/types";
 import { PythonSourceUsageIndex } from "src/linting/test-target-imports/python_source_usage_index";
 import { TestTargetImportDeclarationAdapter } from "src/linting/test-target-imports/test_target_import_declaration_adapter";
 import type { TestTargetImportDeclarationAdapterProtocol } from "src/testing_protocols";
-import type { TestTargetImportAstAdapters } from "src/linting/test-support/types";
 import type ts from "typescript";
 
 /** Responsibilities: _TypeScript import usage indexing_, _Python import usage indexing_. **/

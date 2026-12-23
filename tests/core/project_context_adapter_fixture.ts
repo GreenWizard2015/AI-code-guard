@@ -1,6 +1,6 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectContextAdapters } from "src/core/context/types";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { ProjectContextFixtureCryptoContract } from "tests/core/types";
 
 /** Responsibilities: _project context adapters_, _test dependency assembly_. **/

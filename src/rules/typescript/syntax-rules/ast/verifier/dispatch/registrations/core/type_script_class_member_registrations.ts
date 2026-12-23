@@ -27,11 +27,7 @@ export class TypeScriptClassMemberRegistrations {
 
 	/** Responsibilities: _class member AST registration_. **/
 	public register(): void {
-		const rule_composition = new ClassMemberComposition(
-			this._declarations,
-			this._aliases,
-			this._ast_adapters,
-		);
+		const rule_composition = new ClassMemberComposition(this._declarations, this._aliases, this._ast_adapters);
 		const class_rules = rule_composition.rules();
 		this._registry.register(class_rules, this.syntax_kinds());
 	}

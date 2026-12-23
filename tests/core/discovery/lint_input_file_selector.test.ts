@@ -2,9 +2,9 @@ import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
 import { LintInputFileSelector } from "src/core/lint-run/lint_input_file_selector";
+import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { NodePlatformAdapter } from "src/node_platform_adapter";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { CountingProjectSourceIO } from "tests/io/counting_project_source_io";
 
 describe("lint input selection", () => {
@@ -50,7 +50,8 @@ describe("lint input selection", () => {
 			new Map([
 				[join(root, ".gitignore"), "ignored.ts\n"],
 				[join(root, "ignored.ts"), "export const ignored = true;\n"],
-			]), new NodePathAdapter(),
+			]),
+			new NodePathAdapter(),
 		);
 		const path_adapter = new NodePathAdapter();
 		const operating_system = new NodePlatformAdapter();
@@ -71,7 +72,8 @@ describe("lint input selection", () => {
 			new Map([
 				[join(root, "kept.ts"), "export const kept = true;\n"],
 				[join(root, "other.ts"), "export const other = true;\n"],
-			]), new NodePathAdapter(),
+			]),
+			new NodePathAdapter(),
 		);
 		const path_adapter = new NodePathAdapter();
 		const operating_system = new NodePlatformAdapter();
@@ -88,7 +90,10 @@ describe("lint input selection", () => {
 	test("keeps explicit source paths unique", () => {
 		const root = "/virtual/input-selection-duplicates";
 		const file = join(root, "service.ts");
-		const source_io = new InMemoryProjectSourceIO(new Map([[file, "export class Service {}\n"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([[file, "export class Service {}\n"]]),
+			new NodePathAdapter(),
+		);
 		const path_adapter = new NodePathAdapter();
 		const operating_system = new NodePlatformAdapter();
 		const selector = new LintInputFileSelector(
@@ -112,7 +117,8 @@ describe("lint input selection", () => {
 			new Map([
 				[candidate, "export const generated = true;\n"],
 				[join(root, "sibling.ts"), "export const sibling = true;\n"],
-			]), new NodePathAdapter(),
+			]),
+			new NodePathAdapter(),
 		);
 		const path_adapter = new NodePathAdapter();
 		const operating_system = new NodePlatformAdapter();

@@ -1,18 +1,18 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { AgentTaskPackageMarkdown } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_markdown";
+import { AgentTaskPackagePublicationJournalDecoderAdapter } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_journal_decoder_adapter";
+import { AgentTaskPackagePublicationRecovery } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_recovery";
+import { AgentTaskPackagePublicationTransaction } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_transaction";
 import { AgentPackageAssignmentStore } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_assignment_store";
 import {
 	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_TRANSACTION_PREFIX,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
-import { AgentTaskPackagePublicationRecovery } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_recovery";
-import { AgentTaskPackagePublicationJournalDecoderAdapter } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_journal_decoder_adapter";
-import { AgentTaskPackagePublicationTransaction } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_transaction";
 import { AgentPackagePlanIntegrity } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_plan_integrity";
 import { AgentPackagePlanner } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_planner";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	AgentPackageAssignmentStoreContract,
@@ -61,7 +61,10 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 	}
 
 	/** Responsibilities: _publication task data_. **/
-	private publication_data(plan: AgentPackagePlan, request: AgentPackagePublicationRequest): AgentPackagePublicationData {
+	private publication_data(
+		plan: AgentPackagePlan,
+		request: AgentPackagePublicationRequest,
+	): AgentPackagePublicationData {
 		return {
 			plan,
 			snapshot_id: this._markdown.snapshot_id(request.snapshot_findings),
@@ -70,10 +73,7 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 	}
 
 	/** Responsibilities: _transaction file publication_. **/
-	private publish_transaction(
-		transaction: string,
-		data: AgentPackagePublicationData,
-	): void {
+	private publish_transaction(transaction: string, data: AgentPackagePublicationData): void {
 		const publication = new AgentTaskPackagePublicationTransaction(
 			this._file_io,
 			this._path_adapter,
@@ -103,18 +103,18 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 		this._root = root;
 		this._file_io = file_io;
 		this._path_adapter = path_adapter;
-		this._markdown = new AgentTaskPackageMarkdown(
-			root,
-			file_io,
-			crypto_adapter,
-			path_adapter,
-		);
+		this._markdown = new AgentTaskPackageMarkdown(root, file_io, crypto_adapter, path_adapter);
 		this._assignment_store = new AgentPackageAssignmentStore(root, file_io, path_adapter);
 	}
 
 	/** Responsibilities: _package publication_. **/
 	public publish(request: AgentPackagePublicationRequest): AgentPackagePlan {
-		const plan = this.validated_plan(request.selected_findings, request.test_target_links, request.package_count, request.batch_size);
+		const plan = this.validated_plan(
+			request.selected_findings,
+			request.test_target_links,
+			request.package_count,
+			request.batch_size,
+		);
 		const data = this.publication_data(plan, request);
 		this.publish_plan(data);
 		return plan;

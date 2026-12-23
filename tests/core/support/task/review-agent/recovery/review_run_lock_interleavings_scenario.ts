@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { ReviewRunLock } from "src/core/support/task/review-agent/recovery/review_run_lock";
 import type { ReviewRunLockOptions } from "src/core/support/task/review-agent/types";
-import { ReviewLockAcquisitionInterleavingScenario } from "tests/core/support/task/review-agent/review_lock_acquisition_interleaving_scenario";
+import type { ReviewLockAcquisitionInterleavingScenario } from "tests/core/support/task/review-agent/review_lock_acquisition_interleaving_scenario";
 
 /** Responsibilities: _lock recovery interleaving setup_, _retired stale path preparation_. **/
 export class ReviewRunLockInterleavingsScenario {

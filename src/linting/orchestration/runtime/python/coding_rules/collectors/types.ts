@@ -1,9 +1,9 @@
-import type { NormalizedAstFile } from "src/types";
+import type { PythonRuleInput } from "src/linting/types";
 import type { PythonLintInput } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintStageTimerContract, SyntaxContract } from "src/shared_services_protocols";
 import type { PythonImportFileIndexContract, PythonImportSessionContract } from "src/source_protocols";
-import type { PythonRuleInput } from "src/linting/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 export type PythonArchitectureRuleCollectorOptions = {
 	readonly input: PythonRuleInput;

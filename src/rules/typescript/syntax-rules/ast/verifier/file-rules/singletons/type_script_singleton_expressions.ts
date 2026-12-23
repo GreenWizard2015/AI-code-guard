@@ -15,7 +15,7 @@ import type {
 } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
-/** Responsibilities: _constructor values_, _factory results_. **/
+	/** Responsibilities: _constructor values_, _factory results_, _nested instance discovery_. **/
 export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpressionsContract {
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _imported_names: ImportedNamesContract;
@@ -24,38 +24,55 @@ export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpres
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _nested instance identification_. **/
-	private contains_instance(expression: ts.Expression): boolean {
+	/** Responsibilities: _nested instance traversal_. **/
+	private instance_in_subtree(candidate_node: ts.Node): boolean {
+		const nested_callable = this._typescript.callable_declaration.function_like(candidate_node).visit(
+			() => true,
+			() => false,
+		);
+		if (nested_callable) {
+			return false;
+		}
+		const local_instance = this._typescript.expression_construction.new_expression(candidate_node).visit(
+			(new_expression) => this.local_new(new_expression),
+			() => this.local_factory(candidate_node),
+		);
+		if (local_instance) {
+			return true;
+		}
+		return this.contains_descendant_instance(candidate_node);
+	}
+
+	/** Responsibilities: _descendant instance search_. **/
+	private contains_descendant_instance(parent_node: ts.Node): boolean {
 		let found = false;
-		const visit = (node: ts.Node): void => {
-			if (found) {
-				return;
+		this._typescript.traversal.for_each_child(parent_node, (child) => {
+			if (!found) {
+				found = this.instance_in_subtree(child);
 			}
-			this._typescript.callable_declaration.function_like(node).visit(() => {}, () => {
-					this._typescript.expression_construction.new_expression(node).visit((new_expression) => {
-							if (this.local_new(new_expression)) {
-								found = true;
-								return;
-							}
-							this._typescript.traversal.for_each_child(node, visit);
-						}, () =>
-							this._typescript.expression_construction.call_expression(node).visit((call_expression) => {
-									if (this._factory_instances.local_factory(call_expression)) {
-										found = true;
-										return;
-									}
-									this._typescript.traversal.for_each_child(node, visit);
-								}, () => this._typescript.traversal.for_each_child(node, visit)));
-				});
-		};
-		this._typescript.traversal.for_each_child(expression, visit);
+		});
 		return found;
+	}
+
+	/** Responsibilities: _local factory call matching_. **/
+	private local_factory(factory_node: ts.Node): boolean {
+		return this._typescript.expression_construction.call_expression(factory_node).visit(
+			(call_expression) => this._factory_instances.local_factory(call_expression),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _local constructor identification_. **/
 	private local_new(initializer: ts.NewExpression): boolean {
 		const expression = this._expression_names.unwrap_transparent_expression(initializer.expression);
-		return this._typescript.declaration_structure.class_expression(expression).visit(() => true, () =>
-				this._typescript.syntax.identifier(expression).visit((identifier) => this.project_constructor(identifier.text), () => this._class_aliases.access(expression)));
+		return this._typescript.declaration_structure.class_expression(expression).visit(
+			() => true,
+			() =>
+				this._typescript.syntax.identifier(expression).visit(
+					(identifier) => this.project_constructor(identifier.text),
+					() => this._class_aliases.access(expression),
+				),
+		);
 	}
 
 	/** Responsibilities: _project constructor identification_. **/
@@ -98,18 +115,24 @@ export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpres
 
 	/** Responsibilities: _singleton initializer identification_. **/
 	public initializer(expression: ts.Expression): boolean {
-		return this._typescript.expression_construction.new_expression(expression).visit((new_expression) => {
+		return this._typescript.expression_construction.new_expression(expression).visit(
+			(new_expression) => {
 				if (this.local_new(new_expression)) {
 					return true;
 				}
-				return this.contains_instance(expression);
-			}, () =>
-				this._typescript.expression_construction.call_expression(expression).visit((call_expression) => {
+				return this.contains_descendant_instance(expression);
+			},
+			() =>
+				this._typescript.expression_construction.call_expression(expression).visit(
+					(call_expression) => {
 						if (this._factory_instances.local_factory(call_expression)) {
 							return true;
 						}
-						return this.contains_instance(expression);
-					}, () => this.contains_instance(expression)));
+						return this.contains_descendant_instance(expression);
+					},
+					() => this.contains_descendant_instance(expression),
+				),
+		);
 	}
 
 	/** Responsibilities: _variable singleton matching_. **/

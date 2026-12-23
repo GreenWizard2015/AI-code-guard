@@ -1,7 +1,7 @@
-import type { AstLanguage } from "src/types";
+import type { TypeScriptRuleScopeContract } from "src/linting/types";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { LintSourceRecordData } from "src/source_types";
-import type { TypeScriptRuleScopeContract } from "src/linting/types";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _project scope_, _language-specific source selection_. **/
 export class TypeScriptRuleScope implements TypeScriptRuleScopeContract {

@@ -92,9 +92,8 @@ export class PythonScanner {
 	public lint_python_file(input: PythonLintInput, stage_timer: LintStageTimerContract): ViolationContract[] {
 		const names = this.project_names(input);
 		const violations = this._file_analysis.file_rule_violations({ input, stage_timer }, names);
-		const constructor_findings = stage_timer.measure(
-			`rule.${RULE_IDS.hidden_constructor_dependency}.python`,
-			() => this._file_analysis.project_constructor_violations(input),
+		const constructor_findings = stage_timer.measure(`rule.${RULE_IDS.hidden_constructor_dependency}.python`, () =>
+			this._file_analysis.project_constructor_violations(input),
 		);
 		const collaborator_violations = stage_timer.measure(
 			"rule.concrete-collaborator-created-per-operation.python-project",

@@ -70,21 +70,21 @@ export class TypeScriptTestCallbackSource {
 		initializer_visitor: CallableTestCallbackObjectVisitor,
 	): boolean {
 		const is_object_literal = this._typescript.expression_shape.object_literal_expression(initializer).visit(
-			 (object_literal) => {
+			(object_literal) => {
 				initializer_visitor(object_literal);
 				return true;
 			},
-			 () => false,
+			() => false,
 		);
 		if (is_object_literal) {
 			return true;
 		}
 		return this._typescript.syntax.identifier(initializer).visit(
-			 (identifier) => {
+			(identifier) => {
 				const aliases = new Set([...initializer_aliases, initializer_owner]);
 				return this.callback_object(identifier.text, initializer_site, aliases, initializer_visitor);
 			},
-			 () => false,
+			() => false,
 		);
 	}
 
@@ -133,25 +133,22 @@ export class TypeScriptTestCallbackSource {
 	}
 
 	/** Responsibilities: _callback assignment scope lookup_. **/
-	private assignment_scope(
-		scope_target: ts.VariableDeclaration,
-	): CallbackValueStateContract<ts.Node> {
-		let lexical_scope: ts.Node = scope_target.parent;
-		while (true) {
-			const is_scope = this._typescript.statement.block(lexical_scope).visit(
-				() => true,
-				() => this._typescript.syntax.source_file(lexical_scope).visit(() => true, () => false),
-			);
-			if (is_scope) {
-				break;
+	private assignment_scope(scope_target: ts.VariableDeclaration): CallbackValueStateContract<ts.Node> {
+		for (let lexical_scope: ts.Node | undefined = scope_target.parent; lexical_scope !== undefined;) {
+			if (this.is_assignment_scope(lexical_scope)) {
+				return new FoundCallbackValue(lexical_scope);
 			}
-			const parent = lexical_scope.parent;
-			if (parent === undefined) {
-				return new MissingCallbackValue();
-			}
-			lexical_scope = parent;
+			lexical_scope = lexical_scope.parent;
 		}
-		return new FoundCallbackValue(lexical_scope);
+		return new MissingCallbackValue();
+	}
+
+	/** Responsibilities: _callback assignment scope classification_. **/
+	private is_assignment_scope(scope: ts.Node): boolean {
+		return this._typescript.statement.block(scope).visit(
+			() => true,
+			() => this._typescript.syntax.source_file(scope).visit(() => true, () => false),
+		);
 	}
 
 	/** Responsibilities: _callback assignment analysis_. **/
@@ -207,7 +204,7 @@ export class TypeScriptTestCallbackSource {
 	/** Responsibilities: _callback declaration analysis_. **/
 	public callback_declaration(request: TestCallbackDeclarationRequest): TestCallbackResolution {
 		return this._typescript.syntax.identifier(request.declaration.name).visit(
-			 (name) => {
+			(name) => {
 				if (name.text !== request.name) {
 					return TEST_CALLBACK_MISSING;
 				}
@@ -217,7 +214,7 @@ export class TypeScriptTestCallbackSource {
 				}
 				return this.assigned_declaration(request);
 			},
-			 () => TEST_CALLBACK_MISSING,
+			() => TEST_CALLBACK_MISSING,
 		);
 	}
 

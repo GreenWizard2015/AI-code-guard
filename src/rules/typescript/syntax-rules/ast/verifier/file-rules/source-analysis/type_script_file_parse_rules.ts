@@ -34,15 +34,24 @@ export class TypeScriptFileParseRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _declaration candidate classification_. **/
 	private declaration_candidate(node: ts.Node): boolean {
-		const is_function = this._typescript.callable_declaration.function_declaration(node).visit(() => true, () => false);
+		const is_function = this._typescript.callable_declaration.function_declaration(node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_function) {
 			return true;
 		}
-		const is_variable_statement = this._typescript.member_declaration.variable_statement(node).visit(() => true, () => false);
+		const is_variable_statement = this._typescript.member_declaration.variable_statement(node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_variable_statement) {
 			return true;
 		}
-		return this._typescript.module_import.import_declaration(node).visit(() => true, () => false);
+		return this._typescript.module_import.import_declaration(node).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _source syntax reporting_. **/
@@ -73,8 +82,8 @@ export class TypeScriptFileParseRules implements ASTSourceRuleContract {
 	/** Responsibilities: _source syntax issues_, _declaration prefix policy_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		this._typescript.syntax.source_file(request.node).visit(
-			 () => this.append_source_issues(request.context),
-			 () => this.append_declaration_candidate(request.context, request.node),
+			() => this.append_source_issues(request.context),
+			() => this.append_declaration_candidate(request.context, request.node),
 		);
 	}
 

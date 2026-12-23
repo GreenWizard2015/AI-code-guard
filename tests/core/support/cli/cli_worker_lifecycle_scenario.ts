@@ -14,8 +14,8 @@ import type {
 	RunDocuments,
 	WorkerRunObservation,
 } from "tests/bridge/ts/core/cli_application_worker_scenario_types";
-import type { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
 import { PROJECT_ROOT } from "tests/core/constants";
+import type { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
 
 /** Responsibilities: _Python worker lease scope_, _CLI report comparison_. **/
 export class CliWorkerLifecycleScenario {
@@ -125,7 +125,13 @@ export class CliWorkerLifecycleScenario {
 			this._previous_environment.set(this._scope_variable, previous_scope);
 		}
 		process.env[this._scope_variable] = randomUUID();
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter, crypto_adapter, unique_token_adapter });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter,
+			crypto_adapter,
+			unique_token_adapter,
+		});
 		this._worker_key = JSON.stringify([bridge.worker_arguments(), bridge.worker_options()]);
 		this._registry = new PythonAstWorkerRegistry(process, process_launcher, unique_token_adapter);
 	}

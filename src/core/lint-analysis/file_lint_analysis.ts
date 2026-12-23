@@ -45,7 +45,8 @@ export class FileLintAnalysis {
 	/** Responsibilities: _TypeScript source map_. **/
 	public source_files(): Map<string, ts.SourceFile> {
 		return new Map(
-			this._options.source_records()
+			this._options
+				.source_records()
 				.filter((record) => record.language === TYPESCRIPT_LANGUAGE)
 				.map((record) => [record.absolute_path, record.typescript_ast.source_file_node()] as const),
 		);

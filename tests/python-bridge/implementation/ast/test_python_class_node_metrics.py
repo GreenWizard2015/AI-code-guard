@@ -3,7 +3,7 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
 class PythonClassNodeMetricsTest(unittest.TestCase):
@@ -11,6 +11,8 @@ class PythonClassNodeMetricsTest(unittest.TestCase):
 
     def test_class_line_metric_excludes_documentation_without_body(self) -> None:
         """Responsibilities: _class line metrics_, _docstring line metrics_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = '''\
 @decorate
 class Cache:
@@ -26,13 +28,13 @@ class Cache:
 '''
 
         module = ast.parse(source)
-        class_tree = PythonAstTree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        class_tree = python_ast_tree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_metrics = class_nodes[0]
 
         documented_source = 'class Empty:\n    """Documentation only."""\n'
         documented_module = ast.parse(documented_source)
-        documented_tree = PythonAstTree(documented_source, documented_module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        documented_tree = python_ast_tree(documented_source, documented_module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         documented_nodes = documented_tree.class_nodes()
         documented_metrics = documented_nodes[0]
 
@@ -43,6 +45,8 @@ class Cache:
 
     def test_class_line_metric_counts_executable_body_lines(self) -> None:
         """Responsibilities: _executable class line metrics_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = '''\
 class Cache:
     """Class documentation.
@@ -52,7 +56,7 @@ class Cache:
     second = 2
 '''
         module = ast.parse(source)
-        class_tree = PythonAstTree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        class_tree = python_ast_tree(source, module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
         class_nodes = class_tree.class_nodes()
         class_metrics = class_nodes[0]
 

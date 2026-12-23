@@ -69,7 +69,8 @@ export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 
 	/** Responsibilities: _mixed module verification_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		this._typescript.syntax.source_file(request.node).visit((source_file) => {
+		this._typescript.syntax.source_file(request.node).visit(
+			(source_file) => {
 				request.context.state().analysis.stage_timer.measure("rule.mixed-module.typescript", () => {
 					const file = request.context.state().source.file;
 					if (TEST_PATH_SUFFIXES.typescript.some((suffix) => file.endsWith(suffix))) {
@@ -78,6 +79,8 @@ export class TypeScriptMixedModuleRule implements ASTSourceRuleContract {
 					}
 					this.append_implementation_mix(request.context, file);
 				});
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 	}
 }

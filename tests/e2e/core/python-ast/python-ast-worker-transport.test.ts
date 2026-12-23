@@ -1,25 +1,37 @@
 import { spawn, spawnSync } from "node:child_process";
-import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
 import { NodePathAdapter } from "src/node_path_adapter";
 
 import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
-import { PythonWorkerEventLoopScenario } from "tests/e2e/core/python-ast/python_worker_event_loop_scenario";
 import { PROJECT_ROOT } from "tests/core/constants";
+import { PythonWorkerEventLoopScenario } from "tests/e2e/core/python-ast/python_worker_event_loop_scenario";
 
 describe("Python AST worker transport", () => {
 	test("keeps the Node event loop alive until the worker exit is observed", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const scenario = new PythonWorkerEventLoopScenario(bridge, process.cwd());
 		await expect(scenario.result()).resolves.toBe("worker exit observed");
 	});
 
 	test("returns despite warning output larger than the stderr pipe", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker_options = bridge.worker_options();
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
@@ -46,7 +58,13 @@ describe("Python AST worker transport", () => {
 
 	test("drains a large response before writing the next large batch and routes both batch ids", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const io_timeout_ms = 4_000;
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
@@ -97,7 +115,13 @@ describe("Python AST worker transport", () => {
 
 	test("keeps valid unicode Python expressions in the batch", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),
@@ -120,7 +144,13 @@ describe("Python AST worker transport", () => {
 
 	test("bounds a stalled batch and observes worker process exit", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: ["-c", "while True: pass"],
 			options: bridge.worker_options(),
@@ -165,7 +195,13 @@ describe("Python AST worker transport", () => {
 
 	test("bounds stalled worker shutdown and observes process exit", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: ["-c", "while True: pass"],
 			options: bridge.worker_options(),
@@ -211,7 +247,13 @@ describe("Python AST worker transport", () => {
 
 	test("preserves Python worker stderr in a failed batch", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const diagnostic = "sentinel Python parser failure";
 		const script = `import sys\nsys.stderr.write(${JSON.stringify(diagnostic)})\nsys.stderr.flush()\n`;
 		const worker = new PythonAstWorker({
@@ -237,7 +279,13 @@ describe("Python AST worker transport", () => {
 
 	test("preserves one-shot bridge stderr and exit details", () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const diagnostic = "one-shot parser failure";
 		const script = `import sys\nsys.stderr.write(${JSON.stringify(diagnostic)})\nsys.exit(7)\n`;
 		const worker = new PythonAstWorker({
@@ -255,7 +303,13 @@ describe("Python AST worker transport", () => {
 
 	test("bounds a stalled one-shot bridge process", () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: ["-c", "while True: pass"],
 			options: bridge.worker_options(),

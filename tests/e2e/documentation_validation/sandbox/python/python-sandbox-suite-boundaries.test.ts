@@ -1,6 +1,3 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "@jest/globals";
@@ -8,6 +5,9 @@ import { DocumentationExampleOutput } from "documentation_validation/sandbox/doc
 import { PythonSandboxResult } from "documentation_validation/sandbox/python/python_sandbox_result";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { PythonSandboxRuntimeExampleBuilder } from "tests/bridge/ts/documentation_validation/python_sandbox_runtime_example_builder";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
@@ -57,7 +57,11 @@ describe("Python sandbox suite boundaries", () => {
 	});
 
 	test("[local-process] decodes output from the production Python sandbox worker", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -72,11 +76,7 @@ describe("Python sandbox suite boundaries", () => {
 			path: "cli.py",
 			text: "from domain.output import write_output\nwrite_output()\n",
 		});
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 
 		const result = sandbox.capture_output(example_builder.build());
 

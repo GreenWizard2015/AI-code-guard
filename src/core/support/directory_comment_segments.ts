@@ -1,6 +1,10 @@
+import type {
+	CommentLineScan,
+	CommentLineScannerContract,
+	DirectoryCommentSegmentsContract,
+} from "src/shared_services_protocols";
 import type { AstSourceSpan } from "src/types";
 import type { CommentScanResult, SourceRange } from "src/types";
-import type { CommentLineScan, CommentLineScannerContract, DirectoryCommentSegmentsContract, } from "src/shared_services_protocols";
 import type { CommentScanOptions } from "src/types";
 import type { CommentSegment } from "src/types";
 

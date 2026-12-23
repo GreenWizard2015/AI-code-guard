@@ -145,9 +145,7 @@ describe("Python non-English source text rule", () => {
 
 	test("scans pre-split Python source lines", () => {
 		const samples = new PythonUnicodeSamples();
-		const scanner = new PythonSourceTextScanner(
-			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
-		);
+		const scanner = new PythonSourceTextScanner(new PythonQuoteTransitions(new PythonFStringExpressionScanner()));
 		const occurrences = scanner.scan_lines([`# ${samples.greeting()}`, `message = "${samples.farewell()}"`]);
 		expect(occurrences.map((occurrence) => occurrence.line)).toEqual([1, 2]);
 	});

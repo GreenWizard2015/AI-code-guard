@@ -1,7 +1,10 @@
-import type { DynamicBindingNamesContract } from "src/shared_services_protocols";
 import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
+import type {
+	MembershipAliasCandidateContract,
+	MembershipAliasObjectValueContract,
+} from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { DynamicBindingNamesContract } from "src/shared_services_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { MembershipAliasCandidateContract, MembershipAliasObjectValueContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
 import type { TypeScriptMembershipAliasScope } from "src/typescript_analysis_types";
 import ts from "typescript";
 
@@ -53,8 +56,7 @@ export class TypeScriptMembershipAliasCandidates implements MembershipAliasCandi
 		return this._typescript.syntax.identifier(chained_declaration.name).visit(
 			(name) =>
 				this._typescript.syntax.identifier(initializer).visit(
-					(identifier) =>
-						chained_scope.names.has(identifier.text) && this.add_name(chained_scope.names, name.text),
+					(identifier) => chained_scope.names.has(identifier.text) && this.add_name(chained_scope.names, name.text),
 					() => false,
 				),
 			() => false,
@@ -83,8 +85,7 @@ export class TypeScriptMembershipAliasCandidates implements MembershipAliasCandi
 							return this.add_name(pattern_scope.names, name);
 						}
 						return this._typescript.syntax.identifier(binding_initializer).visit(
-							(identifier) =>
-								pattern_scope.names.has(identifier.text) && this.add_name(pattern_scope.names, name),
+							(identifier) => pattern_scope.names.has(identifier.text) && this.add_name(pattern_scope.names, name),
 							() => false,
 						);
 					},
@@ -106,10 +107,7 @@ export class TypeScriptMembershipAliasCandidates implements MembershipAliasCandi
 	}
 
 	/** Responsibilities: _membership alias addition_. **/
-	public append_alias(
-		alias_declaration: ts.VariableDeclaration,
-		alias_scope: TypeScriptMembershipAliasScope,
-	): boolean {
+	public append_alias(alias_declaration: ts.VariableDeclaration, alias_scope: TypeScriptMembershipAliasScope): boolean {
 		if (this.append_direct_alias(alias_declaration, alias_scope)) {
 			return true;
 		}

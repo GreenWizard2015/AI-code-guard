@@ -1,7 +1,6 @@
 import { sep } from "node:path";
 import type { DirectorySourceStructureContract } from "src/analysis_protocols";
 import { MAX_SOURCE_SUBDIRECTORIES, SOURCE_EXTENSIONS, TEST_PATH_SUFFIXES } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type {
 	DirectorySourceAnalysis,
@@ -11,6 +10,7 @@ import type {
 	SubdirectoryViolationInput,
 	TestSourceViolationInput,
 } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { RuleParameters } from "src/rule_parameters";
 import { DIRECTORY_RULE_IDS } from "src/rules/constants";

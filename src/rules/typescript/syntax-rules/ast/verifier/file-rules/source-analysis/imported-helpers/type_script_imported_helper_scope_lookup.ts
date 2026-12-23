@@ -44,12 +44,18 @@ export class TypeScriptImportedHelperScopeLookup {
 
 	/** Responsibilities: _assignment target matching_. **/
 	private assignment_statement_binds(statement: ts.ExpressionStatement): boolean {
-		return this._typescript.expression_construction.binary_expression(statement.expression).visit((assignment) => {
+		return this._typescript.expression_construction.binary_expression(statement.expression).visit(
+			(assignment) => {
 				if (assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 					return false;
 				}
-				return this._typescript.syntax.identifier(assignment.left).visit((identifier) => identifier.text === this._request.name, () => false);
-			}, () => false);
+				return this._typescript.syntax.identifier(assignment.left).visit(
+					(identifier) => identifier.text === this._request.name,
+					() => false,
+				);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _destructured initializer resolution_. **/
@@ -73,13 +79,16 @@ export class TypeScriptImportedHelperScopeLookup {
 		let value: ProcessAnalysisResultContract<ts.Expression> = new FoundProcessAnalysisResult(initializer);
 		let missing_path_fallback: ProcessAnalysisResultContract<ts.Expression> = new MissingProcessAnalysisResult();
 		const is_process_path = path_segments.length === 1 && path_segments[0] === PROCESS_GLOBAL_IDENTIFIER;
-		this._typescript.syntax.identifier(initializer).visit((identifier) => {
+		this._typescript.syntax.identifier(initializer).visit(
+			(identifier) => {
 				if (is_process_path && identifier.text === GLOBAL_THIS_IDENTIFIER) {
 					missing_path_fallback = new FoundProcessAnalysisResult(
 						this._compiler.factories.property_access_expression(identifier, PROCESS_GLOBAL_IDENTIFIER),
 					);
 				}
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 		for (const key of path_segments) {
 			value = value.flat_map((current) => this.path_segment_value(current, key, missing_path_fallback));
 		}
@@ -223,7 +232,10 @@ export class TypeScriptImportedHelperScopeLookup {
 			if (this.binds_name(scope)) {
 				return this.scope_initializer(scope);
 			}
-			const is_source_file = this._typescript.syntax.source_file(scope).visit(() => true, () => false);
+			const is_source_file = this._typescript.syntax.source_file(scope).visit(
+				() => true,
+				() => false,
+			);
 			if (is_source_file) {
 				break;
 			}

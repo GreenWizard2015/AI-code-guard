@@ -6,20 +6,20 @@ import type {
 } from "src/parser/types";
 import { StaticObjectPropertyExpansion } from "src/parser/typescript-aliases/callables/static-expression/static_object_property_expansion";
 import { TypeScriptStaticObjectBindingTraversal } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_binding_traversal";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { TypeScriptStaticObjectSourcesOptions } from "src/parser/typescript-aliases/callables/types";
 import type { CallableStaticObjectBranchAppender } from "src/runtime_types";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstObjectLiteralFactoryAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptStaticObjectSourcesOptions } from "src/parser/typescript-aliases/callables/types";
-import type {
-	TypeScriptMemberAliasesContract,
-	TypeScriptStaticObjectArgumentsContract,
-} from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type {
+	TypeScriptMemberAliasesContract,
+	TypeScriptStaticObjectArgumentsContract,
+} from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object property source expansion_, _conditional binding source collection_. **/

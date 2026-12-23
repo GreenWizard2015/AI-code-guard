@@ -8,7 +8,8 @@ from implementation.ast.callables.callable_analysis.callable_metrics import Call
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.rules.coding_issues.constructor_rules import ConstructorRules
 from implementation.rules.coding_issues.states.python_field_mutation_collector import (
     PythonFieldMutationCollector,
@@ -18,6 +19,8 @@ from tests.python.constants import (
     CONSTRUCTOR_SOURCE,
     METRIC_SOURCE,
 )
+
+
 
 
 class PythonComponentConstructionTest(unittest.TestCase):
@@ -100,10 +103,19 @@ class PythonComponentConstructionTest(unittest.TestCase):
 
     def test_collects_coding_issues(self) -> None:
         """Responsibilities: _coding diagnostics verification_."""
-        python_ast_tree = PythonAstTree(CONSTRUCTOR_SOURCE, ast.parse(CONSTRUCTOR_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        adapter_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = adapter_helper.python_ast_tree(
+            CONSTRUCTOR_SOURCE,
+            ast.parse(CONSTRUCTOR_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         kinds = {issue["kind"] for issue in python_ast_tree.coding_issues()}
         standalone_source = "ready and load()\n"
-        standalone_tree = PythonAstTree(standalone_source, ast.parse(standalone_source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        standalone_tree = adapter_helper.python_ast_tree(
+            standalone_source,
+            ast.parse(standalone_source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         standalone_kinds = {issue["kind"] for issue in standalone_tree.coding_issues()}
         self.assertEqual(
             {
@@ -138,7 +150,12 @@ class PythonComponentConstructionTest(unittest.TestCase):
             "def build_candidate():\n"
             '    return type("ReturnedCandidate", (), {})\n'
         )
-        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        adapter_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = adapter_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         dynamic_issues = [issue for issue in python_ast_tree.coding_issues() if issue["kind"] == "dynamic-type"]
         self.assertEqual(len(dynamic_issues), 7)
 
@@ -156,13 +173,23 @@ class PythonComponentConstructionTest(unittest.TestCase):
             "except exception_type:\n"
             "    pass\n"
         )
-        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        adapter_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = adapter_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         broad_issues = [issue for issue in python_ast_tree.coding_issues() if issue["kind"] == "broad-except"]
         self.assertEqual(len(broad_issues), 2)
 
     def test_collects_base_exception(self) -> None:
         """Responsibilities: _base exception diagnostics verification_."""
         source = "try:\n    value = 1\nexcept BaseException:\n    value = 2\n"
-        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        adapter_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = adapter_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         kinds = {issue["kind"] for issue in python_ast_tree.coding_issues()}
         self.assertIn("broad-except", kinds)

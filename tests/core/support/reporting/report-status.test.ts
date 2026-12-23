@@ -7,9 +7,30 @@ import { ViolationValue } from "src/model/violation_value";
 describe("report status", () => {
 	test("summarizes diagnostics and counts distinct files", () => {
 		const status = new ReportStatus([
-			new ViolationValue({ file: "a.ts", line: 1, message: "first", hint: "fix", rule_id: "parse-error", scope_category: "file" }),
-			new ViolationValue({ file: "a.ts", line: 2, message: "second", hint: "fix", rule_id: "parse-error", scope_category: "file" }),
-			new ViolationValue({ file: "b.ts", line: 1, message: "third", hint: "fix", rule_id: "parse-error", scope_category: "project" }),
+			new ViolationValue({
+				file: "a.ts",
+				line: 1,
+				message: "first",
+				hint: "fix",
+				rule_id: "parse-error",
+				scope_category: "file",
+			}),
+			new ViolationValue({
+				file: "a.ts",
+				line: 2,
+				message: "second",
+				hint: "fix",
+				rule_id: "parse-error",
+				scope_category: "file",
+			}),
+			new ViolationValue({
+				file: "b.ts",
+				line: 1,
+				message: "third",
+				hint: "fix",
+				rule_id: "parse-error",
+				scope_category: "project",
+			}),
 		]);
 		expect({ summary: status.summary(), counts: status.counts(), failed: status.failed() }).toEqual({
 			summary: "Total issues: 3.\nTotal files: 2.",

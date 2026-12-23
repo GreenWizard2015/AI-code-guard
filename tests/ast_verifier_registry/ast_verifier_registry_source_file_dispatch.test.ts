@@ -174,14 +174,14 @@ describe("ast verifier registry source file dispatch", () => {
 		scenario.append_tree(registry.build(text));
 		const rule_ids = scenario.rule_ids();
 
-		const expected_present = expected.every((rule_id) => rule_ids.includes(rule_id));
-		const unexpected_absent = unexpected.every((rule_id) => !rule_ids.includes(rule_id));
+		const missing_expected = expected.filter((rule_id) => !rule_ids.includes(rule_id));
+		const present_unexpected = unexpected.filter((rule_id) => rule_ids.includes(rule_id));
 		const counts_match = counts.every(
 			({ rule_id, count }) => rule_ids.filter((candidate) => candidate === rule_id).length === count,
 		);
-		expect({ expected_present, unexpected_absent, counts_match }).toEqual({
-			expected_present: true,
-			unexpected_absent: true,
+		expect({ missing_expected, present_unexpected, counts_match }).toEqual({
+			missing_expected: [],
+			present_unexpected: [],
 			counts_match: true,
 		});
 	});

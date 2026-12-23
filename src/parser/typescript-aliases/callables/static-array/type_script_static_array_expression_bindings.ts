@@ -3,13 +3,13 @@ import type { StaticExpressionArray } from "src/parser/typescript-aliases/callab
 import { TypeScriptStaticArrayBindingValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_binding_values";
 import { TypeScriptStaticArraySources } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_sources";
 import { TypeScriptStaticArrayValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_values";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptStaticArrayExpressionBindingsContract,
 	TypeScriptStaticArraySourcesContract,
 } from "src/parser/typescript-aliases/protocols";
-import type { CallableMapValueAppender } from "src/runtime_types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { CallableMapValueAppender } from "src/runtime_types";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptStaticArrayValuesContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";

@@ -1,7 +1,7 @@
-import type { RuntimeAliasScopeContract } from "src/typescript_analysis_protocols";
 import { RuntimeAliasScopeDeclarations } from "src/rules/typescript/syntax-rules/runtime/aliases/runtime_alias_scope_declarations";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type { RuntimeAliasScopeContract } from "src/typescript_analysis_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _prototype alias lexical scope_, _declaration shadowing_. **/
 export class RuntimeAliasScope implements RuntimeAliasScopeContract {

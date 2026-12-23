@@ -1,25 +1,22 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import { ProjectSourceContextImports } from "src/core/project-source/project_source_context_imports";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { FileSystemTestPathChecker } from "src/linting/orchestration/runtime/test-targets/file_system_test_path_checker";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargetImportExtractor } from "src/linting/test-target-imports/test_target_import_extractor";
 import { TestTargetImportUsageIndex } from "src/linting/test-target-imports/test_target_import_usage_index";
-import { TestTargetSource } from "src/linting/test_target_source";
-import type { LintProjectContextContract, TestPathSyntaxContract } from "src/shared_services_protocols";
-import type { ProjectSourceContextImportsContract } from "src/source_protocols";
-import type { TestTargetLink } from "src/task_types";
-import { TestPathSyntax } from "src/test_path_syntax";
-import type {
-	TestFileOrganizationContract,
-	TestTargetImportResolverContract,
-} from "src/testing_protocols";
-import type { TestTargetImport } from "src/types";
-import type { NormalizedAstSource } from "src/types";
 import type {
 	ProjectTestTargetImportPathsOptions,
 	TestTargetOrganizationContext,
 } from "src/linting/test-target-imports/types";
+import { TestTargetSource } from "src/linting/test_target_source";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { LintProjectContextContract, TestPathSyntaxContract } from "src/shared_services_protocols";
+import type { ProjectSourceContextImportsContract } from "src/source_protocols";
+import type { TestTargetLink } from "src/task_types";
+import { TestPathSyntax } from "src/test_path_syntax";
+import type { TestFileOrganizationContract, TestTargetImportResolverContract } from "src/testing_protocols";
+import type { TestTargetImport } from "src/types";
+import type { NormalizedAstSource } from "src/types";
 import { TestPathKind } from "src/types";
 
 /** Responsibilities: _test import path resolution_, _declaration target lookup_. **/

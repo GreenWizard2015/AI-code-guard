@@ -45,13 +45,28 @@ export class TypeScriptFileSemanticRules implements TypeScriptSemanticClassNames
 
 	/** Responsibilities: _source module specifiers_. **/
 	private append_module_specifier(imports: Set<string>, statement: ts.Statement): void {
-		this._module_import.import_declaration(statement).visit((declaration) => {
-				this._module_syntax.string_literal(declaration.moduleSpecifier).visit((specifier) => imports.add(specifier.text), () => undefined,);
+		this._module_import.import_declaration(statement).visit(
+			(declaration) => {
+				this._module_syntax.string_literal(declaration.moduleSpecifier).visit(
+					(specifier) => imports.add(specifier.text),
+					() => undefined,
+				);
 				return undefined;
-			}, () =>
-				this._module_import.import_equals_declaration(statement).visit((declaration) =>
-						this._module_import.external_module_reference(declaration.moduleReference).visit((reference) =>
-								this._module_syntax.string_literal(reference.expression).visit((specifier) => imports.add(specifier.text), () => undefined,), () => undefined,), () => undefined,),);
+			},
+			() =>
+				this._module_import.import_equals_declaration(statement).visit(
+					(declaration) =>
+						this._module_import.external_module_reference(declaration.moduleReference).visit(
+							(reference) =>
+								this._module_syntax.string_literal(reference.expression).visit(
+									(specifier) => imports.add(specifier.text),
+									() => undefined,
+								),
+							() => undefined,
+						),
+					() => undefined,
+				),
+		);
 	}
 
 	/** Responsibilities: _module import analysis_, _re-export analysis_. **/

@@ -1,7 +1,18 @@
-import { AstCallableNode, AstCallableSignature, AstClassField, AstClassNode, AstClassNodeFieldAnalysis, AstClassNodeIdentity, AstClassNodeStructure, AstLanguage, NamedLine, NormalizedAstSource } from "src/types";
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { AstCallableIdentity } from "src/types";
 import type { CachedAstSourceContract } from "src/source_protocols";
+import type {
+	AstCallableNode,
+	AstCallableSignature,
+	AstClassField,
+	AstClassNode,
+	AstClassNodeFieldAnalysis,
+	AstClassNodeIdentity,
+	AstClassNodeStructure,
+	AstLanguage,
+	NamedLine,
+	NormalizedAstSource,
+} from "src/types";
+import type { AstCallableIdentity } from "src/types";
 
 /** Responsibilities: _cached source declaration shape_, _source language identity_. **/
 export class CachedAstSource implements CachedAstSourceContract {

@@ -1,8 +1,8 @@
 import type { DirectoryFacadeRulesContract } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { PYTHON_INDEX_MODULE, TYPESCRIPT_INDEX_MODULE } from "src/constants";
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { NormalizedAstFile } from "src/types";

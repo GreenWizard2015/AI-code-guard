@@ -21,11 +21,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("ProjectTypeBoundary", () => {
 	test("rejects a default-imported project class at a TypeScript boundary", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"item.ts": "export default class Item { public value = 1; }",
 				"consumer.ts": [
@@ -43,7 +55,11 @@ describe("ProjectTypeBoundary", () => {
 	});
 
 	test("keeps a concrete import alias forbidden after an unrelated contract appears", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const files = {
@@ -55,7 +71,15 @@ describe("ProjectTypeBoundary", () => {
 			].join("\n"),
 		};
 		const with_collision = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				...files,
 				"unrelated.ts": "export interface Port { value: number; }",

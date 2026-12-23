@@ -1,5 +1,4 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
 import type {
 	CallableDocumentationValidationOperation,
@@ -7,6 +6,7 @@ import type {
 } from "documentation_validation/types";
 import { ExampleKind } from "documentation_validation/types";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { DocumentationExampleExecutorProbe } from "tests/documentation_validation/documentation_example_executor_probe";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
 
@@ -61,16 +61,14 @@ describe("documentation example validation orchestration", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["typescript-long-example"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["typescript-long-example"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 
 		const results = validator.validate([]).results;
 		expect({
@@ -132,16 +130,14 @@ describe("documentation example validation orchestration", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["typescript-inline-example"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["typescript-inline-example"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const results = validator.validate([]).results.map(({ example, passed }) => [example.kind, passed]);
 
 		expect({ results, observed_sources }).toEqual({
@@ -207,16 +203,14 @@ describe("documentation example validation orchestration", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["typescript-example-error-marker"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["typescript-example-error-marker"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const results = validator.validate([]).results.map(({ example, passed }) => [example.kind, passed]);
 
 		expect({ results, observed_sources }).toEqual({

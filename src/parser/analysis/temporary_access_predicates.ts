@@ -1,6 +1,6 @@
+import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
 import ts from "typescript";
 
 /** Responsibilities: _temporary access classification_, _receiver normalization_. **/

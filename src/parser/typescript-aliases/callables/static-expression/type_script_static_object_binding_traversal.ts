@@ -1,10 +1,10 @@
 import type { TypeScriptStaticObjectAssignmentClassifierContract } from "src/parser/types";
 import type { CallableStaticObjectBranchAppender } from "src/runtime_types";
-import type { TypeScriptStaticObjectArgumentsContract } from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptStaticObjectArgumentsContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _binding branch traversal_, _branch operator classification_. **/

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
+import type { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
@@ -14,7 +14,11 @@ import { TestFixture } from "tests/core/test-fixture";
 describe("coding lint project context path inventory", () => {
 	test("freezes captured runtime module text", () => {
 		const path_adapter = new NodePathAdapter();
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), path_adapter, new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			path_adapter,
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const dependencies: ProjectContextPathInventoryScenarioDependencies = {
 			path_adapter,
@@ -31,7 +35,11 @@ describe("coding lint project context path inventory", () => {
 
 	test("freezes the project path inventory", () => {
 		const path_adapter = new NodePathAdapter();
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), path_adapter, new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			path_adapter,
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const dependencies: ProjectContextPathInventoryScenarioDependencies = {
 			path_adapter,

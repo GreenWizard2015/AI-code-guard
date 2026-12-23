@@ -1,6 +1,6 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
-import { strict as assert } from "node:assert";
+import { strict as assert } from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
 import { SourceText } from "src/io/source_text";
 import { NodePathAdapter } from "src/node_path_adapter";
@@ -10,7 +10,12 @@ import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("TypeScript quality checks", () => {
 	test("runs all Biome rules including nursery across TypeScript sources and tests", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const check = definitions.type_script_checks().find((item) => item.label === "TypeScript linting");
 		assert.ok(check);
 
@@ -26,7 +31,12 @@ describe("TypeScript quality checks", () => {
 	});
 
 	test("automatically sorts TypeScript imports without running other Biome checks", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const check = definitions.type_script_checks().find((item) => item.label === "TypeScript import sorting");
 		assert.ok(check);
 
@@ -40,7 +50,12 @@ describe("TypeScript quality checks", () => {
 	});
 
 	test("formats all TypeScript source and test directories", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const formatting = definitions.type_script_checks().find((check) => check.label === "TypeScript formatting");
 		assert.ok(formatting);
 
@@ -49,4 +64,3 @@ describe("TypeScript quality checks", () => {
 		);
 	});
 });
-

@@ -1,20 +1,23 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import { FileSystemTestPathChecker } from "src/linting/orchestration/runtime/test-targets/file_system_test_path_checker";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargets } from "src/linting/orchestration/runtime/test-targets/test_targets";
 import { PytestTestDiscovery } from "src/linting/pytest_test_discovery";
+import type { TestFileViolationCollectorOptions, TestTargetsAstAdapters } from "src/linting/test-support/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import type { TestFileViolationCollectorOptions, TestTargetsAstAdapters } from "src/linting/test-support/types";
 import type {
-	TestFileViolationCollectorContract, TestTargetImportResolverContract, TestTargetProject, } from "src/testing_protocols";
+	TestFileViolationCollectorContract,
+	TestTargetImportResolverContract,
+	TestTargetProject,
+} from "src/testing_protocols";
 import { TestPathKind } from "src/types";
 
 /** Responsibilities: _test file placement_, _test targets_. **/

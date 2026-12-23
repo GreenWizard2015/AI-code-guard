@@ -7,10 +7,10 @@ import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
 import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { ViolationCache } from "src/core/cache/violation_cache";
 import { GLOBAL_ANALYSIS_CACHE_VERSION } from "src/core/constants";
+import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
-import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import type { CacheState, GlobalAnalysisCacheRecord } from "src/project_analysis_types";
 import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
 

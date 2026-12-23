@@ -1,8 +1,8 @@
+import type { TypeScriptObjectCallableScopeAstAdapters } from "src/linting/test-support/types";
 import type {
 	TypeScriptCallableTypePropertiesContract,
 	TypeScriptExpressionAliasesContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectCallableScopeAstAdapters } from "src/linting/test-support/types";
 import type ts from "typescript";
 
 /** Responsibilities: _scope analysis dependencies_. **/

@@ -1,14 +1,11 @@
 import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
-import type {
-	TypeScriptReferenceIdentityContract,
-	TypeScriptReferenceFileIndexContract,
-} from "src/model/protocols";
+import type { TypeScriptReferenceFileIndexContract, TypeScriptReferenceIdentityContract } from "src/model/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TypeScriptPropertyInstanceFiles } from "src/parser/references/identity/properties/type_script_property_instance_files";
-import { TypeScriptInheritedMethods } from "src/parser/references/identity/references/ownership/type_script_inherited_methods";
 import { TypeScriptPropertyReferenceIdentity } from "src/parser/references/identity/properties/type_script_property_reference_identity";
-import { TypeScriptReferenceFileIndex } from "src/parser/references/identity/references/ownership/type_script_reference_file_index";
+import { TypeScriptInheritedMethods } from "src/parser/references/identity/references/ownership/type_script_inherited_methods";
 import { TypeScriptMethodReferenceFiles } from "src/parser/references/identity/references/ownership/type_script_method_reference_files";
+import { TypeScriptReferenceFileIndex } from "src/parser/references/identity/references/ownership/type_script_reference_file_index";
 import { TypeScriptInstanceFiles } from "src/parser/references/instance/instance-resolution/type_script_instance_files";
 import { TypeScriptThisReceiver } from "src/parser/references/instance/type_script_this_receiver";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -17,7 +14,7 @@ import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_scr
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptReferenceIdentityOptions } from "src/type_script_reference_protocols";
 import type { CallableReferenceIdentity } from "src/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _member identities_, _declaration identities_. **/
 export class TypeScriptReferenceIdentity implements TypeScriptReferenceIdentityContract {
@@ -135,11 +132,7 @@ export class TypeScriptReferenceIdentity implements TypeScriptReferenceIdentityC
 		const method_name = this.member_name(reference_access);
 		let target_file = "";
 		if (this._method_files.direct_reference(reference_access)) {
-			target_file = this._method_files.method_file(
-				reference_owner_name,
-				reference_access,
-				method_name,
-			);
+			target_file = this._method_files.method_file(reference_owner_name, reference_access, method_name);
 		}
 		let relative_target = "";
 		if (target_file.length > 0) {

@@ -1,3 +1,4 @@
+import { MetricViolations } from "src/analysis/metrics/metric_violations";
 import type { NamingSupportContract } from "src/analysis_protocols";
 import { MODULE_PROTOCOL_KIND } from "src/constants";
 import { PYTHON_RULE_IDS, RULE_IDS } from "src/linting/constants";
@@ -5,7 +6,6 @@ import { PythonHacks } from "src/linting/orchestration/runtime/python/coding_rul
 import { PythonTestRuleCollector } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_rule_collector";
 import type { PythonArchitectureRuleCollectorOptions } from "src/linting/orchestration/runtime/python/coding_rules/collectors/types";
 import type { PythonRuleInput } from "src/linting/types";
-import { MetricViolations } from "src/analysis/metrics/metric_violations";
 import type {
 	PythonArchitectureContract,
 	PythonHacksContract,

@@ -8,7 +8,6 @@ import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
-import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import type {
 	CacheMissLimitResult,
 	CacheRecordState,
@@ -16,6 +15,7 @@ import type {
 	CallableCompleteCacheFixtureAction,
 	EditedSourceMissLimitResult,
 } from "tests/core/lint-run/complete-cache-cli-cold-miss-types";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 /** Responsibilities: _fixture lifecycle_, _cache miss execution_, _cache state observation_. **/
 export class CompleteCacheCliColdMissScenario {
@@ -65,9 +65,9 @@ export class CompleteCacheCliColdMissScenario {
 			const timer = new LintStageTimer();
 			const execution = new ProjectLintExecution(fixture.execution_options(timer));
 			execution.run();
-			return timer.cache_statistics().some(
-				(statistic) => statistic.cache_name === "Complete lint result" && statistic.misses === 1,
-			);
+			return timer
+				.cache_statistics()
+				.some((statistic) => statistic.cache_name === "Complete lint result" && statistic.misses === 1);
 		});
 	}
 
@@ -93,7 +93,9 @@ export class CompleteCacheCliColdMissScenario {
 			const initial_cache_state = this.cache_state(fixture);
 			fixture.set_source("export const value = 2;\n");
 			fixture.set_additional_source(0, "export const value_0 = 3;\n");
-			const edited_execution = new ProjectLintExecution(fixture.execution_options_with_miss_limit(new LintStageTimer(), 10));
+			const edited_execution = new ProjectLintExecution(
+				fixture.execution_options_with_miss_limit(new LintStageTimer(), 10),
+			);
 			const failure_message = this.failure_message(() => edited_execution.run());
 			return { failure_message, initial_cache_state, final_cache_state: this.cache_state(fixture) };
 		});

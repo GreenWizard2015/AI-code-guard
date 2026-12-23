@@ -2,9 +2,9 @@ import type { SourceFileMapCache } from "src/core/project-source/source_file_map
 import type { LintStageTimer } from "src/lint_stage_timer";
 import type { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
 import type { TypeScriptAstTraversal } from "src/parser/analysis/type_script_ast_traversal";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ProjectNames } from "src/project_analysis_types";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 export type ASTVerifierTestContextInput = {

@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _block statements_, _loop statements_. **/
 export class TypeScriptAstLoopStatementAdapter implements TypeScriptAstLoopStatementAdapterProtocol {

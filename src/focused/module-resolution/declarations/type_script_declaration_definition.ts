@@ -62,7 +62,10 @@ export class TypeScriptDeclarationDefinition implements TypeScriptDeclarationDef
 				const names: string[] = [];
 				for (const declaration of statement.declarationList.declarations) {
 					this._typescript.syntax.identifier(declaration.name).visit(
-						(name) => { names.push(name.text); return true; },
+						(name) => {
+							names.push(name.text);
+							return true;
+						},
 						() => false,
 					);
 				}
@@ -120,11 +123,17 @@ export class TypeScriptDeclarationDefinition implements TypeScriptDeclarationDef
 
 	/** Responsibilities: _callable variable initializer kind_. **/
 	private callable_initializer(initializer: ts.Expression): boolean {
-		const arrow_function = this._typescript.expression_construction.arrow_function(initializer).visit(() => true, () => false);
+		const arrow_function = this._typescript.expression_construction.arrow_function(initializer).visit(
+			() => true,
+			() => false,
+		);
 		if (arrow_function) {
 			return true;
 		}
-		return this._typescript.callable_declaration.function_expression(initializer).visit(() => true, () => false);
+		return this._typescript.callable_declaration.function_expression(initializer).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _variable declaration symbol kind_. **/

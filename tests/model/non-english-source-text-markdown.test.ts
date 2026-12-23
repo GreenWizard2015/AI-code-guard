@@ -1,9 +1,9 @@
 import { describe, expect, test } from "@jest/globals";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
 
 describe("Markdown non-English source text rule", () => {

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { FileEntry, FileResourceContract, IOContract } from "src/io/protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import type { CallableInterleaving } from "tests/core/types";
 
 /** Responsibilities: _stale lock setup_, _recovery claim observation_. **/

@@ -1,9 +1,9 @@
 import type { SpawnOptions } from "node:child_process";
 import { AstModel } from "src/core/ast_model";
 import { PYTHON_AST_WORKER_REGISTRIES } from "src/core/python-ast/constants";
+import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 import { PythonCacheWorker } from "tests/bridge/ts/core/python-cache-worker";
 import type { PythonAstWorkerLeaseFixtureState } from "tests/bridge/ts/core/types";
-import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 
 /** Responsibilities: _in-memory worker registry setup_, _lease fixture cleanup_. **/
 export class PythonAstWorkerLeaseFixture {

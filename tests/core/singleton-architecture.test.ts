@@ -18,10 +18,22 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("project singleton analysis", () => {
 	test("reports singleton-like instances and Python class variables", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			SINGLETON_ARCHITECTURE_CASE_FILES,
@@ -74,10 +86,22 @@ describe("project singleton analysis", () => {
 	});
 
 	test("distinguishes escaped instances from locally owned composition roots", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			SINGLETON_ARCHITECTURE_CASE_FILES,

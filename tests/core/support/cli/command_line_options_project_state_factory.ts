@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -8,7 +9,6 @@ import {
 	REVIEW_PREAMBLE_DOCUMENT,
 	REVIEW_PREAMBLE_PLACEHOLDER,
 } from "src/core/support/task/constants";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";

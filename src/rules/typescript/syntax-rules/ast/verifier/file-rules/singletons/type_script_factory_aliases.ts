@@ -24,27 +24,39 @@ export class TypeScriptFactoryAliases implements TypeScriptFactoryAliasesContrac
 	/** Responsibilities: _module variable collection_. **/
 	private variable_declarations(): readonly ts.VariableDeclaration[] {
 		const declarations: ts.VariableDeclaration[] = [];
-		const visit = (node: ts.Node): void => {
-			const function_boundary = this._typescript.callable_declaration.function_like(node).visit(() => true, () => false);
-			if (function_boundary) {
-				return;
-			}
-			const class_boundary = this._typescript.declaration_structure.class_like(node).visit(() => true, () => false);
-			if (class_boundary) {
-				return;
-			}
-			const variable_declaration = this._typescript.member_declaration.variable_declaration(node).visit(
-				(declaration) => declaration,
-				() => undefined,
-			);
-			if (variable_declaration !== undefined) {
-				declarations.push(variable_declaration);
-				return;
-			}
-			this._typescript.traversal.for_each_child(node, visit);
-		};
-		visit(this._source_file);
+		this.append_variable_declarations(this._source_file, declarations);
 		return declarations;
+	}
+
+	/** Responsibilities: _module variable traversal_. **/
+	private append_variable_declarations(node: ts.Node, declarations: ts.VariableDeclaration[]): void {
+		if (this.is_scope_boundary(node)) {
+			return;
+		}
+		const declaration = this._typescript.member_declaration.variable_declaration(node).visit(
+			(value) => value,
+			() => undefined,
+		);
+		if (declaration !== undefined) {
+			declarations.push(declaration);
+			return;
+		}
+		this._typescript.traversal.for_each_child(node, (child) => this.append_variable_declarations(child, declarations));
+	}
+
+	/** Responsibilities: _factory source traversal boundary_. **/
+	private is_scope_boundary(node: ts.Node): boolean {
+		const function_boundary = this._typescript.callable_declaration.function_like(node).visit(
+			() => true,
+			() => false,
+		);
+		if (function_boundary) {
+			return true;
+		}
+		return this._typescript.declaration_structure.class_like(node).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection direct factory names_. **/

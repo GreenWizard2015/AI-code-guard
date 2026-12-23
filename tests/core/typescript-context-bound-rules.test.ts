@@ -17,10 +17,22 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("source-bound TypeScript rules", () => {
 	test("reports retry loops that continue after a failed operation", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = fixture.collect_fixture_violations_with(configuration, {
 			"retry.ts": [
 				"async function retry(task: () => Promise<void>): Promise<void> {",
@@ -36,10 +48,22 @@ describe("source-bound TypeScript rules", () => {
 	});
 
 	test("reports type operations applied to project declarations", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = fixture.collect_fixture_violations_with(configuration, {
 			"type-operations.ts": ["type Source = { id: string };", "type SelectedSource = Pick<Source, 'id'>;"].join("\n"),
 		});
@@ -48,10 +72,22 @@ describe("source-bound TypeScript rules", () => {
 	});
 
 	test("allows external TypeScript AST contracts and still reports project utility types", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = fixture.collect_fixture_violations_with(configuration, {
 			"typescript-adapter.ts": [
 				'import type ts from "typescript";',
@@ -68,11 +104,15 @@ describe("source-bound TypeScript rules", () => {
 		});
 
 		const external_boundary_operations = violations.filter(
-			(violation) => violation.file() === "typescript-adapter.ts" && violation.rule_id() === "typescript-type-operation",
+			(violation) =>
+				violation.file() === "typescript-adapter.ts" && violation.rule_id() === "typescript-type-operation",
 		).length;
 		const project_operations = violations.filter(
 			(violation) => violation.file() === "project-types.ts" && violation.rule_id() === "typescript-type-operation",
 		).length;
-		expect({ external_boundary_operations, project_operations }).toEqual({ external_boundary_operations: 0, project_operations: 1 });
+		expect({ external_boundary_operations, project_operations }).toEqual({
+			external_boundary_operations: 0,
+			project_operations: 1,
+		});
 	});
 });

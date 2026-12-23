@@ -1,6 +1,6 @@
 import type {
-	WorkerEntryPathRequest,
 	CompositePathResolution,
+	WorkerEntryPathRequest,
 	WorkerUrlPathAlternatives,
 	WorkerUrlPathsContract,
 } from "src/core/project-source/types";

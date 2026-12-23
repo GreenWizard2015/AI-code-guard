@@ -61,7 +61,11 @@ describe("class state ownership", () => {
 			ast_adapters.module_analysis.type_nodes,
 			ast_adapters.expressions.shape,
 		);
-		const domain_shape = new TypeScriptAstTypeShape(domain, ast_adapters.module_analysis.type_nodes, ast_adapters.expressions.shape);
+		const domain_shape = new TypeScriptAstTypeShape(
+			domain,
+			ast_adapters.module_analysis.type_nodes,
+			ast_adapters.expressions.shape,
+		);
 
 		expect({
 			scalar_data: scalar_shape.data_type(),

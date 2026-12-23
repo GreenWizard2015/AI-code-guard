@@ -18,17 +18,27 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("callable ownership identity", () => {
 	test("does not let test-only base declarations change production inheritance", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const adapters = project_context_adapters_1;
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(adapters.node_path_adapter), worker_url_paths: new WorkerUrlPaths(adapters.typescript_ast_adapters.typescript), project_context_adapters: adapters, reporting_root: process.cwd() });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(adapters.node_path_adapter),
+			worker_url_paths: new WorkerUrlPaths(adapters.typescript_ast_adapters.typescript),
+			project_context_adapters: adapters,
+			reporting_root: process.cwd(),
+		});
 		const request = fixture.fixture_lint_request({
-				"source.ts": ["export class ProductionService extends FrameworkBase {", "  run() { return 1; }", "}"].join(
-					"\n",
-				),
-				"tests/framework-base.ts": "export class FrameworkBase {}",
-			});
+			"source.ts": ["export class ProductionService extends FrameworkBase {", "  run() { return 1; }", "}"].join("\n"),
+			"tests/framework-base.ts": "export class FrameworkBase {}",
+		});
 		const violations = lint_configuration.lint_report(request.options, request.mode).report.violations;
 
 		expect(violations.some((violation) => violation.message().includes('method "ProductionService.run"'))).toBe(false);
@@ -265,5 +275,4 @@ describe("callable ownership identity", () => {
 				.filter((file) => file === "first.ts" || file === "second.ts"),
 		).toEqual(["second.ts"]);
 	});
-
 });

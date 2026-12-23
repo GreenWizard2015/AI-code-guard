@@ -1,13 +1,13 @@
+import type { CallableCliProjectReportOutput, CliProjectResultContext } from "src/core/cli_types";
+import type { CliReviewPublisherDependencies } from "src/core/cli_types";
 import { CliArchitectureReview } from "src/core/support/cli/cli_architecture_review";
 import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule_documentation";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
-import type { CallableCliProjectReportOutput, CliProjectResultContext } from "src/core/cli_types";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { CliOptions } from "src/task_types";
 import type { TaskReportingContract } from "src/task_protocols";
-import type { CliReviewPublisherDependencies } from "src/core/cli_types";
+import type { CliOptions } from "src/task_types";
 
 /** Responsibilities: _project review publication_, _task reporting construction_. **/
 export class CliReviewPublisher {

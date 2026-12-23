@@ -5,9 +5,7 @@ import { PythonSourceTextScanner } from "src/rules/support/python_source_text/py
 
 describe("Python source text scanner", () => {
 	test("keeps braces inside nested f-string expressions out of trailing literal text", () => {
-		const scanner = new PythonSourceTextScanner(
-			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
-		);
+		const scanner = new PythonSourceTextScanner(new PythonQuoteTransitions(new PythonFStringExpressionScanner()));
 		const occurrences = scanner.scan(`message = f"{ {'key': '}'} } trailing"`);
 
 		expect(occurrences.some((occurrence) => occurrence.kind === "string" && occurrence.text.includes("trailing"))).toBe(
@@ -16,9 +14,7 @@ describe("Python source text scanner", () => {
 	});
 
 	test("starts a fresh expression state for the next source scan", () => {
-		const scanner = new PythonSourceTextScanner(
-			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
-		);
+		const scanner = new PythonSourceTextScanner(new PythonQuoteTransitions(new PythonFStringExpressionScanner()));
 		scanner.scan(`unfinished = f"{call(`);
 		const occurrences = scanner.scan('message = f"{items[0]} tail"');
 
@@ -28,9 +24,7 @@ describe("Python source text scanner", () => {
 	});
 
 	test("preserves multiline quote state and separates comments from literal text", () => {
-		const scanner = new PythonSourceTextScanner(
-			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
-		);
+		const scanner = new PythonSourceTextScanner(new PythonQuoteTransitions(new PythonFStringExpressionScanner()));
 		const occurrences = scanner.scan('value = """first\nsecond # inside\nthird""" # outside');
 		const first_string = occurrences[0];
 		const second_string = occurrences[1];
@@ -53,9 +47,7 @@ describe("Python source text scanner", () => {
 	});
 
 	test("resets quote and expression state between line-list scans", () => {
-		const scanner = new PythonSourceTextScanner(
-			new PythonQuoteTransitions(new PythonFStringExpressionScanner()),
-		);
+		const scanner = new PythonSourceTextScanner(new PythonQuoteTransitions(new PythonFStringExpressionScanner()));
 		scanner.scan_lines(['value = """unfinished']);
 		const occurrences = scanner.scan_lines(['message = "finished" # trailing']);
 

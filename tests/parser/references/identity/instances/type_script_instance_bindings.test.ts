@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptInstanceBindings } from "src/parser/references/identity/instances/type_script_instance_bindings";
 import { TypeScriptInstanceIndex } from "src/parser/references/identity/instances/type_script_instance_index";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("TypeScript instance bindings", () => {

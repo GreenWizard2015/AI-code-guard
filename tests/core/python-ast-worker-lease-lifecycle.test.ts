@@ -1,7 +1,7 @@
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
+import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
 import { PythonAstWorkerLeaseFixture } from "tests/bridge/ts/core/python_ast_worker_lease_fixture";
 
 describe("Python AST worker lease lifecycle", () => {

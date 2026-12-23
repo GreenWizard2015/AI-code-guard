@@ -1,11 +1,11 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import type { IOContract } from "src/io/protocols";
 import type { TaskFileSelection } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { ReviewAgentSelection } from "src/task_review_types";
 import type { TaskReviewRunResult } from "src/task_review_types";
 import type { TaskFileSelectionRequest } from "src/task_selection_types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	AgentPackageTaskReportingOptions,
 	CliOptionsParseResultContract,

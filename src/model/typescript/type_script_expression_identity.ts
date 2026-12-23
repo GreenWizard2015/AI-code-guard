@@ -1,6 +1,6 @@
+import type { JestExpressionIdentityContract } from "src/model/protocols";
 import type { TypeScriptSourceTokenScannerAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
-import type { JestExpressionIdentityContract } from "src/model/protocols";
 
 /** Responsibilities: _expression tokenization_, _structural equality comparison_. **/
 export class TypeScriptExpressionIdentity implements JestExpressionIdentityContract {

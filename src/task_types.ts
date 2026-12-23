@@ -1,8 +1,8 @@
-import type { IOContract } from "src/io/protocols";
 import type { ProcessLivenessContract } from "src/analysis_protocols";
+import type { IOContract } from "src/io/protocols";
+import type { TaskFileSelection } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { TaskFileSelection } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	TaskBatchReplacementContract,

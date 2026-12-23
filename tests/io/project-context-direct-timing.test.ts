@@ -29,7 +29,11 @@ describe("direct and startup project context timings", () => {
 	});
 
 	test("reports aggregate source timing without per-file stages", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({
@@ -40,7 +44,15 @@ describe("direct and startup project context timings", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		const timing = options.stage_timer.durations();
 
@@ -51,7 +63,11 @@ describe("direct and startup project context timings", () => {
 	});
 
 	test("reports Python bridge stage timing", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({ "tools/coding-lint/helper.py": "value = 1\n" });
@@ -59,7 +75,15 @@ describe("direct and startup project context timings", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		const timing = options.stage_timer.durations();
 

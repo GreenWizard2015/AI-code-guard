@@ -4,9 +4,9 @@ import type {
 	TypeScriptStoredBindCallOptions,
 } from "src/parser/analysis/protocols";
 import type { CallableStaticValueResolver } from "src/runtime_types";
-import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _bind invocation analysis_, _member classification_. **/
 export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContract {
@@ -23,7 +23,10 @@ export class TypeScriptStoredBindCall implements TypeScriptStoredBindCallContrac
 		const argument = expression.argumentExpression;
 		const string_like = this._expressions.literals.string_like({ node: argument });
 		const chain = this.static_member_chain(expression.expression);
-		const member_chain = string_like.map((node) => [...chain, node.text], () => []);
+		const member_chain = string_like.map(
+			(node) => [...chain, node.text],
+			() => [],
+		);
 		return member_chain;
 	}
 

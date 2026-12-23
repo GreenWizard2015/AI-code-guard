@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _TypeScript modifier inspection_, _TypeScript modifier classification_. **/
 export class TypeScriptAstModifierAdapter implements TypeScriptAstModifierAdapterProtocol {

@@ -3,11 +3,11 @@ import {
 	HOOK_STOP,
 	REVIEW_STOP_LOG_FILE_NAME,
 } from "src/core/support/task/review-agent/constants";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewStopSequenceContract } from "src/core/support/task/review-agent/protocols";
 import type { ReviewStopContext } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _agent stop-attempt tracking_, _agent continuation feedback_. **/
 export class ReviewStopSequence implements ReviewStopSequenceContract {

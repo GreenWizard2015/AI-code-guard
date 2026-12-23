@@ -1,17 +1,17 @@
 import type { ASTVerifierRegistrationContract } from "src/ast_verifier_protocols";
-import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type {
 	TypeScriptFileConstraintRuleRegistrationsContract,
 	TypeScriptFileRuleRegistrationsContract,
 	TypeScriptFileScopeRuleRegistrationsContract,
 	TypeScriptFileSourceRuleRegistrationsContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
+import { TypeScriptFileConstraintRuleRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_file_constraint_rule_registrations";
 import { TypeScriptFileScopeRuleRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_file_scope_rule_registrations";
 import { TypeScriptFileSourceRuleRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_file_source_rule_registrations";
-import { TypeScriptFileConstraintRuleRegistrations } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_file_constraint_rule_registrations";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _file rule registration assembly_, _registration order_. **/
 export class TypeScriptFileRuleRegistrations implements TypeScriptFileRuleRegistrationsContract {

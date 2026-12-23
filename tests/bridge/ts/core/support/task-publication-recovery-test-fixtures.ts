@@ -1,12 +1,12 @@
 import { join } from "node:path";
-import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import type { IOContract } from "src/io/protocols";
 import { ViolationValue } from "src/model/violation_value";
-import { RULE_DATA_BY_ID } from "constants/constants";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskPublicationFaultIO } from "tests/bridge/ts/core/support/task-publication-fault-io";
-import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import type { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 
 /** Responsibilities: _publication recovery workspaces_, _transaction fault setup_. **/

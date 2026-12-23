@@ -24,40 +24,53 @@ export class TypeScriptTestCallbackAssignments {
 		if (nested_node === parent_scope) {
 			return false;
 		}
-		const is_function_like = this._typescript.callable_declaration.function_like(nested_node).visit(() => true, () => false);
+		const is_function_like = this._typescript.callable_declaration.function_like(nested_node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_function_like) {
 			return true;
 		}
 		return this._typescript.statement.block(nested_node).visit(
-			(block) =>
-				block.statements.some((statement) =>
-					this._typescript.member_declaration.variable_statement(statement).visit(
-						(variable_statement) =>
-							variable_statement.declarationList.declarations.some((declaration) =>
-								this._typescript.syntax.identifier(declaration.name).visit(
-									(identifier) => identifier.text === nested_binding_name,
-									() => false,
-								),
-							),
-						() => false,
-					),
-				),
+			(block) => this.shadows_nested_binding(block, nested_binding_name),
 			() => false,
+		);
+	}
+
+	/** Responsibilities: _nested binding shadow detection_. **/
+	private shadows_nested_binding(block: ts.Block, binding_name: string): boolean {
+		return block.statements.some((statement) =>
+			this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) =>
+					variable_statement.declarationList.declarations.some((declaration) =>
+						this._typescript.syntax.identifier(declaration.name).visit(
+							(identifier) => identifier.text === binding_name,
+							() => false,
+						),
+					),
+				() => false,
+			),
 		);
 	}
 
 	/** Responsibilities: _assignment expression matching_. **/
 	private assignment_value(expression_node: ts.Node, assigned_name: string): CallbackExpressionValueState {
-		return this._typescript.expression_construction.binary_expression(expression_node).visit((binary_expression) => {
+		return this._typescript.expression_construction.binary_expression(expression_node).visit(
+			(binary_expression) => {
 				if (binary_expression.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 					return this._missing_value();
 				}
-				const assignment_matches_name = this._typescript.syntax.identifier(binary_expression.left).visit((identifier) => identifier.text === assigned_name, () => false);
+				const assignment_matches_name = this._typescript.syntax.identifier(binary_expression.left).visit(
+					(identifier) => identifier.text === assigned_name,
+					() => false,
+				);
 				if (!assignment_matches_name) {
 					return this._missing_value();
 				}
 				return new FoundCallbackValue<ts.Expression>(binary_expression.right);
-			}, () => this._missing_value());
+			},
+			() => this._missing_value(),
+		);
 	}
 
 	/** Responsibilities: _latest assignment recording_. **/
@@ -118,8 +131,14 @@ export class TypeScriptTestCallbackAssignments {
 	/** Responsibilities: _scope assignment collection_. **/
 	public collect_assignments(): number {
 		this.reset_assignments();
-		const is_block = this._typescript.statement.block(this._starting_scope).visit(() => true, () => false);
-		const is_source_file = this._typescript.syntax.source_file(this._starting_scope).visit(() => true, () => false);
+		const is_block = this._typescript.statement.block(this._starting_scope).visit(
+			() => true,
+			() => false,
+		);
+		const is_source_file = this._typescript.syntax.source_file(this._starting_scope).visit(
+			() => true,
+			() => false,
+		);
 		if (!is_block && !is_source_file) {
 			return 0;
 		}

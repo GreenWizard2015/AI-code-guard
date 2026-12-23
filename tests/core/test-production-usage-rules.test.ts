@@ -16,10 +16,22 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("production usage requirements for tests", () => {
 	test("recognizes only direct lint calls in TestFixture request callbacks", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: process.cwd(),
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			{
@@ -36,7 +48,7 @@ describe("production usage requirements for tests", () => {
 					"    return callback(configuration, {}, {});",
 					"  }",
 					"  public collect_fixture_execution(_files: object): { report: { violations: unknown[] } } { return { report: { violations: [] } }; }",
-				"}",
+					"}",
 				].join("\n"),
 				"tests/src/lint_request_callback.test.ts": [
 					"import { LintRunConfiguration } from 'src/lint_run_configuration';",
@@ -94,10 +106,22 @@ describe("production usage requirements for tests", () => {
 	});
 
 	test("requires direct use of imported production behavior in every test", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: process.cwd(),
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			{
@@ -217,10 +241,22 @@ describe("production usage requirements for tests", () => {
 	});
 
 	test("accepts direct behavioral assertions in both supported test languages", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: process.cwd(),
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			{

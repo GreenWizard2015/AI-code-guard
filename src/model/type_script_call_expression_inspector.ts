@@ -1,18 +1,18 @@
+import type { TypeScriptCallExpressionInspectorOptions } from "src/model/typescript/types";
 import type { TypeScriptStoredBindAliasContract } from "src/parser/analysis/protocols";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
-import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
-import type { TypeScriptCallExpressionInspectorOptions } from "src/model/typescript/types";
 
 /** Responsibilities: _expression shapes_, _invocation targets_. **/
 export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressionInspectorContract {
@@ -40,7 +40,10 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 		if (this._expression_literals.is_string_literal(argument)) {
 			return true;
 		}
-		return this._expression_literals.static_template({ node: argument }).map(() => true, () => false);
+		return this._expression_literals.static_template({ node: argument }).map(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _bind context classification_. **/
@@ -101,7 +104,14 @@ export class TypeScriptCallExpressionInspector implements TypeScriptCallExpressi
 
 	/** Responsibilities: _field initialization_. **/
 	public constructor(options: TypeScriptCallExpressionInspectorOptions) {
-		const { declaration_index, stored_bind_aliases, static_expression_values, expression_aliases, expression_names, ast_adapters } = options;
+		const {
+			declaration_index,
+			stored_bind_aliases,
+			static_expression_values,
+			expression_aliases,
+			expression_names,
+			ast_adapters,
+		} = options;
 		this._empty_expressions = [];
 		this._expression_aliases = expression_aliases;
 		this._stored_bind_aliases = stored_bind_aliases;

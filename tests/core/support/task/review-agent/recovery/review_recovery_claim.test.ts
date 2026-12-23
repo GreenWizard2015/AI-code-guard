@@ -3,16 +3,16 @@ import { describe, expect, test } from "@jest/globals";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessGroupReference, ProcessSignalContract } from "src/analysis_protocols";
 import "src/core/project-context/lint_project_context_creator";
-import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewRecoveryClaim } from "src/core/support/task/review-agent/recovery/review_recovery_claim";
 import { ReviewRunLock } from "src/core/support/task/review-agent/recovery/review_run_lock";
+import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewRunLockProcessSignalFixture } from "tests/bridge/ts/core/support/task/review-agent/review_run_lock_process_signal_fixture";
-import { ReviewClaimInterleavingFileIO } from "tests/core/support/task/review-agent/review-claim-interleaving-file-io";
 import { ReviewRecoveryClaimRaceScenario } from "tests/core/support/task/review-agent/recovery/review_recovery_claim_race_scenario";
+import { ReviewClaimInterleavingFileIO } from "tests/core/support/task/review-agent/review-claim-interleaving-file-io";
 
 describe("review recovery claim", () => {
 	test("classifies system failures", () => {
@@ -74,7 +74,8 @@ describe("review recovery claim", () => {
 		});
 		const contender_claim = new ReviewRecoveryClaim(claim_options);
 		const contender_acquired = contender_claim.claim();
-		const claims_acquired = Number(file_io.contender_acquired(claim_path)) + Number(replacement_acquired) + Number(contender_acquired);
+		const claims_acquired =
+			Number(file_io.contender_acquired(claim_path)) + Number(replacement_acquired) + Number(contender_acquired);
 		expect(claims_acquired).toBe(1);
 	});
 

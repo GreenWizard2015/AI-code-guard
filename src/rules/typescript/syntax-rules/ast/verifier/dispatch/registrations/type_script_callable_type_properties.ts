@@ -19,7 +19,9 @@ export class TypeScriptCallableTypeProperties implements TypeScriptCallableTypeP
 			return;
 		}
 		this._typescript.callable_declaration.function_type_node(member.type).visit(
-			() => { properties.add(name); },
+			() => {
+				properties.add(name);
+			},
 			() => undefined,
 		);
 	}
@@ -89,15 +91,18 @@ export class TypeScriptCallableTypeProperties implements TypeScriptCallableTypeP
 	public class_properties(node: ts.ClassDeclaration): Set<string> {
 		const properties = new Set<string>();
 		for (const member of node.members) {
-			this._typescript.callable_declaration.method_declaration(member).visit((method) => {
-				if (method.name === undefined) {
-					return;
-				}
+			this._typescript.callable_declaration.method_declaration(member).visit(
+				(method) => {
+					if (method.name === undefined) {
+						return;
+					}
 					const name = this.property_name(method.name);
-				if (name.length > 0) {
-					properties.add(name);
-				}
-			}, () => undefined);
+					if (name.length > 0) {
+						properties.add(name);
+					}
+				},
+				() => undefined,
+			);
 		}
 		return properties;
 	}

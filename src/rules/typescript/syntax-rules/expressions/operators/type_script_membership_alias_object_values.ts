@@ -1,7 +1,7 @@
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { MembershipAliasObjectValueContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptMembershipAliasScope } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _membership object alias resolution_, _object alias registration_. **/
 export class TypeScriptMembershipAliasObjectValues implements MembershipAliasObjectValueContract {

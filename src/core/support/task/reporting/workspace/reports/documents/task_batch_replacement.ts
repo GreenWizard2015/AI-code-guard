@@ -8,20 +8,20 @@ import {
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskBatchReplacementSnapshot } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement_snapshot";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
+import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
+import { SYSTEM_FAILURE_CODES } from "src/io/constants";
+import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 import type {
+	TaskBatchReplacementDependencies,
+	TaskBatchReplacementOptions,
 	TaskBatchReplacementStateContract,
 	TaskPublicationLockContract,
 	TaskPublicationRecoveryContract,
 	TaskPublicationTransactionContract,
-	TaskBatchReplacementDependencies,
-	TaskBatchReplacementOptions,
 	TaskWorkspaceDocument,
 } from "src/task_types";
-import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
-import { SYSTEM_FAILURE_CODES } from "src/io/constants";
-import type { IOContract } from "src/io/protocols";
-import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 
 /** Responsibilities: _task batch publication_, _workspace rollback_. **/
 export class TaskBatchReplacement implements TaskBatchReplacementContract {
@@ -75,7 +75,10 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 	private copy_staged_rules(rule_ids: readonly string[], staged_rules: string): void {
 		this._file_io.create_directory(this._rules_root);
 		for (const rule_id of rule_ids) {
-			const staged_file = this._path_adapter.join(staged_rules, this._path_adapter.basename(this._documents.rule_document_path(rule_id)));
+			const staged_file = this._path_adapter.join(
+				staged_rules,
+				this._path_adapter.basename(this._documents.rule_document_path(rule_id)),
+			);
 			this._file_io.file(staged_file).copy_to(this._file_io.file(this._documents.rule_document_path(rule_id)));
 		}
 		for (const name of RESTRICTIONS_DOCUMENT_NAMES) {
@@ -124,7 +127,10 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 	/** Responsibilities: _transaction directory creation_. **/
 	private create_transaction_directory(): string {
 		try {
-			return this._file_io.temporary_directory(this._path_adapter.dirname(this._workspace_root), TASK_PUBLICATION_TRANSACTION_PREFIX);
+			return this._file_io.temporary_directory(
+				this._path_adapter.dirname(this._workspace_root),
+				TASK_PUBLICATION_TRANSACTION_PREFIX,
+			);
 		} catch (error) {
 			try {
 				this._publication_lock.release();
@@ -187,7 +193,8 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 
 	/** Responsibilities: _task batch replacement initialization_. **/
 	public constructor(options: TaskBatchReplacementDependencies) {
-		const { documents, workspace_root, rules_root, file_io, path_adapter, crypto_adapter, unique_token_adapter } = options;
+		const { documents, workspace_root, rules_root, file_io, path_adapter, crypto_adapter, unique_token_adapter } =
+			options;
 		this._documents = documents;
 		this._workspace_root = workspace_root;
 		this._rules_root = rules_root;

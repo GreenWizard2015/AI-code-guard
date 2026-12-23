@@ -1,7 +1,7 @@
 import { PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
 import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { ProjectSourceIOContract, ProjectSourceSnapshotContract } from "src/source_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";

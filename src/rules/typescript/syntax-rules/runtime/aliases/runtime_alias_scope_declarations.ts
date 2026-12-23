@@ -1,9 +1,10 @@
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
@@ -12,8 +13,7 @@ import type {
 	TypeScriptAstControlStatementAdapterProtocol,
 	TypeScriptAstLoopStatementAdapterProtocol,
 } from "src/type_script_ast_statement_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _alias scope declarations_, _scope boundary classification_. **/
 export class RuntimeAliasScopeDeclarations {
@@ -157,5 +157,4 @@ export class RuntimeAliasScopeDeclarations {
 		}
 		return this._callables.is_function_like(scope_boundary);
 	}
-
 }

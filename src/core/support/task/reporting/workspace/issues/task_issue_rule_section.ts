@@ -2,7 +2,10 @@ import { TaskIssueSourceFile } from "src/core/support/task/reporting/workspace/i
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
-	TaskIssueRuleSectionContract, TaskIssueRuleSectionOptions, TaskIssueSourceFileContract, } from "src/task_protocols";
+	TaskIssueRuleSectionContract,
+	TaskIssueRuleSectionOptions,
+	TaskIssueSourceFileContract,
+} from "src/task_protocols";
 import type { TaskIssueFileViolationDetails } from "src/types";
 
 /** Responsibilities: _one rule issue section_, _source-specific diagnostics_. **/

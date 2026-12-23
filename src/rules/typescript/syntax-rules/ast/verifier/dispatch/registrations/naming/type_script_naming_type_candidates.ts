@@ -1,9 +1,9 @@
-import type { NamingCandidates } from "src/typescript_analysis_types";
 import type { TypeScriptNamingTypeCandidatesContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
+import type { NamingCandidates } from "src/typescript_analysis_types";
 import type ts from "typescript";
 
 /** Responsibilities: _named type candidate extraction_, _type declaration classification_. **/

@@ -3,12 +3,12 @@ import { describe, expect, test } from "@jest/globals";
 import { ClaudeReviewAgent } from "src/core/support/task/review-agent/providers/claude_review_agent";
 import { CodexReviewAgent } from "src/core/support/task/review-agent/providers/codex_review_agent";
 import { ReviewAgentCatalog } from "src/core/support/task/review-agent/providers/review_agent_catalog";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { NodeFileIO } from "src/io/node_file_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { METACHARACTER_REQUEST, REVIEW_PROMPT } from "tests/bridge/ts/core/constants";
 import { RecordingProcess } from "tests/bridge/ts/core/recording-review-process";
 import { StubReviewAgent } from "tests/bridge/ts/core/review-agent/stub-review-agent";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { CATALOG_REVIEW_REQUEST, REVIEW_REQUEST } from "tests/core/support/task/review-agent/providers/constants";
 
 describe("review-agent runner", () => {
@@ -24,8 +24,17 @@ describe("review-agent runner", () => {
 			hook_configuration.includes('PostToolUse=[{matcher=".*",hooks=[{type="command"') &&
 			hook_configuration.includes('Stop=[{hooks=[{type="command"');
 		const expected_codex_arguments = [
-			"exec", "--json", "--ignore-user-config", "--cd", "/project", "--sandbox", "danger-full-access",
-			"--add-dir", "/project/.ai-code-guard/review", "--skip-git-repo-check", "-c",
+			"exec",
+			"--json",
+			"--ignore-user-config",
+			"--cd",
+			"/project",
+			"--sandbox",
+			"danger-full-access",
+			"--add-dir",
+			"/project/.ai-code-guard/review",
+			"--skip-git-repo-check",
+			"-c",
 		];
 		expect({
 			command: process_snapshot.command,
@@ -82,8 +91,16 @@ describe("review-agent runner", () => {
 		const settings_configured = settings_argument.includes("PreToolUse");
 		const pre_tool_use_matches_all_tools = settings_argument.includes('"matcher":".*"');
 		const expected_claude_arguments = [
-			"--print", "--output-format", "json", "--add-dir", "/project/.ai-code-guard/review", "--allowed-tools",
-			"Read,Write,Bash", "--disallowed-tools", "Edit,NotebookEdit", "--settings",
+			"--print",
+			"--output-format",
+			"json",
+			"--add-dir",
+			"/project/.ai-code-guard/review",
+			"--allowed-tools",
+			"Read,Write,Bash",
+			"--disallowed-tools",
+			"Edit,NotebookEdit",
+			"--settings",
 		];
 		expect({
 			command: process_snapshot.command,
@@ -199,7 +216,12 @@ describe("review-agent runner", () => {
 	test("does not run another provider when the selected provider fails", async () => {
 		const codex = new StubReviewAgent("codex", true, 1, "codex failed");
 		const claude = new StubReviewAgent("claude", true, 0, "review completed");
-		const runner = new ReviewAgentCatalog([codex, claude], new NodeFileIO(process.cwd()), new NodePathAdapter(), PROJECT_ROOT);
+		const runner = new ReviewAgentCatalog(
+			[codex, claude],
+			new NodeFileIO(process.cwd()),
+			new NodePathAdapter(),
+			PROJECT_ROOT,
+		);
 		const result = await runner.run_async("codex", { run_request: CATALOG_REVIEW_REQUEST });
 		expect({
 			provider: result.provider,

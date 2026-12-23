@@ -1,16 +1,21 @@
-import { AstTypedArgument } from "src/types";
-import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME, SHARED_PARAMETER_REFERENCE_KIND } from "src/constants";
 import { ProjectBoundaryProjectTypes } from "src/analysis/metrics/project_boundary_project_types";
 import { ProjectBoundaryTypeMembership } from "src/analysis/metrics/project_boundary_type_membership";
+import type {
+	AnalyzedCallable,
+	AnalyzedParameter,
+	CallableLocation,
+	SharedParameterAdapterContract,
+	SharedParameterTypeContract,
+} from "src/analysis/metrics/types";
+import type { SharedParameterAnalysisInput } from "src/analysis/metrics/types";
 import { SharedParameterAnalyzer } from "src/analysis/shared_parameter/shared_parameter_analyzer";
 import { SharedParameterNeighborIndex } from "src/analysis/shared_parameter/shared_parameter_neighbor_index";
 import { SharedParameterReporter } from "src/analysis/shared_parameter/shared_parameter_reporter";
 import { SharedParameterType } from "src/analysis/shared_parameter/shared_parameter_type";
-import type {
-	AnalyzedCallable, AnalyzedParameter, CallableLocation, SharedParameterAdapterContract, SharedParameterTypeContract, } from "src/analysis/metrics/types";
-import type { SharedParameterAnalysisInput } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
+import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME, SHARED_PARAMETER_REFERENCE_KIND } from "src/constants";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstTypedArgument } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _callable input normalization_, _shared parameter diagnostics_. **/
 export class SharedParameterAdapter implements SharedParameterAdapterContract {

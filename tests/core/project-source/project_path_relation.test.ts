@@ -46,7 +46,11 @@ describe("project path relation", () => {
 	});
 
 	test("does not treat a sibling with a shared text prefix as a descendant", () => {
-		const relation = new ProjectPathRelation("/workspace/project", "/workspace/project-copy/main.ts", new NodePathAdapter());
+		const relation = new ProjectPathRelation(
+			"/workspace/project",
+			"/workspace/project-copy/main.ts",
+			new NodePathAdapter(),
+		);
 
 		expect({ path: relation.path(), inside: relation.inside_root() }).toEqual({
 			path: `..${sep}project-copy${sep}main.ts`,
@@ -55,7 +59,11 @@ describe("project path relation", () => {
 	});
 
 	test("matches complete path segments only", () => {
-		const relation = new ProjectPathRelation("workspace/project", "workspace/project/src/components/main.ts", new NodePathAdapter());
+		const relation = new ProjectPathRelation(
+			"workspace/project",
+			"workspace/project/src/components/main.ts",
+			new NodePathAdapter(),
+		);
 
 		expect({
 			component: relation.contains_any_directory(new Set(["components"])),
@@ -65,13 +73,21 @@ describe("project path relation", () => {
 	});
 
 	test("returns false when no directory names were supplied", () => {
-		const relation = new ProjectPathRelation("workspace/project", "workspace/project/src/main.ts", new NodePathAdapter());
+		const relation = new ProjectPathRelation(
+			"workspace/project",
+			"workspace/project/src/main.ts",
+			new NodePathAdapter(),
+		);
 
 		expect(relation.contains_any_directory(new Set())).toBe(false);
 	});
 
 	test("normalizes relative root and candidate paths consistently", () => {
-		const relation = new ProjectPathRelation("workspace/project", "workspace/project/src/main.ts", new NodePathAdapter());
+		const relation = new ProjectPathRelation(
+			"workspace/project",
+			"workspace/project/src/main.ts",
+			new NodePathAdapter(),
+		);
 
 		expect({ path: relation.path(), inside: relation.inside_root() }).toEqual({
 			path: ["src", "main.ts"].join(sep),
@@ -80,7 +96,11 @@ describe("project path relation", () => {
 	});
 
 	test("falls back to path normalization for noncanonical absolute paths", () => {
-		const relation = new ProjectPathRelation("/workspace/project", "/workspace/project/src/../outside.ts", new NodePathAdapter());
+		const relation = new ProjectPathRelation(
+			"/workspace/project",
+			"/workspace/project/src/../outside.ts",
+			new NodePathAdapter(),
+		);
 
 		expect({ path: relation.path(), inside: relation.inside_root() }).toEqual({
 			path: "outside.ts",

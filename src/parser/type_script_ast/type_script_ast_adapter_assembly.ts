@@ -1,18 +1,19 @@
-import { TypeScriptModuleAnalysisAdapter } from "src/parser/type_script_ast/type_script_module_analysis_adapter";
-import { TypeScriptModuleImportAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_import_adapter";
-import { TypeScriptModuleMemberDeclarationAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_member_declaration_adapter";
 import { TypeScriptModuleCallableDeclarationAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_callable_declaration_adapter";
 import { TypeScriptModuleDeclarationStructureAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_declaration_structure_adapter";
 import { TypeScriptModuleExpressionConstructionAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_expression_construction_adapter";
 import { TypeScriptModuleExpressionShapeAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_expression_shape_adapter";
+import { TypeScriptModuleImportAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_import_adapter";
 import { TypeScriptModuleJsonConfigurationAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_json_configuration_adapter";
+import { TypeScriptModuleMemberDeclarationAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_member_declaration_adapter";
 import { TypeScriptModuleStatementAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_statement_adapter";
 import { TypeScriptModuleSyntaxAdapter } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_module_syntax_adapter";
+import { TypeScriptTypeSyntaxClassifier } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_type_syntax_classifier";
 import { TypeScriptAstFactoryAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_ast_factory_adapter";
 import { TypeScriptAstModifierAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_ast_modifier_adapter";
 import { TypeScriptAstTraversalAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_ast_traversal_adapter";
 import { TypeScriptBindingAnalysisAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_binding_analysis_adapter";
 import { TypeScriptCompilerSemanticsAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_compiler_semantics_adapter";
+import { TypeScriptModuleAnalysisAdapter } from "src/parser/type_script_ast/type_script_module_analysis_adapter";
 import type {
 	TypeScriptAstCompilerDependencies,
 	TypeScriptAstDeclarationAdapterDependencies,
@@ -31,7 +32,7 @@ export class TypeScriptAstAdapterAssembly {
 		const module_analysis = new TypeScriptModuleAnalysisAdapter();
 		const module_import = new TypeScriptModuleImportAdapter();
 		const member_declaration = new TypeScriptModuleMemberDeclarationAdapter();
-		const module_syntax = new TypeScriptModuleSyntaxAdapter();
+		const module_syntax = new TypeScriptModuleSyntaxAdapter(new TypeScriptTypeSyntaxClassifier());
 		return {
 			json_configuration: new TypeScriptModuleJsonConfigurationAdapter(),
 			source_files: this._source_file_adapter,
@@ -87,5 +88,4 @@ export class TypeScriptAstAdapterAssembly {
 		this._module_dependency_cache.set("bundle", dependencies);
 		return dependencies;
 	}
-
 }

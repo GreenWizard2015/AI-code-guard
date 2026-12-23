@@ -1,20 +1,37 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import { AgentTaskPackageFindingRows } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_finding_rows";
 import { AgentTaskPackageDocumentSections } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_document_sections";
+import { AgentTaskPackageFindingRows } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_finding_rows";
 import {
-	AGENT_PACKAGE_EMPTY_PATH_LIST_ROW, AGENT_PACKAGE_FINDINGS_HEADING, AGENT_PACKAGE_FOCUSED_CHECKS, AGENT_PACKAGE_OWNED_PATHS_HEADING, AGENT_PACKAGE_PRODUCTION_PATHS_HEADING, AGENT_PACKAGE_PROJECT_CHECKS, AGENT_PACKAGE_REQUIRED_CHECKS_HEADING, AGENT_PACKAGE_SUMMARY_HEADING, AGENT_PACKAGE_TEST_PATHS_HEADING, AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING, } from "src/core/support/task/reporting/workspace/task_selection/constants";
+	AGENT_PACKAGE_EMPTY_PATH_LIST_ROW,
+	AGENT_PACKAGE_FINDINGS_HEADING,
+	AGENT_PACKAGE_FOCUSED_CHECKS,
+	AGENT_PACKAGE_OWNED_PATHS_HEADING,
+	AGENT_PACKAGE_PRODUCTION_PATHS_HEADING,
+	AGENT_PACKAGE_PROJECT_CHECKS,
+	AGENT_PACKAGE_REQUIRED_CHECKS_HEADING,
+	AGENT_PACKAGE_SUMMARY_HEADING,
+	AGENT_PACKAGE_TEST_PATHS_HEADING,
+	AGENT_PACKAGE_TEST_TARGET_LINKS_HEADING,
+} from "src/core/support/task/reporting/workspace/task_selection/constants";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type {
-	AgentPackageSummaryRequest, AgentTaskPackageMarkdownContract, AgentWorkPackage, } from "src/task_selection_types";
+	AgentPackageSummaryRequest,
+	AgentTaskPackageMarkdownContract,
+	AgentWorkPackage,
+} from "src/task_selection_types";
 import type {
-	AgentPackageDetailRequest, AgentPackageDocumentContext, AgentPackageSummaryCountsRequest, TestTargetLink, } from "src/task_types";
+	AgentPackageDetailRequest,
+	AgentPackageDocumentContext,
+	AgentPackageSummaryCountsRequest,
+	TestTargetLink,
+} from "src/task_types";
 import { TestPathSyntax } from "src/test_path_syntax";
 
 /** Responsibilities: _task document rendering_, _snapshot identity_. **/
@@ -162,9 +179,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 		this._documents = new TaskWorkspace(root, file_io, path_adapter);
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
-		this._document_sections = new AgentTaskPackageDocumentSections(
-			this._test_path_syntax,
-		);
+		this._document_sections = new AgentTaskPackageDocumentSections(this._test_path_syntax);
 		this._finding_rows = new AgentTaskPackageFindingRows({
 			root: this._root,
 			documents: this._documents,

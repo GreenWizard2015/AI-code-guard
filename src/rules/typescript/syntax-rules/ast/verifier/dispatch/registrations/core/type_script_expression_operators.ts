@@ -1,20 +1,20 @@
 import { TypeScriptConditionExpression } from "src/parser/internals/type_script_condition_expression";
 import { TypeScriptBindingAliases } from "src/parser/type_script_binding_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type { TypeScriptExpressionOperatorContext } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/core/types";
-import type { TypeScriptStructuralDowncastContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import { DynamicBindingNames } from "src/rules/typescript/syntax-rules/expressions/operators/dynamic_binding_names";
 import { TypeScriptCallableOperatorAnalysis } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_callable_operator_analysis";
-import type { TypeScriptCallableOperatorAnalysisContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
 import { TypeScriptExpressionOperatorRules } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_expression_operator_rules";
 import { TypeScriptMembershipAliasCandidates } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_membership_alias_candidates";
 import { TypeScriptMembershipAliasObjectValues } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_membership_alias_object_values";
 import { TypeScriptMembershipAliasScopeCollector } from "src/rules/typescript/syntax-rules/expressions/operators/type_script_membership_alias_scope_collector";
+import type { TypeScriptCallableOperatorAnalysisContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { TypeScriptStructuralDowncastContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import { TypeScriptLocalBindingShadowing } from "src/rules/typescript/syntax-rules/types/structural/type_script_local_binding_shadowing";
 import { TypeScriptStructuralDowncast } from "src/rules/typescript/syntax-rules/types/structural/type_script_structural_downcast";
 import type { TypeScriptTypeRuleIndexOptions } from "src/rules/typescript/syntax-rules/types/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type { TypeScriptExpressionRuleContract } from "src/typescript_runtime_protocols";
 
 /** Responsibilities: _expression operator context_, _operator rule assembly_. **/

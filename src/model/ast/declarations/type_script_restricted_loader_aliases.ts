@@ -14,7 +14,7 @@ import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _restricted loader alias recognition_, _loader call classification_. **/
 export class TypeScriptRestrictedLoaderAliases {
@@ -64,8 +64,7 @@ export class TypeScriptRestrictedLoaderAliases {
 		}
 		for (const binding of declaration_name.elements) {
 			const matches_alias =
-				this._expression_shapes.is_identifier(binding.name) &&
-				binding.name.text === query.request.alias_name;
+				this._expression_shapes.is_identifier(binding.name) && binding.name.text === query.request.alias_name;
 			if (matches_alias && this._loader_api_names.has(this.binding_api_name(binding))) {
 				return true;
 			}

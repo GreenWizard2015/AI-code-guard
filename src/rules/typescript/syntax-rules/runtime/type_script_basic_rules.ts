@@ -3,10 +3,10 @@ import { COMPLEX_DEFAULT, PARAMETER_PROPERTY, SINGULAR_PLURAL_ALIAS } from "src/
 import { TypeScriptAssignmentValuePredicates } from "src/parser/internals/type_script_assignment_value_predicates";
 import { TypeScriptBooleanExpression } from "src/parser/internals/type_script_boolean_expression";
 import { TypeScriptAliasPair } from "src/rules/typescript/syntax-rules/runtime/aliases/type_script_alias_pair";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { BooleanExpressionContract } from "src/runtime_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { CallableRuleAppender } from "src/types";
 import type {
 	TypeScriptAssignmentValuePredicatesContract,

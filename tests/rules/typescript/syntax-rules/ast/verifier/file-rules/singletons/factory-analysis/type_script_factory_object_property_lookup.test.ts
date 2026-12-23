@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptFactoryObjectPropertyLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/type_script_factory_object_property_lookup";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("factory object property lookup", () => {

@@ -54,15 +54,18 @@ export class ObjectLiteralReturns implements ObjectLiteralReturnsContract {
 	private aliases_by_target(aliases: readonly ts.TypeAliasDeclaration[]): Map<string, ts.TypeAliasDeclaration[]> {
 		const grouped = new Map<string, ts.TypeAliasDeclaration[]>();
 		for (const alias of aliases) {
-			this._typescript_adapters.syntax.type_reference_node(alias.type).visit((reference) => {
-				const target = this.type_name(reference.typeName);
-				const target_aliases = grouped.get(target);
-				if (target_aliases === undefined) {
-					grouped.set(target, [alias]);
-					return;
-				}
-				target_aliases.push(alias);
-			}, () => undefined);
+			this._typescript_adapters.syntax.type_reference_node(alias.type).visit(
+				(reference) => {
+					const target = this.type_name(reference.typeName);
+					const target_aliases = grouped.get(target);
+					if (target_aliases === undefined) {
+						grouped.set(target, [alias]);
+						return;
+					}
+					target_aliases.push(alias);
+				},
+				() => undefined,
+			);
 		}
 		return grouped;
 	}
@@ -87,18 +90,16 @@ export class ObjectLiteralReturns implements ObjectLiteralReturnsContract {
 		parent: ts.Node,
 		request: ObjectReturnTypeCheckRequest,
 	): ObjectCallableOutputMatchState {
-		return this._typescript_adapters.callable_declaration
-			.function_like(parent)
-			.visit<ObjectCallableOutputMatchState>(
-				(callable) => {
-					if (callable.type === undefined) {
-						return { is_callable: true, matches: false };
-					}
-					const checker = new ObjectLiteralTypeReferenceChecker(request.contract_names, this._typescript_adapters);
-					return { is_callable: true, matches: checker.contains(callable.type) };
-				},
-				() => ({ is_callable: false, matches: false }),
-			);
+		return this._typescript_adapters.callable_declaration.function_like(parent).visit<ObjectCallableOutputMatchState>(
+			(callable) => {
+				if (callable.type === undefined) {
+					return { is_callable: true, matches: false };
+				}
+				const checker = new ObjectLiteralTypeReferenceChecker(request.contract_names, this._typescript_adapters);
+				return { is_callable: true, matches: checker.contains(callable.type) };
+			},
+			() => ({ is_callable: false, matches: false }),
+		);
 	}
 
 	/** Responsibilities: _callable type matching_. **/

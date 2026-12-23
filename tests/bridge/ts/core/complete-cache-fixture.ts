@@ -1,13 +1,13 @@
 import { dirname, join, resolve } from "node:path";
 import type { LintExecutionCacheContextOptions } from "src/core/cache/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { CompleteCacheCryptoAdapterProtocol } from "tests/bridge/ts/core/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { CliOptions } from "src/task_types";
-import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { CompleteCacheCryptoAdapterProtocol } from "tests/bridge/ts/core/types";
 
 /** Responsibilities: _virtual cache inputs_, _shared project IOContract snapshots_. **/
 export class CompleteCacheFixture {

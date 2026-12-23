@@ -19,7 +19,10 @@ export class FiniteVariantMapping implements ASTSourceRuleContract {
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _variant declaration inputs_, _switch analysis context_. **/
-	private analysis(request: TypeScriptSourceVerificationRequest, nodes: readonly ts.Node[]): FiniteVariantSwitchAnalysisContract {
+	private analysis(
+		request: TypeScriptSourceVerificationRequest,
+		nodes: readonly ts.Node[],
+	): FiniteVariantSwitchAnalysisContract {
 		const context = request.context;
 		const declarations = new FiniteVariantDeclarationIndex(
 			new FiniteVariantDiscriminatedUnionIndex(this._typescript),
@@ -51,14 +54,26 @@ export class FiniteVariantMapping implements ASTSourceRuleContract {
 	/** Responsibilities: _source-node collection_. **/
 	private append_source_node(request: TypeScriptNodeVerificationRequest): void {
 		const { context, node } = request;
-		this._typescript.statement.switch_statement(node).visit((statement) => this.collected_nodes(context).switches.push(statement), () => {
-				const is_type_alias = this._typescript.member_declaration.type_alias_declaration(node).visit(() => true, () => false);
-				const is_enum = this._typescript.declaration_structure.enum_declaration(node).visit(() => true, () => false);
-				const is_interface = this._typescript.callable_declaration.interface_declaration(node).visit(() => true, () => false);
+		this._typescript.statement.switch_statement(node).visit(
+			(statement) => this.collected_nodes(context).switches.push(statement),
+			() => {
+				const is_type_alias = this._typescript.member_declaration.type_alias_declaration(node).visit(
+					() => true,
+					() => false,
+				);
+				const is_enum = this._typescript.declaration_structure.enum_declaration(node).visit(
+					() => true,
+					() => false,
+				);
+				const is_interface = this._typescript.callable_declaration.interface_declaration(node).visit(
+					() => true,
+					() => false,
+				);
 				if (is_type_alias || is_enum || is_interface) {
 					this.collected_nodes(context).declarations.push(node);
 				}
-			},);
+			},
+		);
 	}
 
 	/** Responsibilities: _finite-variant verifier initialization_. **/

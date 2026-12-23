@@ -1,11 +1,11 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
@@ -13,7 +13,11 @@ import { TYPESCRIPT_SANDBOX_EXAMPLE } from "tests/documentation_validation/const
 
 describe("TypeScript example sandbox policy", () => {
 	test("[local-process] rejects output emitted during TypeScript module import", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -40,7 +44,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] executes literal dynamic imports from example modules and waits for their output", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -71,7 +79,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects dynamic imports outside the in-memory example sources", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -95,7 +107,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects output written directly by a TypeScript CLI entrypoint", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -106,11 +122,7 @@ describe("TypeScript example sandbox policy", () => {
 			source_files: [{ path: "cli.ts", text: 'console.log("ready");' }],
 		};
 
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output(example);
 		expect(result).toEqual({
 			stdout: "cli.ts: CLI entrypoints must not write output",
@@ -119,7 +131,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects external TypeScript modules before evaluating the example", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -130,11 +146,7 @@ describe("TypeScript example sandbox policy", () => {
 			source_files: [{ path: "cli.ts", text: 'import { readFile } from "node:fs"; void readFile;' }],
 		};
 
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output(example);
 		expect(result).toEqual({
 			stdout: "cli.ts: external module access is not allowed",
@@ -143,7 +155,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects TypeScript network access before evaluating the example", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -167,7 +183,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects computed access to host module-loader properties before evaluation", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -184,11 +204,7 @@ describe("TypeScript example sandbox policy", () => {
 			],
 		};
 
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output(example);
 
 		expect(result).toEqual({
@@ -198,7 +214,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects direct and literal host module require access before evaluation", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -227,7 +247,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] rejects blocking Atomics access before evaluating an imported module", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -258,7 +282,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] cannot reach Node through VM function constructors", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -314,7 +342,11 @@ describe("TypeScript example sandbox policy", () => {
 	});
 
 	test("[local-process] does not expose host exceptions when example output exceeds the limit", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),

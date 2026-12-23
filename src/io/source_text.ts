@@ -6,7 +6,6 @@ export class SourceText implements ProjectSourceOverlayIOContract {
 	private readonly _file_io: NodeFileIO;
 	private readonly _source_overrides: Map<string, string>;
 
-
 	/** Responsibilities: _recursive source path collection_. **/
 	private append_paths(directory: string, paths: string[], ignored_directories: ReadonlySet<string>): void {
 		for (const entry of this._file_io.list_entries(directory)) {

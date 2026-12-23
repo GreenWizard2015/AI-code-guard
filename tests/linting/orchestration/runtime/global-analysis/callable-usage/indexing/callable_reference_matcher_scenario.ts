@@ -1,9 +1,9 @@
+import type { ParsedFile } from "src/analysis/metrics/types";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { CallableReferenceMatcher } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_matcher";
-import type { ParsedFile } from "src/analysis/metrics/types";
 import type { NormalizedAstFile } from "src/types";
 import { CallableReferenceScanMap } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_scan_map";
 

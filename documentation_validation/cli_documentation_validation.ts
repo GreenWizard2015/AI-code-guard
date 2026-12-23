@@ -6,8 +6,8 @@ import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 import { DocumentationLanguage, ExampleKind } from "documentation_validation/types";
 import type {
-	DocumentationDocumentStatus,
 	CliDocumentationValidationOptions,
+	DocumentationDocumentStatus,
 	DocumentationExample,
 	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
@@ -99,7 +99,12 @@ export class CliDocumentationValidation {
 
 	/** Responsibilities: _validator dependency ownership_. **/
 	public constructor(options: CliDocumentationValidationOptions) {
-		this._catalog = new RuleDocumentationCatalog(options.root, options.rule_ids, options.source_io, options.path_adapter);
+		this._catalog = new RuleDocumentationCatalog(
+			options.root,
+			options.rule_ids,
+			options.source_io,
+			options.path_adapter,
+		);
 		this._lint_runner = options.lint_runner;
 		this._executor = options.executor;
 		this._path_adapter = options.path_adapter;

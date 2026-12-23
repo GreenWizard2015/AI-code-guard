@@ -1,13 +1,13 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewRecoveryClaimContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewRecoveryClaimOwner } from "src/core/support/task/review-agent/recovery/review_recovery_claim_owner";
 import type { ReviewRecoveryClaimOwnerContract } from "src/core/support/task/review-agent/types";
-import type { IOContract } from "src/io/protocols";
-import type { StaleClaimOwnerSnapshot } from "src/task_types";
 import type { ReviewRecoveryClaimOptions } from "src/core/support/task/review-agent/types";
+import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { StaleClaimOwnerSnapshot } from "src/task_types";
 
 /** Responsibilities: _exclusive recovery ownership_, _claim lifecycle_. **/
 export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
@@ -96,11 +96,14 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 		this._token = options.unique_token_adapter.unique_token();
 		this._path_adapter = options.path_adapter;
 		this._crypto_adapter = options.crypto_adapter;
-		this._owner = new ReviewRecoveryClaimOwner({
-			file_io: options.file_io,
-			process_signal: options.process_signal,
-			failure_classification: options.failure_classification,
-		}, options.path_adapter);
+		this._owner = new ReviewRecoveryClaimOwner(
+			{
+				file_io: options.file_io,
+				process_signal: options.process_signal,
+				failure_classification: options.failure_classification,
+			},
+			options.path_adapter,
+		);
 	}
 
 	/** Responsibilities: _recovery owner liveness_. **/

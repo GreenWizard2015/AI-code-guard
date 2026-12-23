@@ -21,7 +21,11 @@ import { TestFixture } from "tests/core/test-fixture";
 describe("coding-lint class rules", () => {
 	test("reports multiple Python top-level classes", () => {
 		const class_rules = new ClassRules(
-			{ root: "", files: new Set(), resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())) },
+			{
+				root: "",
+				files: new Set(),
+				resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())),
+			},
 			new NodePathAdapter(),
 		);
 		const violations: ViolationContract[] = [];
@@ -41,7 +45,11 @@ describe("coding-lint class rules", () => {
 
 	test("excludes exception classes from implementation class grouping", () => {
 		const class_rules = new ClassRules(
-			{ root: "", files: new Set(), resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())) },
+			{
+				root: "",
+				files: new Set(),
+				resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())),
+			},
 			new NodePathAdapter(),
 		);
 		const violations: ViolationContract[] = [];
@@ -60,11 +68,14 @@ describe("coding-lint class rules", () => {
 	});
 
 	test("reports nested Python classes at their source lines", () => {
-		const class_rules = new ClassRules({
-			root: "",
-			files: new Set(),
-			resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())),
-		}, new NodePathAdapter());
+		const class_rules = new ClassRules(
+			{
+				root: "",
+				files: new Set(),
+				resolver: new ProjectSourcePython("", new PythonImportFileIndex(new NodePathAdapter())),
+			},
+			new NodePathAdapter(),
+		);
 		const violations: ViolationContract[] = [];
 		class_rules.append_python_classes({
 			violations,
@@ -84,11 +95,23 @@ describe("coding-lint class rules", () => {
 	});
 
 	test("reports multiple TypeScript top-level classes", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{ "tests/models.test.ts": "export class First {}\nclass Second {}" },
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -97,11 +120,23 @@ describe("coding-lint class rules", () => {
 	});
 
 	test("reports type and class separation diagnostics in test files for both languages", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"tests/test_models.py": [
 					"from typing import TypeAlias",
@@ -144,7 +179,11 @@ describe("coding-lint class rules", () => {
 			},
 			({ root, context, files }) => {
 				const class_rules = new ClassRules(
-					{ root, files: new Set(files), resolver: new ProjectSourcePython(root, new PythonImportFileIndex(new NodePathAdapter())) },
+					{
+						root,
+						files: new Set(files),
+						resolver: new ProjectSourcePython(root, new PythonImportFileIndex(new NodePathAdapter())),
+					},
 					new NodePathAdapter(),
 				);
 				return class_rules.python_context_fields(
@@ -162,6 +201,4 @@ describe("coding-lint class rules", () => {
 			lines: violations.map((violation) => violation.line()),
 		}).toEqual({ count: 1, messages: [true], lines: [4] });
 	});
-
-
 });

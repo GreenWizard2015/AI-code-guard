@@ -10,7 +10,6 @@ export type ImportedHelperModuleMetadataRequest = {
 	readonly source_path: string;
 };
 
-
 export type ImportedHelperModuleMarkersRequest = {
 	readonly source: ts.SourceFile;
 	readonly source_path: string;

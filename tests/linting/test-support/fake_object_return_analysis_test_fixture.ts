@@ -1,5 +1,5 @@
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { FakeObjectTestFixture } from "tests/linting/test-support/fake_object_test_fixture";
+import type { FakeObjectTestFixture } from "tests/linting/test-support/fake_object_test_fixture";
 import ts from "typescript";
 
 /** Responsibilities: _fake object return scenarios_, _AST adapter access_. **/
@@ -21,8 +21,13 @@ export class FakeObjectReturnAnalysisTestFixture {
 		const source_file = ts.createSourceFile("fake-object-return.ts", source_text, ts.ScriptTarget.Latest, true);
 		let result: ts.ObjectLiteralExpression | undefined;
 		const visit = (node: ts.Node): void => {
-			if (result !== undefined) { return; }
-			if (ts.isObjectLiteralExpression(node)) { result = node; return; }
+			if (result !== undefined) {
+				return;
+			}
+			if (ts.isObjectLiteralExpression(node)) {
+				result = node;
+				return;
+			}
 			ts.forEachChild(node, visit);
 		};
 		visit(source_file);

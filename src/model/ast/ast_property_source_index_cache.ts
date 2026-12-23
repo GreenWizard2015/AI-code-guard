@@ -1,8 +1,8 @@
+import type { SourceFileDeclarationRegistration } from "src/model/types";
 import type { AstPropertyBindingIndexContract, AstPropertySourceIndexContract } from "src/source_protocols";
 import type { SourceFileDeclarationCache, SourceFileDeclarationMap } from "src/source_types";
-import type { SourceFileDeclarationRegistration } from "src/model/types";
 import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _shared source declarations_, _shared lexical bindings_. **/
 export class AstPropertySourceIndexCache implements AstPropertySourceIndexContract {
@@ -12,10 +12,7 @@ export class AstPropertySourceIndexCache implements AstPropertySourceIndexContra
 	private readonly _named_declarations: TypeScriptAstNamedDeclarationAdapterProtocol;
 
 	/** Responsibilities: _indexed declaration registration_. **/
-	private register_indexed_declaration(
-		node: ts.Node,
-		registration: SourceFileDeclarationRegistration,
-	): void {
+	private register_indexed_declaration(node: ts.Node, registration: SourceFileDeclarationRegistration): void {
 		const { source, declarations } = registration;
 		if (this._named_declarations.is_type_alias(node)) {
 			declarations.set(`${source.fileName}\u0000${node.name.text}`, node);

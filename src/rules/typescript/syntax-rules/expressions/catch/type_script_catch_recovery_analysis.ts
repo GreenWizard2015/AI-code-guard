@@ -1,18 +1,18 @@
+import type {
+	CatchBranchSelection,
+	CatchCallGuardRequest,
+	CatchErrorAliasesContract,
+	CatchErrorPreservationContract,
+	CatchGuardRequest,
+} from "src/rules/typescript/syntax-rules/expressions/catch/protocols";
+import { TypeScriptCatchErrorPreservation } from "src/rules/typescript/syntax-rules/expressions/catch/type_script_catch_error_preservation";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type {
-	CatchBranchSelection,
-	CatchCallGuardRequest,
-	CatchGuardRequest,
-	CatchErrorAliasesContract,
-	CatchErrorPreservationContract,
-} from "src/rules/typescript/syntax-rules/expressions/catch/protocols";
-import { TypeScriptCatchErrorPreservation } from "src/rules/typescript/syntax-rules/expressions/catch/type_script_catch_error_preservation";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _catch error preservation_, _catch recovery classification_. **/
@@ -39,8 +39,8 @@ export class TypeScriptCatchRecoveryAnalysis {
 
 	/** Responsibilities: _guarded exception flow_. **/
 	private call_guard_throws(call_request: CatchCallGuardRequest): boolean {
-		const references_error = call_request.guard_call.arguments.some(
-			(argument: ts.Expression) => this._error_aliases.references(argument),
+		const references_error = call_request.guard_call.arguments.some((argument: ts.Expression) =>
+			this._error_aliases.references(argument),
 		);
 		if (!references_error) {
 			return false;

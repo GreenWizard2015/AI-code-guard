@@ -1,15 +1,18 @@
 import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { ClassReferenceMetricEvaluation } from "src/rules/classes/class_reference_metric_evaluation";
 import type {
-	LintStageTimerContract, SourceReferenceIndexContract, TestPathSyntaxContract, } from "src/shared_services_protocols";
+	LintStageTimerContract,
+	SourceReferenceIndexContract,
+	TestPathSyntaxContract,
+} from "src/shared_services_protocols";
 import { TestPathKind } from "src/types";
 
 import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/constants";
-import type { AstClassNode } from "src/types";
-import type { AstLanguage } from "src/types";
 import type { ClassDefinition, ParsedClassFile } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstClassNode } from "src/types";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _class reference indexing_, _reference metric diagnostics_. **/
 export class ClassReferenceMetric {

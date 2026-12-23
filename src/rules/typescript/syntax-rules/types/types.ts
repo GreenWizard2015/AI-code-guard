@@ -163,7 +163,6 @@ export type FiniteVariantSourceIndex = {
 	readonly members: FiniteVariantIndex;
 	readonly discriminants: FiniteVariantDiscriminantIndex;
 };
-export type FiniteVariantNodeList = readonly ts.TypeNode[];
 export type FiniteVariantImportList = readonly ts.ImportSpecifier[];
 export type FiniteVariantSourceCache = WeakMap<ts.SourceFile, FiniteVariantSourceIndex>;
 export type FiniteVariantImportNames = Map<string, string>;

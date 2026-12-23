@@ -49,14 +49,19 @@ export class GlobalProcessBinaryAnalysis {
 
 	/** Responsibilities: _Promise resolution lookup_. **/
 	private promise_resolve_call(call: ts.CallExpression): boolean {
-		return this._typescript.expression_shape.property_access_expression(call.expression).visit((property_access) => {
+		return this._typescript.expression_shape.property_access_expression(call.expression).visit(
+			(property_access) => {
 				if (call.arguments.length !== 1) {
 					return false;
 				}
-				return this._typescript.syntax.identifier(property_access.expression).visit((promise_receiver) =>
-						promise_receiver.text === PROMISE_GLOBAL_IDENTIFIER &&
-						property_access.name.text === PROMISE_RESOLVE_METHOD, () => false);
-			}, () => false);
+				return this._typescript.syntax.identifier(property_access.expression).visit(
+					(promise_receiver) =>
+						promise_receiver.text === PROMISE_GLOBAL_IDENTIFIER && property_access.name.text === PROMISE_RESOLVE_METHOD,
+					() => false,
+				);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _binary process analysis setup_. **/

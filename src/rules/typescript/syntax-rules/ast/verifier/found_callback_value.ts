@@ -1,3 +1,4 @@
+import type { ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type {
 	CallableCallbackValueFlatMap,
 	CallableCallbackValueFound,
@@ -5,7 +6,6 @@ import type {
 	CallableCallbackValueMissing,
 	CallbackValueStateContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_test_callback_types";
-import type { ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 
 /** Responsibilities: _callback value state_, _callback value composition_. **/
 export class FoundCallbackValue<Value = never>

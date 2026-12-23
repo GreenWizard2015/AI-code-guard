@@ -25,9 +25,8 @@ export class TypeScriptTestCallbackScopes {
 		const declarations: ts.VariableDeclaration[] = [];
 		for (const statement of reversed_statements) {
 			this._typescript.member_declaration.variable_statement(statement).visit(
-				 (variable_statement) =>
-					declarations.push(...variable_statement.declarationList.declarations),
-				 () => undefined,
+				(variable_statement) => declarations.push(...variable_statement.declarationList.declarations),
+				() => undefined,
 			);
 		}
 		declarations.reverse();
@@ -39,10 +38,11 @@ export class TypeScriptTestCallbackScopes {
 		const { node } = request;
 		return this._typescript.statement.block(node).visit<readonly ts.Statement[]>(
 			(block) => block.statements,
-			() => this._typescript.syntax.source_file(node).visit<readonly ts.Statement[]>(
-				(source_file) => source_file.statements,
-				() => [],
-			),
+			() =>
+				this._typescript.syntax.source_file(node).visit<readonly ts.Statement[]>(
+					(source_file) => source_file.statements,
+					() => [],
+				),
 		);
 	}
 
@@ -71,19 +71,19 @@ export class TypeScriptTestCallbackScopes {
 	/** Responsibilities: _named declaration matching_. **/
 	private declaration_matches(declaration: ts.VariableDeclaration, name: string): boolean {
 		return this._typescript.syntax.identifier(declaration.name).visit(
-			 (identifier) => identifier.text === name,
-			 () => false,
+			(identifier) => identifier.text === name,
+			() => false,
 		);
 	}
 
 	/** Responsibilities: _statement callback lookup_. **/
 	private statement_callback(statement: ts.Statement): TestCallbackResolution {
 		return this._typescript.callable_declaration.function_declaration(statement).visit(
-			 (function_declaration) => this.function_callback(function_declaration),
-			 () =>
+			(function_declaration) => this.function_callback(function_declaration),
+			() =>
 				this._typescript.member_declaration.variable_statement(statement).visit(
-					 (variable_statement) => this.variable_callback(variable_statement),
-					 () => TEST_CALLBACK_MISSING,
+					(variable_statement) => this.variable_callback(variable_statement),
+					() => TEST_CALLBACK_MISSING,
 				),
 		);
 	}
@@ -189,7 +189,14 @@ export class TypeScriptTestCallbackScopes {
 			return false;
 		}
 		return this.outer_scope(object_site, (scope) =>
-			this.scope_object({ node: scope, object_site, requested_owner, known_aliases, object_visitor, resolve_declaration }),
+			this.scope_object({
+				node: scope,
+				object_site,
+				requested_owner,
+				known_aliases,
+				object_visitor,
+				resolve_declaration,
+			}),
 		);
 	}
 }

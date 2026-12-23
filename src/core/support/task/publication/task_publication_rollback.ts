@@ -1,8 +1,12 @@
 import { REPORT_DOCUMENT_NAME } from "src/core/support/task/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TaskPublicationRollbackContract, TaskPublicationTransactionPathContract, TaskWorkspaceDocument } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
+import type {
+	TaskPublicationRollbackContract,
+	TaskPublicationTransactionPathContract,
+	TaskWorkspaceDocument,
+} from "src/task_types";
 
 /** Responsibilities: _transaction backup restoration_, _rollback path ownership_. **/
 export class TaskPublicationRollback implements TaskPublicationRollbackContract {

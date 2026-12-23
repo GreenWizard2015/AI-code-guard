@@ -14,7 +14,7 @@ from python_bridge_entrypoint_options import PythonBridgeEntrypointOptions
 from python_bridge_entrypoint_fixture import PythonBridgeEntrypointFixture
 from python_bridge_input import PythonBridgeInput
 from python_bridge_worker import PythonBridgeWorker
-from python_ast_adapter_test_helper import python_ast_bridge
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
 class PythonBridgeEntrypointTest(unittest.TestCase):
@@ -22,8 +22,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_runs_text_mode(self) -> None:
         """Responsibilities: _text mode output_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         output = io.StringIO()
         input_source = PythonBridgeInput(PathPythonBridgeFileIO(Path()))
         json_adapter = PythonJsonAdapter()
@@ -59,8 +60,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_runs_file_source_mode(self) -> None:
         """Responsibilities: _file mode output_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         output = io.StringIO()
         with TemporaryDirectory() as temporary_directory:
             path = Path(temporary_directory) / "item.py"
@@ -84,8 +86,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_stream_reports_syntax(self) -> None:
         """Responsibilities: _stream syntax reporting_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         output = io.StringIO()
         json_adapter = PythonJsonAdapter()
         entrypoint = PythonBridgeTransportAssembly(
@@ -104,8 +107,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_runs_batch_mode(self) -> None:
         """Responsibilities: _batch response collection verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         output = io.StringIO()
         sources = ["code:class First:\n    pass\n", "code:def second():\n    pass\n"]
         request = "\n".join(json.dumps(source) for source in sources) + "\n"
@@ -142,9 +146,10 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_rejects_worker_batch_values_with_invalid_json_shapes(self) -> None:
         """Responsibilities: _worker batch input validation_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
         json_adapter = PythonJsonAdapter()
-        worker = PythonBridgeWorker(python_ast_bridge(), json_adapter, json_adapter)
+        worker = PythonBridgeWorker(python_ast_test_helper.python_ast_bridge(), json_adapter, json_adapter)
 
         requests: dict[str, JsonObject] = {
             "batch_id": {"batch_id": 1, "sources": {}},
@@ -165,8 +170,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_worker_batch_keeps_large_source_names_in_input_order(self) -> None:
         """Responsibilities: _parallel source order preservation_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         sources = fixture.parallel_sources()
         batch_id = f"parallel-batch-{os.getpid()}"
         entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
@@ -181,8 +187,9 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
 
     def test_worker_batch_ast_matches_individual_bridge_results(self) -> None:
         """Responsibilities: _parallel worker output equivalence_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         sources = fixture.parallel_sources()
         batch_id = f"parallel-batch-{os.getpid()}"
         entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
@@ -197,7 +204,8 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
         """Responsibilities: _parser worker boundary_, _main-process rule ownership_."""
         fixture = PythonBridgeEntrypointFixture()
         sources = fixture.parallel_sources()
-        bridge = python_ast_bridge(PythonAstTreeProcessProbe)
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        bridge = python_ast_test_helper.python_ast_bridge_with_parser(PythonAstTreeProcessProbe)
         batch_id = f"parallel-batch-{os.getpid()}"
         entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
         entrypoint = PythonBridgeTransportAssembly(entrypoint_options)
@@ -209,11 +217,29 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
         main_process_id = os.getpid()
         self.assertEqual(process_ids, [main_process_id] * len(sources))
 
-    def test_parallel_worker_returns_completed_analysis_evidence(self) -> None:
-        """Responsibilities: _completed coding issue result_, _analysis evidence_."""
+    def test_parallel_worker_preserves_batch_id(self) -> None:
+        """Responsibilities: _parallel batch identity_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
         sources = fixture.parallel_sources()
-        bridge = python_ast_bridge(PythonAstTreeProcessProbe)
+        bridge = python_ast_test_helper.python_ast_bridge_with_parser(PythonAstTreeProcessProbe)
+        batch_id = f"parallel-batch-{os.getpid()}"
+        entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
+        entrypoint = PythonBridgeTransportAssembly(entrypoint_options)
+        entrypoint.run_worker()
+        output_buffer = entrypoint_options.output_stream().buffer
+        response_header, response_payload = output_buffer.getvalue().split(b"\n", maxsplit=1)
+        response_length = int(response_header)
+        response = fixture.output_object(response_payload[:response_length].decode("utf-8"))
+
+        self.assertEqual(response["batch_id"], batch_id)
+
+    def test_parallel_worker_returns_evidence_for_each_source(self) -> None:
+        """Responsibilities: _parallel evidence coverage_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        fixture = PythonBridgeEntrypointFixture()
+        sources = fixture.parallel_sources()
+        bridge = python_ast_test_helper.python_ast_bridge_with_parser(PythonAstTreeProcessProbe)
         batch_id = f"parallel-batch-{os.getpid()}"
         entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
         entrypoint = PythonBridgeTransportAssembly(entrypoint_options)
@@ -223,17 +249,32 @@ class PythonBridgeEntrypointTest(unittest.TestCase):
         response_length = int(response_header)
         response = fixture.output_object(response_payload[:response_length].decode("utf-8"))
         result_objects = fixture.ast_result_objects(response)
-        issue_counts = [result_object.get("analysis_issue_count") for result_object in result_objects]
-        self.assertEqual(
-            {"batch_id": response["batch_id"], "issue_count": len(issue_counts)},
-            {"batch_id": batch_id, "issue_count": len(sources)},
-        )
+
+        self.assertEqual(len(result_objects), len(sources))
+
+    def test_parallel_worker_includes_analysis_issue_counts(self) -> None:
+        """Responsibilities: _completed issue counts_."""
+        fixture = PythonBridgeEntrypointFixture()
+        sources = fixture.parallel_sources()
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        bridge = python_ast_test_helper.python_ast_bridge_with_parser(PythonAstTreeProcessProbe)
+        entrypoint_options = fixture.worker_entrypoint(sources, bridge, f"parallel-batch-{os.getpid()}")
+        entrypoint = PythonBridgeTransportAssembly(entrypoint_options)
+        entrypoint.run_worker()
+        response_header, response_payload = entrypoint_options.output_stream().buffer.getvalue().split(b"\n", maxsplit=1)
+        response = fixture.output_object(response_payload[:int(response_header)].decode("utf-8"))
+        issue_counts = [
+            result_object.get("analysis_issue_count")
+            for result_object in fixture.ast_result_objects(response)
+        ]
+        self.assertEqual(dict(zip(sources, issue_counts)), dict.fromkeys(sources, 0))
 
     def test_parallel_worker_preserves_syntax_error_source_order(self) -> None:
         """Responsibilities: _batch source order_, _syntax diagnostic position_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         fixture = PythonBridgeEntrypointFixture()
         sources = fixture.parallel_sources(syntax_error_index=3)
-        bridge = python_ast_bridge()
+        bridge = python_ast_test_helper.python_ast_bridge()
         batch_id = f"parallel-batch-{os.getpid()}"
         entrypoint_options = fixture.worker_entrypoint(sources, bridge, batch_id)
         entrypoint = PythonBridgeTransportAssembly(entrypoint_options)

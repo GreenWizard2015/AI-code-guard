@@ -73,13 +73,7 @@ describe("review agent files with in-memory IOContract", () => {
 		file_io.seed_files(new Map([[old_file, "Old finding\nStatus: Open\n"]]));
 		const review_start_ms = file_io.file(old_file).metadata().mtime_ms;
 		file_io.file(current_file).write_text("Current finding\nStatus: Open\n");
-		const files = new ReviewAgentFiles(
-			root,
-			file_io,
-			"review-boundaries-",
-			review_start_ms,
-			new NodePathAdapter(),
-		);
+		const files = new ReviewAgentFiles(root, file_io, "review-boundaries-", review_start_ms, new NodePathAdapter());
 
 		expect({ readable_findings: files.review_notes(), current_findings: files.current_review_notes() }).toEqual({
 			readable_findings: [current_file, old_file],
@@ -100,13 +94,7 @@ describe("review agent files with in-memory IOContract", () => {
 				[finding, "Finding\nStatus: Open\n"],
 			]),
 		);
-		const files = new ReviewAgentFiles(
-			root,
-			file_io,
-			"",
-			Number.NEGATIVE_INFINITY,
-			new NodePathAdapter(),
-		);
+		const files = new ReviewAgentFiles(root, file_io, "", Number.NEGATIVE_INFINITY, new NodePathAdapter());
 
 		files.reset();
 		const reset_state = {

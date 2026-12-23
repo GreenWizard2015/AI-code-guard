@@ -1,10 +1,7 @@
-import {
-	PYTEST_MARK_NAME,
-	PYTHON_MISSING_STATUS,
-} from "src/constants";
+import { PYTEST_MARK_NAME, PYTHON_MISSING_STATUS } from "src/constants";
 import type {
-	PythonTestFixtureMetadataContract,
 	PythonStaticAssignmentIndexContract,
+	PythonTestFixtureMetadataContract,
 } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/fixtures/protocols";
 import { PythonTestFixtureUsefixtureArguments } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/fixtures/python_test_fixture_usefixture_arguments";
 import type { PythonClassUsefixturesQuery } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_metadata_types";

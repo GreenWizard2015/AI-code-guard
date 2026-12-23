@@ -1,16 +1,14 @@
-import type { JestExceptionFlagBindingsContract } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
-import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
-import { JestExceptionFlagScopeIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_exception_flag_scope_index";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptNodeMatchContract } from "src/type_script_ast_expression_adapter_protocols";
 import { MatchedTypeScriptNode } from "src/rules/typescript/syntax-rules/ast/adapters/matched_type_script_node";
 import { UnmatchedTypeScriptNode } from "src/rules/typescript/syntax-rules/ast/adapters/unmatched_type_script_node";
-import type {
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
+import { JestExceptionFlagScopeIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_exception_flag_scope_index";
+import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { JestExceptionFlagBindingsContract } from "src/testing_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptNodeMatchContract } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _exception flag assignment collection_, _catch-binding lookup_. **/
 export class JestExceptionFlagBindings implements JestExceptionFlagBindingsContract {

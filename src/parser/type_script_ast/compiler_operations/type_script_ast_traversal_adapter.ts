@@ -1,11 +1,13 @@
-import ts from "typescript";
+import type {
+	TypeScriptAstTraversalAdapterProtocol,
+	TypeScriptSourceTransformAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { CallableTypeScriptAstChildVisitor } from "src/type_script_module_match_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol, TypeScriptSourceTransformAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _AST traversal_, _source transformation_. **/
-export class TypeScriptAstTraversalAdapter implements
-	TypeScriptAstTraversalAdapterProtocol,
-	TypeScriptSourceTransformAdapterProtocol
+export class TypeScriptAstTraversalAdapter
+	implements TypeScriptAstTraversalAdapterProtocol, TypeScriptSourceTransformAdapterProtocol
 {
 	/** Responsibilities: _direct child visitation_. **/
 	public for_each_child(parent_node: ts.Node, visit: CallableTypeScriptAstChildVisitor): void {

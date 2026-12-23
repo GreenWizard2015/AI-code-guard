@@ -22,12 +22,7 @@ export class ProjectSourcePreparation implements ProjectSourcePreparationContrac
 	public typescript_source_files(): TypeScriptSourcePreparationResult {
 		const { files, texts, stage_timer, ts_source_cache } = this._options;
 		return stage_timer.measure("startup.project-context.typescript-source-files", () => {
-			const parser = new TypeScriptSourceFiles(
-				files,
-				texts,
-				ts_source_cache,
-				this._options.path_adapter,
-			);
+			const parser = new TypeScriptSourceFiles(files, texts, ts_source_cache, this._options.path_adapter);
 			const initial_parse_count = ts_source_cache.parsed_file_total();
 			const source_files = parser.source_files();
 			return {

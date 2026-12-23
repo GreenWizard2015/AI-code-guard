@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { CallOwnerResolverContract } from "src/model/protocols";
 import { TypeScriptReferenceResolution } from "src/model/typescript/type_script_reference_resolution";
-import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { ConstructorExpressionRules } from "src/parser/analysis/constructor_expression_rules";
+import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { DeclarationPredicates } from "src/parser/analysis/declaration_predicates";
 import { TypeScriptInstanceBindings } from "src/parser/references/identity/instances/type_script_instance_bindings";
 import { TypeScriptInstanceIndex } from "src/parser/references/identity/instances/type_script_instance_index";
 import { TypeScriptPropertyState } from "src/parser/references/identity/properties/type_script_property_state";
 import { TypeScriptThisReceiver } from "src/parser/references/instance/type_script_this_receiver";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("reference identity ownership regressions", () => {
@@ -129,5 +129,4 @@ describe("reference identity ownership regressions", () => {
 			instance_owner: state.property_owner({ owner: "Service", property: "dependency", side: "instance" }),
 		}).toEqual({ static_owner: "StaticDependency", instance_owner: "InstanceDependency" });
 	});
-
 });

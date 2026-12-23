@@ -1,12 +1,10 @@
-import type {
-	DocumentationExampleSourceFile,
-} from "documentation_validation/types";
 import type { TypeScriptExampleModuleRequestContext } from "documentation_validation/sandbox/typescript/execution/modules/types";
+import type { DocumentationExampleSourceFile } from "documentation_validation/types";
 import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
-import type ts from "typescript";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstCompilerDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _documentation test syntax adaptation_, _virtual module transpilation_. **/
 class TypeScriptExampleModuleCompiler {
@@ -27,11 +25,7 @@ class TypeScriptExampleModuleCompiler {
 
 	/** Responsibilities: _Jest API member adaptation_. **/
 	private api_member(receiver: ts.Expression, member: string): string {
-		if (
-			member === "spyOn" &&
-			this._expression_shape.is_identifier(receiver) &&
-			receiver.text === "jest"
-		) {
+		if (member === "spyOn" && this._expression_shape.is_identifier(receiver) && receiver.text === "jest") {
 			return "spy_on";
 		}
 		if (this.expectation_call(receiver)) {
@@ -61,10 +55,9 @@ class TypeScriptExampleModuleCompiler {
 
 	/** Responsibilities: _test source formatting_. **/
 	private print_test_source(source: ts.SourceFile): string {
-		const transformed = this._compiler_adapters.source_transforms.transformation_result(
-			source,
-			[this.test_source_transformer()],
-		);
+		const transformed = this._compiler_adapters.source_transforms.transformation_result(source, [
+			this.test_source_transformer(),
+		]);
 		let output = source.text;
 		try {
 			for (const transformed_source of transformed.transformed) {
@@ -125,9 +118,7 @@ class TypeScriptExampleModuleCompiler {
 	}
 
 	/** Responsibilities: _virtual module require transformation_. **/
-	private module_require_transformer(
-		parent_path: string,
-	): ts.TransformerFactory<ts.SourceFile> {
+	private module_require_transformer(parent_path: string): ts.TransformerFactory<ts.SourceFile> {
 		const request_context: TypeScriptExampleModuleRequestContext = { parent_path };
 		return (context) => {
 			const visit: ts.Visitor = (node) => {
@@ -167,11 +158,9 @@ class TypeScriptExampleModuleCompiler {
 	/** Responsibilities: _module transpilation_. **/
 	public emitted_source(source_file: DocumentationExampleSourceFile): string {
 		const adapted_text = this.adapted_test_source(source_file);
-		const emitted = this._compiler_adapters.source_transforms.transpile_module(
-			adapted_text,
-			source_file.path,
-			[this.module_require_transformer(source_file.path)],
-		);
+		const emitted = this._compiler_adapters.source_transforms.transpile_module(adapted_text, source_file.path, [
+			this.module_require_transformer(source_file.path),
+		]);
 		return emitted.replace(/^#![^\r\n]*(?:\r?\n|$)/u, "");
 	}
 }

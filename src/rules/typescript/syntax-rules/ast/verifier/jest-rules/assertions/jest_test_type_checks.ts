@@ -3,11 +3,11 @@ import { CONSTRUCTOR_NAME } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { JestSuiteCollectorContract } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { JestTypeCheckAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { JestSuiteCollectorContract } from "src/testing_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest matcher recognition_, _runtime type expression analysis_, _diagnostic construction_. **/

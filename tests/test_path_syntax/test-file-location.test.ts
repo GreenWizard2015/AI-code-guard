@@ -2,8 +2,8 @@ import { describe, expect, test } from "@jest/globals";
 import { EMPTY_REQUIRE_ALIAS_NAMES, TEST_PATH_SUFFIXES } from "src/constants";
 import { TYPESCRIPT_INTEGRATION_IMPORT_ROOTS } from "src/linting/constants";
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TestPathSyntax } from "src/test_path_syntax";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TestPathKind } from "src/types";
 import ts from "typescript";
 

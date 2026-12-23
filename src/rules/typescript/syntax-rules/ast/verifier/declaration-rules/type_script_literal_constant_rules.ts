@@ -74,23 +74,26 @@ export class TypeScriptLiteralConstantRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _project literal diagnostic publication_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		this._typescript.syntax.source_file(request.node).visit(() => {
-			const { file } = request.context.state().source;
-			const { rule_scope } = request.context.state().project;
-			if (!rule_scope.project_scope()) {
-				return;
-			}
-			const violations_by_file = this.violations_by_file(
-				rule_scope.project_analysis().context(),
-				request.context.state().analysis.stage_timer,
-			);
-			const violations = violations_by_file.get(file);
-			if (violations === undefined) {
-				return;
-			}
-			for (const violation of violations) {
-				request.context.append_violation(violation);
-			}
-		}, () => undefined);
+		this._typescript.syntax.source_file(request.node).visit(
+			() => {
+				const { file } = request.context.state().source;
+				const { rule_scope } = request.context.state().project;
+				if (!rule_scope.project_scope()) {
+					return;
+				}
+				const violations_by_file = this.violations_by_file(
+					rule_scope.project_analysis().context(),
+					request.context.state().analysis.stage_timer,
+				);
+				const violations = violations_by_file.get(file);
+				if (violations === undefined) {
+					return;
+				}
+				for (const violation of violations) {
+					request.context.append_violation(violation);
+				}
+			},
+			() => undefined,
+		);
 	}
 }

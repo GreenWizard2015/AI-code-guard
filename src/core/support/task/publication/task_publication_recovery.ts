@@ -1,10 +1,12 @@
 import { TASK_PUBLICATION_LOCK_DIRECTORY } from "src/core/support/task/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TaskPublicationJournal } from "src/core/support/task/publication/journal/task_publication_journal";
 import { TaskPublicationJournalFile } from "src/core/support/task/publication/journal/task_publication_journal_file";
 import { TaskPublicationOwner } from "src/core/support/task/publication/task_publication_owner";
 import { TaskPublicationRollback } from "src/core/support/task/publication/task_publication_rollback";
 import { TaskPublicationTransactionPath } from "src/core/support/task/publication/task_publication_transaction_path";
+import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
 import type {
 	TaskPublicationJournalContract,
 	TaskPublicationOwnerContract,
@@ -13,8 +15,6 @@ import type {
 	TaskPublicationTransactionPathContract,
 	TaskWorkspaceDocument,
 } from "src/task_types";
-import type { IOContract } from "src/io/protocols";
-import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
 
 /** Responsibilities: _task publication rollback_, _workspace document restoration_. **/
 export class TaskPublicationRecovery implements TaskPublicationRecoveryContract {

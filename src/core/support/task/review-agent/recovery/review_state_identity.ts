@@ -1,8 +1,8 @@
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import type { ReviewStateIdentityContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review source fingerprinting_, _review state compatibility checks_. **/
 

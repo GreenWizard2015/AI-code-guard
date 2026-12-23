@@ -33,10 +33,9 @@ export class ExecutableFunctionBodyFoundState implements ExecutableFunctionBodyS
 
 	/** Responsibilities: _body visitor dispatch_. **/
 	public evaluate<T>(
-		missing: CallableMissingExecutableFunctionBody<T>,
+		_: CallableMissingExecutableFunctionBody<T>,
 		found: CallableFoundExecutableFunctionBody<T>,
 	): T {
-		void missing;
 		return found(this._declaration, this._body);
 	}
 }

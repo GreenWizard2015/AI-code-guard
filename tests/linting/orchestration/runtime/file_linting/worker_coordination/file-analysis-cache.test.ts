@@ -153,7 +153,9 @@ describe("FileAnalysisCache", () => {
 			},
 			new NodePathAdapter(),
 		);
-		expect(unchanged.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(true);
+		expect(unchanged.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(
+			true,
+		);
 	});
 
 	test("invalidates cached diagnostics when TypeScript resolution changes", () => {
@@ -196,7 +198,9 @@ describe("FileAnalysisCache", () => {
 			},
 			new NodePathAdapter(),
 		);
-		expect(refreshed.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(false);
+		expect(refreshed.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(
+			false,
+		);
 	});
 
 	test("invalidates cached diagnostics when a source directory appears", () => {
@@ -237,7 +241,9 @@ describe("FileAnalysisCache", () => {
 			new NodePathAdapter(),
 		);
 
-		expect(refreshed.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(false);
+		expect(refreshed.cached_violations({ file: fixture._file, text: fixture._text, ignored: false }).available).toBe(
+			false,
+		);
 	});
 
 	test("removes cached diagnostics for deleted project files", () => {

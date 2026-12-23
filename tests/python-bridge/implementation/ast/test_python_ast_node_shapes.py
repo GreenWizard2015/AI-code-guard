@@ -3,7 +3,9 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
+
 
 
 class PythonAstNodeShapesTest(unittest.TestCase):
@@ -42,6 +44,7 @@ class PythonAstNodeShapesTest(unittest.TestCase):
     def test_ignores_ast_nodes_without_coding_rules(self) -> None:
         """Responsibilities: _unclassified AST node dispatch_."""
         source = "value = 1\n"
-        python_ast_tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        helper = PythonAstAdapterTestHelper()
+        python_ast_tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = python_ast_tree.coding_issues()
         self.assertEqual(issues, [])

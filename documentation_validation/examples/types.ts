@@ -1,4 +1,3 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	DocumentationExample,
 	DocumentationExampleExecutorContract,
@@ -6,6 +5,7 @@ import type {
 	ExampleKind,
 	RuleDocumentationDocument,
 } from "documentation_validation/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _documentation example group dependencies_. **/
 export type DocumentationExampleGroupOptions = {

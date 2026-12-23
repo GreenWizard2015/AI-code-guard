@@ -38,7 +38,9 @@ export class TypeScriptVmFailureResponse {
 				if (call.expression.text !== "String" || call.arguments.length !== 1) {
 					return false;
 				}
-				for (const argument of call.arguments) return this.is_caught_error(argument);
+				for (const argument of call.arguments) {
+					return this.is_caught_error(argument);
+				}
 				return false;
 			},
 			() => false,
@@ -136,5 +138,4 @@ export class TypeScriptVmFailureResponse {
 			() => false,
 		);
 	}
-
 }

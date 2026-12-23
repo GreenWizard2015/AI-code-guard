@@ -1,5 +1,5 @@
-import { TypeScriptMetadataNodeIndexConfiguration } from "src/model/types";
 import { TYPESCRIPT_TREE_METADATA_FLAGS } from "src/constants";
+import type { TypeScriptMetadataNodeIndexConfiguration } from "src/model/types";
 import type { TypeScriptMetadataNodeFlagGroup } from "src/model/types";
 import ts from "typescript";
 

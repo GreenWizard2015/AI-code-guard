@@ -13,5 +13,3 @@ export type IgnoredSourceCliOutcome = {
 	ignored_source_reported: boolean;
 	report_written: boolean;
 };
-
-

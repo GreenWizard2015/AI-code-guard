@@ -1,14 +1,14 @@
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import type { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
+import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { UnusedSymbolAliasIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_alias_index";
 import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
 import { UnusedSymbolReferenceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_reference_index";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
-import { ImportedSourceScanner } from "tests/bridge/ts/core/unused_symbol_import_scanner_fixture";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { ImportedSourceScanner } from "tests/bridge/ts/core/unused_symbol_import_scanner_fixture";
 import { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
-import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
+import type { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _shared import setup_, _reference index inputs_. **/
 export class UnusedSymbolSharedImportScenario {

@@ -2,26 +2,24 @@ import ts from "typescript";
 
 import { ANONYMOUS_CLASS_NAME } from "src/constants";
 import { TypeScriptClassDeclarationMetadata } from "src/model/ast/declarations/type_script_class_declaration_metadata";
-import type { AstClassNode } from "src/types";
-import type { TypeScriptClassCallableNodesContract } from "src/model/protocols";
 import { TypeScriptClassMembers } from "src/model/ast/declarations/type_script_class_members";
+import type { TypeScriptClassCallableNodesContract } from "src/model/protocols";
 import { TypeScriptClassFieldMetadata } from "src/model/type_script_class_field_metadata";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { AstClassNode } from "src/types";
 import type {
 	TypeScriptClassFieldMetadataContract,
 	TypeScriptClassMembersContract,
 	TypeScriptClassNodesContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
-import type {
-	TypeScriptAstAdapterDependencies,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type {
-	TypeScriptAstCallableDeclarationAdapterProtocol,
-	TypeScriptAstMemberDeclarationAdapterProtocol,
-	TypeScriptAstNamedDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
 
 /** Responsibilities: _class node collection_, _interface node collection_. **/
 export class TypeScriptClassNodes implements TypeScriptClassNodesContract {

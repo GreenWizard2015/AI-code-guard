@@ -1,13 +1,11 @@
-import type { PythonBatchAstOptions } from "src/core/python-ast/types";
 import { AstModel } from "src/core/ast_model";
-import { PythonAstWorkerBatch } from "src/core/python-ast/python_ast_worker_batch";
-import type { PythonAstBridgeOptions, PythonAstWorkerAsts, PythonAstWorkerResponse } from "src/core/python-ast/types";
-import { PROJECT_ROOT } from "tests/core/constants";
-import { LintStageTimer } from "src/lint_stage_timer";
 import type { ProjectContextAdapters } from "src/core/context/types";
+import { PythonAstWorkerBatch } from "src/core/python-ast/python_ast_worker_batch";
+import type { PythonBatchAstOptions } from "src/core/python-ast/types";
+import type { PythonAstBridgeOptions, PythonAstWorkerAsts, PythonAstWorkerResponse } from "src/core/python-ast/types";
+import { LintStageTimer } from "src/lint_stage_timer";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NormalizedAstFile } from "src/types";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type {
 	PythonAstWorkerBatchContract,
@@ -15,7 +13,9 @@ import type {
 	PythonAstWorkerContract,
 	PythonAstWorkerLeaseResourceContract,
 } from "src/python_protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { NormalizedAstFile } from "src/types";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _Python batch response simulation_, _batch parser setup_. **/
 export class PythonAstBatchScenario implements PythonAstWorkerContract, PythonAstWorkerBatchOwnerContract {

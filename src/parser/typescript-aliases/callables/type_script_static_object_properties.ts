@@ -1,5 +1,6 @@
 import type { TypeScriptStaticObjectSourcesContract, TypeScriptStaticObjectValuesContract } from "src/parser/types";
 import { TypeScriptStaticObjectSources } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_sources";
+import type { TypeScriptStaticObjectPropertiesOptions } from "src/parser/typescript-aliases/callables/types";
 import type {
 	ResolvedStaticBindingQuery,
 	StaticArrayBindingElementQuery,
@@ -12,11 +13,8 @@ import type {
 	StaticObjectBindingSourceQuery,
 	StaticObjectPropertiesQuery,
 } from "src/parser/typescript-aliases/protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type {
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptStaticObjectPropertiesOptions } from "src/parser/typescript-aliases/callables/types";
 import ts from "typescript";
 
 /** Responsibilities: _object property binding_, _nested destructuring resolution_. **/
@@ -149,17 +147,15 @@ export class TypeScriptStaticObjectProperties {
 		this._value_resolver = options.value_resolver;
 		this._context = options.context;
 		this._expression_shape = options.expression_adapters.shape;
-		this._source_expressions = new TypeScriptStaticObjectSources(
-			{
-				arguments_source: options.context.arguments_source,
-				declaration_index: options.context.declaration_index,
-				expression_names: options.expression_names,
-				expression_aliases: options.expression_aliases,
-				static_values: options.static_values,
-				object_literals: options.object_literals,
-				expression_adapters: options.expression_adapters,
-			},
-		);
+		this._source_expressions = new TypeScriptStaticObjectSources({
+			arguments_source: options.context.arguments_source,
+			declaration_index: options.context.declaration_index,
+			expression_names: options.expression_names,
+			expression_aliases: options.expression_aliases,
+			static_values: options.static_values,
+			object_literals: options.object_literals,
+			expression_adapters: options.expression_adapters,
+		});
 	}
 
 	/** Responsibilities: _object property binding collection_. **/

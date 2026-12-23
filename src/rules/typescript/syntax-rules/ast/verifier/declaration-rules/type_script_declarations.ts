@@ -22,8 +22,14 @@ export class TypeScriptDeclarations {
 		if (!initializer) {
 			return [];
 		}
-		return this._typescript.expression_construction.arrow_function(initializer).visit((arrow) => [this.declaration(item.name.getText(this._source_file), item, arrow.parameters)], () =>
-				this._typescript.callable_declaration.function_expression(initializer).visit((expression) => [this.declaration(item.name.getText(this._source_file), item, expression.parameters)], () => []));
+		return this._typescript.expression_construction.arrow_function(initializer).visit(
+			(arrow) => [this.declaration(item.name.getText(this._source_file), item, arrow.parameters)],
+			() =>
+				this._typescript.callable_declaration.function_expression(initializer).visit(
+					(expression) => [this.declaration(item.name.getText(this._source_file), item, expression.parameters)],
+					() => [],
+				),
+		);
 	}
 
 	/** Responsibilities: _extraction private named import_. **/
@@ -60,21 +66,26 @@ export class TypeScriptDeclarations {
 		if (!bindings) {
 			return [];
 		}
-		return this._typescript.module_import.named_imports(bindings).visit((named_imports) =>
-				named_imports.elements.flatMap((element) => this.imported_declaration(element)), () => []);
+		return this._typescript.module_import.named_imports(bindings).visit(
+			(named_imports) => named_imports.elements.flatMap((element) => this.imported_declaration(element)),
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _top-level named declaration extraction_. **/
 	private declarations_for(statement: ts.Node): NamedDeclaration[] {
 		return this._typescript.callable_declaration.function_declaration(statement).visit(
 			(function_declaration) => this.top_function_declarations(function_declaration),
-			() => this._typescript.member_declaration.variable_statement(statement).visit(
-				(variable_statement) => variable_statement.declarationList.declarations.flatMap((item) => this.variable_declaration(item)),
-				() => this._typescript.module_import.import_declaration(statement).visit(
-					(import_declaration) => this.named_imports(import_declaration),
-					() => [],
+			() =>
+				this._typescript.member_declaration.variable_statement(statement).visit(
+					(variable_statement) =>
+						variable_statement.declarationList.declarations.flatMap((item) => this.variable_declaration(item)),
+					() =>
+						this._typescript.module_import.import_declaration(statement).visit(
+							(import_declaration) => this.named_imports(import_declaration),
+							() => [],
+						),
 				),
-			),
 		);
 	}
 

@@ -1,7 +1,7 @@
 import { PYTHON_PACKAGE_MARKER } from "src/constants";
 import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { FileEntry, IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { DirectoryFileSet } from "src/project_analysis_types";
 import { MODULE_DECLARATION_FILES } from "src/rules/constants";
 import { IGNORED_DIRECTORIES } from "src/rules/constants";
@@ -63,11 +63,7 @@ export class DirectoryFileCatalog {
 	}
 
 	/** Responsibilities: _file inventory initialization_. **/
-	public constructor(
-		directory_files: DirectoryFileSet,
-		file_io: IOContract,
-		path_adapter: NodePathAdapterProtocol,
-	) {
+	public constructor(directory_files: DirectoryFileSet, file_io: IOContract, path_adapter: NodePathAdapterProtocol) {
 		this._directory_files = directory_files;
 		this._ignored_directories = IGNORED_DIRECTORIES;
 		this._file_io = file_io;

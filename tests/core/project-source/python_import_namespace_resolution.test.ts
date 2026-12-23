@@ -1,6 +1,6 @@
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
-import { PlacementPath } from "src/linting/orchestration/runtime/global-rules/placement_path";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { PlacementPath } from "src/linting/orchestration/runtime/global-rules/placement_path";
 import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("Python namespace import resolution", () => {
@@ -60,7 +60,11 @@ describe("Python namespace import resolution", () => {
 	});
 
 	test("does not treat package roots under sibling prefix paths as inside the project", () => {
-		const placement_path = new PlacementPath("/work/app", new Set(["/work/app-copy/pkg/__init__.py"]), new NodePathAdapter());
+		const placement_path = new PlacementPath(
+			"/work/app",
+			new Set(["/work/app-copy/pkg/__init__.py"]),
+			new NodePathAdapter(),
+		);
 
 		expect(placement_path.python_package_root("/work/app-copy/pkg/private_module.py")).toBe("");
 	});

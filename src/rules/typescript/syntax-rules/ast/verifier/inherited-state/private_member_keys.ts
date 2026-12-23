@@ -1,3 +1,7 @@
+import type {
+	AliasedMemberKeyQuery,
+	ResolvedMemberKeyQuery,
+} from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/types";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { PrivateMemberKeysContract } from "src/shared_services_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -5,8 +9,7 @@ import type {
 	TypeScriptStaticArrayKeysContract,
 	TypeScriptStaticKeyAliasesContract,
 } from "src/typescript_runtime_protocols";
-import type { AliasedMemberKeyQuery, ResolvedMemberKeyQuery } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _literal member resolution_, _aliased key resolution_. **/
 export class PrivateMemberKeys implements PrivateMemberKeysContract {
@@ -41,7 +44,10 @@ export class PrivateMemberKeys implements PrivateMemberKeysContract {
 			return expression.text;
 		}
 		const template = this._expression_adapters.literals.static_template({ node: expression });
-		return template.map((node) => node.text, () => "");
+		return template.map(
+			(node) => node.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _alias key classification_. **/

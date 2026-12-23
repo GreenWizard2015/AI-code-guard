@@ -11,7 +11,10 @@ export class TypeScriptImportedHelperAliasIndex {
 
 	/** Responsibilities: _variable alias registration_. **/
 	private append_variable_alias(node: ts.VariableDeclaration): void {
-		const declaration_name = this._typescript.syntax.identifier(node.name).visit((name) => name, () => undefined);
+		const declaration_name = this._typescript.syntax.identifier(node.name).visit(
+			(name) => name,
+			() => undefined,
+		);
 		if (declaration_name === undefined || node.initializer === undefined) {
 			return;
 		}

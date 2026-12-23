@@ -54,21 +54,15 @@ describe("zero-argument project object in constructor", () => {
 		const source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{ "scheduler.ts": source },
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"scheduler.ts": source,
+		});
 		await rm(directory, { recursive: true, force: true });
 		expect(
-			violations
-				.filter((item) => item.rule_id() === "hidden-constructor-dependency")
-				.map((item) => item.line()),
+			violations.filter((item) => item.rule_id() === "hidden-constructor-dependency").map((item) => item.line()),
 		).toEqual([4]);
 	});
 
@@ -84,42 +78,34 @@ describe("zero-argument project object in constructor", () => {
 		const scheduler_source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(scheduler_source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{
-				"clock.ts": "export class Clock { public now(): number { return 1; } }",
-				"scheduler.ts": scheduler_source,
-				"namespace_scheduler.ts": [
-					'import * as Clocks from "./clock";',
-					"class Scheduler {",
-					"  private readonly clock: Clocks.Clock;",
-					"  public constructor() { this.clock = new Clocks.Clock(); }",
-					"  public schedule(): number { return this.clock.now(); }",
-					"}",
-				].join("\n"),
-				"configured.ts": [
-					"class Clock {",
-					"  public constructor(private readonly offset: number) {}",
-					"  public now(): number { return this.offset; }",
-					"}",
-					"class Scheduler {",
-					"  private readonly clock: Clock;",
-					"  public constructor() { this.clock = new Clock(1); }",
-					"  public schedule(): number { return this.clock.now(); }",
-					"}",
-				].join("\n"),
-			},
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"clock.ts": "export class Clock { public now(): number { return 1; } }",
+			"scheduler.ts": scheduler_source,
+			"namespace_scheduler.ts": [
+				'import * as Clocks from "./clock";',
+				"class Scheduler {",
+				"  private readonly clock: Clocks.Clock;",
+				"  public constructor() { this.clock = new Clocks.Clock(); }",
+				"  public schedule(): number { return this.clock.now(); }",
+				"}",
+			].join("\n"),
+			"configured.ts": [
+				"class Clock {",
+				"  public constructor(private readonly offset: number) {}",
+				"  public now(): number { return this.offset; }",
+				"}",
+				"class Scheduler {",
+				"  private readonly clock: Clock;",
+				"  public constructor() { this.clock = new Clock(1); }",
+				"  public schedule(): number { return this.clock.now(); }",
+				"}",
+			].join("\n"),
+		});
 		await rm(directory, { recursive: true, force: true });
-		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(
-			2,
-		);
+		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(2);
 	});
 
 	test("ignores shadowed names and classes outside the constructor scope", async () => {
@@ -134,43 +120,35 @@ describe("zero-argument project object in constructor", () => {
 		const shadowed_source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(shadowed_source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{
-				"clock.ts": "export class Clock {}",
-				"shadowed_class.ts": shadowed_source,
-				"shadowed_import.ts": [
-					'import { Clock as ClockMaker } from "./clock";',
-					"type ClockFactory = new () => object;",
-					"class Scheduler {",
-					"  public constructor(ClockMaker: ClockFactory) { new ClockMaker(); }",
-					"}",
-				].join("\n"),
-				"unrelated_class.ts": [
-					"declare const Clock: new () => object;",
-					"function local_scope() { class Clock {} }",
-					"class Scheduler { public constructor() { new Clock(); } }",
-				].join("\n"),
-				"nested_class_initializer.ts": [
-					"class Clock {}",
-					"class Scheduler {",
-					"  public constructor() {",
-					"    class LocalHolder { private readonly clock = new Clock(); }",
-					"  }",
-					"}",
-				].join("\n"),
-			},
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"clock.ts": "export class Clock {}",
+			"shadowed_class.ts": shadowed_source,
+			"shadowed_import.ts": [
+				'import { Clock as ClockMaker } from "./clock";',
+				"type ClockFactory = new () => object;",
+				"class Scheduler {",
+				"  public constructor(ClockMaker: ClockFactory) { new ClockMaker(); }",
+				"}",
+			].join("\n"),
+			"unrelated_class.ts": [
+				"declare const Clock: new () => object;",
+				"function local_scope() { class Clock {} }",
+				"class Scheduler { public constructor() { new Clock(); } }",
+			].join("\n"),
+			"nested_class_initializer.ts": [
+				"class Clock {}",
+				"class Scheduler {",
+				"  public constructor() {",
+				"    class LocalHolder { private readonly clock = new Clock(); }",
+				"  }",
+				"}",
+			].join("\n"),
+		});
 		await rm(directory, { recursive: true, force: true });
-		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(
-			0,
-		);
+		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(0);
 	});
 
 	test("reports a local Python project object created without arguments", async () => {
@@ -199,21 +177,15 @@ describe("zero-argument project object in constructor", () => {
 		const scheduler_source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(scheduler_source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{ "scheduler.py": scheduler_source },
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"scheduler.py": scheduler_source,
+		});
 		await rm(directory, { recursive: true, force: true });
 		expect(
-			violations
-				.filter((item) => item.rule_id() === "hidden-constructor-dependency")
-				.map((item) => item.line()),
+			violations.filter((item) => item.rule_id() === "hidden-constructor-dependency").map((item) => item.line()),
 		).toEqual([6]);
 	});
 
@@ -229,23 +201,15 @@ describe("zero-argument project object in constructor", () => {
 		const scheduler_source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(scheduler_source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{
-				"clock.py": "class Clock: pass",
-				"scheduler.py": scheduler_source,
-			},
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"clock.py": "class Clock: pass",
+			"scheduler.py": scheduler_source,
+		});
 		await rm(directory, { recursive: true, force: true });
-		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(
-			0,
-		);
+		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(0);
 	});
 
 	test("reports a project class imported into a Python constructor", async () => {
@@ -260,22 +224,14 @@ describe("zero-argument project object in constructor", () => {
 		const scheduler_source = await readFile(source_path, "utf8");
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const constructor_rule = new HiddenConstructorDependency(
-			{ project_class: () => false },
-			ast_adapters,
-		);
+		const constructor_rule = new HiddenConstructorDependency({ project_class: () => false }, ast_adapters);
 		const rule_is_active = constructor_rule.active_for(scheduler_source);
 		expect(rule_is_active).toBe(true);
-		const violations = fixture.collect_fixture_violations_with(
-			fixture.lint_configuration(),
-			{
-				"clock.py": ["class Clock:", "    def now(self) -> int: return 1"].join("\n"),
-				"scheduler.py": scheduler_source,
-			},
-		);
+		const violations = fixture.collect_fixture_violations_with(fixture.lint_configuration(), {
+			"clock.py": ["class Clock:", "    def now(self) -> int: return 1"].join("\n"),
+			"scheduler.py": scheduler_source,
+		});
 		await rm(directory, { recursive: true, force: true });
-		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(
-			1,
-		);
+		expect(violations.filter((item) => item.rule_id() === "hidden-constructor-dependency")).toHaveLength(1);
 	});
 });

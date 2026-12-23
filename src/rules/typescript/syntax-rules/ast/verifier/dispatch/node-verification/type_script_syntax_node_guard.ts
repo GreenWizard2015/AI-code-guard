@@ -25,7 +25,8 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 
 	/** Responsibilities: _AdapterProtocol implementation detection_. **/
 	private implements_protocol(owner: ts.Node): boolean {
-		return this._typescript.declaration_structure.class_like(owner).visit((class_node) => {
+		return this._typescript.declaration_structure.class_like(owner).visit(
+			(class_node) => {
 				if (class_node.heritageClauses === undefined) {
 					return false;
 				}
@@ -40,7 +41,9 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 					}
 				}
 				return false;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _parameter forwarding verification_. **/
@@ -77,7 +80,8 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 
 	/** Responsibilities: _TypeScript API method normalization_. **/
 	private api_name(name: ts.PropertyName): string {
-		return this._typescript.syntax.identifier(name).visit((identifier) => {
+		return this._typescript.syntax.identifier(name).visit(
+			(identifier) => {
 				const words = identifier.text.split("_");
 				const first_word = words.shift();
 				if (first_word === undefined) {
@@ -88,13 +92,17 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 					result += `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`;
 				}
 				return this._api_aliases.canonical_name(result);
-			}, () => "");
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _delegated TypeScript API matching_. **/
 	private api_call_matches(method: ts.MethodDeclaration, delegated_call: ts.CallExpression): boolean {
-		return this._typescript.expression_shape.property_access_expression(delegated_call.expression).visit((property) =>
-				this._typescript.syntax.identifier(property.expression).visit((receiver) => {
+		return this._typescript.expression_shape.property_access_expression(delegated_call.expression).visit(
+			(property) =>
+				this._typescript.syntax.identifier(property.expression).visit(
+					(receiver) => {
 						if (receiver.text !== "ts") {
 							return false;
 						}
@@ -102,7 +110,11 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 							return false;
 						}
 						return this._api_aliases.matches(property.name.text, this.api_name(method.name));
-					}, () => false), () => false);
+					},
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _thin adapter return recognition_. **/
@@ -122,7 +134,8 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 
 	/** Responsibilities: _thin AdapterProtocol delegation recognition_. **/
 	private thin_adapter(method: ts.Node): boolean {
-		return this._typescript.callable_declaration.method_declaration(method).visit((method_declaration) => {
+		return this._typescript.callable_declaration.method_declaration(method).visit(
+			(method_declaration) => {
 				if (!this.implements_protocol(method_declaration.parent)) {
 					return false;
 				}
@@ -134,7 +147,9 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 					return this.return_matches(method_declaration, statement);
 				}
 				return false;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _AST adapter dependencies_. **/
@@ -168,11 +183,17 @@ export class TypeScriptSyntaxNodeGuard implements TypeScriptSyntaxNodeGuardContr
 		if (!this._candidate_kinds.has(candidate_node.kind)) {
 			return false;
 		}
-		return this._typescript.callable_declaration.function_like(candidate_node).visit((callable) => {
+		return this._typescript.callable_declaration.function_like(candidate_node).visit(
+			(callable) => {
 				const predicate = callable.type;
 				return predicate !== undefined && predicate.kind === ts.SyntaxKind.TypePredicate;
-			}, () =>
-				this._typescript.callable_declaration.function_type_node(candidate_node).visit((function_type) => function_type.type.kind === ts.SyntaxKind.TypePredicate, () => false));
+			},
+			() =>
+				this._typescript.callable_declaration.function_type_node(candidate_node).visit(
+					(function_type) => function_type.type.kind === ts.SyntaxKind.TypePredicate,
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _type predicate rule selection_. **/

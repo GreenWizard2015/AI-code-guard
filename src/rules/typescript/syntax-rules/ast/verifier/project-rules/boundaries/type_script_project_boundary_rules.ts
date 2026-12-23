@@ -1,15 +1,15 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
-import type { AstClassNode } from "src/types";
+import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptClassFieldMetadata } from "src/model/type_script_class_field_metadata";
 import type { TypeScriptProjectBoundaryReporterContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
-import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptClassFieldMetadataContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
+import type { AstClassNode } from "src/types";
+import type { TypeScriptClassFieldMetadataContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type ts from "typescript";
 

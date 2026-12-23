@@ -1,7 +1,5 @@
 import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptProjectModuleBindings } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_project_module_bindings";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	ConstructorScopeBindingsContract,
 	ImportBindingQuery,
@@ -14,6 +12,8 @@ import type {
 	ProjectClassQuery,
 	TypeScriptProjectModuleBindingsContract,
 } from "src/rules/typescript/syntax-rules/types/collaborators/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _project class binding index_, _source module binding cache_. **/
@@ -36,10 +36,7 @@ export class TypeScriptProjectClassBindings implements ProjectClassBindingsContr
 	}
 
 	/** Responsibilities: _project class binding initialization_. **/
-	public constructor(
-		scope_bindings: ConstructorScopeBindingsContract,
-		ast_adapters: TypeScriptAstAdapterDependencies,
-	) {
+	public constructor(scope_bindings: ConstructorScopeBindingsContract, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._scope_bindings = scope_bindings;
 		this._modules_by_source = new WeakMap();
 		this._ast_adapters = ast_adapters;

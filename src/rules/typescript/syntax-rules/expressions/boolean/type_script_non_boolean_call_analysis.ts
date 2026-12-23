@@ -24,7 +24,10 @@ export class TypeScriptNonBooleanCallAnalysis {
 			return cached;
 		}
 		let result = false;
-		result = this._typescript.expression_construction.call_expression(expression_node).visit((call) => !this._boolean_expression.boolean_call(call, boolean_source_file), () => false);
+		result = this._typescript.expression_construction.call_expression(expression_node).visit(
+			(call) => !this._boolean_expression.boolean_call(call, boolean_source_file),
+			() => false,
+		);
 		if (!result) {
 			expression_node.forEachChild((child) => {
 				if (!result) {
@@ -43,12 +46,15 @@ export class TypeScriptNonBooleanCallAnalysis {
 			return cached;
 		}
 		let result = false;
-		result = this._typescript.expression_construction.binary_expression(expression_node).visit((binary_expression) => {
+		result = this._typescript.expression_construction.binary_expression(expression_node).visit(
+			(binary_expression) => {
 				if (this._boolean_expression.logical_operator(binary_expression)) {
 					return this.contains_non_boolean(binary_expression.right, boolean_source_file);
 				}
 				return this.detects_nonboolean_call(binary_expression, boolean_source_file);
-			}, () => this.detects_nonboolean_call(expression_node, boolean_source_file));
+			},
+			() => this.detects_nonboolean_call(expression_node, boolean_source_file),
+		);
 		this._conditional_results.set(expression_node, result);
 		return result;
 	}

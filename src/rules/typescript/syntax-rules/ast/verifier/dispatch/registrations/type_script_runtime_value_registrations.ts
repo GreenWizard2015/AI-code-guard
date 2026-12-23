@@ -4,6 +4,7 @@ import { StructuredValueRules } from "src/linting/structured_value_rules";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptValueNodeVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_value_node_verifier";
 import type { TypeScriptRuntimeFakeObjectAssemblyOptions } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
@@ -11,7 +12,6 @@ import { TypeScriptRuntimeFakeObjectAssembly } from "src/rules/typescript/syntax
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";

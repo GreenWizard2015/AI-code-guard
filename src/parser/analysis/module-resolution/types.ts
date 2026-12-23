@@ -1,9 +1,9 @@
-import type { LoaderBindings } from "src/worker_types";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { TypeScriptCreateRequireLoaderAliasIndexContract } from "src/parser/analysis/module-resolution/protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { LoaderBindings } from "src/worker_types";
 import type ts from "typescript";
 
 export type ModuleExportsOptions = {

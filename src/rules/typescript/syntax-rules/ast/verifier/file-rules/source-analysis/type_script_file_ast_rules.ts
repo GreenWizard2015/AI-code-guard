@@ -99,7 +99,7 @@ export class TypeScriptFileAstRules implements ASTSourceRuleContract {
 	/** Responsibilities: _file rule dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		this._typescript.syntax.source_file(request.node).visit(
-			 () => {
+			() => {
 				this.append_file_rules({ verification: request });
 				const {
 					source: { file, source_file },
@@ -107,7 +107,9 @@ export class TypeScriptFileAstRules implements ASTSourceRuleContract {
 				} = request.context.state();
 				this.append_type_shapes(file, source_file, stage_timer, request.context);
 			},
-			 () => {},
+			() => {
+				// Non-source-file nodes do not have file-level rules to dispatch.
+			},
 		);
 	}
 }

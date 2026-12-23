@@ -41,10 +41,9 @@ export class LintRunStateContext implements LintRunStateContextContract {
 	/** Responsibilities: _project inventory_. **/
 	private project_inventory(): LintRunInventory {
 		const report = this._options.report;
-		const project_files = report.stage_timer.measure("startup.project-file-discovery", () => {
-			const ignored_files = new Set(report.inputs.ignored_files);
-			return report.inputs.project_files.filter((file) => !ignored_files.has(file));
-		});
+		const project_files = report.stage_timer.measure("startup.project-file-discovery", () => [
+			...report.inputs.project_files,
+		]);
 		const ignored_directories = this._input_file_selector.ignored_directories(
 			report.repo_root,
 			report.ignored_directories,

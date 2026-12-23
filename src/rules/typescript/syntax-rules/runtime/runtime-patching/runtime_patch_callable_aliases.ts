@@ -14,7 +14,7 @@ import type {
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _callable declaration collection_, _callable alias resolution_. **/
 export class RuntimePatchCallableAliases implements RuntimePatchCallableAliasesContract {

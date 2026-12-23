@@ -1,6 +1,6 @@
 import { TypeScriptDirectClassState } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class-analysis/type_script_direct_class_state";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	InheritedStateDeclaration,
 	InheritedStateNodes,

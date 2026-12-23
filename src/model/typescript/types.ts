@@ -1,10 +1,10 @@
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { TypeScriptStoredBindAliasContract } from "src/parser/analysis/protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,

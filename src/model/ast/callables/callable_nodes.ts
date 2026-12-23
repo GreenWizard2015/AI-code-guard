@@ -1,15 +1,15 @@
-import type { AstClassNode, AstVisibility } from "src/types";
 import type { CallableNodesContract } from "src/analysis_protocols";
 import { PROTECTED_VISIBILITY } from "src/constants";
 import { CONSTRUCTOR_NAME } from "src/constants";
-import type { AstCallableNode } from "src/types";
 import type { ClassCallableNodeCollection, TypeScriptCallableDataContract } from "src/model/protocols";
 import type { CallableDataOptions, ClassCallableNodeOptions } from "src/model/types";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstClassNode, AstVisibility } from "src/types";
+import type { AstCallableNode } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _callable AST extraction_, _callable metadata classification_. **/

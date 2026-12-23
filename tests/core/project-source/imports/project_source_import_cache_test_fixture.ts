@@ -1,10 +1,10 @@
+import type { ProjectSourcePython } from "src/core/project-source/project_source_python";
 import type { ProjectContextState } from "src/model_types";
 import type {
 	ProjectSourceContextImportResolutionContract,
 	ProjectSourceContextImportsContract,
 	ProjectSourceImportsContract,
 } from "src/source_protocols";
-import type { ProjectSourcePython } from "src/core/project-source/project_source_python";
 
 /** Responsibilities: _context import resolution_, _project import resolution_, _Python import resolution_, _test state access_. **/
 export class ProjectSourceImportCacheTestFixture

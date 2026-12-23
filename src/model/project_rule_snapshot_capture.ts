@@ -20,7 +20,7 @@ export class ProjectRuleSnapshotCapture implements ProjectRuleSnapshotCaptureAda
 			message: violation.message(),
 			hint: violation.hint(),
 			rule_id: violation.rule_id(),
-				scope_category: violation.scope_category(),
+			scope_category: violation.scope_category(),
 		}));
 		return { file, violations: serialized_violations };
 	}

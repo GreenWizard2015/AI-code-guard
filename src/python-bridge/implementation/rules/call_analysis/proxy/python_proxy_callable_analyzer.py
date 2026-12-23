@@ -47,7 +47,12 @@ class PythonProxyCallableAnalyzer:
         """Responsibilities: _single statement forwarding_."""
         match self._statement_invocation(statement):
             case ast.Call() as invocation:
-                forwarding = PythonProxyForwardingContext(invocation, arguments, self._syntax)
+                forwarding = PythonProxyForwardingContext(
+                    invocation,
+                    arguments,
+                    self._receiver_aliases,
+                    self._syntax,
+                )
                 return forwarding.matches()
             case _:
                 return False
@@ -111,7 +116,12 @@ class PythonProxyCallableAnalyzer:
                 pass
             case _:
                 return []
-        forwarding = PythonProxyForwardingContext(invocation, lambda_candidate.args, self._syntax)
+        forwarding = PythonProxyForwardingContext(
+            invocation,
+            lambda_candidate.args,
+            self._receiver_aliases,
+            self._syntax,
+        )
         if not forwarding.matches():
             return []
         return [{"line": lambda_candidate.lineno - 1, "kind": "proxy-lambda"}]

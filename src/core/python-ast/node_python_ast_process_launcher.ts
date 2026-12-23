@@ -1,6 +1,6 @@
 import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
-import type { CallableSpawnProcess, CallableSpawnSynchronousProcess } from "src/core/python-ast/types";
 import { PYTHON_PROCESS_COMMAND_REQUIRED_MESSAGE } from "src/core/python-ast/constants";
+import type { CallableSpawnProcess, CallableSpawnSynchronousProcess } from "src/core/python-ast/types";
 import type { PythonAstSpawnRequest, PythonAstSpawnSyncRequest } from "src/core/python-ast/types";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 
@@ -10,10 +10,7 @@ export class NodePythonAstProcessLauncher implements PythonAstProcessLauncherCon
 	private readonly _spawn_sync: CallableSpawnSynchronousProcess;
 
 	/** Responsibilities: _Node process function dependencies_. **/
-	public constructor(
-		spawn_process: CallableSpawnProcess,
-		spawn_sync_process: CallableSpawnSynchronousProcess,
-	) {
+	public constructor(spawn_process: CallableSpawnProcess, spawn_sync_process: CallableSpawnSynchronousProcess) {
 		this._spawn = spawn_process;
 		this._spawn_sync = spawn_sync_process;
 	}

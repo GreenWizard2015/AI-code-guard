@@ -2,8 +2,8 @@ import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("task file fix plan reporting", () => {
@@ -65,7 +65,7 @@ describe("task file fix plan reporting", () => {
 
 		expect({
 			a_maximum_and_tie: report.includes(
-				`| \`${fixture._root}/src/a.ts\` | file | \`callable-min-size\`, \`class-min-size\`, \`naming\` | — | — | In current batch |`,
+				`| \`${fixture._root}/src/a.ts\` | project | \`callable-min-size\`, \`class-min-size\`, \`naming\` | — | — | In current batch |`,
 			),
 			b_maximum: report.includes(
 				`| \`${fixture._root}/src/b.ts\` | file | \`callable-max-size\` | — | — | In current batch |`,

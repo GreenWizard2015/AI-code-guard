@@ -1,4 +1,10 @@
-import { DUNDER_TESTS_DIRECTORY_FRAGMENT, DUNDER_TESTS_DIRECTORY_PREFIX, LINTER_TEST_PATH_CATEGORY_LABELS, TESTS_DIRECTORY_FRAGMENT, TESTS_DIRECTORY_PREFIX, } from "src/constants";
+import {
+	DUNDER_TESTS_DIRECTORY_FRAGMENT,
+	DUNDER_TESTS_DIRECTORY_PREFIX,
+	LINTER_TEST_PATH_CATEGORY_LABELS,
+	TESTS_DIRECTORY_FRAGMENT,
+	TESTS_DIRECTORY_PREFIX,
+} from "src/constants";
 import { TestPathLayout } from "src/linting/orchestration/runtime/test-targets/paths/test_path_layout";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type { TestPathLayoutContract, TestPathSuffixes } from "src/testing_protocols";

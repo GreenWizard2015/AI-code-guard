@@ -1,10 +1,10 @@
 import { describe, expect, test } from "@jest/globals";
 import { RULE_DATA_BY_ID } from "constants/constants";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName } from "src/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 import { TaskFileSelectorScopeScenario } from "tests/core/support/task/reporting/workspace/task_selection/task_file_selector_scope_scenario";
 
 describe("transformation rule scope categories", () => {
@@ -25,7 +25,9 @@ describe("transformation rule scope categories", () => {
 		});
 		const selector = new TaskFileSelector("/project", new NodePathAdapter());
 		const selected = selector.select({ violations, batch_size: 10 });
-		const categories_by_rule = Object.fromEntries(violations.map((violation) => [violation.rule_id(), violation.scope_category()]));
+		const categories_by_rule = Object.fromEntries(
+			violations.map((violation) => [violation.rule_id(), violation.scope_category()]),
+		);
 
 		expect({
 			categories: categories_by_rule,
@@ -36,7 +38,8 @@ describe("transformation rule scope categories", () => {
 				"class-method-min-count": "project",
 				"class-method-max-count": "project",
 			},
-			selected_files: "/project/class-method-count-info.ts\n/project/class-method-max-count.ts\n/project/class-method-min-count.ts",
+			selected_files:
+				"/project/class-method-count-info.ts\n/project/class-method-max-count.ts\n/project/class-method-min-count.ts",
 		});
 	});
 	test("classifies editorial and repeated literal findings by scope", () => {
@@ -51,7 +54,9 @@ describe("transformation rule scope categories", () => {
 			const rule = new DiagnosticRule(rule_id);
 			return rule.parameterized_violation("messages.ts", 1, parameters);
 		});
-		const scope_categories_by_rule = Object.fromEntries(violations.map((violation) => [violation.rule_id(), violation.scope_category()]));
+		const scope_categories_by_rule = Object.fromEntries(
+			violations.map((violation) => [violation.rule_id(), violation.scope_category()]),
+		);
 
 		expect(scope_categories_by_rule).toEqual({
 			"non-english-source-text": "file",
@@ -146,7 +151,8 @@ describe("transformation rule scope categories", () => {
 				"lower-b.ts": "file",
 				"lower-c.ts": "file",
 			},
-			files: "/project/large-a.ts\n/project/large-b.ts\n/project/lower-a.ts\n/project/lower-b.ts\n/project/lower-c.ts\n/project/small.ts",
+			files:
+				"/project/large-a.ts\n/project/large-b.ts\n/project/lower-a.ts\n/project/lower-b.ts\n/project/lower-c.ts\n/project/small.ts",
 		});
 		expect(empty_selection.files.length).toBe(0);
 	});

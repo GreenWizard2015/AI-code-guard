@@ -1,17 +1,17 @@
 import { Module } from "node:module";
+import type { Context } from "node:vm";
 import { TYPESCRIPT_CONTEXT_MODULE_KEY, TYPESCRIPT_CONTEXT_REQUIRE_KEY } from "documentation_validation/constants";
 import type {
 	TypeScriptExampleModuleCatalogContract,
 	TypeScriptExampleModuleRuntimeContract,
 } from "documentation_validation/protocols";
-import { TypeScriptExampleModuleCompiler } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_compiler";
 import type {
 	TypeScriptExampleModuleRuntimeOptions,
 	TypeScriptExampleVmAdapterProtocol,
-	} from "documentation_validation/sandbox/types";
+} from "documentation_validation/sandbox/types";
+import { TypeScriptExampleModuleCompiler } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_compiler";
 import type { TypeScriptExampleModuleRequest, TypeScriptExampleModuleSource } from "documentation_validation/types";
 import { JEST_DEFINED } from "src/constants";
-import type { Context } from "node:vm";
 
 /** Responsibilities: _virtual module execution_, _module cache ownership_. **/
 export class TypeScriptExampleModuleRuntime implements TypeScriptExampleModuleRuntimeContract {

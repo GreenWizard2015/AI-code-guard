@@ -13,7 +13,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.create_reporting_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
 		const workspace = join(_root, ".ai-code-guard");
@@ -35,7 +42,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.create_reporting_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
 		const workspace = join(_root, ".ai-code-guard");
@@ -53,7 +67,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const { workspace: fixture, lock_path: lock, options } = fixtures.create_temporary_directory_failure_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const failure_message = await Promise.resolve()
 			.then(() => reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options))
 			.then(
@@ -82,7 +103,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.create_reporting_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
 		const workspace = join(_root, ".ai-code-guard");
@@ -108,7 +136,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.malformed_journal_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const workspace = join(_root, ".ai-code-guard");
 		const lock = join(workspace, ".task-publication-lock");
 		const previous = io.file(join(workspace, "report.md")).file_text();
@@ -135,7 +170,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.outside_transaction_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const workspace = join(_root, ".ai-code-guard");
 		const previous_report = io.file(join(workspace, "report.md")).file_text();
@@ -162,7 +204,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.sibling_transaction_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const unrelated_transaction = join(_root, ".ai-code-guard-task-container", "unrelated");
 		const report_path = join(_root, ".ai-code-guard", "report.md");
@@ -182,7 +231,14 @@ describe("task publication recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.symlink_transaction_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const outside = join(_root, "unrelated-transaction");
 		const transaction_link = join(_root, ".ai-code-guard-task-link");

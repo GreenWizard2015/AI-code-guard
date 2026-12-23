@@ -7,7 +7,7 @@ import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_co
 import type { Assignment } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAssignmentAnalysisContract } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _pointless assignment detection_, _callable node verification_. **/
 export class PointlessAssignments implements ASTSourceRuleContract {
@@ -37,7 +37,10 @@ export class PointlessAssignments implements ASTSourceRuleContract {
 		if (parent === undefined) {
 			return false;
 		}
-		return !this._typescript.member_declaration.variable_statement(parent).visit(() => true, () => false);
+		return !this._typescript.member_declaration.variable_statement(parent).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _return-linked assignment reporting_. **/
@@ -76,7 +79,7 @@ export class PointlessAssignments implements ASTSourceRuleContract {
 			}
 			this._typescript.statement.return_statement(statement).visit(
 				(return_statement) => this.append_returned_assignment(return_statement, candidates, context),
-				() => {},
+				() => undefined,
 			);
 			candidates = [];
 		}

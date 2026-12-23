@@ -1,11 +1,11 @@
+import type { TypeScriptAliasAstAdapters } from "src/rules/typescript/syntax-rules/runtime/aliases/types";
 import type {
 	CallableMatchingAliasFields,
 	CallableNamedFieldIndex,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { TypeScriptAliasAstAdapters } from "src/rules/typescript/syntax-rules/runtime/aliases/types";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _inherited alias-pair detection_, _inherited interface field lookup_. **/

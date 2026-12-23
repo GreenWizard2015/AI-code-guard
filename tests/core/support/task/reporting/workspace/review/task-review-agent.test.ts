@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { REVIEW_STAGES } from "src/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { NodePathAdapter } from "src/node_path_adapter";
 import "src/core/project-context/lint_project_context_creator";
 import { TaskReview } from "src/core/support/task/reporting/workspace/review/task_review";
@@ -9,10 +9,10 @@ import { TaskReviewAgent } from "src/core/support/task/reporting/workspace/revie
 import { REVIEW_FAILURE_FILE } from "src/core/support/task/review-agent/constants";
 import { ReviewAgentHooks } from "src/core/support/task/review-agent/hooks/review_agent_hooks";
 import { ReviewAgentFiles } from "src/core/support/task/review-agent/review_agent_files";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { RecordingProcess } from "tests/bridge/ts/core/recording-review-process";
 import { StubReviewHooks } from "tests/bridge/ts/core/review-agent/stub-review-hooks";
 import { StubTaskReviewRunner } from "tests/bridge/ts/core/stub_task_review_runner";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { COMPLETED_REVIEW_RESULT, PROJECT_ROOT } from "tests/core/constants";
 import { TaskReviewAgentFixture } from "tests/core/support/task/reporting/workspace/review/task-review-agent-fixture";
 
@@ -51,7 +51,12 @@ describe("task review agent", () => {
 			Number.NEGATIVE_INFINITY,
 			fixture.path_adapter(),
 		);
-		const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
+		const task_review = new TaskReview({
+			root,
+			file_io: _io,
+			path_adapter: fixture.path_adapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+		});
 		expect({ completed: task_review.completed(), findings: files.review_notes().length }).toEqual({
 			completed: false,
 			findings: 1,
@@ -113,7 +118,12 @@ describe("task review agent", () => {
 			force_review: false,
 			review_stages: [],
 		});
-		const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
+		const task_review = new TaskReview({
+			root,
+			file_io: _io,
+			path_adapter: fixture.path_adapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+		});
 		expect({ execution, completed: task_review.completed() }).toEqual({
 			execution: { provider: "none", message: "stop hook failed" },
 			completed: false,
@@ -221,7 +231,12 @@ describe("task review agent", () => {
 				force_review: false,
 				review_stages: [],
 			});
-			const task_review = new TaskReview({ root, file_io: _io, path_adapter: fixture.path_adapter(), crypto_adapter: new NodeCryptoAdapter() });
+			const task_review = new TaskReview({
+				root,
+				file_io: _io,
+				path_adapter: fixture.path_adapter(),
+				crypto_adapter: new NodeCryptoAdapter(),
+			});
 			expect({ provider: execution.provider, completed: task_review.completed() }).toEqual({
 				provider: "none",
 				completed: false,

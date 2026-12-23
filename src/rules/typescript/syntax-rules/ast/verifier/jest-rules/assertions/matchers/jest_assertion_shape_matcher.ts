@@ -2,9 +2,9 @@ import { JEST_EXCEPTIONS } from "src/constants";
 import { JestObjectShapeMatcher } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_object_shape_matcher";
 import { JestPropertyAssertionMatcher } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_property_assertion_matcher";
 import { JestTypeAssertionMatcher } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_type_assertion_matcher";
+import type { JestAssertionShapeAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
 import type { JestAssertionMatcherContract, JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type { JestAssertionShapeAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest shape assertions matching_, _Jest exception assertions matching_. **/

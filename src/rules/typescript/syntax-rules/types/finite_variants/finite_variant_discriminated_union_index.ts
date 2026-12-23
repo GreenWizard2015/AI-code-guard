@@ -36,21 +36,35 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 
 	/** Responsibilities: _literal field registration_. **/
 	private append_literal_property(properties: Map<string, string>, member: ts.TypeElement): void {
-		this._typescript.member_declaration.property_signature(member).visit((property) => {
+		this._typescript.member_declaration.property_signature(member).visit(
+			(property) => {
 				if (property.type === undefined || property.name === undefined) {
 					return;
 				}
-				this._typescript.syntax.literal_type_node(property.type).visit((literal_type) =>
-						this._typescript.syntax.string_literal(literal_type.literal).visit((literal) =>
-								properties.set(property.name.getText().replaceAll(/["']/gu, ""), literal.text), () => undefined,), () => undefined,);
-			}, () => undefined,);
+				this._typescript.syntax.literal_type_node(property.type).visit(
+					(literal_type) =>
+						this._typescript.syntax.string_literal(literal_type.literal).visit(
+							(literal) => properties.set(property.name.getText().replaceAll(/["']/gu, ""), literal.text),
+							() => undefined,
+						),
+					() => undefined,
+				);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _union branch tag properties_. **/
 	private branch_properties(union_member: ts.TypeNode): FiniteVariantLiteralFields {
-		return this._typescript.syntax.type_literal_node(union_member).visit(() => this.literal_properties(union_member), () => {
-				const branch_name = this._typescript.syntax.type_reference_node(union_member).visit((reference) =>
-					this._typescript.syntax.identifier(reference.typeName).visit((identifier) => identifier.text, () => ""),
+		return this._typescript.syntax.type_literal_node(union_member).visit(
+			() => this.literal_properties(union_member),
+			() => {
+				const branch_name = this._typescript.syntax.type_reference_node(union_member).visit(
+					(reference) =>
+						this._typescript.syntax.identifier(reference.typeName).visit(
+							(identifier) => identifier.text,
+							() => "",
+						),
 					() => "",
 				);
 				if (branch_name.length > 0) {
@@ -60,7 +74,8 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 					}
 				}
 				return new Map();
-			},);
+			},
+		);
 	}
 
 	/** Responsibilities: _common discriminator value collection_. **/
@@ -112,8 +127,10 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 
 	/** Responsibilities: _finite union branch resolution_. **/
 	private union_branches(union_declaration: ts.Node): FiniteVariantLiteralFields[] {
-		return this._typescript.member_declaration.type_alias_declaration(union_declaration).visit((alias) =>
-				this._typescript.syntax.union_type_node(alias.type).visit((union) => {
+		return this._typescript.member_declaration.type_alias_declaration(union_declaration).visit(
+			(alias) =>
+				this._typescript.syntax.union_type_node(alias.type).visit(
+					(union) => {
 						const branches = union.types.map((member) => this.branch_properties(member));
 						for (const branch of branches) {
 							if (branch.size === 0) {
@@ -121,17 +138,24 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 							}
 						}
 						return branches;
-					}, () => [],), () => [],);
+					},
+					() => [],
+				),
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _single union discriminant registration_. **/
 	private append_union(union_candidate: ts.Node, source_index: FiniteVariantSourceIndex): void {
-		this._typescript.member_declaration.type_alias_declaration(union_candidate).visit((alias) => {
+		this._typescript.member_declaration.type_alias_declaration(union_candidate).visit(
+			(alias) => {
 				const branches = this.union_branches(alias);
 				if (branches.length >= 2) {
 					this.append_discriminant(alias, source_index, branches);
 				}
-			}, () => undefined,);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _discriminant registration_. **/
@@ -166,10 +190,19 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 
 	/** Responsibilities: _source literal declaration collection_. **/
 	public append_literals(node: ts.Node): void {
-		this._typescript.member_declaration.type_alias_declaration(node).visit((alias) =>
-				this._typescript.syntax.type_literal_node(alias.type).visit((literal) => this._literal_fields.set(alias.name.text, this.literal_properties(literal)), () => undefined,), () =>
-				this._typescript.callable_declaration.interface_declaration(node).visit((interface_declaration) =>
-						this._literal_fields.set(interface_declaration.name.text, this.literal_properties(interface_declaration)), () => undefined,),);
+		this._typescript.member_declaration.type_alias_declaration(node).visit(
+			(alias) =>
+				this._typescript.syntax.type_literal_node(alias.type).visit(
+					(literal) => this._literal_fields.set(alias.name.text, this.literal_properties(literal)),
+					() => undefined,
+				),
+			() =>
+				this._typescript.callable_declaration.interface_declaration(node).visit(
+					(interface_declaration) =>
+						this._literal_fields.set(interface_declaration.name.text, this.literal_properties(interface_declaration)),
+					() => undefined,
+				),
+		);
 	}
 
 	/** Responsibilities: _source discriminated union collection_. **/

@@ -18,10 +18,22 @@ import { TestFixture } from "tests/core/test-fixture";
 /** Responsibilities: _numeric-name diagnostic reporting_. **/
 describe("numeric name lint", () => {
 	test("rejects numeric names in TypeScript and Python, including local symbols", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = test_fixture.with_lint_request(
 			configuration,
 			{
@@ -51,9 +63,23 @@ describe("numeric name lint", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 		const numeric_violations = violations.filter((violation) => violation.rule_id() === "numeric-name");
-		const expected_typescript_locations = ["source.ts:1", "source.ts:2", "source.ts:3", "source.ts:4", "source.ts:4", "source.ts:5"];
+		const expected_typescript_locations = [
+			"source.ts:1",
+			"source.ts:2",
+			"source.ts:3",
+			"source.ts:4",
+			"source.ts:4",
+			"source.ts:5",
+		];
 		const expected_python_locations = [
-			"source.py:1", "source.py:2", "source.py:3", "source.py:5", "source.py:6", "source.py:7", "source.py:7", "source.py:8",
+			"source.py:1",
+			"source.py:2",
+			"source.py:3",
+			"source.py:5",
+			"source.py:6",
+			"source.py:7",
+			"source.py:7",
+			"source.py:8",
 		];
 		expect({
 			typescript: numeric_violations

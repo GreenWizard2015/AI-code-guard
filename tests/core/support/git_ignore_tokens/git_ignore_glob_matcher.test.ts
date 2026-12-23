@@ -33,7 +33,10 @@ describe("GitIgnoreGlobMatcher", () => {
 
 	test("bounds overlapping wildcard matching by pattern and candidate size", () => {
 		const pattern = `${"*a".repeat(16)}b*`;
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", pattern]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", pattern]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 		const candidate = `${"a".repeat(32)}.ts`;
@@ -47,7 +50,10 @@ describe("GitIgnoreGlobMatcher", () => {
 	});
 
 	test("preserves recursive directories, single-character wildcards, and character classes", () => {
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", "src/**/file?.[jt]s"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", "src/**/file?.[jt]s"]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 		const root_results = parsed.map((item) => item.matcher.match_candidate("src/file1.ts"));
@@ -62,7 +68,10 @@ describe("GitIgnoreGlobMatcher", () => {
 	});
 
 	test("single-star wildcard does not cross directory boundaries", () => {
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", "src/*.ts"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", "src/*.ts"]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 
@@ -73,7 +82,10 @@ describe("GitIgnoreGlobMatcher", () => {
 	});
 
 	test("rejects candidates shorter than a pattern's required characters before evaluating states", () => {
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", "*.typescript"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", "*.typescript"]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 		const results = parsed.map((pattern) => pattern.matcher.match_candidate(".ts"));
@@ -84,7 +96,10 @@ describe("GitIgnoreGlobMatcher", () => {
 	});
 
 	test("rejects wrong lengths for fixed-width patterns before evaluating states", () => {
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", "src/file.ts"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", "src/file.ts"]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 		const results = parsed.map((pattern) => pattern.matcher.match_candidate("src/nested/file.ts"));
@@ -129,7 +144,10 @@ describe("GitIgnoreGlobMatcher", () => {
 	});
 
 	test("treats escaped wildcard characters as literals", () => {
-		const source_io = new InMemoryProjectSourceIO(new Map([["/virtual/repo/.gitignore", "file\\?.ts"]]), new NodePathAdapter());
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([["/virtual/repo/.gitignore", "file\\?.ts"]]),
+			new NodePathAdapter(),
+		);
 		const catalog = new GitIgnorePatternCatalog(source_io);
 		const parsed = catalog.patterns_from_file("/virtual/repo/.gitignore", "/virtual/repo");
 

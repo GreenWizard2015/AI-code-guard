@@ -1,17 +1,17 @@
 import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TestTargetImport } from "src/types";
+import type { TestTargetsAstAdapters } from "src/linting/test-support/types";
 import { TestTargetImportExtractor } from "src/linting/test-target-imports/test_target_import_extractor";
 import { TestTargetImportUsageIndex } from "src/linting/test-target-imports/test_target_import_usage_index";
 import { TestTargetSource } from "src/linting/test_target_source";
-import type { AstPythonImport } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { TestTargetsAstAdapters } from "src/linting/test-support/types";
 import type {
 	TestFileOrganizationContract,
 	TestTargetImportResolverContract,
 	TestTargetsContract,
 } from "src/testing_protocols";
+import type { TestTargetImport } from "src/types";
+import type { AstPythonImport } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _test import matching_, _test target validation_. **/
@@ -52,10 +52,7 @@ export class TestTargets implements TestTargetsContract {
 		this._import_resolver = import_resolver;
 		this._ast_adapters = ast_adapters;
 		this._path_adapter = path_adapter;
-		this._import_extractor = new TestTargetImportExtractor(
-			ast_adapters,
-			new TestTargetImportUsageIndex(ast_adapters),
-		);
+		this._import_extractor = new TestTargetImportExtractor(ast_adapters, new TestTargetImportUsageIndex(ast_adapters));
 	}
 
 	/** Responsibilities: _import target root validation_. **/
@@ -64,16 +61,14 @@ export class TestTargets implements TestTargetsContract {
 		if (imports.length === 0) {
 			return false;
 		}
-		const test_source = new TestTargetSource(
-			{
-				file,
-				imports,
-				python,
-				project_root: this._project_root,
-				test_file_organization: this._test_file_organization,
-				path_adapter: this._path_adapter,
-			},
-		);
+		const test_source = new TestTargetSource({
+			file,
+			imports,
+			python,
+			project_root: this._project_root,
+			test_file_organization: this._test_file_organization,
+			path_adapter: this._path_adapter,
+		});
 		return test_source.matches_target(this._import_resolver);
 	}
 
@@ -86,16 +81,14 @@ export class TestTargets implements TestTargetsContract {
 		if (production_imports.length === 0) {
 			return false;
 		}
-		const test_source = new TestTargetSource(
-			{
-				file,
-				imports: production_imports,
-				python: false,
-				project_root: this._project_root,
-				test_file_organization: this._test_file_organization,
-				path_adapter: this._path_adapter,
-			},
-		);
+		const test_source = new TestTargetSource({
+			file,
+			imports: production_imports,
+			python: false,
+			project_root: this._project_root,
+			test_file_organization: this._test_file_organization,
+			path_adapter: this._path_adapter,
+		});
 		return test_source.matches_target(this._import_resolver);
 	}
 

@@ -2,9 +2,15 @@ import type {
 	TypeScriptFactoryNestedObjectExpressionWalkContract,
 	TypeScriptFactoryNestedObjectExpressionWalkOptions,
 } from "src/contracts/protocols/lint_runtime_protocols";
+import type {
+	DirectPropertySourceRequest,
+	NestedPropertyContext,
+	NestedObjectPropertyRequest,
+	SpreadPropertyContext,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
+import type { ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import { FoundCallbackValue as FoundObjectExpressionSource } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import { FoundCallbackValue as MissingObjectExpressionSource } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
-import type { ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
@@ -14,10 +20,6 @@ import type {
 	TypeScriptFactoryArrayAliasesContract,
 	TypeScriptFactoryObjectPropertiesContract,
 } from "src/typescript_runtime_protocols";
-import type {
-	NestedPropertyContext,
-	SpreadPropertyContext,
-} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
 import type ts from "typescript";
 
 /** Responsibilities: _one binding traversal_, _factory expression ownership_. **/
@@ -55,7 +57,10 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 	private append_nested_value(value: ts.Expression, binding: ts.ObjectBindingPattern): void {
 		const source = this._expression_names.unwrap_transparent_expression(value);
 		const object_source = this._typescript.expression_shape.object_literal_expression(source).visit(
-			(object_literal) => { this.append_nested_source(object_literal, binding); return true; },
+			(object_literal) => {
+				this.append_nested_source(object_literal, binding);
+				return true;
+			},
 			() => false,
 		);
 		if (object_source) {
@@ -73,9 +78,7 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 	}
 
 	/** Responsibilities: _spread object source resolution_. **/
-	private spread_object_source(
-		spread: ts.SpreadAssignment,
-	): ProcessAnalysisResultContract<ts.ObjectLiteralExpression> {
+	private spread_object_source(spread: ts.SpreadAssignment): ProcessAnalysisResultContract<ts.ObjectLiteralExpression> {
 		let source = this._expression_names.unwrap_transparent_expression(spread.expression);
 		const aliased_source = this._typescript.syntax.identifier(source).visit(
 			(identifier) => this._object_sources.get(identifier.text),
@@ -92,26 +95,22 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 
 	/** Responsibilities: _spread property match_. **/
 	private property_assignment(
-		property: ts.ObjectLiteralElementLike,
-		expected_property_name: string,
+		query: DirectPropertySourceRequest,
 	): ProcessAnalysisResultContract<ts.PropertyAssignment> {
-		const has_matching_key = this._properties.property_key(property) === expected_property_name;
+		const has_matching_key = this._properties.property_key(query.property) === query.property_name;
 		if (!has_matching_key) {
 			return new MissingObjectExpressionSource();
 		}
-		return this._typescript.expression_shape.property_assignment(property).visit(
+		return this._typescript.expression_shape.property_assignment(query.property).visit(
 			(assignment) => new FoundObjectExpressionSource(assignment),
 			() => new MissingObjectExpressionSource(),
 		);
 	}
 
 	/** Responsibilities: _spread property traversal_. **/
-	private append_spread_properties(
-		source: ts.ObjectLiteralExpression,
-		context: SpreadPropertyContext,
-	): void {
+	private append_spread_properties(source: ts.ObjectLiteralExpression, context: SpreadPropertyContext): void {
 		for (const property of source.properties) {
-			this.property_assignment(property, context.property_name).visit(
+			this.property_assignment({ property, property_name: context.property_name }).visit(
 				() => undefined,
 				(assignment) => this.append_nested_value(assignment.initializer, context.spread_binding),
 			);
@@ -119,10 +118,7 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 	}
 
 	/** Responsibilities: _spread property resolution_. **/
-	private append_spread_assignment(
-		spread: ts.SpreadAssignment,
-		context: SpreadPropertyContext,
-	): void {
+	private append_spread_assignment(spread: ts.SpreadAssignment, context: SpreadPropertyContext): void {
 		this.spread_object_source(spread).visit(
 			() => undefined,
 			(source) => this.append_spread_properties(source, context),
@@ -140,7 +136,10 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 						this._typescript.expression_shape.property_assignment(property).visit(
 							(assignment) => {
 								const source = this._expression_names.unwrap_transparent_expression(assignment.initializer);
-								for (const expression of this._array_aliases.alias(this._name).nested_expressions(pattern, source).values()) {
+								for (const expression of this._array_aliases
+									.alias(this._name)
+									.nested_expressions(pattern, source)
+									.values()) {
 									this._collected_expressions.set(this._name, expression);
 								}
 							},
@@ -157,10 +156,16 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 	private append_object_element(element: ts.BindingElement): void {
 		this._typescript.declaration_structure.object_binding_pattern(element.name).visit(
 			(object_binding) => {
-				const property_context: NestedPropertyContext = { property_name: this._expression_names.static_binding_name(element), object_binding };
+				const property_context: NestedPropertyContext = {
+					property_name: this._expression_names.static_binding_name(element),
+					object_binding,
+				};
 				for (let index = this._initializer.properties.length - 1; index >= 0; index -= 1) {
 					const property = this._initializer.properties[index];
-					if (property !== undefined && this.append_object_property(property, property_context)) {
+					if (
+						property !== undefined &&
+						this.append_object_property({ property, context: property_context })
+					) {
 						return;
 					}
 				}
@@ -170,26 +175,32 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 	}
 
 	/** Responsibilities: _object property value collection_. **/
-	private append_object_property(
-		property: ts.ObjectLiteralElementLike,
-		context: NestedPropertyContext,
-	): boolean {
-		const spread = this._typescript.expression_shape.spread_assignment(property).visit(
-			(spread_assignment) => { this.append_spread_assignment(spread_assignment, { property_name: context.property_name, spread_binding: context.object_binding }); return true; },
-			() => false,
-		);
-		if (spread) {
+	private append_object_property(request: NestedObjectPropertyRequest): boolean {
+		if (this.append_spread_property(request)) {
 			return false;
 		}
-		const has_matching_key = this._properties.property_key(property) === context.property_name;
-		if (!has_matching_key) {
+		if (this._properties.property_key(request.property) !== request.context.property_name) {
 			return false;
 		}
-		this._typescript.expression_shape.property_assignment(property).visit(
-			(assignment) => this.append_nested_value(assignment.initializer, context.object_binding),
+		this._typescript.expression_shape.property_assignment(request.property).visit(
+			(assignment) => this.append_nested_value(assignment.initializer, request.context.object_binding),
 			() => undefined,
 		);
 		return true;
+	}
+
+	/** Responsibilities: _spread property collection_. **/
+	private append_spread_property(request: NestedObjectPropertyRequest): boolean {
+		return this._typescript.expression_shape.spread_assignment(request.property).visit(
+			(spread_assignment) => {
+				this.append_spread_assignment(spread_assignment, {
+					property_name: request.context.property_name,
+					spread_binding: request.context.object_binding,
+				});
+				return true;
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _binding element expression collection_. **/

@@ -1,7 +1,5 @@
-import { AstPythonImport } from "src/types";
 import { PYTHON_ABSTRACT_METHOD } from "src/constants";
 import { PYTHON_RULE_IDS } from "src/linting/constants";
-import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { SimpleViolationGroup, StructuralDeclarationKind } from "src/model_types";
 import type { PythonArchitectureContract } from "src/python_protocols";
@@ -15,6 +13,8 @@ import type {
 	AliasNameQuery,
 } from "src/rules/python/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstPythonImport } from "src/types";
+import type { AstClassNode } from "src/types";
 /** Responsibilities: _contract shape analysis_, _class design diagnostics_. **/
 export class PythonArchitecture implements PythonArchitectureContract {
 	private readonly _empty_contract_rule: string;

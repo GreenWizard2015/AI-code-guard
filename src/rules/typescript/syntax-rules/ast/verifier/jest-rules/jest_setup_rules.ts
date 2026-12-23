@@ -6,13 +6,19 @@ import {
 	MAX_FUNCTION_LINES,
 } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { JestExpressionIdentityContract } from "src/model/protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { JestExpressionIdentityContract } from "src/model/protocols";
+import type {
+	JestSetupRulesAstAdapters,
+	JestSetupRulesOptions,
+} from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type { JestSetupRulesContract, JestSuiteCollectorContract, JestTestSizeContract } from "src/testing_protocols";
-import type { JestSetupRulesAstAdapters, JestSetupRulesOptions } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
-import type { TypeScriptAstControlStatementAdapterProtocol, TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _duplicate setup detection_, _fixture complexity analysis_. **/
@@ -113,9 +119,7 @@ export class JestSetupRules implements JestSetupRulesContract {
 	}
 
 	/** Responsibilities: _setup rule initialization_. **/
-	public constructor(
-		options: JestSetupRulesOptions,
-	) {
+	public constructor(options: JestSetupRulesOptions) {
 		this._suite_collector = options.suite_collector;
 		this._test_size = options.test_size;
 		this._file = options.file;

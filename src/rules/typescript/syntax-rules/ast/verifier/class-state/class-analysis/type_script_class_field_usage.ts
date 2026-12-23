@@ -60,11 +60,17 @@ export class TypeScriptClassFieldUsage implements TypeScriptClassFieldAnalysisCo
 	private binding_scope(declaration: ts.VariableDeclaration): ts.Node {
 		let current: ts.Node | undefined = declaration.parent;
 		while (current !== undefined) {
-			const function_scope = this._typescript.callable_declaration.function_like(current).visit(() => true, () => false);
+			const function_scope = this._typescript.callable_declaration.function_like(current).visit(
+				() => true,
+				() => false,
+			);
 			if (function_scope) {
 				return current;
 			}
-			const class_scope = this._typescript.declaration_structure.class_like(current).visit(() => true, () => false);
+			const class_scope = this._typescript.declaration_structure.class_like(current).visit(
+				() => true,
+				() => false,
+			);
 			if (class_scope) {
 				return current;
 			}
@@ -108,7 +114,10 @@ export class TypeScriptClassFieldUsage implements TypeScriptClassFieldAnalysisCo
 		if (this._declarations.members.is_variable_declaration(parent) && parent.name === identifier) {
 			return true;
 		}
-		return this._typescript.expression_shape.property_assignment(parent).visit((assignment) => assignment.name === identifier, () => false);
+		return this._typescript.expression_shape.property_assignment(parent).visit(
+			(assignment) => assignment.name === identifier,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _AST node traversal_. **/
@@ -143,14 +152,17 @@ export class TypeScriptClassFieldUsage implements TypeScriptClassFieldAnalysisCo
 	/** Responsibilities: _assignment target recognition_. **/
 	private direct_assignment_target(node: ts.PropertyAccessExpression): boolean {
 		const parent = node.parent;
-		return this._typescript.expression_construction.binary_expression(parent).visit((assignment) => {
+		return this._typescript.expression_construction.binary_expression(parent).visit(
+			(assignment) => {
 				if (assignment.left !== node) {
 					return false;
 				}
 				const direct_field = node.expression.kind === ts.SyntaxKind.ThisKeyword;
 				const plain_assignment = assignment.operatorToken.kind === ts.SyntaxKind.EqualsToken;
 				return direct_field && plain_assignment;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _class field analysis initialization_. **/

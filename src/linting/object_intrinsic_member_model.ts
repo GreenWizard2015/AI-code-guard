@@ -4,14 +4,14 @@ import { DynamicObjectMemberAliases } from "src/parser/typescript-aliases/member
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { DynamicObjectMemberAliasesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _Object prototype member identity_, _prototype string operation identity_. **/
 export class ObjectIntrinsicMemberModel {
@@ -38,7 +38,10 @@ export class ObjectIntrinsicMemberModel {
 			return key.text;
 		}
 		const template = this._string_literals.static_template({ node: key });
-		const template_text = template.map((node) => node.text, () => undefined);
+		const template_text = template.map(
+			(node) => node.text,
+			() => undefined,
+		);
 		if (template_text !== undefined) {
 			return template_text;
 		}

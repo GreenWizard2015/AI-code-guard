@@ -33,11 +33,7 @@ export class JestExecutionRegion {
 	}
 
 	/** Responsibilities: _execution region initialization_. **/
-	public constructor(
-		root: ts.Node,
-		consumer: CallableJestExecutionConsumer,
-		adapters: JestAsyncAdapters,
-	) {
+	public constructor(root: ts.Node, consumer: CallableJestExecutionConsumer, adapters: JestAsyncAdapters) {
 		this._root = root;
 		this._consumer = consumer;
 		this._adapters = adapters;

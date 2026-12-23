@@ -1,7 +1,8 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
 import { DYNAMIC_RUNTIME_USAGE } from "src/parser/internals/constants";
-import { TypeScriptStringKeyNameCollection } from "src/parser/typescript-aliases/type_script_string_key_name_collection";
 import type { TypeScriptStringKeyNameCollectionContract } from "src/parser/typescript-aliases/protocols";
+import { TypeScriptStringKeyNameCollection } from "src/parser/typescript-aliases/type_script_string_key_name_collection";
 import { DynamicRuntimeMembers } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/dynamic_runtime_members";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
@@ -9,11 +10,10 @@ import type {
 	DynamicRuntimeUsageContract,
 	DynamicRuntimeUsageRequest,
 } from "src/runtime_protocols";
-import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _dynamic runtime access detection_, _diagnostic candidate reporting_. **/
@@ -34,16 +34,13 @@ export class DynamicRuntimeUsage implements DynamicRuntimeUsageContract, ASTSour
 
 	/** Responsibilities: _Unicode sequence translation_. **/
 	private decode_escapes(escaped_text: string): string {
-		return escaped_text.replace(
-			/\\u(?:([0-9a-f]{4})|\{([0-9a-f]+)\})/giu,
-			(escape, fixed_hex, braced_hex) => {
-				const code_point = Number.parseInt(fixed_hex ?? braced_hex ?? "", 16);
-				if (code_point > 0x7f) {
-					return escape;
-				}
-				return String.fromCharCode(code_point);
-			},
-		);
+		return escaped_text.replace(/\\u(?:([0-9a-f]{4})|\{([0-9a-f]+)\})/giu, (escaped_sequence, fixed_hex, braced_hex) => {
+			const code_point = Number.parseInt(fixed_hex ?? braced_hex ?? "", 16);
+			if (code_point > 0x7f) {
+				return escaped_sequence;
+			}
+			return String.fromCharCode(code_point);
+		});
 	}
 
 	/** Responsibilities: _string key binding names_. **/
@@ -58,10 +55,25 @@ export class DynamicRuntimeUsage implements DynamicRuntimeUsageContract, ASTSour
 		return collection;
 	}
 
+	/** Responsibilities: _invoked element access_. **/
+	private invoked_element_access(element_access: ts.ElementAccessExpression): boolean {
+		const parent = element_access.parent;
+		if (this._expression_shape.is_call_expression(parent)) {
+			return parent.expression === element_access;
+		}
+		if (this._expression_shape.is_new_expression(parent)) {
+			return parent.expression === element_access;
+		}
+		return false;
+	}
+
 	/** Responsibilities: _string key access detection_. **/
 	private uses_string_key(request: DynamicRuntimeUsageRequest): boolean {
 		const { node, source_file } = request;
 		if (!this._expression_shape.is_element_access(node)) {
+			return false;
+		}
+		if (this.invoked_element_access(node)) {
 			return false;
 		}
 		if (this.invocation_receiver(node.expression)) {

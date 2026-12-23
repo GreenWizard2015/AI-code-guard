@@ -1,15 +1,15 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import type { RuleContextContract } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { NamingSupport } from "src/rules/naming_support";
+import type { NamingIndexAnalysisContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
 import { TypeScriptNamingCandidateEligibility } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/type_script_naming_candidate_eligibility";
 import { TypeScriptNamingCandidates } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/type_script_naming_candidates";
 import { TypeScriptNamingCandidateKind } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/naming/types";
-import type { NamingIndexAnalysisContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
-import type { RuleContextContract } from "src/linting/types";
-import type { NamingMatches, NamingScope } from "src/typescript_analysis_types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { NamingMatches, NamingScope } from "src/typescript_analysis_types";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _declaration naming diagnostics_, _numeric identifier diagnostics_. **/
 export class TypeScriptNamingRules implements ASTSourceRuleContract {

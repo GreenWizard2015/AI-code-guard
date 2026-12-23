@@ -5,12 +5,7 @@ import ts from "typescript";
 
 describe("TypeScript this receiver", () => {
 	test("detects static modifiers on class members", () => {
-		const source = ts.createSourceFile(
-			"service.ts",
-			"class Service { static run() {} }",
-			ts.ScriptTarget.Latest,
-			true,
-		);
+		const source = ts.createSourceFile("service.ts", "class Service { static run() {} }", ts.ScriptTarget.Latest, true);
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
 		const adapter = ast_adapters.compiler.modifiers;
@@ -36,12 +31,7 @@ describe("TypeScript this receiver", () => {
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
 		const modifier_adapter = ast_adapters.compiler.modifiers;
-		const receiver = new TypeScriptThisReceiver(
-			source,
-			new Map<string, string>(),
-			ast_adapters,
-			modifier_adapter,
-		);
+		const receiver = new TypeScriptThisReceiver(source, new Map<string, string>(), ast_adapters, modifier_adapter);
 		let owner = "";
 		const class_node = source.statements.find(ts.isClassDeclaration);
 		if (class_node !== undefined) {
@@ -64,12 +54,7 @@ describe("TypeScript this receiver", () => {
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
 		const modifier_adapter = ast_adapters.compiler.modifiers;
-		const receiver = new TypeScriptThisReceiver(
-			source,
-			new Map<string, string>(),
-			ast_adapters,
-			modifier_adapter,
-		);
+		const receiver = new TypeScriptThisReceiver(source, new Map<string, string>(), ast_adapters, modifier_adapter);
 		let owner = "";
 		const class_node = source.statements.find(ts.isClassDeclaration);
 		if (class_node !== undefined) {

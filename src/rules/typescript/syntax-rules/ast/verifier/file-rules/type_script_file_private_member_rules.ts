@@ -13,11 +13,34 @@ import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 /** Responsibilities: _private member ownership_, _cross-owner access boundaries_. **/
 export class TypeScriptFilePrivateMemberRules implements ASTSourceRuleContract {
 	private readonly _analysis_assembly: TypeScriptFilePrivateMemberAnalysisAssembly;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
+
+	/** Responsibilities: _private access candidate classification_. **/
+	private is_access_candidate(node: ts.Node): boolean {
+		const is_class = this._typescript.declaration_structure.class_like(node).visit(
+			() => true,
+			() => false,
+		);
+		if (is_class) {
+			return true;
+		}
+		const is_property = this._typescript.expression_shape.property_access_expression(node).visit(
+			() => true,
+			() => false,
+		);
+		if (is_property) {
+			return true;
+		}
+		return this._typescript.expression_construction.element_access_expression(node).visit(
+			() => true,
+			() => false,
+		);
+	}
 
 	/** Responsibilities: _private access verifier initialization_. **/
 	public constructor(
@@ -33,23 +56,9 @@ export class TypeScriptFilePrivateMemberRules implements ASTSourceRuleContract {
 		);
 	}
 
-	/** Responsibilities: _private member eligibility_. **/
-	public active_for(source_code: string): boolean {
-		return source_code.includes("class");
-	}
-
 	/** Responsibilities: _private member access policy_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		const { node } = request;
-		if (this._typescript.declaration_structure.class_like(node).visit(() => true, () => false)) {
-			this._analysis_assembly.append_node(request);
-			return;
-		}
-		if (this._typescript.expression_shape.property_access_expression(node).visit(() => true, () => false)) {
-			this._analysis_assembly.append_node(request);
-			return;
-		}
-		if (this._typescript.expression_construction.element_access_expression(node).visit(() => true, () => false)) {
+		if (this.is_access_candidate(request.node)) {
 			this._analysis_assembly.append_node(request);
 		}
 	}
@@ -71,5 +80,10 @@ export class TypeScriptFilePrivateMemberRules implements ASTSourceRuleContract {
 					});
 			});
 		});
+	}
+
+	/** Responsibilities: _private member eligibility_. **/
+	public active_for(source_code: string): boolean {
+		return source_code.includes("class");
 	}
 }

@@ -1,6 +1,6 @@
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _dynamic member name resolution_, _dynamic member owner extraction_. **/
 export class DynamicRuntimeMemberExpressions {

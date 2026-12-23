@@ -1,10 +1,10 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { describe, expect, test } from "@jest/globals";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { CallableReferenceMatcherScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_matcher_scenario";
 import { CallableReferenceReplacementScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_reference_replacement_scenario";
 import { CallableOwnerReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable-owner-reference-scenario";
@@ -78,7 +78,9 @@ describe("callable owner reference index", () => {
 		if (target_owners !== undefined) {
 			const owner_references = target_owners.get("Worker");
 			if (owner_references !== undefined) {
-				target_a_count = owner_references.filter((reference) => reference.reference.target_file === "target-a.ts").length;
+				target_a_count = owner_references.filter(
+					(reference) => reference.reference.target_file === "target-a.ts",
+				).length;
 			}
 		}
 		expect(target_a_count).toBe(2);
@@ -98,7 +100,9 @@ describe("callable owner reference index", () => {
 		if (target_owners !== undefined) {
 			const owner_references = target_owners.get("Worker");
 			if (owner_references !== undefined) {
-				target_b_count = owner_references.filter((reference) => reference.reference.target_file === "target-b.ts").length;
+				target_b_count = owner_references.filter(
+					(reference) => reference.reference.target_file === "target-b.ts",
+				).length;
 			}
 		}
 		expect(target_b_count).toBe(1);

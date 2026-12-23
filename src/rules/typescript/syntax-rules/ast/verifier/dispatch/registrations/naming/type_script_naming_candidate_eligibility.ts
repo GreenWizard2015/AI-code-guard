@@ -34,9 +34,6 @@ export class TypeScriptNamingCandidateEligibility implements TypeScriptNamingCan
 
 	/** Responsibilities: _API predicate eligibility_. **/
 	private api_candidate(api_declaration: ts.Node): boolean {
-		if (this._external_ast_protocols.api_protocol_member(api_declaration)) {
-			return false;
-		}
 		const source_uses_typescript = this._external_ast_protocols.imports_typescript(api_declaration.getSourceFile());
 		if (this._external_ast_delegates.external_api_delegate(api_declaration, source_uses_typescript)) {
 			return false;

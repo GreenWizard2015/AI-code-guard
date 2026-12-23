@@ -1,5 +1,5 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("TypeScriptAstFile metrics", () => {

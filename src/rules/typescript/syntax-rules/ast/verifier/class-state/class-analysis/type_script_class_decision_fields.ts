@@ -1,7 +1,13 @@
-import type { TypeScriptAstAdapterDependencies, TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol, TypeScriptModuleStatementAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type {
+	TypeScriptModuleExpressionConstructionAdapterProtocol,
+	TypeScriptModuleStatementAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type {
 	TypeScriptClassDecisionFieldIndex,
 	TypeScriptClassDecisionFieldsContract,
@@ -36,36 +42,68 @@ export class TypeScriptClassDecisionFields implements TypeScriptClassDecisionFie
 	}
 
 	/** Responsibilities: _decision statement conditions_. **/
-	private decision_statement_expressions(node: ts.Node): ts.Node[] {
-		if (this._control_statements.is_if_statement(node)) {
-			return [node.expression];
+	private decision_statement_expressions(statement_candidate: ts.Node): ts.Node[] {
+		if (this._control_statements.is_if_statement(statement_candidate)) {
+			return [statement_candidate.expression];
 		}
-		if (this._control_statements.is_switch_statement(node)) {
-			return [node.expression];
+		if (this._control_statements.is_switch_statement(statement_candidate)) {
+			return [statement_candidate.expression];
 		}
-		return this._statements.while_statement(node).visit((statement) => [statement.expression], () =>
-				this._statements.post_condition_loop(node).visit((statement) => [statement.expression], () => []));
+		return this._statements.while_statement(statement_candidate).visit(
+			(statement) => [statement.expression],
+			() =>
+				this._statements.post_condition_loop(statement_candidate).visit(
+					(statement) => [statement.expression],
+					() => [],
+				),
+		);
+	}
+
+	/** Responsibilities: _for-loop decision condition_. **/
+	private for_condition(statement: ts.ForStatement): ts.Node[] {
+		if (statement.condition === undefined) {
+			return [];
+		}
+		return [statement.condition];
+	}
+
+	/** Responsibilities: _boolean binary decision condition_. **/
+	private boolean_expression(binary: ts.BinaryExpression): ts.Node[] {
+		if (!this.boolean_operator(binary.operatorToken.kind)) {
+			return [];
+		}
+		return [binary];
+	}
+
+	/** Responsibilities: _expression decision conditions_. **/
+	private expression_decision_expressions(expression_candidate: ts.Node): ts.Node[] {
+		const conditional = this._expressions.conditional_expression(expression_candidate).visit(
+			(conditional_expression) => [conditional_expression.condition],
+			() => [],
+		);
+		if (conditional.length > 0) {
+			return conditional;
+		}
+		const loop = this._statements.for_statement(expression_candidate).visit(
+			(for_statement) => this.for_condition(for_statement),
+			() => [],
+		);
+		if (loop.length > 0) {
+			return loop;
+		}
+		return this._expressions.binary_expression(expression_candidate).visit(
+			(binary) => this.boolean_expression(binary),
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _decision conditions_. **/
-	private decision_expressions(node: ts.Node): ts.Node[] {
-		const statement_expressions = this.decision_statement_expressions(node);
+	private decision_expressions(candidate_node: ts.Node): ts.Node[] {
+		const statement_expressions = this.decision_statement_expressions(candidate_node);
 		if (statement_expressions.length > 0) {
 			return statement_expressions;
 		}
-		return this._expressions.conditional_expression(node).visit((conditional) => [conditional.condition], () =>
-				this._statements.for_statement(node).visit((statement) => {
-						if (statement.condition === undefined) {
-							return [];
-						}
-						return [statement.condition];
-					}, () =>
-						this._expressions.binary_expression(node).visit((binary) => {
-								if (!this.boolean_operator(binary.operatorToken.kind)) {
-									return [];
-								}
-								return [binary];
-							}, () => [])));
+		return this.expression_decision_expressions(candidate_node);
 	}
 
 	/** Responsibilities: _class field references_. **/

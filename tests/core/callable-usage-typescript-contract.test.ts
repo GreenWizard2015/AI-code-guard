@@ -16,14 +16,25 @@ import { describe, expect, test } from "@jest/globals";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { TestFixture } from "tests/core/test-fixture";
 
-
 describe("coding-lint callable usage - typed ownership", () => {
 	test("counts protocol-injected production calls while retaining unused method findings", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"cache_contract.ts": [
 					"export interface FakeObjectCacheContract {",
@@ -36,11 +47,7 @@ describe("coding-lint callable usage - typed ownership", () => {
 					"  clear(_context: object): void {}",
 					"}",
 				].join("\n"),
-				"unused_cache_helper.ts": [
-					"export class UnusedCacheHelper {",
-					"  purge(): void {}",
-					"}",
-				].join("\n"),
+				"unused_cache_helper.ts": ["export class UnusedCacheHelper {", "  purge(): void {}", "}"].join("\n"),
 				"object_return_analysis.ts": [
 					"import type { FakeObjectCacheContract } from './cache_contract';",
 					"export class ObjectReturnAnalysis {",
@@ -64,11 +71,23 @@ describe("coding-lint callable usage - typed ownership", () => {
 		expect(messages.some((message) => message.includes('"UnusedCacheHelper.purge"'))).toBe(true);
 	});
 	test("counts methods called through an imported state-holder type", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"state.ts": [
 					"export class StateData {",

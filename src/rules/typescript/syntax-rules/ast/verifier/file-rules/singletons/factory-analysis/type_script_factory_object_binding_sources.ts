@@ -66,13 +66,15 @@ export class TypeScriptFactoryObjectBindingSources implements TypeScriptFactoryO
 	private property_value_source(property: ts.ObjectLiteralElementLike): string {
 		return this._typescript.expression_shape.shorthand_property_assignment(property).visit(
 			(shorthand) => shorthand.name.text,
-			() => this._typescript.expression_shape.property_assignment(property).visit(
-				(assignment) => this._typescript.syntax.identifier(assignment.initializer).visit(
-					(identifier) => identifier.text,
+			() =>
+				this._typescript.expression_shape.property_assignment(property).visit(
+					(assignment) =>
+						this._typescript.syntax.identifier(assignment.initializer).visit(
+							(identifier) => identifier.text,
+							() => "",
+						),
 					() => "",
 				),
-				() => "",
-			),
 		);
 	}
 

@@ -38,7 +38,10 @@ export class AstDeclarationLookup implements AstDeclarationLookupContract {
 		if (!this.found()) {
 			return false;
 		}
-		return this._typescript.member_declaration.type_alias_declaration(this.value()).visit(() => true, () => false);
+		return this._typescript.member_declaration.type_alias_declaration(this.value()).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _interface declaration classification_. **/
@@ -46,6 +49,9 @@ export class AstDeclarationLookup implements AstDeclarationLookupContract {
 		if (!this.found()) {
 			return false;
 		}
-		return this._typescript.callable_declaration.interface_declaration(this.value()).visit(() => true, () => false);
+		return this._typescript.callable_declaration.interface_declaration(this.value()).visit(
+			() => true,
+			() => false,
+		);
 	}
 }

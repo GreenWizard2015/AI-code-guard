@@ -3,13 +3,13 @@ import type {
 	TestFixtureCallbackUsageContract,
 	TestFixtureCallbackUsageOptions,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/production-usage/types";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _TestFixture request callbacks_, _lint-call classification_. **/
 export class TestFixtureCallbackUsage implements TestFixtureCallbackUsageContract {
@@ -66,7 +66,10 @@ export class TestFixtureCallbackUsage implements TestFixtureCallbackUsageContrac
 		while (true) {
 			if (this._callable_declarations.is_function_like(current)) {
 				const executable = this._callable_declarations.executable_function_like(current);
-				const declaration = executable.evaluate(() => undefined, (function_declaration) => function_declaration);
+				const declaration = executable.evaluate(
+					() => undefined,
+					(function_declaration) => function_declaration,
+				);
 				if (declaration !== undefined) {
 					return declaration;
 				}
@@ -115,7 +118,10 @@ export class TestFixtureCallbackUsage implements TestFixtureCallbackUsageContrac
 	}
 
 	/** Responsibilities: _configuration callback parameter matching_. **/
-	private first_parameter_matches(request_function: ts.FunctionLikeDeclaration, config_receiver: ts.Identifier): boolean {
+	private first_parameter_matches(
+		request_function: ts.FunctionLikeDeclaration,
+		config_receiver: ts.Identifier,
+	): boolean {
 		for (const parameter of request_function.parameters) {
 			if (!this._expression_shape.is_identifier(parameter.name)) {
 				return false;

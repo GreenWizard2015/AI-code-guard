@@ -1,12 +1,12 @@
-import type { AstCodingIssue } from "src/types";
 import { RULE_DATA_BY_ID } from "constants/constants";
 import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract, ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName, TestPathKind } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstCodingIssue } from "src/types";
+import { RuleParameterName, TestPathKind } from "src/types";
 
 /** Responsibilities: _Python AST issue diagnostics_, _test issue filtering_. **/
 export class PythonCodingIssueDiagnostics {
@@ -40,9 +40,7 @@ export class PythonCodingIssueDiagnostics {
 	}
 
 	/** Responsibilities: _special issue materialization_. **/
-	private append_special_issue(
-		special_issue: AstCodingIssue,
-	): ViolationContract[] {
+	private append_special_issue(special_issue: AstCodingIssue): ViolationContract[] {
 		if (special_issue.kind === RULE_IDS.test_order_dependency) {
 			const rule = new DiagnosticRule(special_issue.kind);
 			return [this.append_named_issue(rule, special_issue, RuleParameterName.Name)];
@@ -120,9 +118,8 @@ export class PythonCodingIssueDiagnostics {
 	public ast_issue_diagnostics(issues: readonly AstCodingIssue[]): ViolationContract[] {
 		const diagnostics: ViolationContract[] = [];
 		for (const coding_issue of issues) {
-			const issue_diagnostics = this._stage_timer.measure(
-				`rule.${coding_issue.kind}.python.postprocess`,
-				() => this.append_issue(coding_issue),
+			const issue_diagnostics = this._stage_timer.measure(`rule.${coding_issue.kind}.python.postprocess`, () =>
+				this.append_issue(coding_issue),
 			);
 			diagnostics.push(...issue_diagnostics);
 		}

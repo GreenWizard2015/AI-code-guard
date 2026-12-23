@@ -1,6 +1,6 @@
-import ts from "typescript";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _compiler syntax classification_, _variable and assignment semantics_. **/
 export class TypeScriptCompilerSemanticsAdapter implements TypeScriptCompilerSemanticsAdapterProtocol {

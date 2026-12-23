@@ -1,10 +1,10 @@
-import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { RULE_LANGUAGE_BY_ID } from "constants/constants";
+import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { PERFORMANCE_DOCUMENT_NAME, REPORT_DOCUMENT_NAME } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskReportingWorkspaceContract } from "src/task_protocols";
 import type { TaskWorkspaceDocument } from "src/task_types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _task document ownership_, _workspace lifecycle_. **/
 export class TaskWorkspace implements TaskReportingWorkspaceContract {

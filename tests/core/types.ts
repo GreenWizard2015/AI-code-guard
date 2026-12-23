@@ -1,14 +1,14 @@
-import type { AstClassField, AstStatementNode, AstTypedArgument, NamedLine } from "src/types";
+import type { ProjectContextAdapters } from "src/core/context/types";
 import type { LintRunConfiguration } from "src/core/lint_run_configuration";
 import type { TaskReviewAgent } from "src/core/support/task/reporting/workspace/review/task_review_agent";
+import type { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import type { LintReportMode, LintReportOptions } from "src/lint_execution_types";
 import type { SourceFileAst } from "src/linting/orchestration/runtime/file_linting/source_file_ast";
-import type { AstArgumentUse } from "src/types";
-import type { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { ProjectContextAdapters } from "src/core/context/types";
+import type { AstClassField, AstStatementNode, AstTypedArgument, NamedLine } from "src/types";
+import type { AstArgumentUse } from "src/types";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { TestDataFactory } from "tests/core/test-data-factory";
 import type ts from "typescript";
@@ -61,6 +61,11 @@ export type SharedParameterInputs = {
 export type Fixture = { root: string; paths: string[]; source_texts: ReadonlyMap<string, string> };
 export type FixtureFileEntry = { file: string; text: string };
 export type ProjectDiagnostic = { readonly file: string; readonly rule_id: string };
+export type ParenthesizedInitializerLocations = {
+	finding_1: string;
+	finding_2: string;
+	finding_3: string;
+};
 type FixtureCallableShape = {
 	name: string;
 	start: number;

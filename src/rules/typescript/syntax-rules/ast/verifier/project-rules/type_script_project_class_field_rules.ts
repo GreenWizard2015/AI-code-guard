@@ -1,5 +1,6 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { TEST_PATH_SUFFIXES, TYPESCRIPT_LANGUAGE } from "src/constants";
+import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptContextClassFieldAnalysis } from "src/model/typescript/type_script_context_class_field_analysis";
 import type { ViolationContract } from "src/reporting_protocols";
 import { ClassReferenceMetric } from "src/rules/classes/class_reference_metric";
@@ -8,10 +9,9 @@ import type {
 	ProjectRuleResultCacheContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _project TypeScript class-field diagnostics_, _class-reference metrics_. **/
 export class TypeScriptProjectClassFieldRules implements ASTSourceRuleContract {

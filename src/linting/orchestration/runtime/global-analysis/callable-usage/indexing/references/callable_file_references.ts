@@ -1,4 +1,8 @@
-import type { CallableReferencesByNameContract, OwnedReferencesByKind, SharedCallableKind } from "src/analysis/metrics/types";
+import type {
+	CallableReferencesByNameContract,
+	OwnedReferencesByKind,
+	SharedCallableKind,
+} from "src/analysis/metrics/types";
 import type { AstCallableReference } from "src/types";
 
 /** Responsibilities: _named callable references_, _owned callable references_. **/

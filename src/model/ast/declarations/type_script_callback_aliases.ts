@@ -1,5 +1,4 @@
 import type { TypeScriptCallbackAliasesContract } from "src/model/protocols";
-import type { CallbackKind } from "src/types";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstExpressionAdapterDependencies,
@@ -9,6 +8,7 @@ import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
+import type { CallbackKind } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _callback alias source lookup_, _callback kind resolution_. **/

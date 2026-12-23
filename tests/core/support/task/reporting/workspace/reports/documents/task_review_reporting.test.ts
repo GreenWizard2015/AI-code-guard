@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import type { ViolationContract } from "src/reporting_protocols";

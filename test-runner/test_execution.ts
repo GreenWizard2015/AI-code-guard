@@ -1,7 +1,5 @@
 import type { QualityCheckRunnerContract } from "src/task_types";
-import {
-	PACKAGE_MANAGER,
-} from "test-runner/constants";
+import { PACKAGE_MANAGER } from "test-runner/constants";
 import { QualityCheckProcess } from "test-runner/quality_check_process";
 import { TestRunnerArguments } from "test-runner/test_runner_arguments";
 import { TestSuiteExecution } from "test-runner/test_suite_execution";

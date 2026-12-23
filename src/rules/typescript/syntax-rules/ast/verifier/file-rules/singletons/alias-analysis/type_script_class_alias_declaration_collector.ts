@@ -35,6 +35,38 @@ export class TypeScriptClassAliasDeclarationCollector {
 		return changed;
 	}
 
+	/** Responsibilities: _class alias target resolution_. **/
+	private alias_target(initializer: ts.Expression): string {
+		return this._typescript.syntax
+			.identifier(this._expression_names.unwrap_transparent_expression(initializer))
+			.visit(
+				(identifier) => identifier.text,
+				() => this._namespace_aliases.target(this._expression_names.unwrap_transparent_expression(initializer)),
+			);
+	}
+
+	/** Responsibilities: _class alias name registration_. **/
+	private register_alias(name: string, initializer: ts.Expression): boolean {
+		const target = this.alias_target(initializer);
+		if (target.length === 0 || this._names.has(name)) {
+			return false;
+		}
+		const initializer_is_identifier = this._typescript.syntax.identifier(
+			this._expression_names.unwrap_transparent_expression(initializer),
+		).visit(
+			() => true,
+			() => false,
+		);
+		if (!initializer_is_identifier) {
+			this._names.add(target);
+		}
+		if (!this._names.has(target)) {
+			return false;
+		}
+		this._names.add(name);
+		return true;
+	}
+
 	/** Responsibilities: _alias collection dependencies_. **/
 	public constructor(request: TypeScriptClassAliasDeclarationCollectorRequest) {
 		this._names = request.names;
@@ -51,25 +83,10 @@ export class TypeScriptClassAliasDeclarationCollector {
 		if (initializer === undefined) {
 			return false;
 		}
-		return this._typescript.syntax.identifier(declaration.name).visit((name) => {
-				const unwrapped_initializer = this._expression_names.unwrap_transparent_expression(initializer);
-				const target = this._typescript.syntax.identifier(unwrapped_initializer).visit(
-					(identifier) => identifier.text,
-					() => this._namespace_aliases.target(unwrapped_initializer),
-				);
-				if (target.length === 0 || this._names.has(name.text)) {
-					return false;
-				}
-				const initializer_is_identifier = this._typescript.syntax.identifier(unwrapped_initializer).visit(() => true, () => false);
-				if (!initializer_is_identifier) {
-					this._names.add(target);
-				}
-				if (!this._names.has(target)) {
-					return false;
-				}
-				this._names.add(name.text);
-				return true;
-			}, () => false);
+		return this._typescript.syntax.identifier(declaration.name).visit(
+			(name) => this.register_alias(name.text, initializer),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _transitive class alias registration_. **/

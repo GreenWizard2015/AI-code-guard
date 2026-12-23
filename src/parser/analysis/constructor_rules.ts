@@ -3,12 +3,12 @@ import type {
 	ConstructorRulesContract,
 } from "src/parser/analysis/protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstControlStatementAdapterProtocol,
 	TypeScriptAstLoopStatementAdapterProtocol,
 } from "src/type_script_ast_statement_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _constructor statement policy_, _decision memoization_. **/
 export class ConstructorRules implements ConstructorRulesContract {

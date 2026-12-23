@@ -1,7 +1,7 @@
 import { JEST_ANY, JEST_INSTANCE, JEST_SHAPES } from "src/constants";
+import type { JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 

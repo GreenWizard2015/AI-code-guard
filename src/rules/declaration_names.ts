@@ -1,4 +1,3 @@
-import { NamedLine } from "src/types";
 import {
 	ADAPTER_PROTOCOL_SUFFIX,
 	MODULE_INTERFACE_KIND,
@@ -6,10 +5,11 @@ import {
 	PROTOCOL_NAME_PREFIX,
 } from "src/constants";
 import { CONTRACT_SUFFIX } from "src/constants";
-import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { NamedLine } from "src/types";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _declaration naming_, _contract name validation_. **/
 export class DeclarationNames {

@@ -16,7 +16,7 @@ export class DictionaryReturns implements ASTSourceRuleContract {
 	private append_return(node: ts.Node, context: RuleContextContract): void {
 		context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.typescript_dictionary_return}`, () => {
 			this._typescript.callable_declaration.function_like(node).visit(
-				 (callable) => {
+				(callable) => {
 					if (callable.type === undefined) {
 						return;
 					}
@@ -30,7 +30,7 @@ export class DictionaryReturns implements ASTSourceRuleContract {
 						context.for_node(callable).append_rule(RULE_IDS.typescript_dictionary_return);
 					}
 				},
-				 () => undefined,
+				() => undefined,
 			);
 		});
 	}

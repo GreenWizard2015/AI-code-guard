@@ -1,7 +1,7 @@
 import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
+import type { JestAsyncAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { JestBindingIndexContract } from "src/testing_protocols";
 import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { JestAsyncAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
@@ -125,10 +125,14 @@ export class JestModuleState {
 	/** Responsibilities: _module state mutations_. **/
 	public mutations(module_scope: ts.Node): ReadonlySet<string> {
 		const mutations = new Set<string>();
-		const region = new JestExecutionRegion(module_scope, (current) => {
-			this.append_assignment_mutation(mutations, current);
-			this.append_call_mutation(mutations, current);
-		}, this._adapters);
+		const region = new JestExecutionRegion(
+			module_scope,
+			(current) => {
+				this.append_assignment_mutation(mutations, current);
+				this.append_call_mutation(mutations, current);
+			},
+			this._adapters,
+		);
 		region.visit();
 		return mutations;
 	}

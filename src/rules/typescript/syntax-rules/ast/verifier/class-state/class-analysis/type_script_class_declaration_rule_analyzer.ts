@@ -1,14 +1,17 @@
 import { RULE_IDS } from "src/linting/constants";
-import { TypeScriptClassMemberPolicy } from "src/model/typescript/type_script_class_member_policy";
 import type { RuleContextContract } from "src/linting/types";
+import { TypeScriptClassMemberPolicy } from "src/model/typescript/type_script_class_member_policy";
+import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
+import type { ClassDeclarationOptions } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/types";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptBuiltinMutationContract,
 	TypeScriptClassDeclarationPredicatesContract,
 } from "src/typescript_runtime_protocols";
-import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
-import type { TypeScriptAstAdapterDependencies, TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { ClassDeclarationOptions } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _class declaration rules_, _field policy rules_. **/
 export class TypeScriptClassDeclarationRuleAnalyzer {
@@ -20,20 +23,51 @@ export class TypeScriptClassDeclarationRuleAnalyzer {
 	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
+	/** Responsibilities: _static callable member classification_. **/
+	private static_callable_member(): boolean {
+		return this._typescript.callable_declaration.method_declaration(this._node).visit(
+			() => true,
+			() => this.static_accessor_member(),
+		);
+	}
+
+	/** Responsibilities: _static accessor classification_. **/
+	private static_accessor_member(): boolean {
+		const is_getter =
+			this._typescript.callable_declaration.getter_declaration(this._node).visit(
+				() => true,
+				() => false,
+			);
+		if (is_getter) {
+			return true;
+		}
+		return (
+			this._typescript.callable_declaration.setter_declaration(this._node).visit(
+				() => true,
+				() => false,
+			)
+		);
+	}
+
+	/** Responsibilities: _static property member classification_. **/
+	private static_property_member(): boolean {
+		if (
+			this._typescript.member_declaration.property_declaration(this._node).visit(
+				() => true,
+				() => false,
+			)
+		) {
+			return true;
+		}
+		return false;
+	}
+
 	/** Responsibilities: _static member rule identification_. **/
 	private static_rule_id(): string {
-		if (this._typescript.callable_declaration.method_declaration(this._node).visit(() => true, () => false)) {
+		if (this.static_callable_member()) {
 			return RULE_IDS.typescript_static_method;
 		}
-		if (this._typescript.callable_declaration.getter_declaration(this._node).visit(() => true, () => false)) {
-			return RULE_IDS.typescript_static_method;
-		}
-		if (this._typescript.callable_declaration.setter_declaration(this._node).visit(() => true, () => false)) {
-			return RULE_IDS.typescript_static_method;
-		}
-		if (
-			this._typescript.member_declaration.property_declaration(this._node).visit(() => true, () => false)
-		) {
+		if (this.static_property_member()) {
 			return RULE_IDS.typescript_static_field;
 		}
 		return "";
@@ -129,11 +163,7 @@ export class TypeScriptClassDeclarationRuleAnalyzer {
 	/** Responsibilities: _field policy rules_. **/
 	public field_rule_ids(field_rule_ids: string[]): void {
 		const context = this._context;
-		const policy = new TypeScriptClassMemberPolicy(
-			this._node,
-			context.state().source.path_kinds,
-			this._ast_adapters,
-		);
+		const policy = new TypeScriptClassMemberPolicy(this._node, context.state().source.path_kinds, this._ast_adapters);
 		const timer = context.state().analysis.stage_timer;
 		const state = timer.measure("typescript.class-member-policy", () => policy.state());
 		if (timer.measure(`rule.${RULE_IDS.typescript_explicit_visibility}`, () => state.requires_explicit_visibility)) {

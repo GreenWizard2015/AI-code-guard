@@ -1,15 +1,15 @@
+import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "constants/constants";
 import { DocumentationExampleEvaluation } from "documentation_validation/examples/documentation_example_evaluation";
+import type { DocumentationExampleGroupOptions } from "documentation_validation/examples/types";
 import type { DocumentationLanguage } from "documentation_validation/types";
 import type {
 	DocumentationExample,
 	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
-	ExampleResult,
 	ExampleKind,
+	ExampleResult,
 	RuleDocumentationDocument,
 } from "documentation_validation/types";
-import { LANGUAGE_NEUTRAL_RULE_IDS, SHARED_RULE_DOCUMENT_IDS } from "constants/constants";
-import type { DocumentationExampleGroupOptions } from "documentation_validation/examples/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _document kind examples_, _language example validation_. **/

@@ -5,8 +5,8 @@ import { TypeScriptLiteralConstantRules } from "src/rules/typescript/syntax-rule
 import type { TypeScriptFileConstraintRuleRegistrationsContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
 import { TypeScriptFilePrivateMemberRules } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/type_script_file_private_member_rules";
 import { TypeScriptFileJestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/type_script_file_jest_rules";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _file constraint registration_, _member rule routing_. **/
@@ -43,10 +43,9 @@ export class TypeScriptFileConstraintRuleRegistrations implements TypeScriptFile
 				ts.SyntaxKind.ElementAccessExpression,
 			],
 		);
-		this._registry.register(
-			new TypeScriptFileJestRules(this._ast_adapters, this._expression_names),
-			[ts.SyntaxKind.SourceFile],
-		);
+		this._registry.register(new TypeScriptFileJestRules(this._ast_adapters, this._expression_names), [
+			ts.SyntaxKind.SourceFile,
+		]);
 		this._registry.register(new TypeScriptLiteralConstantRules(this._ast_adapters.typescript), [
 			ts.SyntaxKind.SourceFile,
 		]);

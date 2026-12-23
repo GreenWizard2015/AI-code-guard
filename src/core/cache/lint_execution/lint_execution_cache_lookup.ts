@@ -10,11 +10,11 @@ import {
 	LINT_EXECUTION_CACHE_FILE,
 	LINT_EXECUTION_CACHE_VERSION,
 } from "src/core/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { CacheState, LintExecutionCacheRecord } from "src/project_analysis_types";
 import type { CliOptions } from "src/task_types";
@@ -116,7 +116,12 @@ export class LintExecutionCacheLookup {
 	}
 
 	/** Responsibilities: _cache lookup initialization_. **/
-	public constructor(root: string, file_io: IOContract, path_adapter: NodePathAdapterProtocol, crypto_adapter: NodeCryptoAdapterProtocol) {
+	public constructor(
+		root: string,
+		file_io: IOContract,
+		path_adapter: NodePathAdapterProtocol,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+	) {
 		this._path_adapter = path_adapter;
 		this._crypto_adapter = crypto_adapter;
 		this._root = this._path_adapter.resolve(root);

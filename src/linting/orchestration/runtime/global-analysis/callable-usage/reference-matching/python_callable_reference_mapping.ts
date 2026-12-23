@@ -1,7 +1,7 @@
 import { METRIC_KIND_FUNCTION } from "src/constants";
+import type { ImportedSymbol } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { AstCallableReference } from "src/types";
-import type { ImportedSymbol } from "src/model_types";
 
 /** Responsibilities: _Python reference mapping_, _imported target resolution_. **/
 export class PythonCallableReferenceMapping {

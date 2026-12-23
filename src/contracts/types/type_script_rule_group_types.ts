@@ -1,10 +1,10 @@
 import type { TemporalFieldReaderIndexContract } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract, StaticExpressionOperationsContract } from "src/shared_services_protocols";
-import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type {
 	AccessExpression as TypeScriptAccessExpression,
 	Node as TypeScriptNode,

@@ -64,7 +64,9 @@ export class InMemoryProjectSourceIO implements ProjectSourceOverlayIOContract {
 	/** Responsibilities: _virtual source override setup_. **/
 	public apply_source_overrides(overrides: ReadonlyMap<string, string>): void {
 		this._source_overrides.clear();
-		for (const [path, text] of overrides) this._source_overrides.set(this._path_adapter.resolve(path), text);
+		for (const [path, text] of overrides) {
+			this._source_overrides.set(this._path_adapter.resolve(path), text);
+		}
 	}
 
 	/** Responsibilities: _virtual source override cleanup_. **/

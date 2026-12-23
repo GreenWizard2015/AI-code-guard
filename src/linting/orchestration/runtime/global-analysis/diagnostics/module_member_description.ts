@@ -1,7 +1,14 @@
-import { NormalizedAstFile } from "src/types";
-import { MODULE_CLASS_KIND, MODULE_CONSTANT_KIND, MODULE_INTERFACE_KIND, MODULE_PROTOCOL_KIND, MODULE_TYPE_KIND, MODULE_VARIABLE_KIND, } from "src/constants";
-import type { NamedSymbol } from "src/types";
+import {
+	MODULE_CLASS_KIND,
+	MODULE_CONSTANT_KIND,
+	MODULE_INTERFACE_KIND,
+	MODULE_PROTOCOL_KIND,
+	MODULE_TYPE_KIND,
+	MODULE_VARIABLE_KIND,
+} from "src/constants";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
+import type { NormalizedAstFile } from "src/types";
+import type { NamedSymbol } from "src/types";
 
 /** Responsibilities: _module member description collection_, _destination ownership_. **/
 export class ModuleMemberDescription {

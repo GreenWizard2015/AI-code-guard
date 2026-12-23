@@ -1,12 +1,18 @@
-import { AstClassNode, AstClassNodeClassification, AstClassNodeFieldAnalysis, AstClassNodeIdentity, AstClassNodeStructure } from "src/types";
-import { RULE_IDS } from "src/linting/constants";
 import { ADAPTER_PROTOCOL_SUFFIX, CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/constants";
-import type { AstCallableNode } from "src/types";
+import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type {
+	AstClassNode,
+	AstClassNodeClassification,
+	AstClassNodeFieldAnalysis,
+	AstClassNodeIdentity,
+	AstClassNodeStructure,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _public API metrics_, _implementation specialization checks_. **/
 export class MethodSpecializationReporter {
@@ -164,10 +170,7 @@ export class MethodSpecializationReporter {
 		this._field_analysis = node.field_analysis;
 		this._methods = this._class_structure.methods.filter((method) => this.included_method(method));
 		this._public_method_count = this._methods.filter((method) => method.identity.visibility === "public").length;
-		const implemented_contracts = [
-			...this._class_structure.interfaces,
-			...this._class_structure.base_class_names,
-		];
+		const implemented_contracts = [...this._class_structure.interfaces, ...this._class_structure.base_class_names];
 		this._adapter_protocol_implementation = implemented_contracts.some((name) =>
 			name.endsWith(ADAPTER_PROTOCOL_SUFFIX),
 		);

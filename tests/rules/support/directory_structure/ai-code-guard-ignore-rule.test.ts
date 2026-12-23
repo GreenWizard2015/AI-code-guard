@@ -9,7 +9,10 @@ describe("AI Code Guard ignore rule", () => {
 	test("reports when the state directory is not ignored by Git", () => {
 		const root = "/virtual/directory-project";
 		const path_adapter = new NodePathAdapter();
-		const source_io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), "node_modules/\n"]]), path_adapter);
+		const source_io = new InMemoryProjectSourceIO(
+			new Map([[join(root, ".gitignore"), "node_modules/\n"]]),
+			path_adapter,
+		);
 		const rule = new AiCodeGuardIgnoreRule(source_io, path_adapter, new NodePlatformAdapter());
 		const violations: ViolationContract[] = [];
 
@@ -23,7 +26,10 @@ describe("AI Code Guard ignore rule", () => {
 		const results: boolean[] = [];
 		for (const pattern of ["/.ai-code-guard/", ".ai-code-guard"]) {
 			const path_adapter = new NodePathAdapter();
-			const source_io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), `${pattern}\n`]]), path_adapter);
+			const source_io = new InMemoryProjectSourceIO(
+				new Map([[join(root, ".gitignore"), `${pattern}\n`]]),
+				path_adapter,
+			);
 			const rule = new AiCodeGuardIgnoreRule(source_io, path_adapter, new NodePlatformAdapter());
 			const violations: ViolationContract[] = [];
 

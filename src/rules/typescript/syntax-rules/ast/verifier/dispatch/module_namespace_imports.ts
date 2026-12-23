@@ -18,17 +18,26 @@ export class ModuleNamespaceImports implements ModuleNamespaceImportsContract {
 		if (bindings === undefined) {
 			return "";
 		}
-		return this._typescript.module_import.namespace_import(bindings).visit((namespace_import) => namespace_import.name.text, () => "");
+		return this._typescript.module_import.namespace_import(bindings).visit(
+			(namespace_import) => namespace_import.name.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _CommonJS import-equals name_. **/
 	private import_equals_name(candidate: ts.Statement): string {
-		return this._typescript.module_import.import_equals_declaration(candidate).visit((import_equals) => {
+		return this._typescript.module_import.import_equals_declaration(candidate).visit(
+			(import_equals) => {
 				if (import_equals.isTypeOnly) {
 					return "";
 				}
-				return this._typescript.module_import.external_module_reference(import_equals.moduleReference).visit(() => import_equals.name.text, () => "");
-			}, () => "");
+				return this._typescript.module_import.external_module_reference(import_equals.moduleReference).visit(
+					() => import_equals.name.text,
+					() => "",
+				);
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _namespace import index initialization_. **/
@@ -63,9 +72,11 @@ export class ModuleNamespaceImports implements ModuleNamespaceImportsContract {
 			return false;
 		}
 		const names = this.names(candidate.getSourceFile());
-		return candidate.arguments.some(
-			(argument) =>
-				this._typescript.syntax.identifier(argument).visit((identifier) => names.has(identifier.text), () => false),
+		return candidate.arguments.some((argument) =>
+			this._typescript.syntax.identifier(argument).visit(
+				(identifier) => names.has(identifier.text),
+				() => false,
+			),
 		);
 	}
 }

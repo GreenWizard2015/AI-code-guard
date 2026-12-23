@@ -2,14 +2,14 @@ import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { join } from "node:path";
 import { describe, expect, jest, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import type { TaskPublicationRollbackContract } from "src/task_types";
 import { TaskPublicationOwnerChangeFixture } from "tests/bridge/ts/core/support/task-publication-owner-change-fixture";
-import { RecoveryOwnerChangeIO } from "tests/core/support/task/reporting/workspace/recovery_owner_change_io";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import { OwnerChangeRecovery } from "tests/core/support/task/reporting/workspace/owner_change_recovery";
+import { RecoveryOwnerChangeIO } from "tests/core/support/task/reporting/workspace/recovery_owner_change_io";
 
 describe("task publication owner recovery", () => {
 	test("rejects a recovery owner change before removing the live lock", () => {

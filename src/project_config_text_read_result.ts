@@ -1,8 +1,5 @@
 import type { TypeScriptConfigTextReadVisitorContract } from "src/type_script_config_adapter_protocols";
-import type {
-	ProjectConfigTextReadResultAdapterProtocol,
-	ProjectConfigTextState,
-} from "src/types";
+import type { ProjectConfigTextReadResultAdapterProtocol, ProjectConfigTextState } from "src/types";
 
 /** Responsibilities: _configuration text state queries_, _configuration visitor dispatch_. **/
 export class ProjectConfigTextReadResult implements ProjectConfigTextReadResultAdapterProtocol {
@@ -25,7 +22,9 @@ export class ProjectConfigTextReadResult implements ProjectConfigTextReadResultA
 
 	/** Responsibilities: _configuration text visitor dispatch_. **/
 	public visit<Result>(visitor: TypeScriptConfigTextReadVisitorContract<Result>): Result {
-		if (this.text_present()) { return visitor.found(this.text()); }
+		if (this.text_present()) {
+			return visitor.found(this.text());
+		}
 		return visitor.missing();
 	}
 }

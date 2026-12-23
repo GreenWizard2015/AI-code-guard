@@ -1,13 +1,13 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewRunLock } from "src/core/support/task/review-agent/recovery/review_run_lock";
+import { NodePathAdapter } from "src/node_path_adapter";
 import "src/core/project-context/lint_project_context_creator";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewRunLockProcessSignalFixture } from "tests/bridge/ts/core/support/task/review-agent/review_run_lock_process_signal_fixture";
-import { ReviewLockAcquisitionInterleavingScenario } from "tests/core/support/task/review-agent/review_lock_acquisition_interleaving_scenario";
 import { ReviewRunLockInterleavingsScenario } from "tests/core/support/task/review-agent/recovery/review_run_lock_interleavings_scenario";
+import { ReviewLockAcquisitionInterleavingScenario } from "tests/core/support/task/review-agent/review_lock_acquisition_interleaving_scenario";
 
 describe("review run lock recovery interleavings", () => {
 	test("preserves stale ownership while a contender is blocked", () => {

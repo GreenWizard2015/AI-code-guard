@@ -15,24 +15,33 @@ export class TypeScriptImplementedTypeIndex implements TypeScriptImplementedType
 	/** Responsibilities: _interface method indexing_. **/
 	private append_interfaces(contract_source: ts.SourceFile): void {
 		for (const statement of contract_source.statements) {
-			this._typescript.callable_declaration.interface_declaration(statement).visit((interface_declaration) => {
+			this._typescript.callable_declaration.interface_declaration(statement).visit(
+				(interface_declaration) => {
 					const members = new Set<string>();
 					for (const member of interface_declaration.members) {
-						this._typescript.callable_declaration.method_signature(member).visit((method) => members.add(method.name.getText(contract_source)), () => undefined);
+						this._typescript.callable_declaration.method_signature(member).visit(
+							(method) => members.add(method.name.getText(contract_source)),
+							() => undefined,
+						);
 					}
 					this._members_by_contract.set(interface_declaration.name.text, members);
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 		}
 	}
 
 	/** Responsibilities: _class declaration indexing_. **/
 	private append_classes(class_source: ts.SourceFile): void {
 		for (const statement of class_source.statements) {
-			this._typescript.declaration_structure.class_declaration(statement).visit((class_declaration) => {
+			this._typescript.declaration_structure.class_declaration(statement).visit(
+				(class_declaration) => {
 					if (class_declaration.name !== undefined) {
 						this.index_class(class_declaration, class_declaration.name.text);
 					}
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 		}
 	}
 
@@ -56,7 +65,8 @@ export class TypeScriptImplementedTypeIndex implements TypeScriptImplementedType
 		heritage_types: readonly ts.ExpressionWithTypeArguments[],
 	): void {
 		for (const heritage of heritage_types) {
-			this._typescript.syntax.identifier(heritage.expression).visit((identifier) => {
+			this._typescript.syntax.identifier(heritage.expression).visit(
+				(identifier) => {
 					const members = this._members_by_contract.get(identifier.text);
 					if (members === undefined) {
 						return;
@@ -67,7 +77,9 @@ export class TypeScriptImplementedTypeIndex implements TypeScriptImplementedType
 						this._class_contracts.set(implementing_class, contracts);
 					}
 					contracts.set(identifier.text, new Set(members));
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 		}
 	}
 

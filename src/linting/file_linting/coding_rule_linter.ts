@@ -3,6 +3,7 @@ import { TypeScriptCodingRules } from "src/linting/orchestration/runtime/typescr
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
 
+import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
 import {
 	RESPONSIBILITY_ACTION_EXTENSIONS,
 	RESPONSIBILITY_ACTION_WORDS,
@@ -10,16 +11,12 @@ import {
 	RESPONSIBILITY_NOUN_WORDS,
 	TEST_PATH_SUFFIXES,
 } from "src/constants";
-import { CodingRuleSourceServicesCache } from "src/linting/orchestration/runtime/file_linting/coding_rule_source_services_cache";
+import type { CodingRuleSourceServices } from "src/linting/coding_rule_source_services_types";
 import { RecoveredSourceRuleAnalyzer } from "src/linting/file_linting/recovered_source_rule_analyzer";
 import { RecoveredSourceRuleContext } from "src/linting/file_linting/recovered_source_rule_context";
+import { CodingRuleSourceServicesCache } from "src/linting/orchestration/runtime/file_linting/coding_rule_source_services_cache";
 import { TypeScriptRuleContext } from "src/linting/type_script_rule_context";
-import type {
-	CodingRuleLinterCreationOptions,
-	TypeScriptCodingRulesOptions,
-} from "src/linting/types";
-import type { CodingRuleSourceServices } from "src/linting/coding_rule_source_services_types";
-import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
+import type { CodingRuleLinterCreationOptions, TypeScriptCodingRulesOptions } from "src/linting/types";
 import type { RuleContextContract, TypeScriptRuleScopeContract } from "src/linting/types";
 import type { ProjectNames } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -128,17 +125,15 @@ export class CodingRuleLinter implements CodingRuleLinterContract {
 		this._typescript_coding_rules = new TypeScriptCodingRules(typescript_options);
 		this._duplicate_type_shapes = options.duplicate_type_shapes;
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
-		this._source_services_cache = new CodingRuleSourceServicesCache(
-			{
-				project_root: options.project_root,
-				filesystem_fallback,
-				source_io: options.source_io,
-				property_bindings: options.property_bindings,
-				registry_constructor: options.options.registry_constructor,
-				typescript_ast_adapters: options.options.typescript_ast_adapters,
-				path_adapter: options.options.path_adapter,
-			},
-		);
+		this._source_services_cache = new CodingRuleSourceServicesCache({
+			project_root: options.project_root,
+			filesystem_fallback,
+			source_io: options.source_io,
+			property_bindings: options.property_bindings,
+			registry_constructor: options.options.registry_constructor,
+			typescript_ast_adapters: options.options.typescript_ast_adapters,
+			path_adapter: options.options.path_adapter,
+		});
 	}
 
 	/** Responsibilities: _Python source rule violations_. **/

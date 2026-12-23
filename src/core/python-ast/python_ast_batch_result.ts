@@ -1,8 +1,14 @@
-import { PYTHON_AST_BUILD_STAGE, PYTHON_AST_INCOMPLETE_BATCH_MESSAGE, PYTHON_AST_PARSE_STAGE, PYTHON_AST_UNEXPECTED_BATCH_ID_MESSAGE, PYTHON_AST_UNEXPECTED_LANGUAGE_MESSAGE, } from "src/core/python-ast/constants";
+import {
+	PYTHON_AST_BUILD_STAGE,
+	PYTHON_AST_INCOMPLETE_BATCH_MESSAGE,
+	PYTHON_AST_PARSE_STAGE,
+	PYTHON_AST_UNEXPECTED_BATCH_ID_MESSAGE,
+	PYTHON_AST_UNEXPECTED_LANGUAGE_MESSAGE,
+} from "src/core/python-ast/constants";
 import type { PythonAstWorkerResponse } from "src/core/python-ast/types";
-import type { NormalizedAstFile } from "src/types";
 import type { PythonAstBatchResultOptions } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _Python batch response validation_, _bridge timing collection_. **/
 export class PythonAstBatchResult {

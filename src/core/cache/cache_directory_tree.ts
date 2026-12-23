@@ -2,11 +2,11 @@ import type { SystemFailureClassificationContract } from "src/analysis_protocols
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import type { CacheDirectorySnapshot } from "src/core/cache/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { CACHE_DIRECTORY_ENTRY_KIND } from "src/core/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { FileEntry, IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintDirectoryFingerprint } from "src/project_analysis_types";
 
 /** Responsibilities: _ignored directory filtering_, _cache directory topology discovery_. **/

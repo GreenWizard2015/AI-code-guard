@@ -2,8 +2,8 @@ import { RULE_IDS } from "src/linting/constants";
 import { INSTANCEOF } from "src/parser/internals/constants";
 import type { TypeScriptConditionExpressionContract } from "src/parser/internals/protocols";
 import type {
-	TypeScriptCallableOperatorAnalysisContract,
 	MembershipAliasScopeCollectorContract,
+	TypeScriptCallableOperatorAnalysisContract,
 	TypeScriptExpressionOperatorRulesOptions,
 } from "src/rules/typescript/syntax-rules/expressions/operators/types";
 import type { MembershipAliasCandidateContract } from "src/rules/typescript/syntax-rules/expressions/operators/types";
@@ -46,7 +46,10 @@ export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRu
 		let current = membership_node;
 		let is_source_file = false;
 		while (!is_source_file) {
-			is_source_file = this._typescript.syntax.source_file(current).visit(() => true, () => false);
+			is_source_file = this._typescript.syntax.source_file(current).visit(
+				() => true,
+				() => false,
+			);
 			if (is_source_file) {
 				break;
 			}
@@ -88,12 +91,11 @@ export class TypeScriptExpressionOperatorRules implements TypeScriptExpressionRu
 					},
 					() =>
 						this._typescript.syntax.identifier(condition_node).visit(
-							(identifier) =>
-								this.aliases(condition_node).has(identifier.text),
+							(identifier) => this.aliases(condition_node).has(identifier.text),
 							() => false,
-					),
+						),
 				),
-			);
+		);
 	}
 
 	/** Responsibilities: _membership alias eligibility_. **/

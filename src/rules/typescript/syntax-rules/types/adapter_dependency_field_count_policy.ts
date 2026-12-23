@@ -23,44 +23,62 @@ export class AdapterDependencyFieldCountPolicy implements AdapterDependencyField
 
 	/** Responsibilities: _adapter interface protocol names_. **/
 	private add_interface(statement: ts.Statement, names: Set<string>): void {
-		this._typescript.declaration_structure.interface_declaration(statement).visit((declaration) => {
+		this._typescript.declaration_structure.interface_declaration(statement).visit(
+			(declaration) => {
 				if (/AdapterProtocol$/u.test(declaration.name.text)) {
 					names.add(declaration.name.text);
 				}
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _adapter import protocol names_. **/
 	private add_import(statement: ts.Statement, names: Set<string>): void {
-		this._typescript.module_import.import_declaration(statement).visit((declaration) => {
+		this._typescript.module_import.import_declaration(statement).visit(
+			(declaration) => {
 				const import_clause = declaration.importClause;
 				if (import_clause === undefined || import_clause.namedBindings === undefined) {
 					return;
 				}
-				this._typescript.module_import.named_imports(import_clause.namedBindings).visit((bindings) => {
+				this._typescript.module_import.named_imports(import_clause.namedBindings).visit(
+					(bindings) => {
 						for (const element of bindings.elements) {
 							if (/AdapterProtocol$/u.test(element.name.text)) {
 								names.add(element.name.text);
 							}
 						}
-					}, () => undefined);
-			}, () => undefined);
+					},
+					() => undefined,
+				);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _adapter dependency alias eligibility_. **/
 	private dependency_members(node: ts.Node): readonly ts.PropertySignature[] {
-		return this._typescript.module_analysis.type_alias_declaration(node).visit((declaration) => {
+		return this._typescript.module_analysis.type_alias_declaration(node).visit(
+			(declaration) => {
 				if (!/AdapterDependencies$/u.test(declaration.name.text)) {
 					return [];
 				}
-				return this._typescript.syntax.type_literal_node(declaration.type).visit((type_literal) => {
+				return this._typescript.syntax.type_literal_node(declaration.type).visit(
+					(type_literal) => {
 						const members: ts.PropertySignature[] = [];
 						for (const member of type_literal.members) {
-							this._typescript.member_declaration.property_signature(member).visit((property) => members.push(property), () => undefined);
+							this._typescript.member_declaration.property_signature(member).visit(
+								(property) => members.push(property),
+								() => undefined,
+							);
 						}
 						return members;
-					}, () => []);
-			}, () => []);
+					},
+					() => [],
+				);
+			},
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _adapter protocol reference validation_. **/
@@ -69,9 +87,14 @@ export class AdapterDependencyFieldCountPolicy implements AdapterDependencyField
 		if (type === undefined) {
 			return false;
 		}
-		return this._typescript.syntax.type_reference_node(type).visit((reference) =>
-				this._typescript.syntax.identifier(reference.typeName).visit((identifier) =>
-						/AdapterProtocol$/u.test(identifier.text) && declared_names.has(identifier.text), () => false), () => false);
+		return this._typescript.syntax.type_reference_node(type).visit(
+			(reference) =>
+				this._typescript.syntax.identifier(reference.typeName).visit(
+					(identifier) => /AdapterProtocol$/u.test(identifier.text) && declared_names.has(identifier.text),
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _adapter policy cache initialization_. **/

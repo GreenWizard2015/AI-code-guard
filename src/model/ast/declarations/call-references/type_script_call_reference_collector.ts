@@ -1,16 +1,16 @@
-import { TypeScriptCallExpressionInspector } from "src/model/type_script_call_expression_inspector";
-import type { TypeScriptCallReferenceCollectorContract } from "src/model/protocols";
-import type { TypeScriptAstOptions } from "src/model/types";
-import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
-import { TypeScriptReferenceOwnership } from "src/parser/references/identity/references/type_script_reference_ownership";
 import { TypeScriptCallReferenceCollection } from "src/model/ast/declarations/call-references/type_script_call_reference_collection";
 import { TypeScriptCallReferenceNestedTraversal } from "src/model/ast/declarations/call-references/type_script_call_reference_nested_traversal";
-import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
-import type { AstCallableReferenceRecord } from "src/source_types";
-import type { AstCallableReference } from "src/types";
+import type { TypeScriptCallReferenceCollectorContract } from "src/model/protocols";
+import { TypeScriptCallExpressionInspector } from "src/model/type_script_call_expression_inspector";
+import type { TypeScriptAstOptions } from "src/model/types";
+import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
 import type { TypeScriptAstNodeObserverRegistryContract } from "src/parser/analysis/protocols";
-import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
+import { TypeScriptReferenceOwnership } from "src/parser/references/identity/references/type_script_reference_ownership";
+import type { AstCallableReferenceRecord } from "src/source_types";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { AstCallableReference } from "src/types";
+import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _reference traversal setup_, _reference snapshot ownership_. **/
@@ -95,10 +95,8 @@ export class TypeScriptCallReferenceCollector implements TypeScriptCallReference
 			ts.SyntaxKind.NewExpression,
 			ts.SyntaxKind.ArrayLiteralExpression,
 		];
-		this._node_dispatcher.register(
-			TypeScriptAstDispatchPhase.ReferenceState,
-			reference_node_kinds,
-			({ node, owner }) => this.append_reference(node, owner),
+		this._node_dispatcher.register(TypeScriptAstDispatchPhase.ReferenceState, reference_node_kinds, ({ node, owner }) =>
+			this.append_reference(node, owner),
 		);
 	}
 

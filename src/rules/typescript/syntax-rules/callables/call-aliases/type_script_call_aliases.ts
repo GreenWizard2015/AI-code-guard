@@ -42,10 +42,11 @@ export class TypeScriptCallAliases implements CallAliasesContract {
 	public call_name(call: ts.CallExpression): string {
 		return this._typescript.syntax.identifier(call.expression).visit(
 			(identifier) => identifier.text,
-			() => this._typescript.expression_shape.property_access_expression(call.expression).visit(
-				(property_access) => property_access.name.text,
-				() => "",
-			),
+			() =>
+				this._typescript.expression_shape.property_access_expression(call.expression).visit(
+					(property_access) => property_access.name.text,
+					() => "",
+				),
 		);
 	}
 }

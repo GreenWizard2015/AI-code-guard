@@ -5,7 +5,8 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from python_parser_output import PythonParserOutput
 
 from tests.python.constants import ENTRYPOINT_SOURCE
@@ -16,7 +17,12 @@ class PythonParserSymbolMetadataTest(unittest.TestCase):
 
     def test_parser_emits_metadata(self) -> None:
         """Responsibilities: _parser symbol metadata_."""
-        tree = PythonAstTree(ENTRYPOINT_SOURCE, ast.parse(ENTRYPOINT_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(
+            ENTRYPOINT_SOURCE,
+            ast.parse(ENTRYPOINT_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         symbols = output.records("named_symbols")
@@ -41,7 +47,8 @@ class PythonParserSymbolMetadataTest(unittest.TestCase):
             "                self.inside()\n"
             "        self.after()\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         references = output.records("call_references")
@@ -67,7 +74,8 @@ class Service:
         method_value = parameter
         return method_value
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         symbols = {item.text("name"): item for item in output.records("named_symbols")}
@@ -118,7 +126,8 @@ class Service:
             "        return value",
             "    return nested(value)",
         ]
-        tree = PythonAstTree(
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(
             "\n".join([*within_limit, *over_limit, *nested]),
             ast.parse("\n".join([*within_limit, *over_limit, *nested])),
             PythonAstNodeIndex(PythonAstTraversalAdapter()),

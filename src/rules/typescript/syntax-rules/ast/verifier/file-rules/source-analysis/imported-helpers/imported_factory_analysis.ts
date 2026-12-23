@@ -21,12 +21,15 @@ export class ImportedFactoryAnalysis {
 		exported_name: string,
 	): ProcessAnalysisResultContract<ts.ClassDeclaration> {
 		for (const statement of source.statements) {
-			const result = this._typescript.declaration_structure.class_declaration(statement).visit((declaration) => {
+			const result = this._typescript.declaration_structure.class_declaration(statement).visit(
+				(declaration) => {
 					if (this.class_matches_export(declaration, exported_name)) {
 						return new FoundProcessAnalysisResult(declaration);
 					}
 					return new MissingProcessAnalysisResult();
-				}, () => new MissingProcessAnalysisResult());
+				},
+				() => new MissingProcessAnalysisResult(),
+			);
 			const has_match = result.visit(
 				() => false,
 				() => true,
@@ -68,8 +71,10 @@ export class ImportedFactoryAnalysis {
 		member: ts.ClassElement,
 		candidate: FactoryMethodCandidate,
 	): ProcessAnalysisResultContract<ts.MethodDeclaration> {
-		return this._typescript.callable_declaration.method_declaration(member).visit((method) =>
-				this._typescript.syntax.identifier(method.name).visit((name) => {
+		return this._typescript.callable_declaration.method_declaration(member).visit(
+			(method) =>
+				this._typescript.syntax.identifier(method.name).visit(
+					(name) => {
 						if (name.text !== candidate.factory_name) {
 							return new MissingProcessAnalysisResult();
 						}
@@ -77,7 +82,11 @@ export class ImportedFactoryAnalysis {
 							return new MissingProcessAnalysisResult();
 						}
 						return new FoundProcessAnalysisResult(method);
-					}, () => new MissingProcessAnalysisResult()), () => new MissingProcessAnalysisResult());
+					},
+					() => new MissingProcessAnalysisResult(),
+				),
+			() => new MissingProcessAnalysisResult(),
+		);
 	}
 
 	/** Responsibilities: _factory method selection_. **/
@@ -100,33 +109,50 @@ export class ImportedFactoryAnalysis {
 	}
 
 	/** Responsibilities: _class instance return syntax_. **/
-	private return_class_instance(statement: ts.ReturnStatement, class_name: string): boolean {
+	private return_class_instance(statement: ts.ReturnStatement, expected_type_name: string): boolean {
 		const expression = statement.expression;
 		if (expression === undefined) {
 			return false;
 		}
-		return this._typescript.expression_construction.new_expression(expression).visit((new_expression) =>
-				this._typescript.syntax.identifier(new_expression.expression).visit((identifier) => identifier.text === class_name, () => false), () => false);
+		return this._typescript.expression_construction.new_expression(expression).visit(
+			(new_expression) =>
+				this._typescript.syntax.identifier(new_expression.expression).visit(
+					(identifier) => identifier.text === expected_type_name,
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _class return search_. **/
-	private contains_class_return(node: ts.Node, body: ts.Block, query: FactoryReturnQuery): boolean {
-		if (node !== body) {
-			const nested_callable = this._typescript.callable_declaration.function_like(node).visit(() => true, () => false);
+	private contains_class_return(candidate_node: ts.Node, root_body: ts.Block, factory_type_name: string): boolean {
+		if (candidate_node !== root_body) {
+			const nested_callable = this._typescript.callable_declaration.function_like(candidate_node).visit(
+				() => true,
+				() => false,
+			);
 			if (nested_callable) {
 				return false;
 			}
 		}
-		const matches_return = this._typescript.statement.return_statement(node).visit((statement) => this.return_class_instance(statement, query.class_name), () => false);
+		const matches_return = this._typescript.statement.return_statement(candidate_node).visit(
+			(statement) => this.return_class_instance(statement, factory_type_name),
+			() => false,
+		);
 		if (matches_return) {
 			return true;
 		}
+		return this.child_returns_class(candidate_node, root_body, factory_type_name);
+	}
+
+	/** Responsibilities: _child class return search_. **/
+	private child_returns_class(parent_node: ts.Node, factory_body: ts.Block, nested_type_name: string): boolean {
 		let found = false;
-		this._typescript.traversal.for_each_child(node, (child) => {
+		this._typescript.traversal.for_each_child(parent_node, (child) => {
 			if (found) {
 				return;
 			}
-			found = this.contains_class_return(child, body, query);
+			found = this.contains_class_return(child, factory_body, nested_type_name);
 		});
 		return found;
 	}
@@ -137,7 +163,7 @@ export class ImportedFactoryAnalysis {
 		if (body === undefined) {
 			return false;
 		}
-		return this.contains_class_return(body, body, query);
+		return this.contains_class_return(body, body, query.class_name);
 	}
 
 	/** Responsibilities: _factory instance analysis initialization_. **/
@@ -180,5 +206,4 @@ export class ImportedFactoryAnalysis {
 			},
 		);
 	}
-
 }

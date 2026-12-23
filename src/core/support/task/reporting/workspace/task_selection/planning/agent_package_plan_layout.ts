@@ -1,9 +1,18 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type {
-	AgentPackageBinContract, AgentPackagePathKinds, AgentPackagePathScopeRequest, AgentPackagePathSelection, AgentPackagePlan, AgentPackagePlanLayoutRequest, AgentPackagePlanRequest, AgentWorkPackage, AgentWorkPackageBuildRequest, } from "src/task_selection_types";
+	AgentPackageBinContract,
+	AgentPackagePathKinds,
+	AgentPackagePathScopeRequest,
+	AgentPackagePathSelection,
+	AgentPackagePlan,
+	AgentPackagePlanLayoutRequest,
+	AgentPackagePlanRequest,
+	AgentWorkPackage,
+	AgentWorkPackageBuildRequest,
+} from "src/task_selection_types";
 import type { TestTargetLink } from "src/task_types";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
@@ -126,7 +135,9 @@ export class AgentPackagePlanLayout {
 	private linked_production_files(link: TestTargetLink, files: ReadonlySet<string>): string[] {
 		const production_files: string[] = [];
 		for (const file of link.production_files) {
-			const normalized_file = this._path_adapter.relative(this._root, this._path_adapter.resolve(this._root, file)).replaceAll("\\", "/");
+			const normalized_file = this._path_adapter
+				.relative(this._root, this._path_adapter.resolve(this._root, file))
+				.replaceAll("\\", "/");
 			if (files.has(normalized_file)) {
 				production_files.push(normalized_file);
 			}
@@ -138,7 +149,9 @@ export class AgentPackagePlanLayout {
 	private package_links(request: AgentPackagePathSelection): TestTargetLink[] {
 		const selected_links: TestTargetLink[] = [];
 		for (const link of request.links) {
-			const test_file = this._path_adapter.relative(this._root, this._path_adapter.resolve(this._root, link.test_file)).replaceAll("\\", "/");
+			const test_file = this._path_adapter
+				.relative(this._root, this._path_adapter.resolve(this._root, link.test_file))
+				.replaceAll("\\", "/");
 			if (!request.files.has(test_file)) {
 				continue;
 			}

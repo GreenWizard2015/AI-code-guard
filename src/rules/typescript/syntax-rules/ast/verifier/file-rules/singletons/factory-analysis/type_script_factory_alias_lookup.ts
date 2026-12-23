@@ -20,7 +20,10 @@ export class TypeScriptFactoryAliasLookup {
 		if (name !== this._name) {
 			return "";
 		}
-		return this._typescript.syntax.identifier(initializer).visit((expression) => expression.text, () => "");
+		return this._typescript.syntax.identifier(initializer).visit(
+			(expression) => expression.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _factory alias lookup initialization_. **/

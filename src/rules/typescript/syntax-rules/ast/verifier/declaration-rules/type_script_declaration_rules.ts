@@ -96,7 +96,7 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 					reporter.append_field(violations, state.source.file, declaration, field, MODULE_INTERFACE_KIND);
 				}
 			},
-			() => {},
+			() => undefined,
 		);
 		return violations;
 	}
@@ -120,7 +120,7 @@ export class TypeScriptDeclarationRules implements ASTSourceRuleContract {
 				names.append(violations);
 				this.append_violations(type_request.context, violations);
 			},
-			() => {},
+			() => undefined,
 		);
 	}
 

@@ -1,8 +1,8 @@
-import { DocumentationExampleSandbox } from "documentation_validation/sandbox/documentation_example_sandbox";
 import type {
 	DocumentationAssertAdapterProtocol,
 	DocumentationExampleOutputContract,
 } from "documentation_validation/protocols";
+import { DocumentationExampleSandbox } from "documentation_validation/sandbox/documentation_example_sandbox";
 import type { TypeScriptExampleVmAdapterProtocol } from "documentation_validation/sandbox/types";
 import type { CallableDocumentationPythonProcessRunner } from "documentation_validation/types";
 import type { ProjectContextAdapters } from "src/core/context/types";
@@ -13,10 +13,7 @@ export class DocumentationExampleSandboxFixture {
 	private readonly _assertions: DocumentationAssertAdapterProtocol;
 
 	/** Responsibilities: _test sandbox adapter setup_. **/
-	public constructor(
-		vm_adapter: TypeScriptExampleVmAdapterProtocol,
-		assertions: DocumentationAssertAdapterProtocol,
-	) {
+	public constructor(vm_adapter: TypeScriptExampleVmAdapterProtocol, assertions: DocumentationAssertAdapterProtocol) {
 		this._vm_adapter = vm_adapter;
 		this._assertions = assertions;
 	}

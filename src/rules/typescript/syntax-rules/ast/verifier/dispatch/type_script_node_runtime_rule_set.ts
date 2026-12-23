@@ -1,15 +1,15 @@
 import type { ASTSourceRuleContract, ASTVerifierRegistrationContract } from "src/ast_verifier_protocols";
 import type { RuleContract } from "src/reporting_protocols";
+import { TypeScriptApiAliases } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_api_aliases";
 import { TypeScriptContextNodeVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_context_node_verifier";
-import { TypeScriptNodeRuntimeDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_runtime_dependencies";
-import { TypeScriptRuntimePolicyDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_runtime_policy_dependencies";
 import { TypeScriptSyntaxNodeVerifier } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_syntax_node_verifier";
 import type { TypeScriptRuntimeRegistrationsContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
+import { TypeScriptNodeRuntimeDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_runtime_dependencies";
+import { TypeScriptRuntimePolicyDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_runtime_policy_dependencies";
 import type { TypeScriptNodeRuntimeRuleSetOptions } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
-import { TypeScriptApiAliases } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_api_aliases";
 
 /** Responsibilities: _runtime AST rules_, _runtime verifier registration_. **/
 export class TypeScriptNodeRuntimeRuleSet implements TypeScriptRuntimeRegistrationsContract {
@@ -41,21 +41,24 @@ export class TypeScriptNodeRuntimeRuleSet implements TypeScriptRuntimeRegistrati
 
 	/** Responsibilities: _syntax node rule assembly_. **/
 	public syntax_verifier(type_guard_rule: RuleContract, bind_rule: RuleContract): ASTSourceRuleContract {
-		return new TypeScriptSyntaxNodeVerifier({
-			runtime_rules: {
-				platform_api: this._dependencies.platform_api(),
-				this_aliases: this._dependencies.this_aliases(),
+		return new TypeScriptSyntaxNodeVerifier(
+			{
+				runtime_rules: {
+					platform_api: this._dependencies.platform_api(),
+					this_aliases: this._dependencies.this_aliases(),
+					call_expression_inspector: this._dependencies.call_expression_inspector(),
+					test_node_rules: this._policy_dependencies.test_node_rules(),
+					dynamic_runtime_usage: this._policy_dependencies.dynamic_runtime_usage(),
+					proxy_rules: this._policy_dependencies.proxy_rules(),
+				},
+				type_guard_rule,
+				bind_rule,
 				call_expression_inspector: this._dependencies.call_expression_inspector(),
-				test_node_rules: this._policy_dependencies.test_node_rules(),
-				dynamic_runtime_usage: this._policy_dependencies.dynamic_runtime_usage(),
-				proxy_rules: this._policy_dependencies.proxy_rules(),
+				expression_names: this._expression_names,
+				ast_adapters: this._ast_adapters,
 			},
-			type_guard_rule,
-			bind_rule,
-			call_expression_inspector: this._dependencies.call_expression_inspector(),
-			expression_names: this._expression_names,
-			ast_adapters: this._ast_adapters,
-		}, new TypeScriptApiAliases());
+			new TypeScriptApiAliases(),
+		);
 	}
 
 	/** Responsibilities: _context rule registration_. **/

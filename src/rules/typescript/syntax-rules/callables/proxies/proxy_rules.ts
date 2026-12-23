@@ -5,10 +5,13 @@ import { ProxyArgumentMapper } from "src/rules/typescript/syntax-rules/callables
 import { ProxyFieldAccessorCandidate } from "src/rules/typescript/syntax-rules/callables/proxies/proxy_field_accessor_candidate";
 import type { ExpressionNamesContract, ProxyCallContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol, TypeScriptModuleExpressionShapeAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
+import type {
+	TypeScriptModuleExpressionConstructionAdapterProtocol,
+	TypeScriptModuleExpressionShapeAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type { ModuleNamespaceImportsContract, PlatformApiDetectionContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
@@ -30,7 +33,8 @@ export class ProxyRules implements ProxyRulesContract {
 
 	/** Responsibilities: _this-target classification_. **/
 	private this_call(this_invocation: ts.Node): boolean {
-		return this._construction.call_expression(this_invocation).visit((call) => {
+		return this._construction.call_expression(this_invocation).visit(
+			(call) => {
 				const expression = this._expression_aliases.unwrapped(call.expression);
 				if (this._expressions.is_property_access(expression)) {
 					return expression.expression.kind === ts.SyntaxKind.ThisKeyword;
@@ -39,13 +43,16 @@ export class ProxyRules implements ProxyRulesContract {
 					return false;
 				}
 				return this._this_aliases.member({ expression, node: this_invocation });
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _proxy lambda target_. **/
 	private proxy_lambda_target(lambda_expression: ts.Node): boolean {
 		const parent = lambda_expression.parent;
-		return this._type_expression_shape.property_assignment(parent).visit((property) => {
+		return this._type_expression_shape.property_assignment(parent).visit(
+			(property) => {
 				if (property.initializer !== lambda_expression) {
 					return false;
 				}
@@ -56,7 +63,9 @@ export class ProxyRules implements ProxyRulesContract {
 					}
 				}
 				return false;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _proxy target eligibility_. **/
@@ -77,7 +86,9 @@ export class ProxyRules implements ProxyRulesContract {
 
 	/** Responsibilities: _property proxy target eligibility_. **/
 	private property_expression_supported(property_target: ts.Node): boolean {
-		if (!this._expressions.is_property_access(property_target)) { return false; }
+		if (!this._expressions.is_property_access(property_target)) {
+			return false;
+		}
 		return this._proxy_call.supports_target_expression(property_target);
 	}
 
@@ -89,8 +100,12 @@ export class ProxyRules implements ProxyRulesContract {
 		if (this._platform_api.platform_adapter_call(target_candidate)) {
 			return false;
 		}
-		if (this.call_expression_supported(target_candidate)) { return true; }
-		if (this.constructed_expression_supported(target_candidate)) { return true; }
+		if (this.call_expression_supported(target_candidate)) {
+			return true;
+		}
+		if (this.constructed_expression_supported(target_candidate)) {
+			return true;
+		}
 		return this.property_expression_supported(target_candidate);
 	}
 
@@ -108,7 +123,8 @@ export class ProxyRules implements ProxyRulesContract {
 
 	/** Responsibilities: _owned collection mutation classification_. **/
 	private owned_collection_mutation(collection_call: ts.Node): boolean {
-		return this._construction.call_expression(collection_call).visit((call) => {
+		return this._construction.call_expression(collection_call).visit(
+			(call) => {
 				if (!this._expressions.is_property_access(call.expression)) {
 					return false;
 				}
@@ -116,7 +132,9 @@ export class ProxyRules implements ProxyRulesContract {
 					return false;
 				}
 				return this._collection_mutations.has(call.expression.name.text);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _proxy call classification_. **/

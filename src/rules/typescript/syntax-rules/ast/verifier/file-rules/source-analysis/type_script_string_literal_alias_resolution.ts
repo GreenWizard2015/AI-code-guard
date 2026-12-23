@@ -22,20 +22,49 @@ export class TypeScriptStringLiteralAliasResolution {
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _transparent expression wrappers_. **/
-	private unwrap_expression(expression: ts.Expression): ts.Expression {
-		const parenthesized = this._typescript.expression_shape.parenthesized_expression(expression).visit((node) => node.expression, () => undefined,);
-		if (parenthesized !== undefined) {
+	private resolve_expression_wrappers(wrapped_expression: ts.Expression): ts.Expression {
+		let current = wrapped_expression;
+		while (true) {
+			const next = this.unwrap_once(current);
+			if (next === current) {
+				return current;
+			}
+			current = next;
+		}
+	}
+
+	/** Responsibilities: _type assertion wrappers_. **/
+	private unwrap_type_wrapper(candidate: ts.Expression): ts.Expression {
+		const asserted = this._typescript.expression_construction.as_expression(candidate).visit(
+			(node) => node.expression,
+			() => candidate,
+		);
+		if (asserted !== candidate) {
+			return asserted;
+		}
+		return this._typescript.expression_construction.satisfies_expression(candidate).visit(
+			(node) => node.expression,
+			() => candidate,
+		);
+	}
+
+	/** Responsibilities: _one transparent wrapper_. **/
+	private unwrap_once(candidate: ts.Expression): ts.Expression {
+		const parenthesized = this._typescript.expression_shape.parenthesized_expression(candidate).visit(
+			(node) => node.expression,
+			() => candidate,
+		);
+		if (parenthesized !== candidate) {
 			return parenthesized;
 		}
-		const as_expression = this._typescript.expression_construction.as_expression(expression).visit((node) => node.expression, () => undefined,);
-		if (as_expression !== undefined) {
-			return as_expression;
+		const type_wrapper = this.unwrap_type_wrapper(candidate);
+		if (type_wrapper !== candidate) {
+			return type_wrapper;
 		}
-		const satisfies_expression = this._typescript.expression_construction.satisfies_expression(expression).visit((node) => node.expression, () => undefined,);
-		if (satisfies_expression !== undefined) {
-			return satisfies_expression;
-		}
-		return this._typescript.expression_shape.non_null_expression(expression).visit((node) => node.expression, () => expression,);
+		return this._typescript.expression_shape.non_null_expression(candidate).visit(
+			(node) => node.expression,
+			() => candidate,
+		);
 	}
 
 	/** Responsibilities: _nearest variable declaration_. **/
@@ -65,25 +94,31 @@ export class TypeScriptStringLiteralAliasResolution {
 
 	/** Responsibilities: _matching statement declaration_. **/
 	private statement_declaration(request: StatementLookupRequest): CallbackValueStateContract<ts.VariableDeclaration> {
-		return this._typescript.member_declaration.variable_statement(request.statement).visit((variable_statement) => {
+		return this._typescript.member_declaration.variable_statement(request.statement).visit(
+			(variable_statement) => {
 				const declarations = variable_statement.declarationList.declarations;
 				for (let index = declarations.length - 1; index >= 0; index -= 1) {
 					const declaration = declarations[index];
 					if (declaration === undefined) {
 						continue;
 					}
-					const match = this._typescript.syntax.identifier(declaration.name).visit((identifier) => {
-						if (identifier.text === request.name) {
-							return declaration;
-						}
-						return undefined;
-					}, () => undefined,);
+					const match = this._typescript.syntax.identifier(declaration.name).visit(
+						(identifier) => {
+							if (identifier.text === request.name) {
+								return declaration;
+							}
+							return undefined;
+						},
+						() => undefined,
+					);
 					if (match !== undefined) {
 						return new FoundCallbackValue<ts.VariableDeclaration>(match);
 					}
 				}
 				return new MissingCallbackValue();
-			}, () => new MissingCallbackValue(),);
+			},
+			() => new MissingCallbackValue(),
+		);
 	}
 
 	/** Responsibilities: _same-scope declaration lookup_. **/
@@ -134,8 +169,9 @@ export class TypeScriptStringLiteralAliasResolution {
 	}
 
 	/** Responsibilities: _identifier expression resolution_. **/
-	private resolve_expression_identifier(request: ExpressionValueRequest, expression: ts.Expression): string {
-		return this._typescript.syntax.identifier(expression).visit((identifier) => {
+	private resolve_expression_identifier(request: ExpressionValueRequest, identifier_expression: ts.Expression): string {
+		return this._typescript.syntax.identifier(identifier_expression).visit(
+			(identifier) => {
 				if (request.visited.has(identifier.text)) {
 					return "";
 				}
@@ -148,14 +184,20 @@ export class TypeScriptStringLiteralAliasResolution {
 					return resolution.value;
 				}
 				return "";
-			}, () => "",);
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _scope string alias resolution_. **/
 	private scope_resolution(request: IdentifierLookupRequest, scope: ts.Node): TypeScriptStringAliasResolution {
 		const is_scope = this._typescript.statement.block(scope).visit(
 			() => true,
-			() => this._typescript.syntax.source_file(scope).visit(() => true, () => false),
+			() =>
+				this._typescript.syntax.source_file(scope).visit(
+					() => true,
+					() => false,
+				),
 		);
 		if (!is_scope) {
 			return { found: false, value: "" };
@@ -177,11 +219,14 @@ export class TypeScriptStringLiteralAliasResolution {
 	/** Responsibilities: _identifier binding lookup_. **/
 	/** Responsibilities: _string expression resolution_. **/
 	public resolve_expression(request: ExpressionValueRequest): string {
-		const string_literal = this._typescript.syntax.string_literal(request.expression).visit((literal) => literal.text, () => undefined,);
+		const string_literal = this._typescript.syntax.string_literal(request.expression).visit(
+			(literal) => literal.text,
+			() => undefined,
+		);
 		if (string_literal !== undefined) {
 			return string_literal;
 		}
-		const expression = this.unwrap_expression(request.expression);
+		const expression = this.resolve_expression_wrappers(request.expression);
 		if (expression !== request.expression) {
 			return this.resolve_expression({
 				expression,
@@ -200,7 +245,10 @@ export class TypeScriptStringLiteralAliasResolution {
 			if (resolution.found) {
 				return resolution;
 			}
-			const is_source_file = this._typescript.syntax.source_file(scope).visit(() => true, () => false,);
+			const is_source_file = this._typescript.syntax.source_file(scope).visit(
+				() => true,
+				() => false,
+			);
 			if (is_source_file) {
 				break;
 			}

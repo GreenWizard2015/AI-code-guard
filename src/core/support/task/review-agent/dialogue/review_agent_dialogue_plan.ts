@@ -1,12 +1,12 @@
 import { REVIEW_FINDING_TARGET } from "src/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type {
 	ReviewAgentCatalogContract,
 	ReviewAgentFilesContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentDialogueOptions } from "src/core/support/task/review-agent/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentRequest as ReviewRequest } from "src/task_review_types";
 
 /** Responsibilities: _review request construction_, _review size feedback_. **/

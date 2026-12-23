@@ -1,11 +1,11 @@
-import type { AstLanguage } from "src/types";
+import { SourceReferenceIndex } from "src/core/source_reference_index";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { LiteralConstantReferenceIndex } from "src/rules/literal_constant_reference_index";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _project literal constant matching_, _reuse diagnostics_. **/
 export class LiteralConstantRules {

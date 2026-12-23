@@ -1,10 +1,10 @@
 import type { TypeScriptVariableDeclarationsByName } from "src/linting/types";
-import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
-import type ts from "typescript";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
+import type ts from "typescript";
 /** Responsibilities: _source-file variable indexing_, _name-based declaration lookup_. **/
 export class TypeScriptVariableDeclarationIndex implements TypeScriptVariableDeclarationIndexContract {
 	private readonly _declarations_by_source: WeakMap<ts.SourceFile, TypeScriptVariableDeclarationsByName>;
@@ -14,10 +14,7 @@ export class TypeScriptVariableDeclarationIndex implements TypeScriptVariableDec
 
 	/** Responsibilities: _recursive variable declaration indexing_. **/
 	private append_declarations(node: ts.Node, declarations: TypeScriptVariableDeclarationsByName): void {
-		if (
-			this._members.is_variable_declaration(node) &&
-			this._expression_shape.is_identifier(node.name)
-		) {
+		if (this._members.is_variable_declaration(node) && this._expression_shape.is_identifier(node.name)) {
 			let named_declarations = declarations.get(node.name.text);
 			if (named_declarations === undefined) {
 				named_declarations = [];

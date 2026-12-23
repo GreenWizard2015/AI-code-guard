@@ -1,14 +1,14 @@
 import { JestExceptionFlagBindings } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_exception_flag_bindings";
+import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
 import type {
 	JestAssertionAnalysisContract,
 	JestExceptionFlagBindingsContract,
 	JestTestAssertionContract,
 } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
 import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _exception flag analysis_, _result assertion validation_. **/
@@ -101,11 +101,7 @@ export class JestTestResultShapeRule implements JestTestAssertionContract {
 		if (!this._statements.loops.is_block(callback.body)) {
 			return false;
 		}
-		const bindings = new JestExceptionFlagBindings(
-			callback.getSourceFile(),
-			this._expect_aliases,
-			this._ast_adapters,
-		);
+		const bindings = new JestExceptionFlagBindings(callback.getSourceFile(), this._expect_aliases, this._ast_adapters);
 		const exception_flags = bindings.exception_flags(callback);
 		return assertions.some((assertion) => this.observable_assertion(assertion, exception_flags, bindings));
 	}

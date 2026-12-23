@@ -29,7 +29,10 @@ export class RuntimePatchConstructorFieldAnalysis {
 		if (!is_callable_member) {
 			return false;
 		}
-		return this._typescript.syntax.identifier(member.name).visit((name) => name.text === field_name, () => false);
+		return this._typescript.syntax.identifier(member.name).visit(
+			(name) => name.text === field_name,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _constructor field analysis initialization_. **/

@@ -7,18 +7,22 @@ import {
 	NODE_ENV_VARIABLE,
 } from "src/core/constants";
 import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
-import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
-import type { PythonAstBridgeDependencies, PythonAstBridgeOptions, PythonAstWorkerOptions } from "src/core/python-ast/types";
+import type {
+	PythonAstBridgeDependencies,
+	PythonAstBridgeOptions,
+	PythonAstWorkerOptions,
+} from "src/core/python-ast/types";
 import { NodeFileIO } from "src/io/node_file_io";
 import type { IOContract } from "src/io/protocols";
-import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
-import type { PythonAstWorkerContract } from "src/python_protocols";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
+import type { PythonAstProcessLauncherContract } from "src/python_protocols";
+import type { PythonAstWorkerContract } from "src/python_protocols";
+import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _Python bridge configuration_, _worker construction_, _cache identity composition_. **/
 export class PythonAstBridge {

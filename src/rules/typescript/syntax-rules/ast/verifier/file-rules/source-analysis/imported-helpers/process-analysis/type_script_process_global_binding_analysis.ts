@@ -29,16 +29,14 @@ export class TypeScriptProcessGlobalBindingAnalysis implements GlobalProcessShad
 	/** Responsibilities: _block declaration shadowing_. **/
 	private scope_statement_shadows(scope_query: ProcessGlobalShadowNameQuery): boolean {
 		const block_result = this._typescript.statement.block(scope_query.scope).visit(
-			(block) =>
-				block.statements.some((statement) => this.statement_shadows(statement, scope_query.name)),
+			(block) => block.statements.some((statement) => this.statement_shadows(statement, scope_query.name)),
 			() => undefined,
 		);
 		if (block_result !== undefined) {
 			return block_result;
 		}
 		return this._typescript.syntax.source_file(scope_query.scope).visit(
-			(source_file) =>
-				source_file.statements.some((statement) => this.statement_shadows(statement, scope_query.name)),
+			(source_file) => source_file.statements.some((statement) => this.statement_shadows(statement, scope_query.name)),
 			() => false,
 		);
 	}
@@ -47,13 +45,15 @@ export class TypeScriptProcessGlobalBindingAnalysis implements GlobalProcessShad
 	private statement_shadows(statement: ts.Statement, shadow_name: string): boolean {
 		return this._typescript.member_declaration.variable_statement(statement).visit(
 			(variable_statement) => this.variable_statement_shadows(variable_statement, shadow_name),
-			() => this._typescript.callable_declaration.function_declaration(statement).visit(
-				(declaration) => this.named_declaration_shadows(declaration, shadow_name),
-				() => this._typescript.declaration_structure.class_declaration(statement).visit(
+			() =>
+				this._typescript.callable_declaration.function_declaration(statement).visit(
 					(declaration) => this.named_declaration_shadows(declaration, shadow_name),
-					() => this.import_statement_shadows(statement, shadow_name),
+					() =>
+						this._typescript.declaration_structure.class_declaration(statement).visit(
+							(declaration) => this.named_declaration_shadows(declaration, shadow_name),
+							() => this.import_statement_shadows(statement, shadow_name),
+						),
 				),
-			),
 		);
 	}
 

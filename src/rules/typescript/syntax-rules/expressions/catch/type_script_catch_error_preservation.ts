@@ -1,10 +1,13 @@
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol, TypeScriptModuleExpressionShapeAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptAstControlStatementAdapterProtocol,
 	TypeScriptAstLoopStatementAdapterProtocol,
 } from "src/type_script_ast_statement_adapter_protocols";
+import type {
+	TypeScriptModuleExpressionConstructionAdapterProtocol,
+	TypeScriptModuleExpressionShapeAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _caught error preservation_, _catch guard matching_. **/
@@ -36,7 +39,8 @@ export class TypeScriptCatchErrorPreservation {
 				if (!has_cause_name) {
 					return false;
 				}
-				const references_caught_error = this._expressions.is_identifier(assignment.initializer) &&
+				const references_caught_error =
+					this._expressions.is_identifier(assignment.initializer) &&
 					assignment.initializer.text === this.caught_error_name();
 				return references_caught_error;
 			},
@@ -58,15 +62,15 @@ export class TypeScriptCatchErrorPreservation {
 			return error_value.text === this.caught_error_name();
 		}
 		return this._construction.new_expression(error_value).visit(
-					(new_expression) => {
-						const arguments_list = new_expression.arguments;
-						if (arguments_list === undefined) {
-							return false;
-						}
-						return arguments_list.some((argument) => this.cause_argument(argument));
-					},
-					() => false,
-				);
+			(new_expression) => {
+				const arguments_list = new_expression.arguments;
+				if (arguments_list === undefined) {
+					return false;
+				}
+				return arguments_list.some((argument) => this.cause_argument(argument));
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _caught error throw preservation_. **/
@@ -113,11 +117,11 @@ export class TypeScriptCatchErrorPreservation {
 				if (binary_expression.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
 					return false;
 				}
-			const caught_name = this._expressions.is_identifier(binary_expression.left);
-			if (!caught_name) {
-				return false;
-			}
-			return binary_expression.left.text === this.caught_error_name();
+				const caught_name = this._expressions.is_identifier(binary_expression.left);
+				if (!caught_name) {
+					return false;
+				}
+				return binary_expression.left.text === this.caught_error_name();
 			},
 			() => false,
 		);

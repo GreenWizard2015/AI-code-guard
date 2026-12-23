@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "@jest/globals";
 import { INSTANCE_PROPERTY_SIDE } from "src/constants";
-import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { ConstructorExpressionRules } from "src/parser/analysis/constructor_expression_rules";
+import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { DeclarationPredicates } from "src/parser/analysis/declaration_predicates";
 import { TypeScriptPropertyInstanceFiles } from "src/parser/references/identity/properties/type_script_property_instance_files";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";

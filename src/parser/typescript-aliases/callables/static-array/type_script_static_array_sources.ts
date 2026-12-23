@@ -7,12 +7,12 @@ import { TypeScriptStaticArrayIndexValues } from "src/parser/typescript-aliases/
 import { TypeScriptStaticArrayValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_values";
 import type { TypeScriptStaticArraySourcesContract } from "src/parser/typescript-aliases/protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptStaticArrayIndexValuesContract,
 	TypeScriptStaticArrayValuesContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _array source alias tracking_, _numeric source tracking_. **/

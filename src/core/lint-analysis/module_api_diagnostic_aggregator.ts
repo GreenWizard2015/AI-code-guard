@@ -1,9 +1,6 @@
+import type { ModuleApiDiagnosticGroup, ModuleNameResolution } from "src/core/lint-analysis/types";
 import { RULE_IDS } from "src/linting/constants";
 import { ViolationValue } from "src/model/violation_value";
-import type {
-	ModuleApiDiagnosticGroup,
-	ModuleNameResolution,
-} from "src/core/lint-analysis/types";
 import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _module API message parsing_, _diagnostic grouping_. **/
@@ -53,9 +50,7 @@ export class ModuleApiDiagnosticAggregator {
 	private module_diagnostic(module_name: string, group: ModuleApiDiagnosticGroup): ViolationContract {
 		const locations = [...group.locations];
 		locations.sort();
-		const location_list = locations
-			.map((location) => `- \`${location.replaceAll("|", "\\|")}\``)
-			.join("\n");
+		const location_list = locations.map((location) => `- \`${location.replaceAll("|", "\\|")}\``).join("\n");
 		return new ViolationValue({
 			file: group.first.file(),
 			line: group.first.line(),

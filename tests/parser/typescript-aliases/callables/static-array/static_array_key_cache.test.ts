@@ -8,7 +8,6 @@ import ts from "typescript";
 
 describe("static array declaration index reuse", () => {
 	test("resolves values through an aliased Array factory", () => {
-		
 		const source_file = ts.createSourceFile(
 			"array-index-cache.ts",
 			'const ArrayFactory = Array; const items = ArrayFactory.of("kept");',
@@ -35,7 +34,6 @@ describe("static array declaration index reuse", () => {
 		expect(value).toBe("kept");
 	});
 	test("shares source declaration indexing across independent key resolvers", () => {
-		
 		const source_file = ts.createSourceFile(
 			"array-index-cache.ts",
 			'const ArrayFactory = Array; const items = ArrayFactory.of("kept");',
@@ -52,7 +50,7 @@ describe("static array declaration index reuse", () => {
 		}
 		const ast_adapters = new TypeScriptAstAdapters();
 		const declaration_index = new TypeScriptObjectAliasDeclarationIndex(ast_adapters.dependencies());
-		
+
 		const dependencies = ast_adapters.dependencies();
 		const expressions = dependencies.expressions;
 		const first = new TypeScriptStaticArrayKeys(declaration_index, new TypeScriptExpressionNames(), expressions);
@@ -65,7 +63,6 @@ describe("static array declaration index reuse", () => {
 	});
 
 	test("preserves direct and spread literal element order", () => {
-		
 		const source = ts.createSourceFile("literal-arrays.ts", "", ts.ScriptTarget.Latest, true);
 		const direct = ts.factory.createArrayLiteralExpression([
 			ts.factory.createStringLiteral("first"),
@@ -80,7 +77,7 @@ describe("static array declaration index reuse", () => {
 		]);
 		const ast_adapters = new TypeScriptAstAdapters();
 		const declaration_index = new TypeScriptObjectAliasDeclarationIndex(ast_adapters.dependencies());
-		
+
 		const dependencies = ast_adapters.dependencies();
 		const keys = new TypeScriptStaticArrayKeys(
 			declaration_index,
@@ -116,7 +113,6 @@ describe("static array declaration index reuse", () => {
 	});
 
 	test("reuses the immutable expression result for the same AST node", () => {
-		
 		const source_file = ts.createSourceFile(
 			"array-index-cache.ts",
 			'const ArrayFactory = Array; const items = ArrayFactory.of("kept");',
@@ -146,7 +142,6 @@ describe("static array declaration index reuse", () => {
 	});
 
 	test("resolves forward array aliases through repeated declaration passes", () => {
-		
 		const forward_file = ts.createSourceFile(
 			"forward-array-alias.ts",
 			'const key_source = Array.from(last); const last = middle; const middle = ["forward"];',
@@ -162,7 +157,7 @@ describe("static array declaration index reuse", () => {
 		assert.ok(initializer);
 		const ast_adapters = new TypeScriptAstAdapters();
 		const declaration_index = new TypeScriptObjectAliasDeclarationIndex(ast_adapters.dependencies());
-		
+
 		const dependencies = ast_adapters.dependencies();
 		const keys = new TypeScriptStaticArrayKeys(
 			declaration_index,

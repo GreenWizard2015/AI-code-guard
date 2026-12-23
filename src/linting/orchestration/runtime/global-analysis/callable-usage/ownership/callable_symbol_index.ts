@@ -1,5 +1,5 @@
-import type { CallableSymbolIndexContract } from "src/analysis_protocols";
 import type { CallableProjectIndex } from "src/analysis/metrics/types";
+import type { CallableSymbolIndexContract } from "src/analysis_protocols";
 import type { AstTypeMemberRecord } from "src/types";
 
 /** Responsibilities: _source-qualified symbol resolution_, _type member lookup_. **/

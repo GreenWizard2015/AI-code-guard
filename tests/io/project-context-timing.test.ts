@@ -19,7 +19,11 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("project context timing snapshots", () => {
 	test("keeps run-local source records and Python parse statistics", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({
@@ -30,14 +34,26 @@ describe("project context timing snapshots", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const statistics = configuration.lint_report(options, LintReportMode.PROJECT).context.statistics();
 
 		expect(statistics).toEqual({ source_reads: 2, typescript_parses: 1, python_parses: 1, source_records: 2 });
 	});
 
 	test("formats aggregate source timing", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({ "tools/coding-lint/index.ts": "export const value = 1;\n" });
@@ -45,7 +61,15 @@ describe("project context timing snapshots", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		options.stage_timer.add_duration({ name: "startup", duration_ms: 1 });
 		const formatted_timing = options.stage_timer.format();

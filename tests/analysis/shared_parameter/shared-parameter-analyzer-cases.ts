@@ -1,4 +1,4 @@
-import { TestDataFactory } from "tests/core/test-data-factory";
+import type { TestDataFactory } from "tests/core/test-data-factory";
 import type { SharedParameterInputs } from "tests/core/types";
 
 /** Responsibilities: _analyzer fixture provisioning_, _candidate scenario construction_. **/

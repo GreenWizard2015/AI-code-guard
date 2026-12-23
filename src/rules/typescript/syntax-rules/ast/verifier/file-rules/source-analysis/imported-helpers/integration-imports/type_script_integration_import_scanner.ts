@@ -1,17 +1,17 @@
 import { TypeScriptCreateRequireFactoryAliases } from "src/parser/analysis/module-resolution/require_aliases/type_script_create_require_factory_aliases";
-import { TypeScriptCreateRequireImportCollector } from "src/parser/analysis/module-resolution/type_script_create_require_import_collector";
 import { TypeScriptCreateRequireLoaderAliasIndex } from "src/parser/analysis/module-resolution/require_aliases/type_script_create_require_loader_alias_index";
+import { TypeScriptCreateRequireImportCollector } from "src/parser/analysis/module-resolution/type_script_create_require_import_collector";
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
+import { TypeScriptIntegrationImportReferenceScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_reference_scanner";
 import { TypeScriptIntegrationBindingUsage } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_integration_binding_usage";
-import { TypeScriptIntegrationImportReferenceScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_integration_import_reference_scanner";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
-import type { CreateRequireSpecifierContract } from "src/type_script_create_require_import_collector_types";
-import type { LoaderBindings } from "src/worker_types";
-import ts from "typescript";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptModuleAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { CreateRequireSpecifierContract } from "src/type_script_create_require_import_collector_types";
+import type { LoaderBindings } from "src/worker_types";
+import type ts from "typescript";
 
 /** Responsibilities: _dynamic integration imports_, _runtime module imports_. **/
 export class TypeScriptIntegrationImportScanner {
@@ -54,8 +54,7 @@ export class TypeScriptIntegrationImportScanner {
 		const specifier = this._specifier_collector.specifier(import_node);
 		if (specifier.length > 0) {
 			imports.push(specifier);
-			const static_import =
-				this._typescript.module_analysis.module_declaration(import_node);
+			const static_import = this._typescript.module_analysis.module_declaration(import_node);
 			if (static_import) {
 				return;
 			}

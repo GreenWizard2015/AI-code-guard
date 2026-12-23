@@ -5,6 +5,7 @@ import { TypeScriptStaticArraySources } from "src/parser/typescript-aliases/call
 import { TypeScriptStaticArrayValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_values";
 import { TypeScriptStaticObjectSources } from "src/parser/typescript-aliases/callables/static-expression/type_script_static_object_sources";
 import { TypeScriptStaticObjectProperties } from "src/parser/typescript-aliases/callables/type_script_static_object_properties";
+import type { TypeScriptStaticObjectBindingsOptions } from "src/parser/typescript-aliases/callables/types";
 import type {
 	StaticObjectBindingContext,
 	StaticObjectBindingQuery,
@@ -16,7 +17,6 @@ import type { StaticExpressionValuesContract } from "src/shared_services_protoco
 import type { TypeScriptAstObjectLiteralFactoryAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptStaticObjectBindingsOptions } from "src/parser/typescript-aliases/callables/types";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptObjectAliasDeclarationIndexContract,
@@ -63,17 +63,15 @@ export class TypeScriptStaticObjectBindings
 		if (node.initializer === undefined) {
 			return false;
 		}
-		const properties = new TypeScriptStaticObjectProperties(
-			{
-				context,
-				expression_names: this._expression_names,
-				expression_aliases: this._expression_aliases,
-				value_resolver: this._object_values,
-				static_values: this._static_expression_values,
-				object_literals: this._object_literals,
-				expression_adapters: this._expression_adapters,
-			},
-		);
+		const properties = new TypeScriptStaticObjectProperties({
+			context,
+			expression_names: this._expression_names,
+			expression_aliases: this._expression_aliases,
+			value_resolver: this._object_values,
+			static_values: this._static_expression_values,
+			object_literals: this._object_literals,
+			expression_adapters: this._expression_adapters,
+		});
 		const binding: StaticObjectBindingQuery = { binding: node.name, initializer: node.initializer };
 		return properties.append_binding(binding);
 	}
@@ -121,17 +119,15 @@ export class TypeScriptStaticObjectBindings
 			options.declaration_index,
 			this._expression_adapters,
 		);
-		this._source_collector = new TypeScriptStaticObjectSources(
-			{
-				arguments_source: this,
-				declaration_index: options.declaration_index,
-				expression_names: options.expression_names,
-				expression_aliases: options.expression_aliases,
-				static_values: options.static_expression_values,
-				object_literals: this._object_literals,
-				expression_adapters: this._expression_adapters,
-			},
-		);
+		this._source_collector = new TypeScriptStaticObjectSources({
+			arguments_source: this,
+			declaration_index: options.declaration_index,
+			expression_names: options.expression_names,
+			expression_aliases: options.expression_aliases,
+			static_values: options.static_expression_values,
+			object_literals: this._object_literals,
+			expression_adapters: this._expression_adapters,
+		});
 	}
 
 	/** Responsibilities: _array source assignments_. **/

@@ -18,7 +18,7 @@ export class TypeScriptAstTypeNodeAdapter implements TypeScriptAstTypeNodeAdapte
 		return ts.isTypeLiteralNode(node);
 	}
 
-/** Responsibilities: _type parameter lookup_. **/
+	/** Responsibilities: _type parameter lookup_. **/
 	public mapped_type_parameters(node: ts.Node): readonly ts.TypeParameterDeclaration[] {
 		if (!ts.isMappedTypeNode(node)) {
 			return [];

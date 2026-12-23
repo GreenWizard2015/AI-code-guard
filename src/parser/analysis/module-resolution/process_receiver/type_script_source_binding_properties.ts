@@ -1,8 +1,9 @@
-import { FoundObjectLookup } from "src/parser/found_object_lookup";
-import type { ObjectLookupContract } from "src/parser/types";
 import type { ProcessObjectLookupContract } from "src/parser/analysis/module-resolution/protocols";
 import type { TypeScriptSourceBindingPropertiesContract } from "src/parser/analysis/module-resolution/protocols";
+import { FoundObjectLookup } from "src/parser/found_object_lookup";
+import type { ObjectLookupContract } from "src/parser/types";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	AccessPropertyQuery,
 	ArrayElementQuery,
@@ -11,8 +12,7 @@ import type {
 	ObjectLiteralPropertyQuery,
 	ObjectPropertyQuery,
 } from "src/type_script_create_require_import_collector_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _object property aliases_, _array element aliases_. **/
 export class TypeScriptSourceBindingProperties implements TypeScriptSourceBindingPropertiesContract {

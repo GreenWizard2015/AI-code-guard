@@ -1,15 +1,20 @@
 import { RULE_DATA_BY_ID } from "constants/constants";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _scope fixture data_, _file selection scenarios_. **/
 export class TaskFileSelectorScopeScenario {
 	/** Responsibilities: _placement violation construction_. **/
-	private placement_violation(rule: DiagnosticRule, file: string, target: string, suggestion: string): ViolationContract {
+	private placement_violation(
+		rule: DiagnosticRule,
+		file: string,
+		target: string,
+		suggestion: string,
+	): ViolationContract {
 		return rule.parameterized_violation(
 			file,
 			1,
@@ -149,5 +154,4 @@ export class TaskFileSelectorScopeScenario {
 		const selected_file_paths = [...selected_files.keys()];
 		return { categories, files: selected_file_paths.join("\n") };
 	}
-
 }

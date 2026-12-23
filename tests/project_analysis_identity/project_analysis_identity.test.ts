@@ -34,7 +34,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("keeps analyzer identity stable", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-stable-analyzer");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-stable-analyzer",
+		);
 		const identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -69,7 +75,13 @@ describe("ProjectAnalysisIdentity", () => {
 
 	test("invalidates source identity when analyzer implementation changes", () => {
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const analyzer_fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "analysis-identity-analyzer-change");
+		const analyzer_fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"analysis-identity-analyzer-change",
+		);
 		const records = fixture._project_source.with_in_memory_project(
 			{ "src/entry.ts": "export const value = 1;" },
 			({ context }) => context.files(),
@@ -134,7 +146,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("ignores generated Python bytecode in analyzer identity", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "analysis-identity-bytecode");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"analysis-identity-bytecode",
+		);
 		const before_identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -155,7 +173,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("includes new project directories in the directory identity", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-directory-identity");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-directory-identity",
+		);
 		const identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -169,7 +193,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("ignores generated directories in the directory identity", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-ignore-directory-identity");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-ignore-directory-identity",
+		);
 		const identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -184,7 +214,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("reuses analyzer identity within one analysis session", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-analyzer-session");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-analyzer-session",
+		);
 		const identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -198,7 +234,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("keeps analyzer identity independent from the target project path", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-target-root");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-target-root",
+		);
 		const identity_for_first_project = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),
@@ -216,7 +258,13 @@ describe("ProjectAnalysisIdentity", () => {
 	});
 
 	test("keeps selected, ignored, and entry-file set boundaries in selection identity", () => {
-		const fixture = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "ast-cache-selection-boundaries");
+		const fixture = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"ast-cache-selection-boundaries",
+		);
 		const identity = new ProjectAnalysisIdentity(
 			fixture._file_io,
 			new NodeCryptoAdapter(),

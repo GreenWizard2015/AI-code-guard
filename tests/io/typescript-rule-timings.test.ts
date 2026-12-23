@@ -18,7 +18,11 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("TypeScript rule timings", () => {
 	test("reports TypeScript AST dispatcher timings", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({
@@ -28,7 +32,15 @@ describe("TypeScript rule timings", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		const names = new Set(options.stage_timer.durations().map((duration) => duration.name));
 
@@ -41,7 +53,11 @@ describe("TypeScript rule timings", () => {
 	});
 
 	test("reports TypeScript class metrics substage timings", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({
@@ -56,7 +72,15 @@ describe("TypeScript rule timings", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		const names = new Set(options.stage_timer.durations().map((duration) => duration.name));
 
@@ -86,7 +110,11 @@ describe("TypeScript rule timings", () => {
 			expected: { has_bind: false, has_type_guard: false, has_bare_alias: true },
 		},
 	])("times syntax rules only for applicable node kinds: $case_name", ({ source, expected }) => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const request = fixture.fixture_lint_request({ "tools/coding-lint/index.ts": source });
@@ -94,7 +122,15 @@ describe("TypeScript rule timings", () => {
 		const file_io = new InMemoryFileIO();
 		file_io.seed_files(request.options.source_texts);
 		const options = { ...request.options, source_texts: new Map<string, string>() };
-		const configuration = new LintRunConfiguration({ source_io: source_io, file_io: file_io, ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: source_io,
+			file_io: file_io,
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		configuration.lint_report(options, LintReportMode.PROJECT);
 		const rule_timings = new Set(options.stage_timer.durations().map((duration) => duration.name));
 

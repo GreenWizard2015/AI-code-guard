@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { PROJECT_ROOT } from "tests/core/constants";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -10,7 +9,8 @@ import {
 } from "src/core/support/task/constants";
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _review test workspace_, _agent prompt data_. **/
 export class TaskReviewAgentStageFixture {

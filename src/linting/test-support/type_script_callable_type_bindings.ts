@@ -1,11 +1,11 @@
 import type { StringSetMap } from "src/analysis_types";
 import type { TypeScriptCallableTypeBindingsContract } from "src/linting/test-support/protocols";
-import type { TypeScriptTypedCallableBindingsContract } from "src/typescript_runtime_protocols";
-import type ts from "typescript";
 import type {
 	TypeScriptCallableTypeBindingAstAdapters,
 	TypeScriptCallableTypeDeclarationAdapters,
 } from "src/linting/test-support/types";
+import type { TypeScriptTypedCallableBindingsContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _contract names_, _type associations_. **/
 export class TypeScriptCallableTypeBindings implements TypeScriptCallableTypeBindingsContract {

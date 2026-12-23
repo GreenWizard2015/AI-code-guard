@@ -1,33 +1,38 @@
-
 import type { SpawnOptions } from "node:child_process";
+import type { TypeScriptSourceFileCacheAdapterProtocol } from "src/core/context/type_script_source_file_cache_types";
+import type { ProjectContextAdapters } from "src/core/context/types";
+import type { WorkerUrlPathsContract } from "src/core/project-source/types";
+import type { IOContract } from "src/io/protocols";
+import type { LintReportMode } from "src/lint_execution_types";
+import type { FilterCheckStateContract } from "src/lint_execution_types";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { ProjectContextAdapters } from "src/core/context/types";
-import type { TypeScriptSourceFileCacheAdapterProtocol } from "src/core/context/type_script_source_file_cache_types";
-import type { WorkerUrlPathsContract } from "src/core/project-source/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { LintReportMode } from "src/lint_execution_types";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
-import type { IOContract } from "src/io/protocols";
+import type { LintRunResult } from "src/project_analysis_types";
+import type {
+	PythonAstDataContract,
+	PythonAstProcessLauncherContract,
+	PythonAstWorkerCapabilityContract,
+	PythonAstWorkerRegistryContract,
+	PythonAstWorkerSessionContract,
+} from "src/python_protocols";
 import type {
 	LintRunAnalysisContract,
 	LintRunWorkerLifecycleContract,
 	ProjectAnalysisIdentityContract,
 	TextFileDiscoveryContract,
 } from "src/runtime_protocols";
+import type { LintRunConfigurationContract } from "src/runtime_protocols";
+import type { LintExecutionReport } from "src/runtime_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type {
 	LintInputFileSelectorContract,
 	ProjectSourceIOContract,
 	PythonImportFileIndexContract,
 } from "src/source_protocols";
-import type { LintRunResult } from "src/project_analysis_types";
-import type { LintExecutionReport } from "src/runtime_types";
-import type { FilterCheckStateContract } from "src/lint_execution_types";
-import type { LintRunConfigurationContract } from "src/runtime_protocols";
-import type { PythonAstProcessLauncherContract, PythonAstWorkerCapabilityContract, PythonAstWorkerRegistryContract, PythonAstWorkerSessionContract, PythonAstDataContract } from "src/python_protocols";
 import type { CliOptions, TestTargetLink } from "src/task_types";
-import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _lint runtime dependencies_. **/
 export type LintRunConfigurationOptions = {

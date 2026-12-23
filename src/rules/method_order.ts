@@ -1,12 +1,12 @@
-import type { AstClassNode } from "src/types";
 import type { MethodOrderContract } from "src/analysis_protocols";
 import { PRIVATE_VISIBILITY, PROTECTED_VISIBILITY } from "src/constants";
-import { RULE_IDS } from "src/linting/constants";
 import { CONSTRUCTOR_NAME, PYTHON_CONSTRUCTOR_NAME } from "src/constants";
-import type { AstCallableNode } from "src/types";
+import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _order public methods_, _place constructors_. **/
 export class MethodOrder implements MethodOrderContract {

@@ -1,6 +1,4 @@
-import type {
-	BindingPropertyNameResolverContract,
-} from "src/parser/typescript-aliases/protocols";
+import type { BindingPropertyNameResolverContract } from "src/parser/typescript-aliases/protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object binding property selection_, _spread expression collection_. **/
@@ -9,10 +7,7 @@ export class TypeScriptObjectBindingElementAliases {
 	private readonly _property_names: BindingPropertyNameResolverContract;
 
 	/** Responsibilities: _object binding selection setup_. **/
-	public constructor(
-		binding: ts.BindingElement,
-		property_names: BindingPropertyNameResolverContract,
-	) {
+	public constructor(binding: ts.BindingElement, property_names: BindingPropertyNameResolverContract) {
 		this._binding = binding;
 		this._property_names = property_names;
 	}
@@ -54,5 +49,4 @@ export class TypeScriptObjectBindingElementAliases {
 		}
 		return [];
 	}
-
 }

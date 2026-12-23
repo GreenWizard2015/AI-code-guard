@@ -3,13 +3,13 @@ import type { StringSetMap } from "src/analysis_types";
 import type { BindingAliasesContract } from "src/runtime_protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
 import type { StaticExpressionOperationsContract } from "src/shared_services_protocols";
+import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptMemberAliasTarget } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptObjectAliasDeclarationIndexContract,
 	TypeScriptStaticObjectArgumentsContract,
 } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasesContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _string key name queries_. **/

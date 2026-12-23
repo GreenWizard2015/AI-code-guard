@@ -1,15 +1,15 @@
 import { TypeScriptBindingAliases } from "src/parser/type_script_binding_aliases";
 import type { TypeScriptExpressionAliasCollectorContract } from "src/parser/typescript-aliases/protocols";
-import { TypeScriptObjectAliases } from "src/parser/typescript-aliases/type_script_object_aliases";
 import type {
 	DeclarationAliasRequest,
 	ScopeAliasRequest,
 	TypeScriptExpressionAliasCollectorDependencies,
 } from "src/parser/typescript-aliases/type_script_expression_alias_collector_types";
+import { TypeScriptObjectAliases } from "src/parser/typescript-aliases/type_script_object_aliases";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
@@ -29,9 +29,7 @@ export class TypeScriptExpressionAliasCollector implements TypeScriptExpressionA
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
 	/** Responsibilities: _variable declaration alias application_. **/
-	private append_declaration_alias(
-		request: DeclarationAliasRequest,
-	): boolean {
+	private append_declaration_alias(request: DeclarationAliasRequest): boolean {
 		if (request.node.initializer === undefined) {
 			return false;
 		}
@@ -53,12 +51,7 @@ export class TypeScriptExpressionAliasCollector implements TypeScriptExpressionA
 		while (changed) {
 			changed = false;
 			for (const declaration of request.declarations) {
-				if (this.append_scope_aliases(
-					request.aliases,
-					declaration,
-					request.scope,
-					request.object_aliases,
-				)) {
+				if (this.append_scope_aliases(request.aliases, declaration, request.scope, request.object_aliases)) {
 					changed = true;
 				}
 			}

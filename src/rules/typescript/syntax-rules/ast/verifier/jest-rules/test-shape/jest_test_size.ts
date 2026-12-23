@@ -1,11 +1,11 @@
 import { MAX_CLASS_LINES } from "src/constants";
-import type { JestSuite } from "src/types";
+import type { TypeScriptStatementSlocContract } from "src/model/protocols";
+import type { JestTestSizeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/types";
 import type { JestSuiteCollectorContract, JestTestSizeContract } from "src/testing_protocols";
 import type { JestTestCaseCounterContract } from "src/testing_protocols";
-import type { TypeScriptStatementSlocContract } from "src/model/protocols";
-import ts from "typescript";
 import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type { JestTestSizeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/types";
+import type { JestSuite } from "src/types";
+import type ts from "typescript";
 
 /** Responsibilities: _test size_, _suite size_. **/
 export class JestTestSize implements JestTestSizeContract {

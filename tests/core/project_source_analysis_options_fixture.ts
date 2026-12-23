@@ -1,6 +1,6 @@
 import { ProjectSourceScanner } from "src/core/project-source/project_source_scanner";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { SourceFileMapResolverCacheContract, WorkerUrlPathsContract } from "src/core/project-source/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	DirectoryFileSet,
 	ProjectRuleSnapshots,
@@ -9,8 +9,8 @@ import type {
 import type { CallableOperation } from "src/runtime_types";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { PythonImportFileIndexContract } from "src/source_protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _project scope_, _snapshot lifecycle_. **/
@@ -41,13 +41,19 @@ export class ProjectSourceAnalysisOptionsFixture implements ProjectSourceAnalysi
 		typescript_ast_adapters: TypeScriptAstAdapterDependencies,
 		entry_files: readonly string[] = [],
 	) {
-		const scanner = new ProjectSourceScanner(root, {
-			reporting_root: PROJECT_ROOT,
-			context_state: { available: true, value: context },
-			entry_files,
-			path_adapter,
-			typescript_ast_adapters,
-		}, source_file_map_cache, python_import_index, worker_url_paths);
+		const scanner = new ProjectSourceScanner(
+			root,
+			{
+				reporting_root: PROJECT_ROOT,
+				context_state: { available: true, value: context },
+				entry_files,
+				path_adapter,
+				typescript_ast_adapters,
+			},
+			source_file_map_cache,
+			python_import_index,
+			worker_url_paths,
+		);
 		const project_rule_snapshots: ProjectRuleSnapshots = [];
 		const directory_files = directory_files_override;
 		this._root = root;

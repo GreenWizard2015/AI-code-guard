@@ -1,12 +1,10 @@
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TestTargetImport } from "src/types";
-import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
-import type {
-	TestFileOrganizationContract,
-} from "src/testing_protocols";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
+import type { TestFileOrganizationContract } from "src/testing_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TestTargetImport } from "src/types";
 import type ts from "typescript";
 
 export type CallableDeclarationNameClassifier = (node: ts.Node, identifier: ts.Identifier) => boolean;

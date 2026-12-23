@@ -24,7 +24,9 @@ export class TypeScriptReexportViolationCollector {
 			return;
 		}
 		this._typescript.module_import.namespace_import(named_bindings).visit(
-			(namespace_binding) => { this._imported_bindings.add(namespace_binding.name.text); },
+			(namespace_binding) => {
+				this._imported_bindings.add(namespace_binding.name.text);
+			},
 			() =>
 				this._typescript.module_import.named_imports(named_bindings).visit(
 					(named_imports) => {

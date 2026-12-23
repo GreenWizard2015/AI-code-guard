@@ -109,7 +109,8 @@ export class TypeScriptStaticKeyState {
 
 	/** Responsibilities: _scope declaration state update_. **/
 	private append_declaration(node: ts.Node): boolean {
-		return this._member_declarations.variable_declaration(node).visit((declaration) => {
+		return this._member_declarations.variable_declaration(node).visit(
+			(declaration) => {
 				const initializer = declaration.initializer;
 				if (initializer === undefined) {
 					return false;
@@ -124,7 +125,9 @@ export class TypeScriptStaticKeyState {
 					return false;
 				}
 				return this.append_value(this._values_by_name, declaration.name.text, initializer);
-		}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _scope state initialization_. **/

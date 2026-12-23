@@ -8,9 +8,9 @@ import type {
 import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
 import type { TypeScriptAstNodeObserverRegistryContract } from "src/parser/analysis/protocols";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { UnusedSymbolObjectPropertyUsage } from "src/rules/unused_symbol_rule_types";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { SyntaxKind } from "typescript";
 import type ts from "typescript";
 

@@ -74,4 +74,3 @@ export type TypeScriptWorkerInput = {
 	port: MessagePort;
 	snapshot: TypeScriptWorkerParseSnapshot;
 };
-

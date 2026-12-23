@@ -8,7 +8,7 @@ describe("Python-specific coding rules", () => {
 	test("rejects object construction in class fields", () => {
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const lint_configuration = fixture.lint_configuration();
-		
+
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			{
@@ -257,7 +257,8 @@ describe("Python-specific coding rules", () => {
 				fixture.lint_configuration(),
 				{ "chain.py": "value = a.b.c.d\n", "chain.ts": "const value = a.b.c.d;\n" },
 				(production_lint_configuration, options, mode) =>
-					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report
+						.violations,
 			)
 			.map((item) => item.message());
 		expect(messages).not.toContain("attribute access is too deep (found 5 levels)");

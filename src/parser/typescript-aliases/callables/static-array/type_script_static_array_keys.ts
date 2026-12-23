@@ -3,15 +3,15 @@ import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_a
 import type { StaticExpressionArray } from "src/parser/typescript-aliases/callables/static-array/static_expression_array";
 import { TypeScriptStaticArraySources } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_sources";
 import { TypeScriptStaticArrayValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_values";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 	TypeScriptStaticArrayKeyQuery,
 	TypeScriptStaticArrayKeysContract,
 } from "src/typescript_runtime_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _static key expression resolution_, _array key source collection_. **/
 export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContract {
@@ -56,7 +56,12 @@ export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContr
 		this._declaration_index = declaration_index;
 		this._expression_names = expression_names;
 		this._expression_adapters = expression_adapters;
-		this._expression_aliases = new TypeScriptExpressionAliases("", this._declaration_index, this._expression_names, expression_adapters);
+		this._expression_aliases = new TypeScriptExpressionAliases(
+			"",
+			this._declaration_index,
+			this._expression_names,
+			expression_adapters,
+		);
 		this._array_sources = new Map<string, StaticExpressionArray>();
 		this._numeric_sources = new Map<string, number>();
 		this._sources = new TypeScriptStaticArraySources(
@@ -86,7 +91,10 @@ export class TypeScriptStaticArrayKeys implements TypeScriptStaticArrayKeysContr
 			return candidate.text;
 		}
 		const static_template = this._expression_adapters.literals.static_template({ node: candidate });
-		return static_template.map((node) => node.text, () => "");
+		return static_template.map(
+			(node) => node.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _resolution static array expressions_. **/

@@ -1,11 +1,11 @@
 import type { TypeScriptInstanceFilesContract, TypeScriptReferenceFileIndexContract } from "src/model/protocols";
-import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
-import { ResolvedTypeScriptDeclarationKind } from "src/type_script_module_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptMethodReferenceFilesOptions,
 	TypeScriptPropertyReferenceIdentityContract,
 } from "src/parser/references/identity/references/ownership/types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
+import { ResolvedTypeScriptDeclarationKind } from "src/type_script_module_protocols";
 import type { TypeScriptInheritedMethodsContract } from "src/type_script_reference_protocols";
 import ts from "typescript";
 
@@ -95,11 +95,7 @@ export class TypeScriptMethodReferenceFiles {
 	}
 
 	/** Responsibilities: _method reference source resolution_. **/
-	public method_file(
-		method_owner_name: string,
-		method_access: ts.AccessExpression,
-		method_name: string,
-	): string {
+	public method_file(method_owner_name: string, method_access: ts.AccessExpression, method_name: string): string {
 		this._file_index.index_source_file(this._source_file);
 		if (this._expression_shape.is_property_access(method_access.expression)) {
 			const property_file = this._property_identity.property_receiver_file(method_access.expression);

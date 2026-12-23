@@ -1,13 +1,13 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
+import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type {
 	TaskBatchReplacementStateContract,
 	TaskPublicationLockContract,
 	TaskPublicationRecoveryContract,
 	TaskWorkspaceDocument,
 } from "src/task_types";
-import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
-import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 
 /** Responsibilities: _batch rollback state_, _transaction location_. **/
 export class TaskBatchReplacementSnapshot implements TaskBatchReplacementStateContract {

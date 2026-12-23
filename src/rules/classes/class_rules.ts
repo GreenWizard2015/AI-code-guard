@@ -1,17 +1,21 @@
 import { ERROR_GROUPING_RULE_ID, TEST_PATH_SUFFIXES, TOP_LEVEL_CLASSES_RULE_ID } from "src/constants";
-import type { ClassFieldFiles, NamedLine } from "src/types";
-import type { ViolationContract } from "src/reporting_protocols";
+import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonClassSummaryOptions } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { ClassReferenceMetric } from "src/rules/classes/class_reference_metric";
+import type { PythonClassSourceLine, PythonClassSourceLines } from "src/rules/classes/types";
 import { PythonFields } from "src/rules/python/python_fields";
-import type { LintProjectContextContract, LintStageTimerContract, TestPathSyntaxContract } from "src/shared_services_protocols";
+import type {
+	LintProjectContextContract,
+	LintStageTimerContract,
+	TestPathSyntaxContract,
+} from "src/shared_services_protocols";
 import type { PythonProjectImportContext } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
-import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameters } from "src/rule_parameters";
+import type { ClassFieldFiles, NamedLine } from "src/types";
 import { RuleParameterName } from "src/types";
-import type { PythonClassSourceLine, PythonClassSourceLines } from "src/rules/classes/types";
 
 /** Responsibilities: _class structural diagnostics_, _class metric coordination_. **/
 export class ClassRules {
@@ -155,14 +159,20 @@ export class ClassRules {
 	}
 
 	/** Responsibilities: _nested class diagnostic_. **/
-	private append_nested_class(class_file: string, class_lines: PythonClassSourceLines, violations: ViolationContract[]): void {
+	private append_nested_class(
+		class_file: string,
+		class_lines: PythonClassSourceLines,
+		violations: ViolationContract[],
+	): void {
 		const indexes = this.nested_class_indexes(class_lines);
 		const first_index = indexes.at(0);
 		if (first_index === undefined) {
 			return;
 		}
 		const rule = new DiagnosticRule("nested-class");
-		const parameters = new RuleParameters(new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]]));
+		const parameters = new RuleParameters(
+			new Map<RuleParameterName, string>([[RuleParameterName.Count, String(indexes.length)]]),
+		);
 		violations.push(rule.parameterized_violation(class_file, first_index + 1, parameters));
 	}
 
@@ -186,10 +196,7 @@ export class ClassRules {
 	}
 
 	/** Responsibilities: _shared Python project state_. **/
-	public constructor(
-		import_context: PythonProjectImportContext,
-		path_adapter: NodePathAdapterProtocol,
-	) {
+	public constructor(import_context: PythonProjectImportContext, path_adapter: NodePathAdapterProtocol) {
 		this._test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		this._class_reference_metric = new ClassReferenceMetric(this._test_path_syntax);
 		this._import_context = import_context;

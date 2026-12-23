@@ -1,4 +1,5 @@
 import { TASK_PUBLICATION_JOURNAL_COMMITTED, TASK_PUBLICATION_JOURNAL_PREPARED } from "src/core/support/task/constants";
+import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	TaskPublicationTransactionContract,
@@ -6,7 +7,6 @@ import type {
 	TaskPublicationTransactionPathContract,
 	TaskWorkspaceDocument,
 } from "src/task_types";
-import type { IOContract } from "src/io/protocols";
 
 /** Responsibilities: _publication transaction ownership_, _journal lifecycle_. **/
 export class TaskPublicationTransaction implements TaskPublicationTransactionContract {

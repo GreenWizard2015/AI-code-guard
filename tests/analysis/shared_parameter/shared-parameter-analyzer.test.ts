@@ -28,13 +28,16 @@ describe("SharedParameterAnalyzer", () => {
 	test("uses argument name and type for distinct primitive nodes", () => {
 		const test_data_factory = new TestDataFactory();
 
-		const analyzer = new SharedParameterAnalyzer([
-			test_data_factory.analyzed_callable("read", 1, [
-				test_data_factory.primitive_parameter("id", "string"),
-				test_data_factory.primitive_parameter("name", "string"),
-				test_data_factory.primitive_parameter("id", "number"),
-			]),
-		], new SharedParameterNeighborIndex());
+		const analyzer = new SharedParameterAnalyzer(
+			[
+				test_data_factory.analyzed_callable("read", 1, [
+					test_data_factory.primitive_parameter("id", "string"),
+					test_data_factory.primitive_parameter("name", "string"),
+					test_data_factory.primitive_parameter("id", "number"),
+				]),
+			],
+			new SharedParameterNeighborIndex(),
+		);
 
 		const shared_parameters = analyzer.shared_parameters();
 		const parameter_nodes = [...shared_parameters.values()];
@@ -103,22 +106,25 @@ describe("SharedParameterAnalyzer", () => {
 	test("treats equal method names on different lines as distinct locations", () => {
 		const test_data_factory = new TestDataFactory();
 
-		const analyzer = new SharedParameterAnalyzer([
-			test_data_factory.analyzed_callable(
-				"Service.read",
-				1,
-				[test_data_factory.reference_parameter("RecordData")],
-				"service.ts",
-				"method",
-			),
-			test_data_factory.analyzed_callable(
-				"Service.read",
-				2,
-				[test_data_factory.reference_parameter("RecordData")],
-				"service.ts",
-				"method",
-			),
-		], new SharedParameterNeighborIndex());
+		const analyzer = new SharedParameterAnalyzer(
+			[
+				test_data_factory.analyzed_callable(
+					"Service.read",
+					1,
+					[test_data_factory.reference_parameter("RecordData")],
+					"service.ts",
+					"method",
+				),
+				test_data_factory.analyzed_callable(
+					"Service.read",
+					2,
+					[test_data_factory.reference_parameter("RecordData")],
+					"service.ts",
+					"method",
+				),
+			],
+			new SharedParameterNeighborIndex(),
+		);
 
 		const shared_parameters = analyzer.shared_parameters();
 		const parameter_nodes = [...shared_parameters.values()];

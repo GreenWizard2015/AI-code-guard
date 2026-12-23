@@ -1,17 +1,21 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
-import { LintStageTimer } from "src/lint_stage_timer";
 import type { PythonBatchAstOptions } from "src/core/python-ast/types";
+import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonAstBatchScenario } from "tests/bridge/ts/core/python_ast_batch_test_support";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("Python AST batch response validation", () => {
 	test("maps a large named response without scanning earlier entries", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
 		const parser = new PythonAstData(scenario.parser_options());
@@ -22,13 +26,26 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("rejects an incomplete worker response without changing valid batch results", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const texts = ["class First:\n    pass\n", "class Second:\n    pass\n"];
-		const complete_scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
+		const complete_scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+		);
 		const complete_parser = new PythonAstData(complete_scenario.parser_options());
 		const complete = complete_parser.batch_ast(complete_scenario.batch_options(texts));
-		const incomplete_scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters, "1");
+		const incomplete_scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+			"1",
+		);
 		const incomplete_parser = new PythonAstData(incomplete_scenario.parser_options());
 		expect(complete).toHaveLength(2);
 		expect(() => incomplete_parser.batch_ast(incomplete_scenario.batch_options(texts))).toThrow(
@@ -37,7 +54,11 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("records bridge timing stages from the worker response", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
 		const parser = new PythonAstData(scenario.parser_options());
@@ -54,7 +75,11 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("records the blocking wait separately from the split bridge round trip", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
 		const parser = new PythonAstData(scenario.parser_options());
@@ -69,11 +94,25 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("rejects a stale single batch identifier", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
-		const valid_scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
+		const valid_scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+		);
 		const valid_parser = new PythonAstData(valid_scenario.parser_options());
-		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters, "", "stale-single-batch");
+		const scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+			"",
+			"stale-single-batch",
+		);
 		const parser = new PythonAstData(scenario.parser_options());
 		const texts = ["class First:\n    pass\n", "class Second:\n    pass\n"];
 		const parsed = valid_parser.batch_ast(valid_scenario.batch_options(texts));
@@ -84,11 +123,25 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("rejects a stale split batch identifier", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
-		const valid_scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
+		const valid_scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+		);
 		const valid_parser = new PythonAstData(valid_scenario.parser_options());
-		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters, "", "stale-split-batch");
+		const scenario = new PythonAstBatchScenario(
+			new InMemoryFileIO(),
+			new LintStageTimer(),
+			project_context_adapters,
+			"",
+			"stale-split-batch",
+		);
 		const parser = new PythonAstData(scenario.parser_options());
 		const texts = ["class First:\n    pass\n", "class Second:\n    pass\n"];
 		const batch_id = parser.begin_batch_ast(scenario.batch_options(texts));
@@ -98,7 +151,11 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("cancels an abandoned split batch before parsing a retry", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
 		const parser = new PythonAstData(scenario.parser_options());
@@ -120,7 +177,11 @@ describe("Python AST batch response validation", () => {
 	});
 
 	test("reparses a source revision after a newer project snapshot replaces it", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const scenario = new PythonAstBatchScenario(new InMemoryFileIO(), new LintStageTimer(), project_context_adapters);
 		const parser = new PythonAstData(scenario.parser_options());

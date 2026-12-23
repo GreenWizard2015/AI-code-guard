@@ -7,14 +7,14 @@ import { PythonImportedHelperIntegrationScanner } from "src/linting/orchestratio
 import { PythonStaticAssignmentIndex } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_static_assignment_index";
 import { PythonTestCaseIntegrationUsage } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_case_integration_usage";
 import { PythonTestClassHierarchy } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_class_hierarchy";
+import type { PythonTestFixtureScopesContract } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
 import type {
 	PythonTestCaseIntegrationUsageContract,
+	PythonTestFixtureAnalysis,
 	PythonTestIntegrationUsageContract,
 	PythonTestIntegrationUsageRequest,
 	PythonTestIntegrationUse,
-	PythonTestFixtureAnalysis,
 } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
-import type { PythonTestFixtureScopesContract } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type { AstClassNode, AstPythonImport } from "src/types";
 import type { AstCallableNode } from "src/types";

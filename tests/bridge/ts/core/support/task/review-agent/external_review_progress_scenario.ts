@@ -1,8 +1,8 @@
 import { join } from "node:path";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { AGENT_DOCUMENT_DIRECTORY, ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type { HookPayload } from "src/model_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { HOOK_TOOL_CONTEXT } from "tests/core/constants";
 
 /** Responsibilities: _review fixture data_, _hook request payload_. **/

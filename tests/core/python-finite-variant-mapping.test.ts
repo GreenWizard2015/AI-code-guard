@@ -16,10 +16,22 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("Python finite variant mapping", () => {
 	test("reports a Python enum fallback that collapses unhandled source variants", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration = new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() });
+		const lint_configuration = new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: process.cwd(),
+		});
 		const violations = fixture.with_lint_request(
 			lint_configuration,
 			{
@@ -35,7 +47,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
@@ -59,7 +72,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
@@ -80,7 +94,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
@@ -102,7 +117,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
@@ -124,7 +140,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(1);
 	});
@@ -149,7 +166,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect(violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")).toHaveLength(0);
 	});
@@ -171,7 +189,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 		const lookalike_violations = fixture.with_lint_request(
 			fixture.lint_configuration(),
 			{
@@ -186,7 +205,8 @@ describe("Python finite variant mapping", () => {
 			},
 
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,);
+				production_lint_configuration.lint_report(options, mode).report.violations,
+		);
 
 		expect({
 			aliased_enum: aliased_enum_violations.filter((item) => item.rule_id() === "finite-variant-mapping-is-incomplete")

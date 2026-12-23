@@ -57,7 +57,9 @@ describe("task report violation rows", () => {
 
 		expect({
 			includes_first_rule: rows.some((row) => row.includes("`rule_00`")),
-			includes_overflow_rule: rows.some((row) => row.includes(`rule_${String(REPORT_RULE_DISPLAY_LIMIT).padStart(2, "0")}`)),
+			includes_overflow_rule: rows.some((row) =>
+				row.includes(`rule_${String(REPORT_RULE_DISPLAY_LIMIT).padStart(2, "0")}`),
+			),
 		}).toEqual({ includes_first_rule: true, includes_overflow_rule: false });
 	});
 

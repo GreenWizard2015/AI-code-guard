@@ -1,10 +1,10 @@
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { constants } from "node:os";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
-import { ReviewAgentProcessIdentityFixture } from "tests/e2e/core/support/task/review-agent/process/node/review_agent_process_identity_fixture";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { ReviewAgentProcessIdentityFixture } from "tests/e2e/core/support/task/review-agent/process/node/review_agent_process_identity_fixture";
 
 describe("review agent process identity", () => {
 	test("cleans a live descendant with the persisted ownership token", async () => {

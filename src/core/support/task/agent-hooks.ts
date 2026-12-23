@@ -1,16 +1,16 @@
 #!/usr/bin/env node
+import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { REPORTING_MODULE_URL } from "src/constants";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { NodeAgentHookRuntimeAdapter } from "src/core/support/task/node_agent_hook_runtime_adapter";
-import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
 import { REVIEW_PREFIX_ARGUMENT, REVIEW_STARTED_AT_ARGUMENT } from "src/core/support/task/review-agent/constants";
+import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
 import { HookPayloadNormalizer } from "src/core/support/task/review-agent/hooks/hook_payload_normalizer";
-import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import { NodeFileIO } from "src/io/node_file_io";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 
 (() => {
 	const path_adapter = new NodePathAdapter();

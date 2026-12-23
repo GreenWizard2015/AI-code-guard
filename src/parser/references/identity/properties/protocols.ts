@@ -1,9 +1,9 @@
 import type { CallOwnerResolverContract, TypeScriptPropertyContext } from "src/model/protocols";
 import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptPropertySide } from "src/types";
 import type { TypeScriptReferenceBindingContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _property node analysis dependencies_. **/
 export type TypeScriptPropertyNodeCollectorOptions = {

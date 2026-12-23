@@ -1,4 +1,3 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { describe, expect, test } from "@jest/globals";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
@@ -6,6 +5,7 @@ import { CallableFileReferences } from "src/linting/orchestration/runtime/global
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { CallableMethodSearchScenario } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/protocol_method_search_scenario";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 

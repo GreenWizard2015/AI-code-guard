@@ -41,13 +41,16 @@ export class TypeScriptImportSpecifierCollector {
 		if (!this._module_bindings.external_module_reference(module_reference)) {
 			return "";
 		}
-		return this._typescript.module_import.external_module_reference(module_reference).visit((external_reference) => {
+		return this._typescript.module_import.external_module_reference(module_reference).visit(
+			(external_reference) => {
 				const expression = external_reference.expression;
 				if (expression === undefined) {
 					return "";
 				}
 				return this.literal_specifier(expression);
-			}, () => "");
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _call import specifier_. **/
@@ -137,5 +140,4 @@ export class TypeScriptImportSpecifierCollector {
 		this.append(imports, this._source_file);
 		return imports;
 	}
-
 }

@@ -1,19 +1,19 @@
 import { JEST_DESCRIBE_NAME } from "src/constants";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { JestSuiteCollector } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_collector";
-import type { JestSuiteCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
 import type { JestSuiteAliases } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
+import type { JestSuiteCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
 
 /** Responsibilities: _Jest alias setup_, _suite collector composition_. **/
 export class JestSuiteAliasComposition {
@@ -34,22 +34,6 @@ export class JestSuiteAliasComposition {
 			this._expression_names,
 			alias_values,
 			this._declaration_index,
-		);
-	}
-
-	/** Responsibilities: _Jest suite collector_. **/
-	private create_suite_collector(
-		describe_aliases: TypeScriptExpressionAliasesContract,
-		test_aliases: TypeScriptExpressionAliasesContract,
-		it_aliases: TypeScriptExpressionAliasesContract,
-		static_values: StaticExpressionValuesContract,
-	): JestSuiteCollectorContract {
-		return new JestSuiteCollector(
-			describe_aliases,
-			test_aliases,
-			it_aliases,
-			static_values,
-			this._ast_adapters,
 		);
 	}
 
@@ -95,14 +79,15 @@ export class JestSuiteAliasComposition {
 		return { suite_collector: this.suite_collector(), expect_aliases: this._expect_aliases };
 	}
 
-	/** Responsibilities: _Jest suite collection_. **/
+	/** Responsibilities: _Jest suite collector construction_. **/
 	public suite_collector(): JestSuiteCollectorContract {
 		const static_values = this.static_values(this._expression_aliases);
-		return this.create_suite_collector(
+		return new JestSuiteCollector(
 			this._describe_aliases,
 			this._test_aliases,
 			this._it_aliases,
 			static_values,
+			this._ast_adapters,
 		);
 	}
 }

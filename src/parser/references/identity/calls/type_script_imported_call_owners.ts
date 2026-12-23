@@ -41,8 +41,14 @@ export class TypeScriptImportedCallOwners implements TypeScriptImportedCallOwner
 		if (initializer === undefined) {
 			return "";
 		}
-		return this._typescript.expression_construction.arrow_function(initializer).visit((arrow) => this.return_type_owner(arrow), () =>
-				this._typescript.callable_declaration.function_expression(initializer).visit((expression) => this.return_type_owner(expression), () => ""));
+		return this._typescript.expression_construction.arrow_function(initializer).visit(
+			(arrow) => this.return_type_owner(arrow),
+			() =>
+				this._typescript.callable_declaration.function_expression(initializer).visit(
+					(expression) => this.return_type_owner(expression),
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _declared callable result type_. **/

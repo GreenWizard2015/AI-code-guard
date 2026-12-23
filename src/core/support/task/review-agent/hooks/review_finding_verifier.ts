@@ -11,8 +11,6 @@ import { ReviewPathPolicy } from "src/core/support/task/review-agent/policy/path
 import type { ReviewStopSequenceContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewStopSequence } from "src/core/support/task/review-agent/recovery/review_stop_sequence";
 import { ReviewFindingDocument } from "src/core/support/task/review-agent/review_finding_document";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	HookReviewProgressContext,
 	HookReviewWriteContext,
@@ -20,6 +18,8 @@ import type {
 } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
 import type { FileEntry } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _Markdown document_, _document status_. **/
 export class ReviewFindingVerifier {

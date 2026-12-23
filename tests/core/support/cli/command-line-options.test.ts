@@ -90,5 +90,4 @@ describe("command line options", () => {
 			error_message: "Unknown CLI option: --unsupported-option",
 		});
 	});
-
 });

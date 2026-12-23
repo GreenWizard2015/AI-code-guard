@@ -7,8 +7,8 @@ import type {
 	CommandRunnerContract,
 	QualityCheck,
 	QualityCheckArgument,
-	QualityCheckRunOptions,
 	QualityCheckProcessOptions,
+	QualityCheckRunOptions,
 	TestRunnerOutput,
 	TestRunnerRequest,
 } from "test-runner/types";

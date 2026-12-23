@@ -1,9 +1,9 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { FileSystemTestPathChecker } from "src/linting/orchestration/runtime/test-targets/file_system_test_path_checker";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("in-memory test path snapshots", () => {
 	test("recognizes source files, their directories, and a matching test layout", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import { PythonReexportTraversal } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_traversal";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
 
 describe("Python re-export traversal", () => {

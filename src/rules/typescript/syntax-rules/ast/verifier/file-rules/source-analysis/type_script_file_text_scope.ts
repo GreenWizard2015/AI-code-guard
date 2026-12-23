@@ -1,12 +1,14 @@
 import { PYTHON_LANGUAGE, TEST_PATH_SUFFIXES, TYPESCRIPT_LANGUAGE } from "src/constants";
 import { TYPESCRIPT_INTEGRATION_IMPORT_ROOTS } from "src/linting/constants";
+import type { TypeScriptRuleScopeContract } from "src/linting/types";
 import type { CodeCategoryIndexContract } from "src/rules/support/protocols";
 import type { TypeScriptIntegrationSourceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type {
-	TypeScriptFileTextScopeContract, TypeScriptIntegrationContext, } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
+	TypeScriptFileTextScopeContract,
+	TypeScriptIntegrationContext,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
-import type { TypeScriptRuleScopeContract } from "src/linting/types";
 
 /** Responsibilities: _source category indexing_, _integration source indexing_, _integration path policy_. **/
 export class TypeScriptFileTextScope implements TypeScriptFileTextScopeContract {

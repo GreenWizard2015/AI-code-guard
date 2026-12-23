@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentTaskPackagePublication } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { AgentTaskPackageCapacityFixture } from "tests/core/support/task/reporting/workspace/task_selection/agent_task_package_capacity_fixture";
 
@@ -121,7 +121,7 @@ describe("agent task package capacity", () => {
 		});
 	});
 
-	test("publishes accounting when every selected linked group exceeds package capacity", () => {
+	test("publishes accounting when linked findings are split across packages", () => {
 		const fixture = new AgentTaskPackageCapacityFixture(new InMemoryFileIO());
 		fixture.create_workspace();
 		const selected_findings = [
@@ -171,14 +171,14 @@ describe("agent task package capacity", () => {
 			package_count: plan.packages.length,
 			excluded_count: plan.excluded_findings.length,
 			selected_count_reported: summary.includes("Selected findings: 11"),
-			exclusion_count_reported: summary.includes("Excluded from packages by capacity or linked constraints: 11"),
-			no_package_message_reported: summary.includes("No agent packages were created."),
+			packaged_count_reported: summary.includes("Packaged findings: 11"),
+			zero_exclusions_reported: summary.includes("Excluded from packages by capacity or linked constraints: 0"),
 		}).toEqual({
-			package_count: 0,
-			excluded_count: 11,
+			package_count: 4,
+			excluded_count: 0,
 			selected_count_reported: true,
-			exclusion_count_reported: true,
-			no_package_message_reported: true,
+			packaged_count_reported: true,
+			zero_exclusions_reported: true,
 		});
 	});
 });

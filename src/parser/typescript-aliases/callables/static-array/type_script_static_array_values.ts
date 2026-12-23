@@ -4,9 +4,9 @@ import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_a
 import { StaticExpressionArray } from "src/parser/typescript-aliases/callables/static-array/static_expression_array";
 import { TypeScriptStaticArrayIndexValues } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_index_values";
 import { TypeScriptStaticArrayStructure } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_structure";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	TypeScriptStaticArrayStructureContract,
 	TypeScriptStaticArrayValuesContract,
@@ -167,9 +167,25 @@ export class TypeScriptStaticArrayValues
 			expression_names,
 			expression_adapters,
 		);
-		this._structural_values = new TypeScriptStaticArrayStructure(array_sources, index_values, this, expression_adapters);
-		this._array_aliases = new TypeScriptExpressionAliases("Array", declaration_index, expression_names, expression_adapters);
-		this._array_member_aliases = new TypeScriptMemberAliases("Array", () => "", declaration_index, expression_names, expression_adapters);
+		this._structural_values = new TypeScriptStaticArrayStructure(
+			array_sources,
+			index_values,
+			this,
+			expression_adapters,
+		);
+		this._array_aliases = new TypeScriptExpressionAliases(
+			"Array",
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
+		this._array_member_aliases = new TypeScriptMemberAliases(
+			"Array",
+			() => "",
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
 		this._expression_names = expression_names;
 		this._expression_adapters = expression_adapters;
 	}

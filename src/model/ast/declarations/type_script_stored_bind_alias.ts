@@ -1,12 +1,12 @@
+import type { TypeScriptStoredBindAliasAdapters } from "src/model/types";
 import type {
 	StoredAliasDeclarationIndexContract,
 	TypeScriptStoredBindAliasContract,
 } from "src/parser/analysis/protocols";
 import { TypeScriptStoredBindCall } from "src/parser/analysis/type_script_stored_bind_call";
 import type { CallableStaticValueResolver } from "src/runtime_types";
-import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptStoredBindAliasAdapters } from "src/model/types";
+import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _bind alias classification_, _target member contract_. **/

@@ -146,7 +146,7 @@ describe("in-memory lint project policy", () => {
 
 	test("invalidates file diagnostics when cached ignore configuration text changes", async () => {
 		const file_io = new InMemoryFileIO();
-		const observed_files: string[][] = [];
+		const observed_diagnostics: { file: string; rule_id: string; scope: string }[][] = [];
 		for (const ignore_text of [".ai-code-guard/\n", ""]) {
 			const scenario = new LintConfigurationProjectPolicyFixture(
 				{ ".gitignore": ignore_text, "src/a.ts": "export class A {}\n" },
@@ -160,14 +160,29 @@ describe("in-memory lint project policy", () => {
 					scenario.options(),
 					LintReportMode.PROJECT,
 				);
-				const files = execution.report.violations
-					.filter((item) => item.rule_id() === "ai-code-guard-directory-ignored")
-					.map((item) => item.file());
-				observed_files.push(files);
+				const diagnostics = execution.report.violations.filter(
+					(item) => item.rule_id() === "ai-code-guard-directory-ignored",
+				);
+				observed_diagnostics.push(
+					diagnostics.map((item) => ({
+						file: item.file(),
+						rule_id: item.rule_id(),
+						scope: item.scope_category(),
+					})),
+				);
 			} finally {
 				await scenario.close();
 			}
 		}
-		expect(observed_files).toEqual([[], [".ai-code-guard"]]);
+		expect(observed_diagnostics).toEqual([
+			[],
+			[
+				{
+					file: ".ai-code-guard",
+					rule_id: "ai-code-guard-directory-ignored",
+					scope: "project",
+				},
+			],
+		]);
 	});
 });

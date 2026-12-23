@@ -31,8 +31,7 @@ export class TypeScriptVmExecutionCatchBoundary {
 							return false;
 						}
 						return this._typescript.module_import.named_imports(bindings).visit(
-							(named_imports) =>
-								named_imports.elements.some((element) => element.name.text === VM_RUN_IN_CONTEXT_NAME),
+							(named_imports) => named_imports.elements.some((element) => element.name.text === VM_RUN_IN_CONTEXT_NAME),
 							() => false,
 						);
 					},
@@ -59,8 +58,7 @@ export class TypeScriptVmExecutionCatchBoundary {
 		);
 		return this._typescript.expression_construction.call_expression(call_candidate).visit(
 			(call) =>
-				this._expression_shape.is_identifier(call.expression) &&
-				call.expression.text === VM_RUN_IN_CONTEXT_NAME,
+				this._expression_shape.is_identifier(call.expression) && call.expression.text === VM_RUN_IN_CONTEXT_NAME,
 			() => false,
 		);
 	}

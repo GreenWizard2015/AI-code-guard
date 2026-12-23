@@ -1,24 +1,30 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
+import { randomUUID } from "node:crypto";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
+import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
-import { PythonAstWorkerRegistryLeaseFixture } from "tests/e2e/core/python-ast/python_ast_worker_registry_lease_fixture";
-import { PythonAstWorkerVmScenario } from "tests/e2e/core/python-ast/python_ast_worker_vm_scenario";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { PROJECT_ROOT } from "tests/core/constants";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
+import { PythonAstWorkerRegistryLeaseFixture } from "tests/e2e/core/python-ast/python_ast_worker_registry_lease_fixture";
+import { PythonAstWorkerVmScenario } from "tests/e2e/core/python-ast/python_ast_worker_vm_scenario";
 
 /** Responsibilities: _Python AST worker behavior_. **/
 describe("Python AST worker", () => {
 	test("reuses one worker for named batches until explicit exit", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),
@@ -46,7 +52,11 @@ describe("Python AST worker", () => {
 	});
 
 	test("shares a live bridge worker across Jest VM contexts", async () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const adapters = project_context_adapters;
@@ -72,7 +82,13 @@ describe("Python AST worker", () => {
 
 	test("routes out-of-order split completions to the requesting parser", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),
@@ -99,7 +115,13 @@ describe("Python AST worker", () => {
 
 	test("routes concurrent large batches after both requests start before responses are collected", async () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const registry = new PythonAstWorkerRegistry(process, process_launcher, new NodeCryptoAdapter());
 		const session = registry.worker_session([...bridge.worker_arguments(), randomUUID()], bridge.worker_options());
 		const worker = session.worker();
@@ -149,7 +171,13 @@ describe("Python AST worker", () => {
 
 	test("reports a worker that exits before returning a batch", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: ["-c", "raise SystemExit(7)"],
 			options: bridge.worker_options(),
@@ -166,7 +194,13 @@ describe("Python AST worker", () => {
 
 	test("returns AST values under the submitted source names", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),
@@ -188,7 +222,13 @@ describe("Python AST worker", () => {
 
 	test("emits owners for top-level and nested Python callables", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),
@@ -229,7 +269,13 @@ describe("Python AST worker", () => {
 
 	test("reads responses larger than one worker chunk", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
-		const bridge = new PythonAstBridge({ process_launcher, reporting_root: PROJECT_ROOT, path_adapter: new NodePathAdapter(), crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter() });
+		const bridge = new PythonAstBridge({
+			process_launcher,
+			reporting_root: PROJECT_ROOT,
+			path_adapter: new NodePathAdapter(),
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+		});
 		const worker = new PythonAstWorker({
 			arguments_list: bridge.worker_arguments(),
 			options: bridge.worker_options(),

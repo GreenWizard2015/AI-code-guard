@@ -1,6 +1,6 @@
+import { CallableUsage } from "src/analysis/callable_usage/callable_usage";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import type { TypeScriptProjectAnalysisContract } from "src/ast_verifier_protocols";
-import { CallableUsage } from "src/analysis/callable_usage/callable_usage";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { CallableUsageAnalysisOptions } from "src/contracts/types/composition_types";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
@@ -9,8 +9,8 @@ import type { TypeScriptRuleScopeContract } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptProjectRuleCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _project callable analysis_, _callable violation reporting_. **/
 export class TypeScriptProjectCallableUsageRules implements ASTSourceRuleContract, TypeScriptProjectAnalysisContract {

@@ -1,10 +1,10 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import type { CallableMatcherContext, ParsedFile } from "src/analysis/metrics/types";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
 import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { CallableReferenceMatcher } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_matcher";
-import type { CallableMatcherContext, ParsedFile } from "src/analysis/metrics/types";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _protocol method lookup scenario_, _indexed match results_. **/

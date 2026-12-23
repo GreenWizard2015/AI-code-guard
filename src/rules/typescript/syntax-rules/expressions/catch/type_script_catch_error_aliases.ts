@@ -53,19 +53,20 @@ export class TypeScriptCatchErrorAliases {
 
 	/** Responsibilities: _error string conversion_. **/
 	private stringifies_error(candidate_expression: ts.Expression): boolean {
-		return this._typescript.expression_construction.call_expression(candidate_expression).visit((call) => {
-		if (!this._expression_shape.is_identifier(call.expression)) {
-			return false;
-		}
-		if (call.expression.text !== "String") {
-			return false;
-		}
-				return call.arguments.some(
-			(argument) => {
-				return this._expression_shape.is_identifier(argument) && argument.text === this._error_name;
+		return this._typescript.expression_construction.call_expression(candidate_expression).visit(
+			(call) => {
+				if (!this._expression_shape.is_identifier(call.expression)) {
+					return false;
+				}
+				if (call.expression.text !== "String") {
+					return false;
+				}
+				return call.arguments.some((argument) => {
+					return this._expression_shape.is_identifier(argument) && argument.text === this._error_name;
+				});
 			},
-				);
-			}, () => false);
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _error text alias classification_. **/

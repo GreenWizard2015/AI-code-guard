@@ -1,5 +1,5 @@
-import type ts from "typescript";
 import type { NamingCandidates } from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 /** Responsibilities: _naming candidate kinds_. **/
 export enum TypeScriptNamingCandidateKind {

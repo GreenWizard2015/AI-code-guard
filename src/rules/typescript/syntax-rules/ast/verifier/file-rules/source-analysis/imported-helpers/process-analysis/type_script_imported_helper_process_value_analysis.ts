@@ -30,18 +30,20 @@ export class TypeScriptImportedHelperProcessValueAnalysis implements GlobalProce
 		}
 		return this._typescript.syntax.string_literal(expression).visit(
 			(literal) => new FoundProcessAnalysisResult(literal.text),
-			() => this._typescript.syntax.numeric_literal(expression).visit(
-				(literal) => new FoundProcessAnalysisResult(literal.text),
-				() => this._typescript.syntax.identifier(expression).visit(
-					(identifier) => {
-						if (query.visited.has(identifier.text)) {
-							return new MissingProcessAnalysisResult();
-						}
-						return this.resolve_property_alias(identifier, query);
-					},
-					() => new MissingProcessAnalysisResult(),
+			() =>
+				this._typescript.syntax.numeric_literal(expression).visit(
+					(literal) => new FoundProcessAnalysisResult(literal.text),
+					() =>
+						this._typescript.syntax.identifier(expression).visit(
+							(identifier) => {
+								if (query.visited.has(identifier.text)) {
+									return new MissingProcessAnalysisResult();
+								}
+								return this.resolve_property_alias(identifier, query);
+							},
+							() => new MissingProcessAnalysisResult(),
+						),
 				),
-			),
 		);
 	}
 
@@ -82,22 +84,23 @@ export class TypeScriptImportedHelperProcessValueAnalysis implements GlobalProce
 	private zero_numeric_literal(numeric_expression: ts.Expression): boolean {
 		return this._typescript.syntax.numeric_literal(numeric_expression).visit(
 			(literal) => Number(literal.text.replaceAll("_", "")) === 0,
-			() => this._typescript.syntax.big_int_literal(numeric_expression).visit(
-				(literal) => {
-					const integer_text = literal.text.replaceAll("_", "").slice(0, -1);
-					return BigInt(integer_text) === 0n;
-				},
-				() => {
-					if (!this._expressions.wrappers.is_prefix_unary(numeric_expression)) {
-						return false;
-					}
-					const has_sign =
-						numeric_expression.operator === ts.SyntaxKind.MinusToken ||
-						numeric_expression.operator === ts.SyntaxKind.PlusToken;
-					return has_sign && this.zero_numeric_literal(numeric_expression.operand);
+			() =>
+				this._typescript.syntax.big_int_literal(numeric_expression).visit(
+					(literal) => {
+						const integer_text = literal.text.replaceAll("_", "").slice(0, -1);
+						return BigInt(integer_text) === 0n;
+					},
+					() => {
+						if (!this._expressions.wrappers.is_prefix_unary(numeric_expression)) {
+							return false;
+						}
+						const has_sign =
+							numeric_expression.operator === ts.SyntaxKind.MinusToken ||
+							numeric_expression.operator === ts.SyntaxKind.PlusToken;
+						return has_sign && this.zero_numeric_literal(numeric_expression.operand);
 					},
 				),
-			);
+		);
 	}
 
 	/** Responsibilities: _nullish literal detection_. **/
@@ -111,10 +114,11 @@ export class TypeScriptImportedHelperProcessValueAnalysis implements GlobalProce
 	private empty_text_literal(expression: ts.Expression): boolean {
 		return this._typescript.syntax.string_literal(expression).visit(
 			(literal) => literal.text.length === 0,
-			() => this._typescript.syntax.plain_template_literal(expression).visit(
-				(literal) => literal.text.length === 0,
-				() => false,
-			),
+			() =>
+				this._typescript.syntax.plain_template_literal(expression).visit(
+					(literal) => literal.text.length === 0,
+					() => false,
+				),
 		);
 	}
 
@@ -168,12 +172,13 @@ export class TypeScriptImportedHelperProcessValueAnalysis implements GlobalProce
 			return true;
 		}
 		return this._typescript.syntax.identifier(expression).visit(
-			(identifier) => this.resolve_empty_identifier({
-				identifier,
-				location: query.location,
-				nullish_only: query.nullish_only,
-				visited: query.visited,
-			}),
+			(identifier) =>
+				this.resolve_empty_identifier({
+					identifier,
+					location: query.location,
+					nullish_only: query.nullish_only,
+					visited: query.visited,
+				}),
 			() => false,
 		);
 	}

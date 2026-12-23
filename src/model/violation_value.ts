@@ -1,5 +1,5 @@
-import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
 import type { RuleScopeCategory } from "src/model/types";
+import type { ReportViolationOptions, ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _diagnostic value construction_, _diagnostic field access_, _line invariant validation_. **/
 export class ViolationValue implements ViolationContract {

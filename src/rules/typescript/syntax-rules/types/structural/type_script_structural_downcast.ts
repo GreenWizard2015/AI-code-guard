@@ -22,7 +22,10 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 	private owner(guard: ts.Node): ts.Node {
 		let current = guard.parent;
 		while (current !== undefined) {
-			const owner = this._typescript.callable_declaration.function_like(current).visit((callable) => callable, () => undefined);
+			const owner = this._typescript.callable_declaration.function_like(current).visit(
+				(callable) => callable,
+				() => undefined,
+			);
 			if (owner !== undefined) {
 				return owner;
 			}
@@ -33,20 +36,32 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 
 	/** Responsibilities: _callable parameter contract lookup_. **/
 	private parameter_contract(owner: ts.Node, parameter_name: string): string {
-		return this._typescript.callable_declaration.function_like(owner).visit((callable) => {
-		for (const parameter of callable.parameters) {
-			const matches_name = this._typescript.syntax.identifier(parameter.name).visit((name) => name.text === parameter_name, () => false);
-			if (!matches_name) {
-				continue;
-			}
-			if (parameter.type === undefined) {
+		return this._typescript.callable_declaration.function_like(owner).visit(
+			(callable) => {
+				for (const parameter of callable.parameters) {
+					const matches_name = this._typescript.syntax.identifier(parameter.name).visit(
+						(name) => name.text === parameter_name,
+						() => false,
+					);
+					if (!matches_name) {
+						continue;
+					}
+					if (parameter.type === undefined) {
+						return "";
+					}
+					return this._typescript.syntax.type_reference_node(parameter.type).visit(
+						(type_reference) =>
+							this._typescript.syntax.identifier(type_reference.typeName).visit(
+								(type_name) => type_name.text,
+								() => "",
+							),
+						() => "",
+					);
+				}
 				return "";
-			}
-			return this._typescript.syntax.type_reference_node(parameter.type).visit((type_reference) =>
-					this._typescript.syntax.identifier(type_reference.typeName).visit((type_name) => type_name.text, () => ""), () => "");
-		}
-		return "";
-		}, () => "");
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _implementation-only call search_. **/
@@ -54,7 +69,10 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 		if (candidate_node === nested_search.body) {
 			return false;
 		}
-		return this._typescript.callable_declaration.function_like(candidate_node).visit(() => true, () => false);
+		return this._typescript.callable_declaration.function_like(candidate_node).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _implementation method call match_. **/
@@ -65,7 +83,7 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 					(property) =>
 						this._typescript.syntax.identifier(property.expression).visit(
 							(receiver) =>
-									receiver.text === match_search.receiver && !match_search.contract_members.has(property.name.text),
+								receiver.text === match_search.receiver && !match_search.contract_members.has(property.name.text),
 							() => false,
 						),
 					() => false,
@@ -75,7 +93,11 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 	}
 
 	/** Responsibilities: _implementation call classification_. **/
-	private visit_implementation_node(implementation_node: ts.Node, traversal_search: MethodCallSearch, pending_nodes: ts.Node[]): boolean {
+	private visit_implementation_node(
+		implementation_node: ts.Node,
+		traversal_search: MethodCallSearch,
+		pending_nodes: ts.Node[],
+	): boolean {
 		if (this.nested_callable(implementation_node, traversal_search)) {
 			return false;
 		}
@@ -102,7 +124,10 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 	private guard_expression(candidate: ts.BinaryExpression): ts.Expression {
 		let expression: ts.Expression = candidate;
 		while (true) {
-			const parenthesized = this._typescript.expression_shape.parenthesized_expression(expression.parent).visit((parent) => parent, () => undefined);
+			const parenthesized = this._typescript.expression_shape.parenthesized_expression(expression.parent).visit(
+				(parent) => parent,
+				() => undefined,
+			);
 			if (parenthesized === undefined) {
 				break;
 			}
@@ -113,11 +138,17 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 
 	/** Responsibilities: _downcast branch analysis_. **/
 	private reports_downcast(candidate: DowncastBranchQuery): boolean {
-		const receiver = this._typescript.syntax.identifier(candidate.condition.left).visit((identifier) => identifier.text, () => "");
+		const receiver = this._typescript.syntax.identifier(candidate.condition.left).visit(
+			(identifier) => identifier.text,
+			() => "",
+		);
 		if (receiver.length === 0) {
 			return false;
 		}
-		const implementation = this._typescript.syntax.identifier(candidate.condition.right).visit((identifier) => identifier.text, () => "");
+		const implementation = this._typescript.syntax.identifier(candidate.condition.right).visit(
+			(identifier) => identifier.text,
+			() => "",
+		);
 		if (implementation.length === 0) {
 			return false;
 		}
@@ -182,16 +213,24 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 
 	/** Responsibilities: _instanceof guard downcast analysis_. **/
 	public reports(candidate: ts.Node): boolean {
-		return this._typescript.expression_construction.binary_expression(candidate).visit((binary) => {
+		return this._typescript.expression_construction.binary_expression(candidate).visit(
+			(binary) => {
 				if (binary.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword) {
 					return false;
 				}
 				const expression = this.guard_expression(binary);
-				return this._typescript.statement.if_statement(expression.parent).visit((branch) => branch.expression === expression && this.reports_downcast({
-						condition: binary,
-						branch,
-						index: this.prepare(binary.getSourceFile()),
-					}), () => false);
-			}, () => false);
+				return this._typescript.statement.if_statement(expression.parent).visit(
+					(branch) =>
+						branch.expression === expression &&
+						this.reports_downcast({
+							condition: binary,
+							branch,
+							index: this.prepare(binary.getSourceFile()),
+						}),
+					() => false,
+				);
+			},
+			() => false,
+		);
 	}
 }

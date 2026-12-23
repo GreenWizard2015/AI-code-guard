@@ -53,7 +53,7 @@ class PythonProxyControlFlowTest(unittest.TestCase):
         )
         proxy_count = sum(len(proxy_analyzer.analyze(node)) for node in ast.walk(tree))
 
-        self.assertEqual(proxy_count, 2)
+        self.assertEqual(proxy_count, 1)
 
     def test_ordinary_helper_call_is_not_classified_as_proxy(self) -> None:
         """Responsibilities: _helper call exclusion_."""

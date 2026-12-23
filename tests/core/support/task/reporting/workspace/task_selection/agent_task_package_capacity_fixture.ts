@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { ViolationValue } from "src/model/violation_value";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _package capacity test data_, _virtual workspace setup_. **/
 export class AgentTaskPackageCapacityFixture {

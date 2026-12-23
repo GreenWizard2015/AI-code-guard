@@ -1,9 +1,9 @@
 import { MAX_REVIEW_LINES } from "src/constants";
 import { REVIEW_STATUS_RESOLVED } from "src/core/support/task/review-agent/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewFilePolicyContract, ReviewPathPolicyContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewFindingDocument } from "src/core/support/task/review-agent/review_finding_document";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review artifact policy_, _review state policy_. **/
 export class ReviewFilePolicy implements ReviewFilePolicyContract {

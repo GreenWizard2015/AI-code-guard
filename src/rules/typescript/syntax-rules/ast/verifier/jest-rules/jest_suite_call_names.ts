@@ -2,12 +2,12 @@ import { JEST_DESCRIBE_NAME } from "src/constants";
 import { JEST_GLOBALS_MODULE, JEST_MODIFIER_NAMES, JEST_TEST_NAMES } from "src/constants";
 import { JestNamespaceDescribe } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_namespace_describe";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest invocation names_, _namespace alias lookup_. **/
@@ -115,11 +115,7 @@ export class JestSuiteCallNames {
 		this._test_aliases = test_aliases;
 		this._it_aliases = it_aliases;
 		this._static_expression_values = static_expression_values;
-		this._namespace_describe_imports = new JestNamespaceDescribe(
-			JEST_DESCRIBE_NAME,
-			JEST_GLOBALS_MODULE,
-			ast_adapters,
-		);
+		this._namespace_describe_imports = new JestNamespaceDescribe(JEST_DESCRIBE_NAME, JEST_GLOBALS_MODULE, ast_adapters);
 		this._expression_shape = ast_adapters.expressions.shape;
 		this._expression_wrappers = ast_adapters.expressions.wrappers;
 	}

@@ -34,8 +34,11 @@ export class TypeScriptTestHelperScanner {
 			if (property_name === undefined) {
 				continue;
 			}
-			const property_helpers = this._typescript.binding_analysis.supported_property_name(property_name).visit((supported_name) =>
-					this.property_helper({ property, owner_name: request.owner_name, property_name: supported_name.text() }), () => [],);
+			const property_helpers = this._typescript.binding_analysis.supported_property_name(property_name).visit(
+				(supported_name) =>
+					this.property_helper({ property, owner_name: request.owner_name, property_name: supported_name.text() }),
+				() => [],
+			);
 			helpers.push(...property_helpers);
 		}
 		return helpers;
@@ -43,15 +46,24 @@ export class TypeScriptTestHelperScanner {
 
 	/** Responsibilities: _object helper callback_. **/
 	private property_helper(request: ObjectHelperProperty): HelperCallback[] {
-		return this._typescript.callable_declaration.method_declaration(request.property).visit((method) => this.method_helper({
-				method,
-				owner_name: request.owner_name,
-				property_name: request.property_name,
-			}), () => this._typescript.expression_shape.property_assignment(request.property).visit((assignment) => this.value_helper({
-					assignment,
+		return this._typescript.callable_declaration.method_declaration(request.property).visit(
+			(method) =>
+				this.method_helper({
+					method,
 					owner_name: request.owner_name,
 					property_name: request.property_name,
-				}), () => [],),);
+				}),
+			() =>
+				this._typescript.expression_shape.property_assignment(request.property).visit(
+					(assignment) =>
+						this.value_helper({
+							assignment,
+							owner_name: request.owner_name,
+							property_name: request.property_name,
+						}),
+					() => [],
+				),
+		);
 	}
 
 	/** Responsibilities: _object method helper_. **/
@@ -75,7 +87,8 @@ export class TypeScriptTestHelperScanner {
 	private value_helper(request: ObjectValueHelper): HelperCallback[] {
 		const { assignment, owner_name, property_name } = request;
 		const callback = assignment.initializer;
-		return this._typescript.binding_analysis.callable_expression(callback).visit((callable) => [
+		return this._typescript.binding_analysis.callable_expression(callback).visit(
+			(callable) => [
 				{
 					kind: PROPERTY_HELPER_KIND,
 					name: "",
@@ -83,46 +96,67 @@ export class TypeScriptTestHelperScanner {
 					property_name,
 					callback: callable.expression(),
 				},
-			], () => [],);
+			],
+			() => [],
+		);
 	}
 
 	/** Responsibilities: _local helper discovery_. **/
 	private append_helpers(request: HelperTraversal): void {
 		const { node, helpers } = request;
-		this._typescript.binding_analysis.named_function_body(node).visit((function_body) => helpers.push({
-				kind: NAME_HELPER_KIND,
-				name: function_body.name().text,
-				owner_name: "",
-				property_name: "",
-				callback: function_body.declaration(),
-			}), () => undefined,);
-		this._typescript.binding_analysis.initialized_named_variable(node).visit((variable) => this.append_variable_helpers(variable.name().text, variable.initializer(), helpers), () => undefined,);
+		this._typescript.binding_analysis.named_function_body(node).visit(
+			(function_body) => {
+				helpers.push({
+					kind: NAME_HELPER_KIND,
+					name: function_body.name.text,
+					owner_name: "",
+					property_name: "",
+					callback: function_body.declaration,
+				});
+			},
+			() => undefined,
+		);
+		this._typescript.binding_analysis.initialized_named_variable(node).visit(
+			(variable) => {
+				this.append_variable_helpers(variable.name.text, variable.initializer, helpers);
+			},
+			() => undefined,
+		);
 		this._typescript.traversal.for_each_child(node, (child) => this.append_helpers({ node: child, helpers }));
 	}
 
 	/** Responsibilities: _variable helper discovery_. **/
 	private append_variable_helpers(name: string, initializer: ts.Expression, helpers: HelperCallback[]): void {
-		this._typescript.binding_analysis.callable_expression(initializer).visit((callable) => helpers.push({
-				kind: NAME_HELPER_KIND,
-				name,
-				owner_name: "",
-				property_name: "",
-				callback: callable.expression(),
-			}), () => undefined,);
-		this._typescript.expression_shape.object_literal_expression(initializer).visit((object) => helpers.push(...this.property_helpers({ owner_name: name, object })), () => undefined,);
+		this._typescript.binding_analysis.callable_expression(initializer).visit(
+			(callable) =>
+				helpers.push({
+					kind: NAME_HELPER_KIND,
+					name,
+					owner_name: "",
+					property_name: "",
+					callback: callable.expression(),
+				}),
+			() => undefined,
+		);
+		this._typescript.expression_shape.object_literal_expression(initializer).visit(
+			(object) => helpers.push(...this.property_helpers({ owner_name: name, object })),
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _local helper references_. **/
 	private property_used(reference: HelperReference): boolean {
 		const property_access_found = this._typescript.expression_shape.property_access_expression(reference.node).visit(
-			(access) => this._typescript.syntax.identifier(access.expression).visit(
-				(identifier) => identifier.text === reference.owner_name && access.name.text === reference.property_name,
-				() => false,
-			),
-			() => this._typescript.expression_construction.element_access_expression(reference.node).visit(
-				(access) => this.element_property_value(access, reference.owner_name, reference.property_name),
-				() => false,
-			),
+			(access) =>
+				this._typescript.syntax.identifier(access.expression).visit(
+					(identifier) => identifier.text === reference.owner_name && access.name.text === reference.property_name,
+					() => false,
+				),
+			() =>
+				this._typescript.expression_construction.element_access_expression(reference.node).visit(
+					(access) => this.element_property_value(access, reference.owner_name, reference.property_name),
+					() => false,
+				),
 		);
 		if (property_access_found) {
 			return true;
@@ -142,14 +176,19 @@ export class TypeScriptTestHelperScanner {
 	}
 
 	/** Responsibilities: _element access helper value_. **/
-	private element_property_value(access: ts.ElementAccessExpression, owner_name: string, property_name: string): boolean {
+	private element_property_value(
+		access: ts.ElementAccessExpression,
+		owner_name: string,
+		property_name: string,
+	): boolean {
 		const argument = access.argumentExpression;
 		if (argument === undefined) {
 			return false;
 		}
-		return this._typescript.syntax.identifier(access.expression).visit((identifier) =>
-				identifier.text === owner_name &&
-				this._string_alias_value(argument, access) === property_name, () => false,);
+		return this._typescript.syntax.identifier(access.expression).visit(
+			(identifier) => identifier.text === owner_name && this._string_alias_value(argument, access) === property_name,
+			() => false,
+		);
 	}
 	/** Responsibilities: _helper reachability_. **/
 	private helper_used(request: HelperUsage): boolean {

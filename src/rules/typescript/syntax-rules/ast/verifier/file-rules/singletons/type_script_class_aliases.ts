@@ -33,18 +33,26 @@ export class TypeScriptClassAliases implements TypeScriptClassAliasesContract {
 
 	/** Responsibilities: _module variable traversal_. **/
 	private append_module_variables(node: ts.Node, declarations: ts.VariableDeclaration[]): void {
-		if (this._typescript.callable_declaration.function_like(node).visit(() => true, () => false)) {
+		if (
+			this._typescript.callable_declaration.function_like(node).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			return;
 		}
-		if (this._typescript.declaration_structure.class_like(node).visit(() => true, () => false)) {
+		if (
+			this._typescript.declaration_structure.class_like(node).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			return;
 		}
 		if (this.append_node_variables(node, declarations)) {
 			return;
 		}
-		this._typescript.traversal.for_each_child(node, (child) =>
-			this.append_module_variables(child, declarations),
-		);
+		this._typescript.traversal.for_each_child(node, (child) => this.append_module_variables(child, declarations));
 	}
 
 	/** Responsibilities: _node variable extraction_. **/
@@ -76,10 +84,7 @@ export class TypeScriptClassAliases implements TypeScriptClassAliasesContract {
 	}
 
 	/** Responsibilities: _destructured class alias collection_. **/
-	private append_destructured_aliases(
-		names: Set<string>,
-		declarations: readonly ts.VariableDeclaration[],
-	): void {
+	private append_destructured_aliases(names: Set<string>, declarations: readonly ts.VariableDeclaration[]): void {
 		const destructured_aliases = new TypeScriptDestructuredAliases(
 			names,
 			this._expression_names,

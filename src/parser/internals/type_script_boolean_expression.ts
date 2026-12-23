@@ -3,16 +3,16 @@ import type { BooleanCallTarget } from "src/model_types";
 import { BOOLEAN_OPERATOR_KINDS, COMPARISON_OPERATOR_KINDS } from "src/parser/internals/constants";
 import { TypeScriptBooleanDeclarationIndex } from "src/parser/internals/type_script_boolean_declaration_index";
 import type { BooleanExpressionContract } from "src/runtime_protocols";
-import type {
-	TypeScriptBooleanDeclarationIndexContract,
-	TypeScriptVariableDeclarationIndexContract,
-} from "src/typescript_analysis_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptBooleanDeclarationIndexContract,
+	TypeScriptVariableDeclarationIndexContract,
+} from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _boolean declaration resolution_, _boolean expression classification_. **/

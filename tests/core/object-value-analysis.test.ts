@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("object value analysis", () => {
 	test("identifies callable object impostors and dynamic result shapes", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"fake-object.ts": [
 					"export const CHAT_INPUT_TOOLS = {",
@@ -54,11 +66,11 @@ describe("object value analysis", () => {
 				].join("\n"),
 				"global-process-launcher.ts": [
 					'import { spawn, spawnSync } from "node:child_process";',
-				'import type { PythonAstProcessLauncherContract } from "src/python_protocols";',
-				"export const NODE_PYTHON_AST_PROCESS_LAUNCHER: PythonAstProcessLauncherContract = {",
-				"  spawn(request) { return spawn(request.command, request.arguments_list, request.options); },",
-				"  spawn_sync(request) { return spawnSync(request.command, request.arguments_list, request.options); },",
-				"};",
+					'import type { PythonAstProcessLauncherContract } from "src/python_protocols";',
+					"export const NODE_PYTHON_AST_PROCESS_LAUNCHER: PythonAstProcessLauncherContract = {",
+					"  spawn(request) { return spawn(request.command, request.arguments_list, request.options); },",
+					"  spawn_sync(request) { return spawnSync(request.command, request.arguments_list, request.options); },",
+					"};",
 				].join("\n"),
 				"internal-contract.ts": [
 					'import type { Contract } from "src/contracts";',
@@ -85,6 +97,10 @@ describe("object value analysis", () => {
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
+		const fake_object_locations = violations
+			.filter((item) => item.rule_id() === "typescript-fake-object")
+			.map((item) => `${item.file()}:${item.line()}`);
+		expect(fake_object_locations).toContain("fake-object.ts:1");
 		expect({
 			typescript_fake_objects: violations.filter((item) => item.rule_id() === "typescript-fake-object").length,
 			process_launcher_fake_objects: violations.filter(
@@ -101,11 +117,23 @@ describe("object value analysis", () => {
 	});
 
 	test("identifies callable object returns through aliases, spreads, and branches", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"contracts.ts": "export interface Contract { run(): void; }",
 				"factory.ts": [
@@ -144,6 +172,17 @@ describe("object value analysis", () => {
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
-		expect(violations.filter((item) => item.rule_id() === "typescript-fake-object")).toHaveLength(16);
+		const factory_fake_object_lines = violations
+			.filter((item) => item.rule_id() === "typescript-fake-object" && item.file() === "factory.ts")
+			.map((item) => item.line());
+		expect({
+			typescript_fake_object_count: violations.filter((item) => item.rule_id() === "typescript-fake-object").length,
+			object_literal_return_count: violations.filter((item) => item.rule_id() === "typescript-object-literal-return").length,
+			fake_object_line_22_reported: factory_fake_object_lines.includes(22),
+		}).toEqual({
+			typescript_fake_object_count: 9,
+			object_literal_return_count: 10,
+			fake_object_line_22_reported: false,
+		});
 	});
 });

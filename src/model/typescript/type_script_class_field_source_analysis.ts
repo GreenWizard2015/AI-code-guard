@@ -1,15 +1,15 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { FieldAssignment, TypeScriptClassFieldContext } from "src/model/types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
-import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { RuleParameterName } from "src/types";
+import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
 import type ts from "typescript";
 
 /** Responsibilities: _class-field import rules_, _imported callable resolution_. **/

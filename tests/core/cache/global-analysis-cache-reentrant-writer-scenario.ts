@@ -2,9 +2,9 @@ import { join } from "node:path";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { GlobalAnalysisCache } from "src/core/cache/global_analysis_cache";
 import { ViolationValue } from "src/model/violation_value";
-import { CachePublicationConcurrentWriterFileIO } from "tests/bridge/ts/core/cache/cache_publication_concurrent_writer_file_io";
-import type { GlobalAnalysisCacheReentrantWriterScenarioDependencies } from "tests/core/cache/types";
+import type { CachePublicationConcurrentWriterFileIO } from "tests/bridge/ts/core/cache/cache_publication_concurrent_writer_file_io";
 import type { FileAnalysisCacheWorkspace } from "tests/bridge/ts/runner/orchestration/runtime/file-analysis-cache-workspace";
+import type { GlobalAnalysisCacheReentrantWriterScenarioDependencies } from "tests/core/cache/types";
 
 /** Responsibilities: _reentrant cache writing_, _published cache results_. **/
 export class GlobalAnalysisCacheReentrantWriterScenario {

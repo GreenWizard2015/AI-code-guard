@@ -1,15 +1,15 @@
 import { createContext, runInContext } from "node:vm";
+import type { Context } from "node:vm";
 import {
 	DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
 	TYPESCRIPT_TEST_CALLBACKS_KEY,
 	TYPESCRIPT_TEST_CALLBACK_NAMES_KEY,
 } from "documentation_validation/constants";
-import type { DocumentationTestResult } from "documentation_validation/types";
 import type {
 	TypeScriptExampleVmAdapterProtocol,
 	TypeScriptExampleVmScriptExecutionRequest,
 } from "documentation_validation/sandbox/types";
-import type { Context } from "node:vm";
+import type { DocumentationTestResult } from "documentation_validation/types";
 
 /** Responsibilities: _VM module script execution_, _timeout failure reporting_, _test callback execution_. **/
 export class TypeScriptExampleVmAdapter implements TypeScriptExampleVmAdapterProtocol {

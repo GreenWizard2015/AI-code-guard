@@ -1,3 +1,4 @@
+import type { Context } from "node:vm";
 import {
 	DOCUMENTATION_EXAMPLE_OUTPUT_LIMIT,
 	DOCUMENTATION_EXAMPLE_TIMEOUT_MS,
@@ -8,26 +9,24 @@ import {
 } from "documentation_validation/constants";
 import { DocumentationExamplePath } from "documentation_validation/examples/documentation_example_path";
 import type {
-	DocumentationExamplePathContract,
 	DocumentationExampleOutputContract,
+	DocumentationExamplePathContract,
 	TypeScriptExampleModuleCatalogContract,
 	TypeScriptExampleModuleRuntimeContract,
 } from "documentation_validation/protocols";
+import type { DocumentationAssertAdapterProtocol } from "documentation_validation/protocols";
 import { DocumentationExampleConsole } from "documentation_validation/sandbox/documentation_example_console";
-import { PythonExamplePolicy } from "documentation_validation/sandbox/python/python_example_policy";
 import { PythonCapabilityPolicy } from "documentation_validation/sandbox/python/python_capability_policy";
+import { PythonExamplePolicy } from "documentation_validation/sandbox/python/python_example_policy";
 import { PythonSandboxResult } from "documentation_validation/sandbox/python/python_sandbox_result";
-import { TypeScriptExampleModuleCatalog } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_catalog";
-import { TypeScriptExampleModuleRuntime } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_runtime";
 import type {
 	TypeScriptExampleModuleRuntimeOptions,
 	TypeScriptExampleVmAdapterProtocol,
 } from "documentation_validation/sandbox/types";
-import type { DocumentationAssertAdapterProtocol } from "documentation_validation/protocols";
+import { TypeScriptExampleModuleCatalog } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_catalog";
+import { TypeScriptExampleModuleRuntime } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_module_runtime";
 import { TypeScriptExampleTestRuntime } from "documentation_validation/sandbox/typescript/execution/type_script_example_test_runtime";
 import { TypeScriptExamplePolicy } from "documentation_validation/sandbox/typescript/type_script_example_policy";
-import type { Context } from "node:vm";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { DocumentationLanguage } from "documentation_validation/types";
 import type {
 	CallableDocumentationPythonProcessRunner,
@@ -37,6 +36,7 @@ import type {
 	DocumentationPythonProcessRequest,
 	DocumentationPythonProcessResult,
 } from "documentation_validation/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _example execution isolation_, _dangerous capability rejection_. **/
 export class DocumentationExampleSandbox implements DocumentationExampleExecutorContract {

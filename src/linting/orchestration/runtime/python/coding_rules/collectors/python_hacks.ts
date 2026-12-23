@@ -1,11 +1,11 @@
-import { AstStatementNode } from "src/types";
 import { PYTHON_ASSIGNMENT_KIND } from "src/linting/orchestration/runtime/python/constants";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { PythonHacksContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstStatementNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 import type { PythonAssignment, ReturnViolationContext, StatementContext } from "src/model_types";
 

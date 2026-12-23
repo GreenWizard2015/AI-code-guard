@@ -1,12 +1,12 @@
-import type { NormalizedAstFile } from "src/types";
-import type { AstCacheRecord } from "src/model_types";
-import type { IOContract } from "src/io/protocols";
-import type { AstCacheEntryContract } from "src/source_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import type { IOContract } from "src/io/protocols";
+import type { AstCacheRecord } from "src/model_types";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
+import type { AstCacheEntryContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _AST disk cache options_. **/
 export type AstDiskCacheOptions = {

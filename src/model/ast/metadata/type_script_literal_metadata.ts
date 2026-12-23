@@ -170,13 +170,14 @@ export class TypeScriptLiteralMetadata {
 					this.append(candidate, line, references, constants);
 				}
 				break;
-			case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
+			case ts.SyntaxKind.NoSubstitutionTemplateLiteral: {
 				const template = this._expressions.literals.static_template({ node: candidate });
 				template.map(
 					(node) => this.append(node, line, references, constants),
 					() => undefined,
 				);
 				break;
+			}
 			default:
 				break;
 		}

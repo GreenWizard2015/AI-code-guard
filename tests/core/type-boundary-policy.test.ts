@@ -17,12 +17,24 @@ import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("type boundary policies", () => {
-		test("reports nested types, unsafe field mutation, and missing visibility", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+	test("reports nested types, unsafe field mutation, and missing visibility", () => {
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"inline-generics.ts": [
 					"type Result = Promise<{ id: string; value: number }>;",
@@ -103,7 +115,8 @@ describe("type boundary policies", () => {
 				.map((violation) => violation.file()),
 			readonly_fields: {
 				mutable: violations.some(
-					(violation) => violation.message() === "TypeScript class fields should be readonly" && violation.file() === "mutable.ts",
+					(violation) =>
+						violation.message() === "TypeScript class fields should be readonly" && violation.file() === "mutable.ts",
 				),
 				mutable_computed: violations.some(
 					(violation) =>
@@ -112,7 +125,8 @@ describe("type boundary policies", () => {
 				),
 				visibility: violations.some(
 					(violation) =>
-						violation.message() === "TypeScript class fields should be readonly" && violation.file() === "visibility.ts",
+						violation.message() === "TypeScript class fields should be readonly" &&
+						violation.file() === "visibility.ts",
 				),
 				mutable_fields: violations.some(
 					(violation) =>
@@ -134,9 +148,9 @@ describe("type boundary policies", () => {
 					violation.message() === "class members must declare visibility explicitly" &&
 					violation.file() === "tests/visibility.test.ts",
 			),
-			readonly_file_count: violations
-				.filter((violation) => violation.message() === "TypeScript class fields should be readonly")
-				.length,
+			readonly_file_count: violations.filter(
+				(violation) => violation.message() === "TypeScript class fields should be readonly",
+			).length,
 		};
 
 		expect(diagnostics).toEqual({

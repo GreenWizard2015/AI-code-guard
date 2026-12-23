@@ -1,13 +1,16 @@
 import { METRIC_KIND_FUNCTION, METRIC_KIND_METHOD } from "src/constants";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
 import { TypeScriptReferenceResolution } from "src/model/typescript/type_script_reference_resolution";
-import type { TypeScriptReferenceOwnershipContract } from "src/typescript_analysis_protocols";
 import type { CallReferenceOptions } from "src/parser/types";
 import type { AstCallableReferenceRecord } from "src/source_types";
-import type { AstCallableReference } from "src/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionLiteralAdapterProtocol, TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { AstCallableReference } from "src/types";
+import type { TypeScriptReferenceOwnershipContract } from "src/typescript_analysis_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _callable reference construction_, _reference result storage_. **/
 export class TypeScriptCallReferenceCollection {
@@ -86,7 +89,10 @@ export class TypeScriptCallReferenceCollection {
 		if (this._expression_literals.is_string_literal(argument)) {
 			return true;
 		}
-		return this._expression_literals.static_template({ node: argument }).map(() => true, () => false);
+		return this._expression_literals.static_template({ node: argument }).map(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection supported callable reference_. **/

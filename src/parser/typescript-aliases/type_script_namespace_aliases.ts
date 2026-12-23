@@ -28,10 +28,11 @@ export class TypeScriptNamespaceAliases implements TypeScriptNamespaceAliasesCon
 	private member_target(expression: ts.Node): string {
 		return this._typescript.expression_shape.property_access_expression(expression).visit(
 			(property) => this._expression_names.static_property_name(property.name),
-			() => this._typescript.expression_construction.element_access_expression(expression).visit(
-				(element) => this.element_access_target(element),
-				() => "",
-			),
+			() =>
+				this._typescript.expression_construction.element_access_expression(expression).visit(
+					(element) => this.element_access_target(element),
+					() => "",
+				),
 		);
 	}
 
@@ -58,24 +59,30 @@ export class TypeScriptNamespaceAliases implements TypeScriptNamespaceAliasesCon
 
 	/** Responsibilities: _namespace alias name propagation_. **/
 	private append_variable_alias(names: Set<string>, declaration: ts.Node): boolean {
-		return this._typescript.member_declaration.variable_declaration(declaration).visit((variable) => {
-			const initializer_expression = variable.initializer;
-			if (initializer_expression === undefined) {
-				return false;
-			}
-			return this._typescript.syntax.identifier(variable.name).visit((alias) => {
-				const initializer = this._expression_names.unwrap_transparent_expression(initializer_expression);
-				return this._typescript.syntax.identifier(initializer).visit(
-					(target) =>
-						this.append_alias(
-							names,
-							this._expression_names.static_property_name(alias),
-							this._expression_names.static_property_name(target),
-						),
+		return this._typescript.member_declaration.variable_declaration(declaration).visit(
+			(variable) => {
+				const initializer_expression = variable.initializer;
+				if (initializer_expression === undefined) {
+					return false;
+				}
+				return this._typescript.syntax.identifier(variable.name).visit(
+					(alias) => {
+						const initializer = this._expression_names.unwrap_transparent_expression(initializer_expression);
+						return this._typescript.syntax.identifier(initializer).visit(
+							(target) =>
+								this.append_alias(
+									names,
+									this._expression_names.static_property_name(alias),
+									this._expression_names.static_property_name(target),
+								),
+							() => false,
+						);
+					},
 					() => false,
 				);
-			}, () => false);
-		}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _namespace alias registration_. **/
@@ -91,29 +98,37 @@ export class TypeScriptNamespaceAliases implements TypeScriptNamespaceAliasesCon
 	private imported_names(): Set<string> {
 		const names = new Set<string>();
 		for (const statement of this._source_file.statements) {
-			this._typescript.module_import.import_declaration(statement).visit((declaration) => {
-				const import_clause = declaration.importClause;
-				if (import_clause === undefined || import_clause.namedBindings === undefined) {
-					return;
-				}
-				this._typescript.module_import.namespace_import(import_clause.namedBindings).visit(
-					(bindings) => { names.add(this._expression_names.static_property_name(bindings.name)); },
-					() => undefined,
-				);
-			}, () => undefined);
+			this._typescript.module_import.import_declaration(statement).visit(
+				(declaration) => {
+					const import_clause = declaration.importClause;
+					if (import_clause === undefined || import_clause.namedBindings === undefined) {
+						return;
+					}
+					this._typescript.module_import.namespace_import(import_clause.namedBindings).visit(
+						(bindings) => {
+							names.add(this._expression_names.static_property_name(bindings.name));
+						},
+						() => undefined,
+					);
+				},
+				() => undefined,
+			);
 		}
 		return names;
 	}
 
 	/** Responsibilities: _namespace receiver target resolution_. **/
 	private target_for_receiver(receiver: ts.Expression, expression: ts.Node): string {
-		return this._typescript.syntax.identifier(receiver).visit((identifier) => {
-			const receiver_name = this._expression_names.static_property_name(identifier);
-			if (!this.names().has(receiver_name)) {
-				return "";
-			}
-			return this.member_target(expression);
-		}, () => "");
+		return this._typescript.syntax.identifier(receiver).visit(
+			(identifier) => {
+				const receiver_name = this._expression_names.static_property_name(identifier);
+				if (!this.names().has(receiver_name)) {
+					return "";
+				}
+				return this.member_target(expression);
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _namespace import dependencies_. **/
@@ -165,11 +180,11 @@ export class TypeScriptNamespaceAliases implements TypeScriptNamespaceAliasesCon
 		const expression = this._expression_names.unwrap_transparent_expression(initializer);
 		return this._typescript.expression_shape.property_access_expression(expression).visit(
 			(property) => this.target_for_receiver(property.expression, property),
-			() => this._typescript.expression_construction.element_access_expression(expression).visit(
-				(element) => this.target_for_receiver(element.expression, element),
-				() => "",
-			),
+			() =>
+				this._typescript.expression_construction.element_access_expression(expression).visit(
+					(element) => this.target_for_receiver(element.expression, element),
+					() => "",
+				),
 		);
 	}
-
 }

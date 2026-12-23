@@ -22,7 +22,12 @@ describe("documentation example execution validation", () => {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
 		fixture.initialize_sources(new NodePathAdapter());
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(
+			fixture._root,
+			["example-rule"],
+			fixture._source_io,
+			new NodePathAdapter(),
+		);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -51,7 +56,12 @@ describe("documentation example execution validation", () => {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
 		fixture.initialize_sources(new NodePathAdapter());
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(
+			fixture._root,
+			["example-rule"],
+			fixture._source_io,
+			new NodePathAdapter(),
+		);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -75,7 +85,12 @@ describe("documentation example execution validation", () => {
 			"docs/rules/example-rule.md": DOCUMENTATION_EXECUTION_TEST_MARKDOWN,
 		});
 		fixture.initialize_sources(new NodePathAdapter());
-		const catalog = new RuleDocumentationCatalog(fixture._root, ["example-rule"], fixture._source_io, new NodePathAdapter());
+		const catalog = new RuleDocumentationCatalog(
+			fixture._root,
+			["example-rule"],
+			fixture._source_io,
+			new NodePathAdapter(),
+		);
 		const documentation = catalog.describe_rule("example-rule");
 		const examples = documentation.examples.get(ExampleKind.GOOD) ?? [];
 		let example = DOCUMENTATION_EXAMPLE_FALLBACK;
@@ -152,16 +167,14 @@ describe("documentation example execution validation", () => {
 			],
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["file-min-size"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["file-min-size"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation_results = validator.validate([]).results;
 		const results = Object.fromEntries(
 			validation_results.map(({ example, passed }) => [`${example.kind}:${example.language}`, passed]),

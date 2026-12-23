@@ -33,12 +33,16 @@ export class TypeScriptArrayDestructuredAliases implements TypeScriptArrayDestru
 		element: ts.BindingElement,
 		index: number,
 	): boolean {
-		return this._typescript.syntax.identifier(element.name).visit((binding_name) => {
+		return this._typescript.syntax.identifier(element.name).visit(
+			(binding_name) => {
 				const source = initializer.elements[index];
 				if (source === undefined) {
 					return false;
 				}
-				const is_spread_element = this._typescript.expression_construction.spread_element(source).visit(() => true, () => false);
+				const is_spread_element = this._typescript.expression_construction.spread_element(source).visit(
+					() => true,
+					() => false,
+				);
 				if (is_spread_element) {
 					return false;
 				}
@@ -48,7 +52,9 @@ export class TypeScriptArrayDestructuredAliases implements TypeScriptArrayDestru
 					() => this._namespace_aliases.target(expression),
 				);
 				return this.append_name_alias(binding_name.text, target);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection array binding aliases_. **/
@@ -62,7 +68,10 @@ export class TypeScriptArrayDestructuredAliases implements TypeScriptArrayDestru
 			if (element === undefined) {
 				continue;
 			}
-			const alias_added = this._typescript.declaration_structure.binding_element(element).visit((binding_element) => this.append_array_alias(initializer, binding_element, index), () => false);
+			const alias_added = this._typescript.declaration_structure.binding_element(element).visit(
+				(binding_element) => this.append_array_alias(initializer, binding_element, index),
+				() => false,
+			);
 			if (alias_added) {
 				changed = true;
 			}
@@ -73,41 +82,60 @@ export class TypeScriptArrayDestructuredAliases implements TypeScriptArrayDestru
 	/** Responsibilities: _collection array source aliases_. **/
 	private append_source(initializer: ts.Expression, elements: readonly ts.ArrayBindingElement[]): boolean {
 		let source_expression = this._expression_names.unwrap_transparent_expression(initializer);
-		const source_found = this._typescript.syntax.identifier(source_expression).visit((identifier) => {
+		const source_found = this._typescript.syntax.identifier(source_expression).visit(
+			(identifier) => {
 				const source = this._sources.get(identifier.text);
 				if (source === undefined) {
 					return false;
 				}
 				source_expression = source;
 				return true;
-			}, () => true);
+			},
+			() => true,
+		);
 		if (!source_found) {
 			return false;
 		}
-		return this._typescript.expression_construction.array_literal_expression(source_expression).visit((array_literal) => this.append_elements(array_literal, elements), () => false);
+		return this._typescript.expression_construction.array_literal_expression(source_expression).visit(
+			(array_literal) => this.append_elements(array_literal, elements),
+			() => false,
+		);
+	}
+
+	/** Responsibilities: _array literal alias registration_. **/
+	private register_array_source(name: string, initializer: ts.Expression): void {
+		let source_expression = this._expression_names.unwrap_transparent_expression(initializer);
+		let source_found = true;
+		this._typescript.syntax.identifier(source_expression).visit(
+			(identifier) => {
+				const source = this._sources.get(identifier.text);
+				if (source === undefined) {
+					source_found = false;
+					return;
+				}
+				source_expression = source;
+			},
+			() => undefined,
+		);
+		if (!source_found) {
+			return;
+		}
+		this._typescript.expression_construction.array_literal_expression(source_expression).visit(
+			(array_literal) => this._sources.set(name, array_literal),
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _collection array source registration_. **/
 	private register_source(declaration: ts.VariableDeclaration): void {
-		const declaration_initializer = declaration.initializer;
-		if (declaration_initializer === undefined) {
+		const initializer = declaration.initializer;
+		if (initializer === undefined) {
 			return;
 		}
-		this._typescript.syntax.identifier(declaration.name).visit((name) => {
-				let initializer = this._expression_names.unwrap_transparent_expression(declaration_initializer);
-				const source_resolution = this._typescript.syntax.identifier(initializer).visit((identifier) => {
-						const source = this._sources.get(identifier.text);
-						if (source === undefined) {
-							return { found: false, expression: initializer };
-						}
-						return { found: true, expression: source };
-					}, () => ({ found: true, expression: initializer }));
-				if (!source_resolution.found) {
-					return;
-				}
-				initializer = source_resolution.expression;
-				this._typescript.expression_construction.array_literal_expression(initializer).visit((array_literal) => this._sources.set(name.text, array_literal), () => undefined);
-			}, () => undefined);
+		this._typescript.syntax.identifier(declaration.name).visit(
+			(name) => this.register_array_source(name.text, initializer),
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _initialization array alias names_. **/
@@ -137,6 +165,9 @@ export class TypeScriptArrayDestructuredAliases implements TypeScriptArrayDestru
 		if (initializer === undefined) {
 			return false;
 		}
-		return this._typescript.declaration_structure.array_binding_pattern(declaration.name).visit((binding) => this.append_source(initializer, binding.elements), () => false);
+		return this._typescript.declaration_structure.array_binding_pattern(declaration.name).visit(
+			(binding) => this.append_source(initializer, binding.elements),
+			() => false,
+		);
 	}
 }

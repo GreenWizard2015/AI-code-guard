@@ -1,12 +1,4 @@
 import type {
-	TypeScriptAstCallableDeclarationAdapterProtocol,
-	TypeScriptAstMemberDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstControlStatementAdapterProtocol, TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type {
 	BlockBindingQuery,
 	CatchBindingQuery,
 	DeclarationBindingQuery,
@@ -17,7 +9,18 @@ import type {
 	ScopeShadowQuery,
 	VariableStatementBindingQuery,
 } from "src/rules/typescript/syntax-rules/ast/verifier/integration_shadow_types";
-import ts from "typescript";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _binding name resolution_, _declaration shadow analysis_. **/
 export class IntegrationDeclarationShadows {

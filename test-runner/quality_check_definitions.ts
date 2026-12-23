@@ -7,8 +7,8 @@ import {
 import { GitIgnoredPaths } from "src/git_ignored_paths";
 import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import { IGNORED_DIRECTORIES } from "src/rules/constants";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { QualityCheckCatalogContract } from "src/task_types";
 import {
 	CODEX_DIRECTORY,

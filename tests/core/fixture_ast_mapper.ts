@@ -1,10 +1,10 @@
-import { AstClassNode, AstTypeKind, AstVisibility } from "src/types";
-import { LintFileName } from "src/core/context/lint_file_name";
-import { LintStageTimer } from "src/lint_stage_timer";
 import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
 import { EMPTY_MUTATED_FIELDS } from "src/constants";
-import type { AstCallableNode } from "src/types";
+import { LintFileName } from "src/core/context/lint_file_name";
+import { LintStageTimer } from "src/lint_stage_timer";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstClassNode, AstTypeKind, AstVisibility } from "src/types";
+import type { AstCallableNode } from "src/types";
 import { FixtureLists } from "tests/core/fixture-lists";
 import type { FixtureCallableNode, FixtureClassNode } from "tests/core/types";
 

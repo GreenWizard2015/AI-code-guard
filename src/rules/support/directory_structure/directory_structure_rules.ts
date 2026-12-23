@@ -1,17 +1,17 @@
+import type { DirectoryFacadeRulesContract, DirectorySourceStructureContract } from "src/analysis_protocols";
 import { MAX_DIRECTORY_CLASSES, MAX_PER_DIRECTORY, MIN_DIRECTORY_CLASSES, MIN_PER_DIRECTORY } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DirectoryViolationContext } from "src/model_types";
-import type { DirectoryFacadeRulesContract, DirectorySourceStructureContract } from "src/analysis_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import { DIRECTORY_RULE_IDS } from "src/rules/constants";
+import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
 import type {
 	DirectoryStructureRulesContract,
 	DirectoryStructureRulesOptions,
 } from "src/rules/support/directory_structure/types";
-import type { ViolationContract } from "src/reporting_protocols";
 import type { ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
-import { RuleParameters } from "src/rule_parameters";
-import { DIRECTORY_RULE_IDS } from "src/rules/constants";
-import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
 import type { NormalizedAstFile } from "src/types";
 import type { AstClassNode } from "src/types";
 import { RuleParameterName } from "src/types";
@@ -153,14 +153,8 @@ export class DirectoryStructureRules implements DirectoryStructureRulesContract 
 	/** Responsibilities: _collection structure violations directory_. **/
 	/** Responsibilities: _field initialization_. **/
 	public constructor(options: DirectoryStructureRulesOptions) {
-		const {
-			directory_files,
-			file_io,
-			module_declarations_rule,
-			facade_rules,
-			source_structure,
-			path_adapter,
-		} = options;
+		const { directory_files, file_io, module_declarations_rule, facade_rules, source_structure, path_adapter } =
+			options;
 		this._minimum_files = MIN_PER_DIRECTORY;
 		this._maximum_files = MAX_PER_DIRECTORY;
 		this._file_catalog = new DirectoryFileCatalog(directory_files, file_io, path_adapter);

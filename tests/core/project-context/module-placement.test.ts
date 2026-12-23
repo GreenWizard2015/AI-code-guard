@@ -19,7 +19,11 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("module placement boundary and destination diagnostics", () => {
 	test("reports a deep dependency nested under a caller directory", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
@@ -28,7 +32,12 @@ describe("module placement boundary and destination diagnostics", () => {
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
-			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				file_io,
+				new NodeCryptoAdapter(),
+				new NodePathAdapter(),
+				PROJECT_ROOT,
+			),
 			source_io: new SourceText(),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),
@@ -88,7 +97,8 @@ describe("module placement boundary and destination diagnostics", () => {
 					"export interface ParserContract { parse(): string; }",
 					"export function parse_parser(): Parser { return new Parser(); }",
 				].join("\n"),
-				"a/c/service.ts": "import { Parser, CACHE_VALUE, ParserOptions, ParserContract, parse_parser } from './b/parser';\nvoid Parser; void CACHE_VALUE; void ParserOptions; void ParserContract; void parse_parser;\n",
+				"a/c/service.ts":
+					"import { Parser, CACHE_VALUE, ParserOptions, ParserContract, parse_parser } from './b/parser';\nvoid Parser; void CACHE_VALUE; void ParserOptions; void ParserContract; void parse_parser;\n",
 				"a/view.ts": "import { Parser } from './c/b/parser';\nnew Parser();\n",
 			},
 			(project) => ({
@@ -113,7 +123,11 @@ describe("module placement boundary and destination diagnostics", () => {
 	});
 
 	test("allows a focused folder distinct from caller folders", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
@@ -122,7 +136,12 @@ describe("module placement boundary and destination diagnostics", () => {
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
-			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				file_io,
+				new NodeCryptoAdapter(),
+				new NodePathAdapter(),
+				PROJECT_ROOT,
+			),
 			source_io: new SourceText(),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),
@@ -152,7 +171,11 @@ describe("module placement boundary and destination diagnostics", () => {
 	});
 
 	test("ignores imported runtime modules outside the linted source inventory", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
@@ -161,7 +184,12 @@ describe("module placement boundary and destination diagnostics", () => {
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
-			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				file_io,
+				new NodeCryptoAdapter(),
+				new NodePathAdapter(),
+				PROJECT_ROOT,
+			),
 			source_io: new SourceText(),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),
@@ -190,7 +218,11 @@ describe("module placement boundary and destination diagnostics", () => {
 	});
 
 	test("allows a populated domain directory below a shared importer boundary", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
@@ -199,7 +231,12 @@ describe("module placement boundary and destination diagnostics", () => {
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
-			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				file_io,
+				new NodeCryptoAdapter(),
+				new NodePathAdapter(),
+				PROJECT_ROOT,
+			),
 			source_io: new SourceText(),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),
@@ -235,7 +272,11 @@ describe("module placement boundary and destination diagnostics", () => {
 	});
 
 	test("allows a populated domain directory directly below its importer boundary", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const file_io = new NodeFileIO(process.cwd());
@@ -244,7 +285,12 @@ describe("module placement boundary and destination diagnostics", () => {
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
-			analysis_identity: new ProjectAnalysisIdentity(file_io, new NodeCryptoAdapter(), new NodePathAdapter(), PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				file_io,
+				new NodeCryptoAdapter(),
+				new NodePathAdapter(),
+				PROJECT_ROOT,
+			),
 			source_io: new SourceText(),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),

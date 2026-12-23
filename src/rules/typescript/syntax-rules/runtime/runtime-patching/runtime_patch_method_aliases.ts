@@ -5,8 +5,8 @@ import type {
 	RuntimePatchMethodAliasesContract,
 	RuntimePatchingAstAdapterDependencies,
 } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/types";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _framework method alias collection_, _patch API recognition_. **/
@@ -22,13 +22,16 @@ export class RuntimePatchMethodAliases implements RuntimePatchMethodAliasesContr
 	/** Responsibilities: _source variable declaration collection_. **/
 	private collect_declarations(): void {
 		const visit = (node: ts.Node): void => {
-			this._typescript.member_declaration.variable_declaration(node).visit((declaration) => {
-				if (declaration.initializer !== undefined) {
-					if (this._shape.is_identifier(declaration.name)) {
-						this._declarations.push(declaration);
+			this._typescript.member_declaration.variable_declaration(node).visit(
+				(declaration) => {
+					if (declaration.initializer !== undefined) {
+						if (this._shape.is_identifier(declaration.name)) {
+							this._declarations.push(declaration);
+						}
 					}
-				}
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 			node.forEachChild(visit);
 		};
 		visit(this._source);

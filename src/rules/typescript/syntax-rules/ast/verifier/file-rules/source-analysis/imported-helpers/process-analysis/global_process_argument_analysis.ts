@@ -29,11 +29,26 @@ export class GlobalProcessArgumentAnalysis implements GlobalProcessArgumentAnaly
 
 	/** Responsibilities: _transparent expression unwrapping_. **/
 	private unwrap_expression(expression: ts.Expression): ts.Expression {
-		return this._typescript.expression_shape.parenthesized_expression(expression).visit((parenthesized) => this.unwrap_expression(parenthesized.expression), () =>
-				this._typescript.expression_construction.as_expression(expression).visit((as_expression) => this.unwrap_expression(as_expression.expression), () =>
-						this._typescript.expression_construction.satisfies_expression(expression).visit((satisfies_expression) => this.unwrap_expression(satisfies_expression.expression), () =>
-								this._typescript.expression_shape.non_null_expression(expression).visit((non_null) => this.unwrap_expression(non_null.expression), () =>
-										this._typescript.syntax.await_expression(expression).visit((await_expression) => this.unwrap_expression(await_expression.expression), () => expression)))));
+		return this._typescript.expression_shape.parenthesized_expression(expression).visit(
+			(parenthesized) => this.unwrap_expression(parenthesized.expression),
+			() =>
+				this._typescript.expression_construction.as_expression(expression).visit(
+					(as_expression) => this.unwrap_expression(as_expression.expression),
+					() =>
+						this._typescript.expression_construction.satisfies_expression(expression).visit(
+							(satisfies_expression) => this.unwrap_expression(satisfies_expression.expression),
+							() =>
+								this._typescript.expression_shape.non_null_expression(expression).visit(
+									(non_null) => this.unwrap_expression(non_null.expression),
+									() =>
+										this._typescript.syntax.await_expression(expression).visit(
+											(await_expression) => this.unwrap_expression(await_expression.expression),
+											() => expression,
+										),
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _process global reference classification_. **/
@@ -73,7 +88,10 @@ export class GlobalProcessArgumentAnalysis implements GlobalProcessArgumentAnaly
 	): boolean {
 		if (property_access.name.text === PROCESS_GLOBAL_IDENTIFIER) {
 			const receiver = property_access.expression;
-			const is_global_this = this._typescript.syntax.identifier(receiver).visit((identifier) => identifier.text === GLOBAL_THIS_IDENTIFIER, () => false);
+			const is_global_this = this._typescript.syntax.identifier(receiver).visit(
+				(identifier) => identifier.text === GLOBAL_THIS_IDENTIFIER,
+				() => false,
+			);
 			if (is_global_this) {
 				return true;
 			}
@@ -117,23 +135,38 @@ export class GlobalProcessArgumentAnalysis implements GlobalProcessArgumentAnaly
 	/** Responsibilities: _process expression dispatch_. **/
 	private resolve_expression_reference(reference_request: GlobalProcessExpressionRequest): boolean {
 		const expression = reference_request.expression;
-		return this._typescript.syntax.identifier(expression).visit((identifier) => this.resolve_identifier(identifier, reference_request), () =>
-				this._typescript.expression_shape.property_access_expression(expression).visit((property_access) => this.resolve_property_access(property_access, reference_request), () =>
-						this._typescript.expression_construction.element_access_expression(expression).visit((element_access) => {
+		return this._typescript.syntax.identifier(expression).visit(
+			(identifier) => this.resolve_identifier(identifier, reference_request),
+			() =>
+				this._typescript.expression_shape.property_access_expression(expression).visit(
+					(property_access) => this.resolve_property_access(property_access, reference_request),
+					() =>
+						this._typescript.expression_construction.element_access_expression(expression).visit(
+							(element_access) => {
 								const argument = element_access.argumentExpression;
 								if (argument === undefined) {
 									return false;
 								}
 								return this.resolve_element_access(element_access, argument, reference_request);
-							}, () => this._literal_analysis.resolve(reference_request))));
+							},
+							() => this._literal_analysis.resolve(reference_request),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _process expression dispatch_. **/
 	private analyze_expression(expression_request: GlobalProcessExpressionRequest): boolean {
 		const expression = this.unwrap_expression(expression_request.expression);
 		const request = { ...expression_request, expression };
-		return this._typescript.expression_construction.binary_expression(expression).visit((binary_expression) => this._binary_analysis.resolve_binary({ ...request, expression: binary_expression }), () =>
-				this._typescript.expression_construction.call_expression(expression).visit((call_expression) => this._binary_analysis.resolve_call(call_expression, request), () => this.resolve_expression_reference(request)));
+		return this._typescript.expression_construction.binary_expression(expression).visit(
+			(binary_expression) => this._binary_analysis.resolve_binary({ ...request, expression: binary_expression }),
+			() =>
+				this._typescript.expression_construction.call_expression(expression).visit(
+					(call_expression) => this._binary_analysis.resolve_call(call_expression, request),
+					() => this.resolve_expression_reference(request),
+				),
+		);
 	}
 
 	/** Responsibilities: _global process analysis setup_. **/
@@ -164,5 +197,4 @@ export class GlobalProcessArgumentAnalysis implements GlobalProcessArgumentAnaly
 	public contains_process(query: GlobalProcessArgumentQuery): boolean {
 		return this.analyze_expression({ ...query, visited: new Set() });
 	}
-
 }

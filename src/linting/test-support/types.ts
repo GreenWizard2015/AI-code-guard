@@ -19,6 +19,7 @@ import type {
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type {
@@ -98,6 +99,7 @@ export type FakeObjectAstAdapters = {
 	readonly traversal: TypeScriptAstTraversalAdapterProtocol;
 	readonly declarations: TypeScriptCallableDeclarationAdapters;
 	readonly expressions: TypeScriptExpressionShapeAdapters;
+	readonly expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol;
 	readonly control_statements: TypeScriptAstControlStatementAdapterProtocol;
 };
 
@@ -113,6 +115,19 @@ export type CallableNodeReferenceClassifier = (node: ts.Node) => boolean;
 export type CallableReturnCandidateMatcher = (candidate: ts.Node) => boolean;
 
 export type CallableBodyAnalyzer = (body: ts.ConciseBody, callable: ts.FunctionLikeDeclaration) => boolean;
+
+/** Responsibilities: _return expression traversal step_. **/
+export enum FakeObjectReturnExpressionStepState {
+	Advance = "advance",
+	Complete = "complete",
+	Invalid = "invalid",
+	NotApplicable = "not-applicable",
+}
+
+export type FakeObjectReturnExpressionStep = {
+	readonly parent: ts.Node;
+	readonly state: FakeObjectReturnExpressionStepState;
+};
 
 /** Responsibilities: _expression shape adapters_. **/
 export type TypeScriptExpressionShapeAdapters = {

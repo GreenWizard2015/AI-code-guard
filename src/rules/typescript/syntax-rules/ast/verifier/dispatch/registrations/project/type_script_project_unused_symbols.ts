@@ -3,24 +3,26 @@ import type { TypeScriptProjectAnalysisContract } from "src/ast_verifier_protoco
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import { UNUSED_SYMBOL_KIND } from "src/core/constants";
+import type { UnusedSymbolKind } from "src/core/unused_symbol_types";
+import type { TypeScriptRuleScopeContract } from "src/linting/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName, TestPathKind } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { UnusedSymbolRulesOptions } from "src/rules/unused_symbol_rule_types";
-import type { TypeScriptProjectRuleCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
-import { UnusedSymbolRules } from "src/rules/unused-symbol/unused_symbol_rules";
-import type { LintSourceRecordData } from "src/source_types";
-import { TestPathSyntax } from "src/test_path_syntax";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptRuleScopeContract } from "src/linting/types";
+import type { RuleContract, ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type {
 	TypeScriptProjectSourceInventory,
+	TypeScriptProjectUnusedSymbolRuleAdapters,
 	TypeScriptProjectUnusedSymbolAstAdapters,
 } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/project/types";
+import type { TypeScriptProjectRuleCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
+import { UnusedSymbolRules } from "src/rules/unused-symbol/unused_symbol_rules";
+import type { UnusedSymbolRulesOptions } from "src/rules/unused_symbol_rule_types";
+import type { LintSourceRecordData } from "src/source_types";
+import { TestPathSyntax } from "src/test_path_syntax";
 import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import { RuleParameterName, TestPathKind } from "src/types";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 
 /** Responsibilities: _unused symbol analysis_, _source file analysis_. **/
 export class TypeScriptProjectUnusedSymbols implements ASTSourceRuleContract, TypeScriptProjectAnalysisContract {
@@ -77,44 +79,49 @@ export class TypeScriptProjectUnusedSymbols implements ASTSourceRuleContract, Ty
 		const test_path_syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		return inventory.scanned_files.flatMap((file) => {
 			const path = inventory.relative_paths.get(file);
-			if (
-				path === undefined ||
-				test_path_syntax.classify(path).has(TestPathKind.TestFile) ||
-				reachable.has(file)
-			) {
+			if (path === undefined || test_path_syntax.classify(path).has(TestPathKind.TestFile) || reachable.has(file)) {
 				return [];
 			}
 			return [unused_file_rule.violation(path, 0)];
 		});
 	}
 
+	/** Responsibilities: _unused symbol rule identities_. **/
+	private symbol_rules(): ReadonlyMap<UnusedSymbolKind, RuleContract> {
+		return new Map<UnusedSymbolKind, RuleContract>([
+			[UNUSED_SYMBOL_KIND.Class, new DiagnosticRule("unused-class")],
+			[UNUSED_SYMBOL_KIND.Constant, new DiagnosticRule("unused-constant")],
+			[UNUSED_SYMBOL_KIND.Type, new DiagnosticRule("unused-type")],
+			[UNUSED_SYMBOL_KIND.PublicField, new DiagnosticRule("unused-public-field")],
+			[UNUSED_SYMBOL_KIND.ModuleVariable, new DiagnosticRule("unused-module-variable")],
+		]);
+	}
+
+	/** Responsibilities: _unused symbol analysis adapters_. **/
+	private symbol_adapters(): TypeScriptProjectUnusedSymbolRuleAdapters {
+		return {
+			expression_adapters: this._ast_adapters.expressions,
+			declaration_adapters: this._ast_adapters.declarations,
+			module_binding_adapter: this._ast_adapters.module_bindings,
+			expression_literal_adapter: this._ast_adapters.expressions.literals,
+			type_node_adapter: this._ast_adapters.type_nodes,
+		};
+	}
+
 	/** Responsibilities: _unused symbol rule configuration_. **/
 	private symbol_options(rule_scope: TypeScriptRuleScopeContract): UnusedSymbolRulesOptions {
 		const ignored_files = rule_scope.project_analysis().ignored_files();
-		const sources = rule_scope.source_files(TYPESCRIPT_LANGUAGE)
-			.filter((source) => !ignored_files.has(source.absolute_path));
+		const sources = rule_scope.source_files(TYPESCRIPT_LANGUAGE).filter((source) => !ignored_files.has(source.absolute_path));
 		return {
 			analysis: {
 				test_path_syntax: new TestPathSyntax(TEST_PATH_SUFFIXES),
-				rules: new Map([
-					[UNUSED_SYMBOL_KIND.Class, new DiagnosticRule("unused-class")],
-					[UNUSED_SYMBOL_KIND.Constant, new DiagnosticRule("unused-constant")],
-					[UNUSED_SYMBOL_KIND.Type, new DiagnosticRule("unused-type")],
-					[UNUSED_SYMBOL_KIND.PublicField, new DiagnosticRule("unused-public-field")],
-					[UNUSED_SYMBOL_KIND.ModuleVariable, new DiagnosticRule("unused-module-variable")],
-				]),
+				rules: this.symbol_rules(),
 				test_only_rule: new DiagnosticRule("test-only-usage"),
 				sources,
 				scanner: rule_scope.project_analysis().scanner(),
 				registry_constructor: this._registry_constructor,
 			},
-			adapters: {
-				expression_adapters: this._ast_adapters.expressions,
-				declaration_adapters: this._ast_adapters.declarations,
-				module_binding_adapter: this._ast_adapters.module_bindings,
-				expression_literal_adapter: this._ast_adapters.expressions.literals,
-				type_node_adapter: this._ast_adapters.type_nodes,
-			},
+			adapters: this.symbol_adapters(),
 		};
 	}
 

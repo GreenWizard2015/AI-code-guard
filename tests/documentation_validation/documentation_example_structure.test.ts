@@ -56,16 +56,14 @@ describe("documentation example structure", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["directory-class-min-size", "directory-class-max-size"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["directory-class-min-size", "directory-class-max-size"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = validator.validate([]);
 
 		const results = validation.results.map(({ example, passed }) =>
@@ -141,16 +139,14 @@ describe("documentation example structure", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids: ["typescript-jest-test-ending"],
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids: ["typescript-jest-test-ending"],
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = validator.validate(["typescript-jest-test-ending"]);
 		const good_results = validation.results
 			.filter(({ example }) => example.kind === "Good")
@@ -185,16 +181,14 @@ describe("documentation example structure", () => {
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const configuration = test_fixture.lint_configuration();
 		const lint_runner = new DocumentationValidationSession(configuration, configuration, new NodePathAdapter());
-		const validator = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["ai-code-guard-directory-ignored"],
-				lint_runner,
-				executor: new DocumentationExampleExecutorProbe({ stdout: "", exit_code: 0 }),
-				source_io: fixture._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["ai-code-guard-directory-ignored"],
+			lint_runner,
+			executor: new DocumentationExampleExecutorProbe({ stdout: "", exit_code: 0 }),
+			source_io: fixture._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = await lint_runner.with_worker(async () => validator.validate([]));
 
 		const results = validation.results.map(({ example, structural_errors, passed }) => ({

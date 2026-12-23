@@ -46,9 +46,13 @@ export class TypeScriptTemporalCouplingRules implements ASTSourceRuleContract {
 					}
 					const violations: ViolationContract[] = [];
 					this.analysis(request).append_class(violations, source_state.file, class_declaration);
-					for (const violation of violations) context.append_violation(violation);
+					for (const violation of violations) {
+						context.append_violation(violation);
+					}
 				},
-				() => {},
+				() => {
+					// Non-class nodes have no temporal coupling diagnostics.
+				},
 			);
 		});
 	}

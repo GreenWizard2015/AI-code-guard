@@ -26,8 +26,8 @@ export class TypeScriptArrayCallableDeclarations {
 		let type_name = type_reference.typeName;
 		while (true) {
 			const right = this._typescript.syntax.qualified_name(type_name).visit(
-				 (qualified_name) => qualified_name.right,
-				 () => undefined,
+				(qualified_name) => qualified_name.right,
+				() => undefined,
 			);
 			if (right === undefined) {
 				break;
@@ -41,7 +41,7 @@ export class TypeScriptArrayCallableDeclarations {
 	private array_type_reference(type_reference: ts.TypeReferenceNode, alias_source: ts.SourceFile): boolean {
 		const type_name = this.rightmost_type_name(type_reference);
 		return this._typescript.syntax.identifier(type_name).visit(
-			 (identifier) => {
+			(identifier) => {
 				if (this._array_type_names.has(identifier.text)) {
 					return true;
 				}
@@ -50,7 +50,7 @@ export class TypeScriptArrayCallableDeclarations {
 				}
 				return this.array_type_alias(identifier.text, alias_source);
 			},
-			 () => false,
+			() => false,
 		);
 	}
 
@@ -101,20 +101,20 @@ export class TypeScriptArrayCallableDeclarations {
 		const returns: ts.Expression[] = [];
 		const visit = (node: ts.Node): void => {
 			const is_return = this._typescript.statement.return_statement(node).visit(
-				 (statement) => {
+				(statement) => {
 					if (statement.expression !== undefined) {
 						returns.push(statement.expression);
 					}
 					return true;
 				},
-				 () => false,
+				() => false,
 			);
 			if (is_return) {
 				return;
 			}
 			const is_callable = this._typescript.callable_declaration.function_like(node).visit(
-				 () => true,
-				 () => false,
+				() => true,
+				() => false,
 			);
 			if (is_callable) {
 				return;
@@ -129,16 +129,17 @@ export class TypeScriptArrayCallableDeclarations {
 	private single_item_array(array_result: ts.Expression): boolean {
 		const expression = this._expression_names.unwrap_transparent_expression(array_result);
 		const conditional = this._typescript.expression_construction.conditional_expression(expression).visit(
-			 (conditional_expression) =>
-				this.single_item_array(conditional_expression.whenTrue) && this.single_item_array(conditional_expression.whenFalse),
-			 () => undefined,
+			(conditional_expression) =>
+				this.single_item_array(conditional_expression.whenTrue) &&
+				this.single_item_array(conditional_expression.whenFalse),
+			() => undefined,
 		);
 		if (conditional !== undefined) {
 			return conditional;
 		}
 		return this._typescript.expression_construction.array_literal_expression(expression).visit(
-			 (array) => array.elements.length <= 1,
-			 () => false,
+			(array) => array.elements.length <= 1,
+			() => false,
 		);
 	}
 
@@ -148,9 +149,9 @@ export class TypeScriptArrayCallableDeclarations {
 			return true;
 		}
 		const readonly_array = this._typescript.declaration_structure.type_operator_node(type).visit(
-			 (operator) =>
+			(operator) =>
 				operator.operator === ts.SyntaxKind.ReadonlyKeyword && this._type_nodes.is_array_type(operator.type),
-			 () => undefined,
+			() => undefined,
 		);
 		if (readonly_array !== undefined) {
 			return readonly_array;
@@ -168,14 +169,14 @@ export class TypeScriptArrayCallableDeclarations {
 			return false;
 		}
 		return this._typescript.statement.block(body).visit(
-			 (block) => {
+			(block) => {
 				const returns = this.returned_expressions(block);
 				return returns.length > 0 && returns.every((expression) => this.single_item_array(expression));
 			},
-			 () =>
+			() =>
 				this._typescript.expression_construction.expression(body).visit(
-					 (expression) => this.single_item_array(expression),
-					 () => false,
+					(expression) => this.single_item_array(expression),
+					() => false,
 				),
 		);
 	}

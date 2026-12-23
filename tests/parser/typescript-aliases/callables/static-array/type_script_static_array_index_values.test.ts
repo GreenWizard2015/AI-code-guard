@@ -8,7 +8,6 @@ import ts from "typescript";
 
 describe("static array index values", () => {
 	test("evaluates nested arithmetic with TypeScript precedence", () => {
-		
 		const source = ts.createSourceFile("index.ts", "const index = 2 + 3 * 4;", ts.ScriptTarget.Latest, true);
 		const variable_statements = source.statements.filter(ts.isVariableStatement);
 		const first_statement = variable_statements[0];
@@ -31,7 +30,6 @@ describe("static array index values", () => {
 	});
 
 	test("evaluates bitwise shift operations", () => {
-		
 		const source = ts.createSourceFile("index.ts", "const index = (12 >> 1) | 1;", ts.ScriptTarget.Latest, true);
 		const variable_statements = source.statements.filter(ts.isVariableStatement);
 		const first_statement = variable_statements[0];

@@ -1,14 +1,14 @@
-import { PropertyOwner } from "src/types";
 import { INSTANCE_PROPERTY_SIDE } from "src/constants";
+import type { PropertyOwner } from "src/types";
 import ts from "typescript";
 
 import type { TypeScriptPropertyStateContract } from "src/model/protocols";
 import type { TypeScriptInstanceStoreContract } from "src/model/protocols";
 import type { TypeScriptObjectPropertyCollectorContract } from "src/typescript_runtime_protocols";
 
-import type { CallableExpressionUnwrapper } from "src/types";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { ObjectPropertyOwnerLookup } from "src/parser/types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { CallableExpressionUnwrapper } from "src/types";
 
 /** Responsibilities: _object property owners resolution_, _property ownership state storage_. **/
 export class TypeScriptObjectPropertyCollector implements TypeScriptObjectPropertyCollectorContract {

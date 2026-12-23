@@ -1,16 +1,16 @@
+import { ImportedHelperModuleMetadataIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/imported_helper_module_metadata_index";
+import { ImportedHelperSourceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/imported_helper_source_index";
 import type {
 	ImportedHelperModuleMarkersRequest,
 	ImportedHelperSourceRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/types";
-import { ImportedHelperModuleMetadataIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/imported_helper_module_metadata_index";
-import { ImportedHelperSourceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/imported_helper_source_index";
-import { FoundCallbackValue as FoundProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
-import { FoundCallbackValue as MissingProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import type { ImportedHelperModuleMetadataRequest } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/types";
 import type {
 	ImportedHelperSource,
 	ProcessAnalysisResultContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
+import { FoundCallbackValue as FoundProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
+import { FoundCallbackValue as MissingProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
@@ -36,13 +36,13 @@ export class ImportedHelperModuleMarkerIndex {
 				if (!this._source_resolver.test_helper_path(resolved.path)) {
 					return false;
 				}
-			const request: ImportedHelperModuleMarkersRequest = {
-				source: resolved.source,
-				source_path: resolved.path,
-				visited: new Set(),
-			};
-			return this.module_markers(request).length > 0;
-		},
+				const request: ImportedHelperModuleMarkersRequest = {
+					source: resolved.source,
+					source_path: resolved.path,
+					visited: new Set(),
+				};
+				return this.module_markers(request).length > 0;
+			},
 		);
 	}
 
@@ -64,7 +64,10 @@ export class ImportedHelperModuleMarkerIndex {
 	}
 
 	/** Responsibilities: _depth-first helper import scheduling_. **/
-	private append_pending_helpers(pending: ImportedHelperSource[], imported_helpers: readonly ImportedHelperSource[]): void {
+	private append_pending_helpers(
+		pending: ImportedHelperSource[],
+		imported_helpers: readonly ImportedHelperSource[],
+	): void {
 		for (let index = imported_helpers.length - 1; index >= 0; index -= 1) {
 			const imported_helper = imported_helpers[index];
 			if (imported_helper !== undefined) {
@@ -74,7 +77,11 @@ export class ImportedHelperModuleMarkerIndex {
 	}
 
 	/** Responsibilities: _module marker expansion_. **/
-	private append_module_markers(current: ImportedHelperSource, pending: ImportedHelperSource[], markers: string[]): void {
+	private append_module_markers(
+		current: ImportedHelperSource,
+		pending: ImportedHelperSource[],
+		markers: string[],
+	): void {
 		const metadata_request: ImportedHelperModuleMetadataRequest = {
 			source: current.source,
 			source_path: current.path,
@@ -143,9 +150,9 @@ export class ImportedHelperModuleMarkerIndex {
 		if (static_markers) {
 			return false;
 		}
-		return this._metadata_index.builtin_specifiers(request.source).some((specifier) =>
-			this._path_syntax.integration_import_present([specifier]),
-		);
+		return this._metadata_index
+			.builtin_specifiers(request.source)
+			.some((specifier) => this._path_syntax.integration_import_present([specifier]));
 	}
 
 	/** Responsibilities: _first integration marker_. **/

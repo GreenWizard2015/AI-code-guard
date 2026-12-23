@@ -12,8 +12,7 @@ describe("TypeScript AST worker assigned source", () => {
 		const ast_adapters = adapter_set.dependencies();
 		const source_files = ast_adapters.compiler.source_files;
 		const valid_result = scenario.assigned_source_result(
-			(input) =>
-				new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
+			(input) => new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
 		);
 		expect(valid_result).toBe(true);
 	});

@@ -1,12 +1,12 @@
 import { TestTargetFileMatch } from "src/linting/orchestration/runtime/test-targets/paths/test_target_file_match";
+import type { TestTargetSourceOptions } from "src/linting/test-target-imports/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TestTargetImport } from "src/types";
 import type {
 	TestFileOrganizationContract,
 	TestTargetImportResolverContract,
 	TestTargetSourceContract,
 } from "src/testing_protocols";
-import type { TestTargetSourceOptions } from "src/linting/test-target-imports/types";
+import type { TestTargetImport } from "src/types";
 
 /** Responsibilities: _test import ownership_, _production target matching_. **/
 export class TestTargetSource implements TestTargetSourceContract {

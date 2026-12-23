@@ -1,13 +1,11 @@
 import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
 import type { TypeScriptConditionExpressionContract } from "src/parser/internals/protocols";
-import type {
-	TypeScriptStructuralDowncastContract,
-} from "src/rules/typescript/syntax-rules/expressions/protocols";
+import type { TypeScriptStructuralDowncastContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptMembershipAliasScope } from "src/typescript_analysis_types";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _membership alias candidate operations_. **/
@@ -18,7 +16,10 @@ export interface MembershipAliasCandidateContract {
 
 /** Responsibilities: _membership object alias operations_. **/
 export interface MembershipAliasObjectValueContract {
-	append_object_alias(object_declaration: ts.VariableDeclaration, object_scope: TypeScriptMembershipAliasScope): boolean;
+	append_object_alias(
+		object_declaration: ts.VariableDeclaration,
+		object_scope: TypeScriptMembershipAliasScope,
+	): boolean;
 	object_value(expression: ts.Expression, object_scope: TypeScriptMembershipAliasScope): ts.Expression;
 }
 

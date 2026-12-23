@@ -1,15 +1,13 @@
+import { JestLocalOperationImportAliases } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_local_operation_import_aliases";
 import type {
 	JestHiddenOperationRecognizerContract,
 	JestLocalAliasBinding,
 	JestLocalAliasInitialization,
-	JestLocalOperationAliasIndexOptions,
 	JestLocalOperationAliasAstAdapters,
+	JestLocalOperationAliasIndexOptions,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
-import { JestLocalOperationImportAliases } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_local_operation_import_aliases";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type {
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest local operation aliases_, _test alias indexing_. **/
@@ -33,7 +31,9 @@ export class JestLocalOperationAliasIndex {
 		}
 		if (this._aliases.has(binding.source_name)) {
 			this._aliases.add(binding.local_name);
-		} else if (this._recognizer.recognizes_hidden_operation(this._adapters.identifier_factory.identifier(binding.source_name))) {
+		} else if (
+			this._recognizer.recognizes_hidden_operation(this._adapters.identifier_factory.identifier(binding.source_name))
+		) {
 			this._aliases.add(binding.local_name);
 		}
 		if (this._test_names.has(binding.source_name)) {
@@ -113,10 +113,7 @@ export class JestLocalOperationAliasIndex {
 	}
 
 	/** Responsibilities: _local alias index initialization_. **/
-	public constructor(
-		options: JestLocalOperationAliasIndexOptions,
-		adapters: JestLocalOperationAliasAstAdapters,
-	) {
+	public constructor(options: JestLocalOperationAliasIndexOptions, adapters: JestLocalOperationAliasAstAdapters) {
 		this._source_file = options.source_file;
 		this._operation_names = options.operation_names;
 		this._aliases = options.aliases;

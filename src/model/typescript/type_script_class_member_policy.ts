@@ -1,9 +1,12 @@
 import { VISIBILITY_MODIFIERS } from "src/constants";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstCallableDeclarationAdapterProtocol,
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
 import { TestPathKind } from "src/types";
 import type { ClassFieldRuleState } from "src/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol, TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { SyntaxKind } from "typescript";
 import type ts from "typescript";
 
@@ -24,15 +27,23 @@ export class TypeScriptClassMemberPolicy {
 
 	/** Responsibilities: _callable member classification_. **/
 	private callable_member(): boolean {
-		if (this._callable_adapter.is_constructor_declaration(this._node)) { return true; }
-		if (this._callable_adapter.is_method_declaration(this._node)) { return true; }
-		if (this._callable_adapter.is_get_accessor(this._node)) { return true; }
+		if (this._callable_adapter.is_constructor_declaration(this._node)) {
+			return true;
+		}
+		if (this._callable_adapter.is_method_declaration(this._node)) {
+			return true;
+		}
+		if (this._callable_adapter.is_get_accessor(this._node)) {
+			return true;
+		}
 		return this._callable_adapter.is_set_accessor(this._node);
 	}
 
 	/** Responsibilities: _class owner classification_. **/
 	private class_owner(owner: ts.Node): boolean {
-		if (this._callable_adapter.is_class_declaration(owner)) { return true; }
+		if (this._callable_adapter.is_class_declaration(owner)) {
+			return true;
+		}
 		return this._callable_adapter.is_class_expression(owner);
 	}
 
@@ -55,7 +66,9 @@ export class TypeScriptClassMemberPolicy {
 		if (is_test_file || !this.is_class_member()) {
 			return false;
 		}
-		return !this._modifier_adapter.modifiers(this._node).some((modifier) => VISIBILITY_MODIFIERS.includes(modifier.kind));
+		return !this._modifier_adapter
+			.modifiers(this._node)
+			.some((modifier) => VISIBILITY_MODIFIERS.includes(modifier.kind));
 	}
 
 	/** Responsibilities: _class field mutability state_. **/
@@ -66,7 +79,9 @@ export class TypeScriptClassMemberPolicy {
 		if (!this._member_adapter.is_property_declaration(this._node)) {
 			return false;
 		}
-		return !this._modifier_adapter.modifiers(this._node).some((modifier) => modifier.kind === SyntaxKind.ReadonlyKeyword);
+		return !this._modifier_adapter
+			.modifiers(this._node)
+			.some((modifier) => modifier.kind === SyntaxKind.ReadonlyKeyword);
 	}
 
 	/** Responsibilities: _class member policy state_. **/

@@ -1,6 +1,10 @@
-import type { AstCallableSignature, AstPythonImport, NamedLine } from "src/types";
-import type { PythonNestedLineQuery, PythonReferenceMatch, PythonScopeNameQuery, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
+import type {
+	PythonNestedLineQuery,
+	PythonReferenceMatch,
+	PythonScopeNameQuery,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import { PYTHON_ASSIGNMENT_KIND } from "src/linting/orchestration/runtime/python/constants";
+import type { AstCallableSignature, AstPythonImport, NamedLine } from "src/types";
 import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _Python test scope bindings_, _import name bindings_. **/

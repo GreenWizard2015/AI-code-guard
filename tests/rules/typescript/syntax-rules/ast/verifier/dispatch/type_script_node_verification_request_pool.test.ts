@@ -27,8 +27,11 @@ describe("TypeScriptNodeVerificationRequestPool", () => {
 		pool.finish();
 		const reused_request = pool.begin(next_child, context);
 
-		expect({ distinct_from_root: root_request !== nested_request, reused: reused_request === nested_request,
-			node: reused_request.node }).toEqual({ distinct_from_root: true, reused: true, node: next_child });
+		expect({
+			distinct_from_root: root_request !== nested_request,
+			reused: reused_request === nested_request,
+			node: reused_request.node,
+		}).toEqual({ distinct_from_root: true, reused: true, node: next_child });
 	});
 
 	test("reuses the root request after nested verification finishes", () => {

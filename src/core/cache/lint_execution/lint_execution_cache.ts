@@ -2,15 +2,15 @@ import type { SystemFailureClassificationContract } from "src/analysis_protocols
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { LintExecutionCacheContract, LintExecutionCacheRecordSnapshotContract } from "src/cache_protocols";
 import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
-import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { LintExecutionCacheRecordSnapshot } from "src/core/cache/lint_execution/snapshots/lint_execution_cache_record_snapshot";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { LINT_EXECUTION_CACHE_VERSION } from "src/core/constants";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
 import { ViolationValue } from "src/model/violation_value";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { CachedLintExecutionResult, LintInputFiles, LintRunResult } from "src/project_analysis_types";
 import type {
 	CacheState,

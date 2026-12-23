@@ -4,9 +4,11 @@ import type {
 	SpawnSyncOptionsWithBufferEncoding,
 	SpawnSyncReturns,
 } from "node:child_process";
-import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type { IOContract } from "src/io/protocols";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type {
 	PythonAstWorkerBatchContract,
 	PythonAstWorkerCapabilityContract,
@@ -14,9 +16,7 @@ import type {
 	PythonAstWorkerLeaseOwnerContract,
 } from "src/python_protocols";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _Python AST bridge dependencies_. **/

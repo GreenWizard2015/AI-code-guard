@@ -1,7 +1,7 @@
 import type { IntersectionCheck } from "src/rules/typescript/syntax-rules/types/shapes/union_type_bypass_types";
 import { UnionTypeInheritanceAnalysis } from "src/rules/typescript/syntax-rules/types/shapes/union_type_inheritance_analysis";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _union contract detection_, _union contract bypass analysis_. **/
 export class UnionTypeBypass {
@@ -19,7 +19,10 @@ export class UnionTypeBypass {
 			return false;
 		}
 		return check.intersection.types.some((candidate_type) =>
-			this._typescript.syntax.type_literal_node(candidate_type).visit(() => true, () => false),
+			this._typescript.syntax.type_literal_node(candidate_type).visit(
+				() => true,
+				() => false,
+			),
 		);
 	}
 
@@ -50,7 +53,9 @@ export class UnionTypeBypass {
 
 	/** Responsibilities: _intersection branch analysis_. **/
 	private intersection_bypass(intersection_union: ts.UnionTypeNode): boolean {
-		const target_type = intersection_union.types.find((candidate) => this._inheritance.reference_name(candidate).length > 0);
+		const target_type = intersection_union.types.find(
+			(candidate) => this._inheritance.reference_name(candidate).length > 0,
+		);
 		if (target_type === undefined) {
 			return false;
 		}
@@ -83,14 +88,17 @@ export class UnionTypeBypass {
 		if (!this.union(node)) {
 			return false;
 		}
-		return this._typescript.syntax.union_type_node(node).visit((union_type) => {
-			if (union_type.types.length !== 2) {
-				return false;
-			}
-			if (this.intersection_bypass(union_type)) {
-				return true;
-			}
-			return this._inheritance.inherited_bypass(union_type);
-		}, () => false);
+		return this._typescript.syntax.union_type_node(node).visit(
+			(union_type) => {
+				if (union_type.types.length !== 2) {
+					return false;
+				}
+				if (this.intersection_bypass(union_type)) {
+					return true;
+				}
+				return this._inheritance.inherited_bypass(union_type);
+			},
+			() => false,
+		);
 	}
 }

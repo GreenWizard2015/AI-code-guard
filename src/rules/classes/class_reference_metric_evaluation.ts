@@ -2,10 +2,10 @@ import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ClassDefinition } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { CLASS_REFERENCE_INFO, CLASS_REFERENCE_WARNING } from "src/rules/constants";
 import type { LintStageTimerContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _reference metrics_, _threshold diagnostics_. **/
 export class ClassReferenceMetricEvaluation {

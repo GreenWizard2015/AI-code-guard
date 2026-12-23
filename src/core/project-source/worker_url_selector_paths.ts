@@ -77,10 +77,7 @@ export class WorkerUrlSelectorPaths {
 	}
 
 	/** Responsibilities: _selector dependency initialization_. **/
-	public constructor(
-		dependencies: TypeScriptModuleAdapterDependencies,
-		expression_paths: WorkerUrlPathsContract,
-	) {
+	public constructor(dependencies: TypeScriptModuleAdapterDependencies, expression_paths: WorkerUrlPathsContract) {
 		this._expression_paths = expression_paths;
 		this._typescript = dependencies;
 	}

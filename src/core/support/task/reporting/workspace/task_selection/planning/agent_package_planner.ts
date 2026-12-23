@@ -4,8 +4,8 @@ import { AgentPackageScopeSelection } from "src/core/support/task/reporting/work
 import { AgentFindingUnitCollection } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_finding_unit_collection";
 import { AgentPackageOwnership } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_ownership";
 import { AgentPackageHistory } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_history";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { AgentPackagePlanLayout } from "src/core/support/task/reporting/workspace/task_selection/planning/agent_package_plan_layout";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	AgentPackageHistoryContract,

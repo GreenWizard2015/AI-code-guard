@@ -3,7 +3,7 @@ import type {
 	ReviewAgentChildProcessContract,
 	ReviewAgentProcessSpawnerAdapterProtocol,
 } from "src/core/support/task/review-agent/protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import type { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
 
 /** Responsibilities: _child process simulation_, _spawn option observation_. **/

@@ -1,5 +1,3 @@
-
-
 import { join } from "node:path";
 import { CliApplication } from "src/core/cli_application";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";

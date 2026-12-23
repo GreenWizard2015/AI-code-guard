@@ -1,4 +1,3 @@
-import type ts from "typescript";
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
 import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type {
@@ -18,17 +17,18 @@ import type {
 import type { TypeScriptModuleJsonConfigurationAdapterProtocol } from "src/type_script_config_adapter_protocols";
 import type {
 	CallableTypeScriptAstChildVisitor,
-	TypeScriptModuleMatchResultAdapterProtocol,
 	TypeScriptModuleCallableDeclarationAdapterProtocol,
 	TypeScriptModuleDeclarationStructureAdapterProtocol,
 	TypeScriptModuleExpressionConstructionAdapterProtocol,
 	TypeScriptModuleExpressionShapeAdapterProtocol,
 	TypeScriptModuleImportAdapterProtocol,
+	TypeScriptModuleMatchResultAdapterProtocol,
 	TypeScriptModuleMemberDeclarationAdapterProtocol,
 	TypeScriptModuleStatementAdapterProtocol,
 	TypeScriptModuleSyntaxAdapterProtocol,
 	TypeScriptModuleTraversalAdapterProtocol,
 } from "src/type_script_module_match_adapter_protocols";
+import type ts from "typescript";
 /** Responsibilities: _TypeScript AST metadata operations_. **/
 export interface TypeScriptAstMetadataAdapterProtocol {
 	is_statement(node: ts.Node): node is ts.Statement;
@@ -233,12 +233,12 @@ export interface TypeScriptConstIdentifierAliasContract {
 	initializer(): ts.Identifier;
 }
 
-/** Responsibilities: _named variable binding_. **/
-export interface TypeScriptInitializedNamedVariableContract {
-	declaration(): ts.VariableDeclaration;
-	name(): ts.Identifier;
-	initializer(): ts.Expression;
-}
+/** Responsibilities: _initialized variable binding_. **/
+export type TypeScriptInitializedNamedVariableData = {
+	readonly declaration: ts.VariableDeclaration;
+	readonly name: ts.Identifier;
+	readonly initializer: ts.Expression;
+};
 
 /** Responsibilities: _named property declaration contract_. **/
 export interface TypeScriptNamedPropertyDeclarationContract {
@@ -246,12 +246,12 @@ export interface TypeScriptNamedPropertyDeclarationContract {
 	name(): ts.Identifier;
 }
 
-/** Responsibilities: _named function body contract_. **/
-export interface TypeScriptNamedFunctionBodyContract {
-	declaration(): ts.FunctionDeclaration;
-	name(): ts.Identifier;
-	body(): ts.FunctionBody;
-}
+/** Responsibilities: _named function body data_. **/
+export type TypeScriptNamedFunctionBodyData = {
+	readonly declaration: ts.FunctionDeclaration;
+	readonly name: ts.Identifier;
+	readonly body: ts.FunctionBody;
+};
 
 /** Responsibilities: _new identifier expression contract_. **/
 export interface TypeScriptNewIdentifierExpressionContract {
@@ -267,17 +267,25 @@ export interface TypeScriptSupportedPropertyNameContract {
 /** Responsibilities: _binding analysis adapter protocol_. **/
 export interface TypeScriptBindingAnalysisAdapterProtocol {
 	dynamic_import_call(node: ts.CallExpression): boolean;
-	callable_expression(expression: ts.Expression): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptCallableExpressionContract>;
+	callable_expression(
+		expression: ts.Expression,
+	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptCallableExpressionContract>;
 	collection_literal(node: ts.Expression): boolean;
 	const_identifier_alias(
 		declaration: ts.VariableDeclaration,
 	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptConstIdentifierAliasContract>;
-	initialized_named_variable(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptInitializedNamedVariableContract>;
+	initialized_named_variable(
+		node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptInitializedNamedVariableData>;
 	named_property(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptNamedPropertyDeclarationContract>;
-	named_function_body(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptNamedFunctionBodyContract>;
-	new_identifier_expression(node: ts.Expression): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptNewIdentifierExpressionContract>;
+	named_function_body(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptNamedFunctionBodyData>;
+	new_identifier_expression(
+		node: ts.Expression,
+	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptNewIdentifierExpressionContract>;
 	optional_chain_access(expression: ts.Expression): boolean;
-	supported_property_name(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptSupportedPropertyNameContract>;
+	supported_property_name(
+		node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptSupportedPropertyNameContract>;
 	typed_binding<T>(node: ts.Node, visitor: TypeScriptTypedBindingVisitorContract<T>): T;
 }
 

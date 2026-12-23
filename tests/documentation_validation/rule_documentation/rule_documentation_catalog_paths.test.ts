@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { RuleDocumentationCatalog } from "documentation_validation/rule_documentation/rule_documentation_catalog";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
 
 describe("rule documentation catalog paths", () => {

@@ -1,9 +1,9 @@
-import type { RuleContextContract } from "src/linting/types";
 import type {
 	MutableTypeScriptNodeVerificationRequest,
 	TypeScriptNodeVerificationRequestPoolContract,
 	TypeScriptNodeVerificationRequestSlotContract,
 } from "src/ast_verifier_protocols";
+import type { RuleContextContract } from "src/linting/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type ts from "typescript";
 

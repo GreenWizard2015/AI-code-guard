@@ -1,30 +1,30 @@
 import { ProcessReceiverHelperArguments } from "src/parser/analysis/module-resolution/process_receiver/process_receiver_helper_arguments";
 import { ProcessReceiverObjectAliases } from "src/parser/analysis/module-resolution/process_receiver/process_receiver_object_aliases";
+import { TypeScriptCreateRequireProcessHelperResolver } from "src/parser/analysis/module-resolution/process_receiver/type_script_process_helper_provenance";
+import { TypeScriptSourceBindings } from "src/parser/analysis/module-resolution/process_receiver/type_script_source_bindings";
 import type {
 	ProcessHelperProvenanceContract,
 	ProcessObjectLookupContract,
 	ProcessReceiverHelperArgumentsContract,
 	ProcessReceiverObjectAliasesContract,
 } from "src/parser/analysis/module-resolution/protocols";
-import { TypeScriptCreateRequireProcessHelperResolver } from "src/parser/analysis/module-resolution/process_receiver/type_script_process_helper_provenance";
-import { TypeScriptSourceBindings } from "src/parser/analysis/module-resolution/process_receiver/type_script_source_bindings";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type {
 	ProcessIdentifierQuery,
 	ProcessReceiverQuery,
 	ProcessShadowQuery,
 } from "src/type_script_create_require_import_collector_types";
 import type { LoaderBindings } from "src/worker_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type {
-	TypeScriptAstExpressionShapeAdapterProtocol,
-	TypeScriptAstExpressionWrapperAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
-import type {
-	TypeScriptAstMemberDeclarationAdapterProtocol,
-	TypeScriptAstNamedDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _process receiver provenance_, _global process identity_. **/
 export class TypeScriptProcessReceiver {

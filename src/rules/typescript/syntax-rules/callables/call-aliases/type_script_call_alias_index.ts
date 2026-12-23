@@ -14,10 +14,11 @@ export class TypeScriptCallAliasIndex {
 	private call_target(initializer: ts.CallExpression): string {
 		return this._typescript.syntax.identifier(initializer.expression).visit(
 			(identifier) => identifier.text,
-			() => this._typescript.expression_shape.property_access_expression(initializer.expression).visit(
-				(property_access) => property_access.name.text,
-				() => "",
-			),
+			() =>
+				this._typescript.expression_shape.property_access_expression(initializer.expression).visit(
+					(property_access) => property_access.name.text,
+					() => "",
+				),
 		);
 	}
 

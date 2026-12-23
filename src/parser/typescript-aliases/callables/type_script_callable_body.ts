@@ -17,10 +17,11 @@ export class TypeScriptCallableBody {
 	private expression_body<T>(expression_callable: ts.Node, missing: T, present: CallableNodeBodyResolver<T>): T {
 		return this._typescript.expression_construction.arrow_function(expression_callable).visit(
 			(arrow) => present(arrow.body),
-			() => this._typescript.callable_declaration.function_expression(expression_callable).visit(
-				(function_expression) => present(function_expression.body),
-				() => missing,
-			),
+			() =>
+				this._typescript.callable_declaration.function_expression(expression_callable).visit(
+					(function_expression) => present(function_expression.body),
+					() => missing,
+				),
 		);
 	}
 

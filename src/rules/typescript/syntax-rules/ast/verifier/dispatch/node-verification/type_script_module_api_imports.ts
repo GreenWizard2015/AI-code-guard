@@ -1,91 +1,17 @@
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import { TypeScriptModuleApiAliasPropagation } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_module_api_alias_propagation";
 import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
-import type {
-	TypeScriptAstAdapterDependencies,
-	TypeScriptModuleAdapterDependencies,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type {
-	TypeScriptAstExpressionLiteralAdapterProtocol,
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _module import collection_, _local import alias propagation_, _source binding classification_. **/
 export class TypeScriptModuleApiImports {
 	private readonly _module_bindings: ModuleBindingAdapterProtocol;
-	private readonly _members: TypeScriptAstMemberDeclarationAdapterProtocol;
 	private readonly _literals: TypeScriptAstExpressionLiteralAdapterProtocol;
-	private readonly _shape: TypeScriptAstExpressionShapeAdapterProtocol;
 	private readonly _state: ModuleApiImportsState;
 	private readonly _source_file: ts.SourceFile;
-	private readonly _typescript: TypeScriptModuleAdapterDependencies;
-
-	/** Responsibilities: _imported alias target_. **/
-	private alias_target(initializer: ts.Expression): string {
-		if (this._typescript.expression_construction.call_expression(initializer)) {
-			return "";
-		}
-		let target = initializer;
-		while (this._shape.is_property_access(target) || this._shape.is_element_access(target)) {
-			if (this._shape.is_property_access(target)) {
-				target = target.expression;
-			} else if (this._shape.is_element_access(target)) {
-				target = target.expression;
-			}
-		}
-		if (!this._shape.is_identifier(target)) {
-			return "";
-		}
-		return target.text;
-	}
-
-	/** Responsibilities: _alias binding propagation_. **/
-	private propagate_alias(alias_name: string, target_name: string): boolean {
-		let changed = false;
-		if (this._state.namespaces.has(target_name) && !this._state.namespaces.has(alias_name)) {
-			this._state.namespaces.add(alias_name);
-			changed = true;
-		}
-		if (this._state.functions.has(target_name) && !this._state.functions.has(alias_name)) {
-			this._state.functions.add(alias_name);
-			changed = true;
-		}
-		const module_name = this._state.module_names.get(target_name);
-		if (module_name !== undefined && !this._state.module_names.has(alias_name)) {
-			this._state.module_names.set(alias_name, module_name);
-			changed = true;
-		}
-		return changed;
-	}
-
-	/** Responsibilities: _variable alias collection_. **/
-	private append_alias(node: ts.Node): boolean {
-		if (!this._members.is_variable_declaration(node) || !this._shape.is_identifier(node.name)) {
-			return false;
-		}
-		const initializer = node.initializer;
-		if (initializer === undefined) {
-			return false;
-		}
-		const target_name = this.alias_target(initializer);
-		return this.propagate_alias(node.name.text, target_name);
-	}
-
-	/** Responsibilities: _source alias closure_. **/
-	private propagate_aliases(): void {
-		let changed = true;
-		while (changed) {
-			changed = false;
-			const visit = (node: ts.Node): void => {
-				if (this.append_alias(node)) {
-					changed = true;
-				}
-				node.forEachChild(visit);
-			};
-			this._source_file.forEachChild(visit);
-		}
-	}
+	private readonly _alias_propagation: TypeScriptModuleApiAliasPropagation;
 
 	/** Responsibilities: _imported function classification_. **/
 	private imported_function(element: ts.ImportSpecifier, imported_name: string): boolean {
@@ -183,10 +109,7 @@ export class TypeScriptModuleApiImports {
 	/** Responsibilities: _module import builder dependencies_. **/
 	public constructor(adapters: TypeScriptAstAdapterDependencies, source_file: ts.SourceFile) {
 		this._module_bindings = adapters.module_analysis.module_bindings;
-		this._members = adapters.declarations.members;
 		this._literals = adapters.expressions.literals;
-		this._shape = adapters.expressions.shape;
-		this._typescript = adapters.typescript;
 		this._source_file = source_file;
 		this._state = {
 			namespaces: new Set(),
@@ -194,6 +117,7 @@ export class TypeScriptModuleApiImports {
 			direct_imports: new Map(),
 			module_names: new Map(),
 		};
+		this._alias_propagation = new TypeScriptModuleApiAliasPropagation(adapters, source_file, this._state);
 	}
 
 	/** Responsibilities: _module import collection_. **/
@@ -208,7 +132,7 @@ export class TypeScriptModuleApiImports {
 		for (const [binding, module_name] of this._state.direct_imports) {
 			this._state.module_names.set(binding, module_name);
 		}
-		this.propagate_aliases();
+		this._alias_propagation.propagate();
 		return this._state;
 	}
 }

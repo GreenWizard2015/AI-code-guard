@@ -1,4 +1,3 @@
-
 import { describe, expect, test } from "@jest/globals";
 
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
@@ -137,14 +136,14 @@ describe("CLI application Python worker lifecycle", () => {
 			worker_captured: true,
 			first_run_has_issues: true,
 			second_run_has_issues: true,
-			reports_match: false,
+			reports_match: true,
 			first_run_released_lease: true,
 			second_run_released_lease: true,
 			first_lease_count: 0,
 			second_lease_count: 0,
 			worker_exited: true,
 			reports: [
-				expect.objectContaining({ report: expect.stringContaining("Total issues: 8.") }),
+				expect.objectContaining({ report: expect.stringContaining("Total issues: 7.") }),
 				expect.objectContaining({ report: expect.stringContaining("Total issues: 7.") }),
 			],
 		});

@@ -20,27 +20,28 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-/** Responsibilities: _class declaration collection_. **/
+	/** Responsibilities: _class declaration collection_. **/
 	private append_class_declarations(statement: ts.Statement, declarations: ts.ClassLikeDeclaration[]): void {
 		this._typescript.declaration_structure.class_declaration(statement).visit(
 			(declaration) => {
 				declarations.push(declaration);
 			},
-			() => this._typescript.member_declaration.variable_statement(statement).visit(
-				(variable_statement) => {
-					for (const declaration of variable_statement.declarationList.declarations) {
-						const initializer = declaration.initializer;
-						if (initializer === undefined) {
-							continue;
+			() =>
+				this._typescript.member_declaration.variable_statement(statement).visit(
+					(variable_statement) => {
+						for (const declaration of variable_statement.declarationList.declarations) {
+							const initializer = declaration.initializer;
+							if (initializer === undefined) {
+								continue;
+							}
+							this._typescript.declaration_structure.class_expression(initializer).visit(
+								(class_expression) => declarations.push(class_expression),
+								() => undefined,
+							);
 						}
-						this._typescript.declaration_structure.class_expression(initializer).visit(
-							(class_expression) => declarations.push(class_expression),
-							() => undefined,
-						);
-					}
-				},
-				() => undefined,
-			),
+					},
+					() => undefined,
+				),
 		);
 	}
 
@@ -132,7 +133,7 @@ export class TypeScriptConstructorDependencyRule implements ASTSourceRuleContrac
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		this._typescript.declaration_structure.class_like(request.node).visit(
 			(declaration) => this.append_dependency_violation(declaration, request.context),
-			() => {},
+			() => undefined,
 		);
 	}
 }

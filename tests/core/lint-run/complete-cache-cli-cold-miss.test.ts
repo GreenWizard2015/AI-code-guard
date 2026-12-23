@@ -1,3 +1,4 @@
+import { describe, expect, test } from "@jest/globals";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
 import { ProjectLintExecution } from "src/core/lint-run/project_lint_execution";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
@@ -6,11 +7,10 @@ import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cach
 import { LintStageTimer } from "src/lint_stage_timer";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { describe, expect, test } from "@jest/globals";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
-import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { CompleteCacheCliColdMissScenario } from "tests/core/lint-run/complete-cache-cli-cold-miss-scenario";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("complete cache miss reporting", () => {
 	test("records a cache miss on a cold execution", async () => {
@@ -30,9 +30,9 @@ describe("complete cache miss reporting", () => {
 			process.env[NODE_ENV_VARIABLE] = "test";
 		}
 		expect(
-			timer.cache_statistics().some(
-				(statistic) => statistic.cache_name === "Complete lint result" && statistic.misses === 1,
-			),
+			timer
+				.cache_statistics()
+				.some((statistic) => statistic.cache_name === "Complete lint result" && statistic.misses === 1),
 		).toBe(true);
 	});
 

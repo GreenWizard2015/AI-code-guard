@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 import type {
 	DocumentationExampleExecutorContract,
@@ -26,16 +26,14 @@ describe("TypeScript documentation template handling", () => {
 		const executor: DocumentationExampleExecutorContract = {
 			capture_output: () => ({ stdout: "first\nsecond\n", exit_code: 0 }),
 		};
-		const validation_runner = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["empty-error-handler"],
-				lint_runner,
-				executor,
-				source_io: fixture._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validation_runner = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["empty-error-handler"],
+			lint_runner,
+			executor,
+			source_io: fixture._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = validation_runner.validate([]);
 		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
 
@@ -63,16 +61,14 @@ describe("TypeScript documentation template handling", () => {
 		const executor: DocumentationExampleExecutorContract = {
 			capture_output: () => ({ stdout: "first\nsecond\n", exit_code: 0 }),
 		};
-		const validation_runner = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["empty-error-handler"],
-				lint_runner,
-				executor,
-				source_io: fixture._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validation_runner = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["empty-error-handler"],
+			lint_runner,
+			executor,
+			source_io: fixture._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = validation_runner.validate([]);
 		const good_result = validation.results.find(({ example: item }) => item.kind === "Good");
 		let source_paths: string[] = [];

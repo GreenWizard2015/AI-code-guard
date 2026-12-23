@@ -6,10 +6,10 @@ import type {
 	TypeScriptPropertyReference,
 	TypeScriptReferenceFileIndexContract,
 } from "src/model/protocols";
+import type { TypeScriptPropertyReferenceIdentityContract } from "src/parser/references/identity/references/ownership/types";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptThisReceiverContract } from "src/type_script_reference_protocols";
 import type { TypeScriptPropertyReferenceIdentityOptions } from "src/type_script_reference_protocols";
-import type { TypeScriptPropertyReferenceIdentityContract } from "src/parser/references/identity/references/ownership/types";
 import ts from "typescript";
 
 /** Responsibilities: _property reference file identity_, _property declaration lookup_. **/

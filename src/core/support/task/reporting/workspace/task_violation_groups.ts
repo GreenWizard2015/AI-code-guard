@@ -1,19 +1,16 @@
 import { RULE_DATA_BY_ID } from "constants/constants";
+import type { TaskScopedViolationPath, TaskViolationVisibilityQuery } from "src/core/support/task/reporting/types";
+import { TaskViolationPath } from "src/core/support/task/reporting/workspace/task_violation_path";
+import type { TaskReportDiagnosticScope } from "src/model/types";
+import type { RuleScopeCategory } from "src/model/types";
+import type { TaskViolationSuppression, TaskViolationVisibility } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskViolationPathContract, ViolationContract } from "src/reporting_protocols";
 import {
 	TASK_REPORT_DIRECTORY_SCOPE,
 	TASK_REPORT_FILE_PLACEMENT_SCOPE,
 	UNCLASSIFIED_TASK_REPORT_SCOPE,
 } from "src/rules/constants";
-import { TaskViolationPath } from "src/core/support/task/reporting/workspace/task_violation_path";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type {
-	TaskScopedViolationPath,
-	TaskViolationVisibilityQuery,
-} from "src/core/support/task/reporting/types";
-import type { TaskReportDiagnosticScope } from "src/model/types";
-import type { RuleScopeCategory } from "src/model/types";
-import type { TaskViolationSuppression, TaskViolationVisibility } from "src/model_types";
-import type { TaskViolationPathContract, ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _violation selection_, _violation suppression_, _rule grouping_. **/
 export class TaskViolationGroups {
@@ -60,11 +57,13 @@ export class TaskViolationGroups {
 	): TaskViolationSuppression[] {
 		for (const directory of directories) {
 			if (path.descendant_of(directory.path)) {
-				return [{
-					violation,
-					scope: TASK_REPORT_DIRECTORY_SCOPE,
-					suppressor_path: directory.absolute_path,
-				}];
+				return [
+					{
+						violation,
+						scope: TASK_REPORT_DIRECTORY_SCOPE,
+						suppressor_path: directory.absolute_path,
+					},
+				];
 			}
 		}
 		return [];
@@ -81,11 +80,13 @@ export class TaskViolationGroups {
 		}
 		for (const placement_path of placement_paths) {
 			if (path.same_file_as(placement_path.path)) {
-				return [{
-					violation,
-					scope: TASK_REPORT_FILE_PLACEMENT_SCOPE,
-					suppressor_path: placement_path.absolute_path,
-				}];
+				return [
+					{
+						violation,
+						scope: TASK_REPORT_FILE_PLACEMENT_SCOPE,
+						suppressor_path: placement_path.absolute_path,
+					},
+				];
 			}
 		}
 		return [];
@@ -107,11 +108,7 @@ export class TaskViolationGroups {
 	}
 
 	/** Responsibilities: _task violation grouping initialization_. **/
-	public constructor(
-		root: string,
-		violations: readonly ViolationContract[],
-		path_adapter: NodePathAdapterProtocol,
-	) {
+	public constructor(root: string, violations: readonly ViolationContract[], path_adapter: NodePathAdapterProtocol) {
 		this._root = root;
 		this._violations = violations;
 		this._path_adapter = path_adapter;

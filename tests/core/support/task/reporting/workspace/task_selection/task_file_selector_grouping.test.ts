@@ -1,10 +1,10 @@
 import { describe, expect, test } from "@jest/globals";
 import { RULE_DATA_BY_ID } from "constants/constants";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName } from "src/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _task file selector grouping tests_. **/
 describe("transformation batch grouping", () => {
@@ -114,7 +114,11 @@ describe("transformation batch grouping", () => {
 			directory_scope_category: directory_split.scope_category(),
 			class_directory_scope_category: class_split.scope_category(),
 			naming_scope_category: naming.scope_category(),
-		}).toEqual({ directory_scope_category: "folder", class_directory_scope_category: "folder", naming_scope_category: "project" });
+		}).toEqual({
+			directory_scope_category: "folder",
+			class_directory_scope_category: "folder",
+			naming_scope_category: "project",
+		});
 	});
 
 	test("retains module placement and naming categories as metadata", () => {
@@ -185,10 +189,7 @@ describe("transformation batch grouping", () => {
 			),
 		);
 		const nested_file = file_rule.violation("src/package/feature/item.ts", 1);
-		const sibling_files = [
-			file_rule.violation("src/peer/first.ts", 1),
-			file_rule.violation("src/peer/second.ts", 1),
-		];
+		const sibling_files = [file_rule.violation("src/peer/first.ts", 1), file_rule.violation("src/peer/second.ts", 1)];
 		const selected = selector.select({
 			violations: [parent, nested, nested_file, ...sibling_files],
 			batch_size: 10,

@@ -1,9 +1,4 @@
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { IntegrationDeclarationShadows } from "src/rules/typescript/syntax-rules/ast/verifier/integration_declaration_shadows";
-import type {
-	TypeScriptAstCallableDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type {
 	BlockVariableShadowQuery,
 	CallableBodyShadowQuery,
@@ -11,8 +6,11 @@ import type {
 	FunctionVariableShadowQuery,
 	ScopeShadowQuery,
 } from "src/rules/typescript/syntax-rules/ast/verifier/integration_shadow_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _nested scope shadowing_, _import binding scope analysis_. **/
 export class IntegrationScopeShadows {

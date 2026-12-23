@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { AgentTaskPackagePublication } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication";
 import { AgentPackageAssignmentStore } from "src/core/support/task/reporting/workspace/task_selection/assignment/ownership/agent_package_assignment_store";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { FailingDirectorySwapIO } from "tests/bridge/ts/core/cache/failing_directory_swap_io";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
@@ -14,7 +14,9 @@ describe("agent task package writer", () => {
 		const file_io = new InMemoryFileIO();
 		const directory = join(root, ".ai-code-guard/agent-tasks");
 		file_io.create_directory(directory);
-		file_io.file(join(directory, "agent-02.md")).write_text("# Agent task 02\n\n## Owned paths\n\n- `src/a/`\n\n## Findings\n");
+		file_io
+			.file(join(directory, "agent-02.md"))
+			.write_text("# Agent task 02\n\n## Owned paths\n\n- `src/a/`\n\n## Findings\n");
 		const assignment_store = new AgentPackageAssignmentStore(root, file_io, new NodePathAdapter());
 
 		expect(assignment_store.previous_assignments()).toEqual([
@@ -213,7 +215,12 @@ describe("agent task package writer", () => {
 			deferred_findings: 0,
 			suppressed_findings: 0,
 		};
-		const previous_writer = new AgentTaskPackagePublication(root, file_io, new NodePathAdapter(), new NodeCryptoAdapter());
+		const previous_writer = new AgentTaskPackagePublication(
+			root,
+			file_io,
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+		);
 		previous_writer.publish(previous_request);
 		const next_findings = Array.from(
 			{ length: 10 },

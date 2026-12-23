@@ -1,12 +1,12 @@
 import type { TypeScriptDeclarationNameIndexContract } from "src/analysis_protocols";
+import type { TypeScriptMetadataCollectionOptions } from "src/model/types";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { CallableCallReferenceVisitor } from "src/typescript_analysis_types";
 import type {
 	TypeScriptAstTraversalContract,
 	TypeScriptExpressionAliasesContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptMetadataCollectionOptions } from "src/model/types";
-import type { CallableCallReferenceVisitor } from "src/typescript_analysis_types";
 import type { TypeScriptAstTraversalNode } from "src/typescript_runtime_types";
 import type ts from "typescript";
 

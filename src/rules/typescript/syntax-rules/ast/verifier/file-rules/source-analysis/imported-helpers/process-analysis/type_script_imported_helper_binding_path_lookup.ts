@@ -19,10 +19,11 @@ export class TypeScriptImportedHelperBindingPathLookup {
 		return nested_path.flat_map((path) => {
 			return this._typescript.declaration_structure.object_binding_pattern(pattern).visit(
 				() => this.object_binding_path(element, path),
-				() => this._typescript.declaration_structure.array_binding_pattern(pattern).visit(
-					() => new FoundProcessAnalysisResult([String(index), ...path]),
-					() => new MissingProcessAnalysisResult(),
-				),
+				() =>
+					this._typescript.declaration_structure.array_binding_pattern(pattern).visit(
+						() => new FoundProcessAnalysisResult([String(index), ...path]),
+						() => new MissingProcessAnalysisResult(),
+					),
 			);
 		});
 	}
@@ -41,12 +42,14 @@ export class TypeScriptImportedHelperBindingPathLookup {
 		}
 		return this._typescript.syntax.identifier(property_name).visit(
 			(identifier) => new FoundProcessAnalysisResult([identifier.text, ...path]),
-			() => this._typescript.syntax.string_literal(property_name).visit(
-				(string_literal) => new FoundProcessAnalysisResult([string_literal.text, ...path]),
-				() => this._typescript.syntax.numeric_literal(property_name).visit(
-					(numeric_literal) => new FoundProcessAnalysisResult([numeric_literal.text, ...path]),
-					() => new MissingProcessAnalysisResult(),
-					),
+			() =>
+				this._typescript.syntax.string_literal(property_name).visit(
+					(string_literal) => new FoundProcessAnalysisResult([string_literal.text, ...path]),
+					() =>
+						this._typescript.syntax.numeric_literal(property_name).visit(
+							(numeric_literal) => new FoundProcessAnalysisResult([numeric_literal.text, ...path]),
+							() => new MissingProcessAnalysisResult(),
+						),
 				),
 		);
 	}
@@ -87,12 +90,14 @@ export class TypeScriptImportedHelperBindingPathLookup {
 				}
 				return new MissingProcessAnalysisResult<readonly string[]>();
 			},
-			() => this._typescript.declaration_structure.object_binding_pattern(name).visit(
-				(pattern) => this.path_in_pattern(pattern),
-				() => this._typescript.declaration_structure.array_binding_pattern(name).visit(
+			() =>
+				this._typescript.declaration_structure.object_binding_pattern(name).visit(
 					(pattern) => this.path_in_pattern(pattern),
-					() => new MissingProcessAnalysisResult<readonly string[]>(),
-					),
+					() =>
+						this._typescript.declaration_structure.array_binding_pattern(name).visit(
+							(pattern) => this.path_in_pattern(pattern),
+							() => new MissingProcessAnalysisResult<readonly string[]>(),
+						),
 				),
 		);
 	}

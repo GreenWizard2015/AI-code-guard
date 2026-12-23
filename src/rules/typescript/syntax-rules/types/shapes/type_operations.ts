@@ -33,8 +33,14 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 	/** Responsibilities: _TypeScript type operator mapping_. **/
 	/** Responsibilities: _type operation reference classification_. **/
 	private type_reference_operation(node: ts.TypeReferenceNode): string {
-		const name = this._syntax.identifier(node.typeName).visit((identifier) => identifier.text, () =>
-				this._syntax.qualified_name(node.typeName).visit((qualified_name) => qualified_name.right.text, () => ""));
+		const name = this._syntax.identifier(node.typeName).visit(
+			(identifier) => identifier.text,
+			() =>
+				this._syntax.qualified_name(node.typeName).visit(
+					(qualified_name) => qualified_name.right.text,
+					() => "",
+				),
+		);
 		if (this._utility_names.has(name)) {
 			return name;
 		}
@@ -43,8 +49,12 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 
 	/** Responsibilities: _type parameter reference classification_. **/
 	private declaration_type_parameters(declaration: ts.Node): readonly ts.TypeParameterDeclaration[] {
-		return this._declarations.class_like(declaration).visit((class_declaration) => class_declaration.typeParameters ?? [], () =>
-				this._callables.function_like(declaration).visit((callable) => callable.typeParameters ?? [], () =>
+		return this._declarations.class_like(declaration).visit(
+			(class_declaration) => class_declaration.typeParameters ?? [],
+			() =>
+				this._callables.function_like(declaration).visit(
+					(callable) => callable.typeParameters ?? [],
+					() =>
 						this._members.type_alias_declaration(declaration).visit(
 							(type_alias) => type_alias.typeParameters ?? [],
 							() =>
@@ -52,14 +62,19 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 									(interface_declaration) => interface_declaration.typeParameters ?? [],
 									() => this._type_nodes.mapped_type_parameters(declaration),
 								),
-						)));
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _type parameter lexical ownership_. **/
 	private is_type_parameter(reference: ts.Identifier): boolean {
 		let declaration: ts.Node | undefined = reference.parent;
 		while (declaration !== undefined) {
-			const source_file = this._syntax.source_file(declaration).visit(() => true, () => false);
+			const source_file = this._syntax.source_file(declaration).visit(
+				() => true,
+				() => false,
+			);
 			if (source_file) {
 				return false;
 			}
@@ -86,11 +101,14 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 	private contains_project_type(type_tree: ts.TypeNode, operation: string): boolean {
 		let found = false;
 		const visit = (child: ts.Node): void => {
-			this._syntax.identifier(child).visit((identifier) => {
+			this._syntax.identifier(child).visit(
+				(identifier) => {
 					if (this.is_project_type(identifier, operation)) {
 						found = true;
 					}
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 			this._traversal.for_each_child(child, visit);
 		};
 		this._traversal.for_each_child(type_tree, visit);
@@ -99,20 +117,27 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 
 	/** Responsibilities: _uncached type operation classification_. **/
 	private classify_type_operation(type_expression: ts.TypeNode): string {
-		const is_referenced_intersection = this._type_nodes.is_intersection_type(type_expression) &&
+		const is_referenced_intersection =
+			this._type_nodes.is_intersection_type(type_expression) &&
 			type_expression.types.every((type) =>
-				this._syntax.type_reference_node(type).visit(() => true, () => false),
+				this._syntax.type_reference_node(type).visit(
+					() => true,
+					() => false,
+				),
 			);
 		if (is_referenced_intersection) {
 			return "";
 		}
-		return this._syntax.type_reference_node(type_expression).visit((reference) => this.type_reference_operation(reference), () => {
-			const operation = this._operation_names.get(type_expression.kind);
-			if (operation !== undefined) {
-				return operation;
-			}
-			return this._type_nodes.type_operator_operation(type_expression);
-		});
+		return this._syntax.type_reference_node(type_expression).visit(
+			(reference) => this.type_reference_operation(reference),
+			() => {
+				const operation = this._operation_names.get(type_expression.kind);
+				if (operation !== undefined) {
+					return operation;
+				}
+				return this._type_nodes.type_operator_operation(type_expression);
+			},
+		);
 	}
 
 	/** Responsibilities: _type operation classification_. **/

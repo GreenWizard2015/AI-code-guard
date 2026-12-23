@@ -1,24 +1,27 @@
-import type {
-	PythonAstCacheBatch,
-	PythonAstCacheReadOptions,
-	PythonAstBatchCacheOptions,
-	PythonAstCacheWriteOptions,
-	PythonBatchAstOptions,
-} from "src/core/python-ast/types";
 import { AstCacheHit } from "src/core/cache/ast-disk-cache/ast_cache_hit";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
 import {
-	PYTHON_AST_INCOMPLETE_CACHE_BATCH_MESSAGE, PYTHON_AST_MISSING_BATCH_RESULT_MESSAGE, PYTHON_AST_MISSING_BATCH_SOURCE_MESSAGE, } from "src/core/python-ast/constants";
+	PYTHON_AST_INCOMPLETE_CACHE_BATCH_MESSAGE,
+	PYTHON_AST_MISSING_BATCH_RESULT_MESSAGE,
+	PYTHON_AST_MISSING_BATCH_SOURCE_MESSAGE,
+} from "src/core/python-ast/constants";
+import type {
+	PythonAstBatchCacheOptions,
+	PythonAstCacheBatch,
+	PythonAstCacheReadOptions,
+	PythonAstCacheWriteOptions,
+	PythonBatchAstOptions,
+} from "src/core/python-ast/types";
 import type { IOContract } from "src/io/protocols";
-import type { NormalizedAstFile } from "src/types";
-import type { PythonAstBatchCacheContract } from "src/python_protocols";
-import type { CallablePythonAstBatchParser } from "src/python_types";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { PythonAstBatchCacheContract } from "src/python_protocols";
+import type { CallablePythonAstBatchParser } from "src/python_types";
+import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { AstCacheEntryContract, AstDiskCacheContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _in-memory AST lookup_, _persistent batch cache coordination_. **/
 export class PythonAstBatchCache implements PythonAstBatchCacheContract {

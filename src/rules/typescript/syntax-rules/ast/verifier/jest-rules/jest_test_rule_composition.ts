@@ -1,6 +1,7 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { JestSuiteAliasComposition } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_alias_composition";
 import type { JestTestRuleComposerContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
 import type {
 	JestSuiteAliases,
@@ -17,7 +18,6 @@ import { TestPathSyntax } from "src/test_path_syntax";
 import type { JestTestRulesContract } from "src/testing_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
-import { JestSuiteAliasComposition } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_alias_composition";
 
 /** Responsibilities: _Jest rule assembly_, _test violation aggregation_. **/
 export class JestTestRuleComposition implements JestTestRuleComposerContract, JestTestRulesContract {

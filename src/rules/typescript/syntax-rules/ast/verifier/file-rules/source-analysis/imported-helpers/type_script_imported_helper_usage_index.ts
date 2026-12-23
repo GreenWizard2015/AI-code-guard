@@ -18,7 +18,10 @@ export class TypeScriptImportedHelperUsageIndex {
 
 	/** Responsibilities: _helper alias reference traversal_. **/
 	private identifier_in_helper(node: ts.Node): boolean {
-		const is_helper_alias = this._typescript.syntax.identifier(node).visit((identifier) => this._aliases.has(identifier.text), () => false);
+		const is_helper_alias = this._typescript.syntax.identifier(node).visit(
+			(identifier) => this._aliases.has(identifier.text),
+			() => false,
+		);
 		if (is_helper_alias) {
 			return true;
 		}
@@ -90,11 +93,14 @@ export class TypeScriptImportedHelperUsageIndex {
 			if (found) {
 				return;
 			}
-			this._typescript.expression_construction.call_expression(node).visit((call) => {
+			this._typescript.expression_construction.call_expression(node).visit(
+				(call) => {
 					if (this.imported_helper_call(call.expression)) {
 						found = this.call_has_process(call);
 					}
-				}, () => undefined);
+				},
+				() => undefined,
+			);
 			this._typescript.traversal.for_each_child(node, visit);
 		};
 		visit(scope);

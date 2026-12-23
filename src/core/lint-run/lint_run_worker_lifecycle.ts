@@ -1,6 +1,6 @@
+import type { LintRunWorkerLifecycleOptions, LintRunWorkerSessionState } from "src/core/lint-run/types";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { LintStageTimer } from "src/lint_stage_timer";
-import type { LintRunWorkerLifecycleOptions, LintRunWorkerSessionState } from "src/core/lint-run/types";
 import type {
 	PythonAstDataContract,
 	PythonAstWorkerCapabilityContract,

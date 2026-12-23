@@ -64,7 +64,9 @@ describe("documentation example paths", () => {
 				source_files: [{ path: "tests/test_example.py", text: "def test_works(): pass" }],
 			},
 		];
-		const validations = examples.map((example) => new DocumentationExamplePathValidation(example, new NodePathAdapter()));
+		const validations = examples.map(
+			(example) => new DocumentationExamplePathValidation(example, new NodePathAdapter()),
+		);
 		const issues = validations.map((validation) => validation.cli_order_issues());
 
 		expect(issues).toEqual([[], []]);
@@ -152,24 +154,20 @@ describe("documentation example paths", () => {
 			},
 			with_worker: async <T>(operation: CallableDocumentationValidationOperation<T>): Promise<T> => await operation(),
 		};
-		const validator = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["cli-order"],
-				lint_runner,
-				executor,
-				source_io: fixture._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
-		const results = validator
-			.validate([])
-			.results.map(({ example, structural_errors, passed }) => ({
-				kind: example.kind,
-				language: example.language,
-				structural_errors,
-				passed,
-			}));
+		const validator = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["cli-order"],
+			lint_runner,
+			executor,
+			source_io: fixture._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
+		const results = validator.validate([]).results.map(({ example, structural_errors, passed }) => ({
+			kind: example.kind,
+			language: example.language,
+			structural_errors,
+			passed,
+		}));
 
 		expect({
 			count: results.length,

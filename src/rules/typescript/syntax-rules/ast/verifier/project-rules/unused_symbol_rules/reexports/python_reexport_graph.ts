@@ -1,8 +1,17 @@
-import type { PythonExportNames, PythonReexportEdge, PythonReexportGraphContract, PythonReexportGraphOptions, PythonReexportTraversalContract, PythonResolvedImportBinding, UnusedSymbolAliasIndexContract, UnusedSymbolDefinitionLookupContract, } from "src/contracts/protocols/global_analysis_protocols";
+import type {
+	PythonExportNames,
+	PythonReexportEdge,
+	PythonReexportGraphContract,
+	PythonReexportGraphOptions,
+	PythonReexportTraversalContract,
+	PythonResolvedImportBinding,
+	UnusedSymbolAliasIndexContract,
+	UnusedSymbolDefinitionLookupContract,
+} from "src/contracts/protocols/global_analysis_protocols";
 import type { UnusedDefinitionMatches } from "src/core/unused_symbol_types";
-import type { AstPythonImport } from "src/types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstPythonImport } from "src/types";
 
 /** Responsibilities: _Python re-export graph_, _source and export ownership_. **/
 export class PythonReexportGraph implements PythonReexportGraphContract {

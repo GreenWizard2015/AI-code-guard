@@ -5,7 +5,7 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
 class AsyncAnalysisRegressionTest(unittest.TestCase):
@@ -22,7 +22,8 @@ def test_result():
         return 2
     fetch()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("unasserted-async-completion", issues)
@@ -37,7 +38,8 @@ def test_result():
     pending = fetch
     pending()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("unasserted-async-completion", issues)
@@ -57,7 +59,8 @@ async def test_observed():
     await fetch()
     assert True
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(issues.count("unasserted-async-completion"), 1)
@@ -70,7 +73,8 @@ def test_reads_the_real_clock():
     current_time = clock.time()
     assert current_time >= 0
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("test-time-dependency", issues)
@@ -91,7 +95,8 @@ def test_async_call():
     fetch()
     assert True
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(issues.count("unasserted-async-completion"), 1)
@@ -109,7 +114,8 @@ def test_result():
     fetch()
     assert True
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("unasserted-async-completion", issues)
@@ -127,7 +133,8 @@ def test_result():
         time.time()
     self.assertTrue(True)
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertFalse({"unasserted-async-completion", "test-time-dependency"}.intersection(issues))
@@ -144,7 +151,8 @@ def test_result():
         return 1
     later()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("unasserted-async-completion", issues)
@@ -161,7 +169,8 @@ def test_second():
     def later():
         shared.append(2)
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("test-order-dependency", issues)

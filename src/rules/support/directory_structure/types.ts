@@ -1,10 +1,10 @@
 import type { DirectoryFacadeRulesContract, DirectorySourceStructureContract } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { DirectoryFileSet } from "src/project_analysis_types";
+import type { ViolationContract } from "src/reporting_protocols";
 import type { ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
 import type { AstClassNode, NormalizedAstFile } from "src/types";
-import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _directory violation collection_, _source structure analysis_. **/
 export interface DirectoryStructureRulesContract {

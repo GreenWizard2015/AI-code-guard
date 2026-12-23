@@ -49,20 +49,20 @@ export class TypeScriptFactoryArrayBindingTraversal {
 			);
 			return true;
 		};
-		return this._typescript.declaration_structure.array_binding_pattern(element).visit(
-			append,
-			() =>
-				this._typescript.declaration_structure.binding_element(element).visit(
-					(binding_element) => this._typescript.declaration_structure.array_binding_pattern(binding_element.name).visit(append, () => false),
-					() => false,
-				),
+		return this._typescript.declaration_structure.array_binding_pattern(element).visit(append, () =>
+			this._typescript.declaration_structure.binding_element(element).visit(
+				(binding_element) =>
+					this._typescript.declaration_structure.array_binding_pattern(binding_element.name).visit(append, () => false),
+				() => false,
+			),
 		);
 	}
 
 	/** Responsibilities: _object binding source traversal_. **/
 	private append_object_binding(context: BindingValueContext): void {
 		this._typescript.declaration_structure.object_binding_pattern(context.element.name).visit(
-			(binding) => this._object_sources.append(context.value, (initializer) => this.append_object_elements(initializer, binding)),
+			(binding) =>
+				this._object_sources.append(context.value, (initializer) => this.append_object_elements(initializer, binding)),
 			() => undefined,
 		);
 	}
@@ -121,7 +121,10 @@ export class TypeScriptFactoryArrayBindingTraversal {
 					(pattern) => this.append_nested_array(pattern, binding_source),
 					() =>
 						this._typescript.declaration_structure.object_binding_pattern(binding_name).visit(
-							(pattern) => this._object_sources.append(binding_source, (initializer) => this.append_object_elements(initializer, pattern)),
+							(pattern) =>
+								this._object_sources.append(binding_source, (initializer) =>
+									this.append_object_elements(initializer, pattern),
+								),
 							() => undefined,
 						),
 				);
@@ -135,7 +138,10 @@ export class TypeScriptFactoryArrayBindingTraversal {
 			return;
 		}
 		const arrow = this._typescript.expression_construction.arrow_function(binding_value).visit(
-			(expression) => { this._expressions.set(this._name, expression); return true; },
+			(expression) => {
+				this._expressions.set(this._name, expression);
+				return true;
+			},
 			() => false,
 		);
 		if (arrow) {
@@ -165,7 +171,10 @@ export class TypeScriptFactoryArrayBindingTraversal {
 	/** Responsibilities: _array binding element expansion_. **/
 	private append_binding_element(context: BindingSourceContext): void {
 		const object_binding = this._typescript.declaration_structure.object_binding_pattern(context.element.name).visit(
-			() => { this.append_object_binding({ element: context.element, value: context.value }); return true; },
+			() => {
+				this.append_object_binding({ element: context.element, value: context.value });
+				return true;
+			},
 			() => false,
 		);
 		if (object_binding) {

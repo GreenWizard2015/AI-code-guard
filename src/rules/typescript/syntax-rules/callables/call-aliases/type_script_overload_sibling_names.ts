@@ -52,7 +52,9 @@ export class TypeScriptOverloadSiblingNames implements TypeScriptOverloadSibling
 									this.increment(this._interface_methods, signature.name.getText());
 								}
 							},
-							() => {},
+							() => {
+								// No action is needed when a node is not a method signature.
+							},
 						),
 				),
 		);

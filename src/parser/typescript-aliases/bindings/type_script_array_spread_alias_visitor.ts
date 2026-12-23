@@ -1,7 +1,7 @@
 import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
 import type { TypeScriptArrayLiteralBindingVisitorContract } from "src/parser/typescript-aliases/protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _array spread alias handling_, _unmatched visitor fallback_. **/
 export class TypeScriptArraySpreadAliasVisitor implements TypeScriptArrayLiteralBindingVisitorContract<boolean> {

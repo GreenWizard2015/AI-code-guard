@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
-import { PROJECT_ROOT } from "tests/core/constants";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -14,10 +13,11 @@ import {
 import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule_documentation";
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type { IOContract } from "src/io/protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { NodePathAdapter } from "src/node_path_adapter";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { CallableFileIOFactory } from "tests/bridge/ts/core/types";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _rule documentation registration_, _review workspace preparation_. **/
 export class TaskReportingMemoryFixture {

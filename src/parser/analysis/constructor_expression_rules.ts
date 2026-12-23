@@ -40,8 +40,7 @@ export class ConstructorExpressionRules implements ConstructorExpressionRulesAda
 		}
 		const left = expression.left;
 		const member_access =
-			this._expression_shape.is_property_access(left) ||
-			this._expression_shape.is_element_access(left);
+			this._expression_shape.is_property_access(left) || this._expression_shape.is_element_access(left);
 		if (!member_access) {
 			return true;
 		}
@@ -82,7 +81,12 @@ export class ConstructorExpressionRules implements ConstructorExpressionRulesAda
 	/** Responsibilities: _literal initializer classification_. **/
 	private literal_initializer(candidate: ts.Expression): boolean {
 		const string_like = this._expression_literals.string_like({ node: candidate });
-		if (string_like.map(() => true, () => false)) {
+		if (
+			string_like.map(
+				() => true,
+				() => false,
+			)
+		) {
 			return true;
 		}
 		if (candidate.kind === ts.SyntaxKind.NumericLiteral) {

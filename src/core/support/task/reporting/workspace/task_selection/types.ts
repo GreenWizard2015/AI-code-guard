@@ -1,6 +1,6 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskWorkspaceDocumentsContract } from "src/task_protocols";
 
 export const PUBLICATION_JOURNAL_DESTINATION_FIELD = "destination";

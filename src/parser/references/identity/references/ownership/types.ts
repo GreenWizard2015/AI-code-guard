@@ -1,11 +1,11 @@
 import type { SourceFileResolverContract } from "src/core/project-source/types";
+import type { TypeScriptInstanceFilesContract, TypeScriptReferenceFileIndexContract } from "src/model/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptInstanceFilesContract, TypeScriptReferenceFileIndexContract } from "src/model/protocols";
 import type { TypeScriptModuleExportsContract } from "src/type_script_module_protocols";
 import type { TypeScriptInheritedMethodsContract } from "src/type_script_reference_protocols";
 import type ts from "typescript";

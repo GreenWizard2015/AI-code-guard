@@ -1,8 +1,8 @@
-import { NodePathAdapter } from "src/node_path_adapter";
 import { describe, expect, test } from "@jest/globals";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { DocumentationValidationSession } from "src/core/support/documentation_validation_session";
 import { LintReportMode } from "src/lint_execution_types";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { DocumentationValidationSessionScenario } from "tests/core/support/documentation_validation_session_scenario";
 
 describe("documentation example project diagnostics", () => {

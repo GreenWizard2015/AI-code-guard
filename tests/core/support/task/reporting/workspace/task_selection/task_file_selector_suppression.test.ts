@@ -1,10 +1,10 @@
 import { describe, expect, test } from "@jest/globals";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { RuleParameterName } from "src/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 describe("transformation diagnostic suppression", () => {
 	test("keeps directory findings and suppresses every other descendant finding", () => {

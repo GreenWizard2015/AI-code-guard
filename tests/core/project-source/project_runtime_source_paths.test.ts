@@ -1,9 +1,9 @@
 import { delimiter, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
-import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
+import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { InMemoryAnalyzerProject } from "tests/core/project-source/in-memory-analyzer-project";
@@ -18,7 +18,8 @@ describe("project runtime source paths", () => {
 				[runtime_file, ""],
 				[config_file, ""],
 				["/virtual/project/source.ts", ""],
-			]), path_adapter,
+			]),
+			path_adapter,
 		);
 		const source_paths = new ProjectRuntimeSourcePaths("/virtual/project", source_io, path_adapter);
 
@@ -34,7 +35,8 @@ describe("project runtime source paths", () => {
 				[existing_file, ""],
 				[new_file, ""],
 				["/virtual/project/source.ts", ""],
-			]), path_adapter,
+			]),
+			path_adapter,
 		);
 		const source_paths = new ProjectRuntimeSourcePaths("/virtual/project", source_io, path_adapter);
 		const paths = new Set<string>();

@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _statement complexity calculation_, _compound statement classification_. **/
 export class TypeScriptStatementSloc {

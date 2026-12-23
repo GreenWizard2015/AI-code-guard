@@ -1,11 +1,11 @@
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	MembershipAliasCandidateContract,
 	MembershipAliasObjectValueContract,
 	MembershipAliasScopeCollectorContract,
 } from "src/rules/typescript/syntax-rules/expressions/operators/types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptMembershipAliasScope } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _membership declaration collection_, _membership alias resolution_, _membership alias scope collection_. **/
 export class TypeScriptMembershipAliasScopeCollector implements MembershipAliasScopeCollectorContract {

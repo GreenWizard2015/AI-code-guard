@@ -1,12 +1,12 @@
-import ts from "typescript";
+import { ExecutableFunctionBodyFoundState } from "src/rules/typescript/syntax-rules/ast/adapters/executable_function_body_found_state";
+import { ExecutableFunctionBodyMissingState } from "src/rules/typescript/syntax-rules/ast/adapters/executable_function_body_missing_state";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	ExecutableFunctionBodyStateContract,
 	FunctionDeclarationBodyStateRequest,
 	MemberDeclarationBodyStateRequest,
 } from "src/type_script_ast_executable_body_protocols";
-import { ExecutableFunctionBodyFoundState } from "src/rules/typescript/syntax-rules/ast/adapters/executable_function_body_found_state";
-import { ExecutableFunctionBodyMissingState } from "src/rules/typescript/syntax-rules/ast/adapters/executable_function_body_missing_state";
+import ts from "typescript";
 
 /** Responsibilities: _callable declaration guards_, _class declaration guards_. **/
 export class TypeScriptAstCallableDeclarationAdapter implements TypeScriptAstCallableDeclarationAdapterProtocol {

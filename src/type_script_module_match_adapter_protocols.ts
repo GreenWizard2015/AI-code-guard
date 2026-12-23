@@ -17,7 +17,6 @@ export interface TypeScriptModuleMatchResultAdapterProtocol<Value> {
 	): Result;
 }
 
-
 /** Responsibilities: _TypeScript module traversal operations_. **/
 export interface TypeScriptModuleTraversalAdapterProtocol {
 	modifier_target(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.HasModifiers>;
@@ -48,7 +47,9 @@ export interface TypeScriptModuleExpressionShapeAdapterProtocol {
 	parenthesized_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedExpression>;
 	property_access_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.PropertyAccessExpression>;
 	property_assignment(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.PropertyAssignment>;
-	shorthand_property_assignment(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ShorthandPropertyAssignment>;
+	shorthand_property_assignment(
+		node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.ShorthandPropertyAssignment>;
 	spread_assignment(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.SpreadAssignment>;
 	type_assertion_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeAssertion>;
 	type_of_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeOfExpression>;
@@ -108,7 +109,10 @@ export interface TypeScriptModuleStatementAdapterProtocol {
 	for_statement(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ForStatement>;
 	if_statement(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.IfStatement>;
 	continue_statement(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ContinueStatement>;
-	iteration_statement(node: ts.Node, include_labeled: boolean): TypeScriptModuleMatchResultAdapterProtocol<ts.IterationStatement>;
+	iteration_statement(
+		node: ts.Node,
+		include_labeled: boolean,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.IterationStatement>;
 	module_block(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ModuleBlock>;
 	return_statement(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ReturnStatement>;
 	switch_statement(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.SwitchStatement>;
@@ -126,8 +130,21 @@ export interface TypeScriptModuleImportAdapterProtocol {
 	namespace_import(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.NamespaceImport>;
 }
 
+
+/** Responsibilities: _TypeScript type classification_, _type syntax adapter_. **/
+export interface TypeScriptTypeSyntaxClassifierAdapterProtocol {
+	literal_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode>;
+	parenthesized_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedTypeNode>;
+	type_literal_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeLiteralNode>;
+	intersection_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.IntersectionTypeNode>;
+	type_reference_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeReferenceNode>;
+	array_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ArrayTypeNode>;
+	type_query_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeQueryNode>;
+	union_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.UnionTypeNode>;
+}
+
 /** Responsibilities: _TypeScript syntax checks_. **/
-export interface TypeScriptModuleSyntaxAdapterProtocol {
+export interface TypeScriptModuleSyntaxAdapterProtocol extends TypeScriptTypeSyntaxClassifierAdapterProtocol {
 	computed_property_name(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ComputedPropertyName>;
 	big_int_literal(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.BigIntLiteral>;
 	identifier(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.Identifier>;
@@ -142,15 +159,6 @@ export interface TypeScriptModuleSyntaxAdapterProtocol {
 	template_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TemplateExpression>;
 	template_span(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TemplateSpan>;
 	tagged_template_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TaggedTemplateExpression>;
-	literal_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode>;
-	parenthesized_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedTypeNode>;
-	type_literal_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeLiteralNode>;
-	intersection_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.IntersectionTypeNode>;
-	type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeNode>;
-	type_reference_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeReferenceNode>;
-	array_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ArrayTypeNode>;
-	type_query_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeQueryNode>;
-	union_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.UnionTypeNode>;
 	await_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.AwaitExpression>;
 	void_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.VoidExpression>;
 	prefix_unary_expression(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.PrefixUnaryExpression>;

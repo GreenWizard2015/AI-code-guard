@@ -2,12 +2,12 @@ import "src/core/project-context/lint_project_context_creator";
 
 import { PassThrough, Readable } from "node:stream";
 import { expect, test } from "@jest/globals";
-import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { ReviewAgentHooks } from "src/core/support/task/review-agent/hooks/review_agent_hooks";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { ReviewAgentProcessLifecycle } from "src/core/support/task/review-agent/process/node/review_agent_process_lifecycle";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
@@ -114,7 +114,12 @@ describe("review agent hook forwarding", () => {
 			hook: arguments_list[0],
 			prefix_flag: arguments_list[1],
 			prefix: arguments_list[2],
-		}).toEqual({ argument_count: 3, hook: "/project/hook.ts", prefix_flag: "--review-prefix", prefix: "review-tests-" });
+		}).toEqual({
+			argument_count: 3,
+			hook: "/project/hook.ts",
+			prefix_flag: "--review-prefix",
+			prefix: "review-tests-",
+		});
 	});
 
 	test("reports a cleanup failure from the registry", () => {

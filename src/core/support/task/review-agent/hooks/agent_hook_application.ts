@@ -1,7 +1,5 @@
 import { REVIEW_FINDING_TARGET } from "src/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AGENT_DOCUMENT_DIRECTORY,
 	HOOK_AGENT_OUTPUT,
@@ -33,6 +31,8 @@ import type {
 } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
 import type { HookDecision, HookPayload } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _agent hook policy_, _native hook response_. **/
 export class AgentHookApplication {

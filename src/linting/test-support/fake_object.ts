@@ -1,12 +1,12 @@
+import { FakeObjectAssignmentAnalysis } from "src/linting/test-support/fake_object_assignment_analysis";
+import { FakeObjectReturnAnalysis } from "src/linting/test-support/fake_object_return_analysis";
 import type {
 	FakeObjectOptions,
 	ModuleLevelObjectContract,
 	TypeScriptCallableDeclarationAdapters,
 } from "src/linting/test-support/types";
-import { FakeObjectAssignmentAnalysis } from "src/linting/test-support/fake_object_assignment_analysis";
-import { FakeObjectReturnAnalysis } from "src/linting/test-support/fake_object_return_analysis";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { FakeObjectContract } from "src/shared_services_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptCallableAliasesContract,
 	TypeScriptExpressionAliasesContract,
@@ -92,6 +92,7 @@ export class FakeObject implements FakeObjectContract {
 		this._return_analysis = new FakeObjectReturnAnalysis(
 			options.ast_adapters.declarations,
 			options.ast_adapters.expressions.shape,
+			options.ast_adapters.expression_wrappers,
 			options.ast_adapters.traversal,
 			options.ast_adapters.control_statements,
 		);

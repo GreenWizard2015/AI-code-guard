@@ -1,8 +1,6 @@
-import { AstClassNode, NamedLine, NamedSymbol, NormalizedAstFile, NormalizedAstModuleDeclarations } from "src/types";
 import { MODULE_CONSTANT_KIND, MODULE_PROTOCOL_KIND } from "src/constants";
 import { METRIC_KIND_FUNCTION } from "src/constants";
-import type { AstCallableNode } from "src/types";
-import type { AstLanguage } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	CODE_CATEGORY_DATA_CLASS,
 	CODE_CATEGORY_IMPLEMENTATION,
@@ -12,7 +10,15 @@ import {
 } from "src/rules/constants";
 import type { CodeCategoryIndexContract, CodeCategoryTotals } from "src/rules/support/protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	AstClassNode,
+	NamedLine,
+	NamedSymbol,
+	NormalizedAstFile,
+	NormalizedAstModuleDeclarations,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _directory code category counts_, _file category uniqueness_. **/
 export class CodeCategoryIndex implements CodeCategoryIndexContract {

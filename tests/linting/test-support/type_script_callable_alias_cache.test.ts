@@ -7,6 +7,7 @@ import { TypeScriptObjectCallableAliases } from "src/linting/test-support/type_s
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptStaticKeyAliases } from "src/parser/type_script_static_key_aliases";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
@@ -14,7 +15,6 @@ import { ObjectCallableAliases } from "src/rules/typescript/syntax-rules/ast/ver
 import { ObjectDestructuredAliases } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/object-literal-return/object_destructured_aliases";
 import { TypeScriptCallableTypeProperties } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/type_script_callable_type_properties";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { FakeObjectTestFixture } from "tests/linting/test-support/fake_object_test_fixture";
 import ts from "typescript";
 
@@ -349,6 +349,7 @@ describe("TypeScript callable alias scope caches", () => {
 				traversal: ast_adapters.compiler.traversal,
 				control_statements: ast_adapters.statements.control,
 				declarations: ast_adapters.declarations,
+				expression_wrappers: ast_adapters.expressions.wrappers,
 				expressions: { shape: ast_adapters.expressions.shape },
 			},
 		});

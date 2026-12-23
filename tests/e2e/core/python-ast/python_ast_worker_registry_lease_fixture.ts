@@ -1,8 +1,8 @@
+import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
+import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
-import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import { PROJECT_ROOT } from "tests/core/constants";
 

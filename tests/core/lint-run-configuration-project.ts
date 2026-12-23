@@ -8,7 +8,7 @@ import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _virtual lint source inventory_, _in-memory report options_. **/
-export class InMemoryLintProject<Files extends { [Path in keyof Files]: string } = {}> {
+export class InMemoryLintProject<Files extends { [Path in keyof Files]: string } = Record<never, string>> {
 	public readonly root = "/virtual/lint-run-project";
 	private readonly _files: Files;
 	private readonly _source_text_store: Map<string, string>;

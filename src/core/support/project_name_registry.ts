@@ -1,6 +1,6 @@
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { SourceNameCollection } from "src/core/support/source_name_collection";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ProjectLanguage,
 	ProjectLanguageNames,

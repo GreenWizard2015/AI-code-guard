@@ -121,11 +121,13 @@ export class UnionTypeInheritanceAnalysis {
 		const states: InterfaceExtensionResult[] = [];
 		for (const clause of query.clauses) {
 			for (const heritage_type of clause.types) {
-				states.push(this.interface_extension({
-					candidate_type: heritage_type,
-					target_type: query.target_type,
-					visited: query.visited,
-				}));
+				states.push(
+					this.interface_extension({
+						candidate_type: heritage_type,
+						target_type: query.target_type,
+						visited: query.visited,
+					}),
+				);
 			}
 		}
 		return states;
@@ -151,10 +153,11 @@ export class UnionTypeInheritanceAnalysis {
 	private reference_text(type_node: ts.Node, source_file: ts.SourceFile): string {
 		return this._typescript.syntax.type_reference_node(type_node).visit(
 			(type_reference) => type_reference.typeName.getText(source_file),
-			() => this._typescript.syntax.expression_type_arguments(type_node).visit(
-				(expression_args) => expression_args.expression.getText(source_file),
-				() => "",
-			),
+			() =>
+				this._typescript.syntax.expression_type_arguments(type_node).visit(
+					(expression_args) => expression_args.expression.getText(source_file),
+					() => "",
+				),
 		);
 	}
 
@@ -183,12 +186,13 @@ export class UnionTypeInheritanceAnalysis {
 		if (target_type === undefined) {
 			return false;
 		}
-		return interface_union.types.some((candidate_type) =>
-			this.interface_extension({
-				candidate_type,
-				target_type,
-				visited: new Set<string>(),
-			}) === InterfaceExtensionResult.BaseExtended,
+		return interface_union.types.some(
+			(candidate_type) =>
+				this.interface_extension({
+					candidate_type,
+					target_type,
+					visited: new Set<string>(),
+				}) === InterfaceExtensionResult.BaseExtended,
 		);
 	}
 }

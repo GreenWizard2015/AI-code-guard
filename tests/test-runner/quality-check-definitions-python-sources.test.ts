@@ -11,7 +11,12 @@ import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("coding lint quality checks", () => {
 	test("excludes .codex Python files while retaining project and test sources", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const python_files = definitions
 			.python_checks()
 			.flatMap((check) => check.args.filter((argument) => argument.startsWith(`${PROJECT_ROOT}/`)))
@@ -33,7 +38,12 @@ describe("coding lint quality checks", () => {
 	});
 
 	test("checks all project Python sources with Mypy", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.python_checks();
 		const mypy = checks.find((check) => check.label === "Python type checking");
 		let command = "";
@@ -63,7 +73,12 @@ describe("coding lint quality checks", () => {
 	});
 
 	test("enables strict Mypy unreachable diagnostics", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.python_checks();
 		const mypy = checks.find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
@@ -87,7 +102,12 @@ describe("coding lint quality checks", () => {
 	});
 
 	test("disables review options for Mypy", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const mypy = definitions.python_checks().find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
 		expect({
@@ -97,7 +117,12 @@ describe("coding lint quality checks", () => {
 	});
 
 	test("runs every Ruff rule against all project Python files", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.python_checks();
 		const ruff_checks = checks.filter((check) => check.label === "Ruff Python linting");
 		const ruff_arguments = ruff_checks.flatMap((check) => check.args);
@@ -142,4 +167,3 @@ describe("coding lint quality checks", () => {
 		});
 	});
 });
-

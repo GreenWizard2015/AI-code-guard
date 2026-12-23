@@ -1,23 +1,37 @@
-import ts from "typescript";
+import type ts from "typescript";
 
-import { AstCallableReference, AstClassNode, AstImportIssue, AstParseIssue, AstResponsibilityTarget, NormalizedAstFile, NormalizedAstModuleDeclarations, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_METADATA_STAGE_PREFIX } from "src/constants";
-import { TypeScriptAstDeclarationMetadata } from "src/model/ast/metadata/type_script_ast_declaration_metadata";
 import { TypeScriptDeclarationNameIndex } from "src/model/ast/declarations/type_script_declaration_name_index";
+import { TypeScriptAstDeclarationMetadata } from "src/model/ast/metadata/type_script_ast_declaration_metadata";
 import { TypeScriptResponsibilityTargets } from "src/model/ast/metadata/type_script_responsibility_targets";
 import { TypeScriptTreeMetadataCollector } from "src/model/ast/metadata/type_script_tree_metadata_collector";
-import type { AstCallableNode } from "src/types";
 import type { TypeScriptCallReferenceCollectorContract } from "src/model/protocols";
-import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type {
 	TypeScriptDerivedMetadata,
 	TypeScriptMetadataSpans,
 	TypeScriptNormalizedFileParts,
 } from "src/model/types";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import { TypeScriptTypeDeclarations } from "src/parser/type_script_type_declarations";
 import type { CallableSourceLineResolver } from "src/runtime_types";
 import type { LintStageTimerContract, SyntaxContract } from "src/shared_services_protocols";
 import type { TypeScriptTreeMetadata } from "src/source_types";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstMetadataAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	AstCallableReference,
+	AstClassNode,
+	AstImportIssue,
+	AstParseIssue,
+	AstResponsibilityTarget,
+	NormalizedAstFile,
+	NormalizedAstModuleDeclarations,
+	NormalizedAstSource,
+	NormalizedAstSymbolReferences,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
 import type {
 	TypeScriptAstMetadataContract,
 	TypeScriptAstMetadataOptions,
@@ -27,10 +41,6 @@ import type {
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type {
-	TypeScriptAstAdapterDependencies,
-	TypeScriptAstMetadataAdapterProtocol,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _AST metadata assembly_, _syntax issue collection_. **/
 export class TypeScriptAstMetadata implements TypeScriptAstMetadataContract {

@@ -41,7 +41,10 @@ export class TypeScriptContextNodeVerifier implements ASTSourceRuleContract {
 
 	/** Responsibilities: _nested adapter implementation search_. **/
 	private subtree_has_protocol(subtree_node: ts.Node, source: ts.SourceFile): boolean {
-		const class_has_protocol = this._typescript.declaration_structure.class_like(subtree_node).visit((class_declaration) => this.class_declares_protocol(class_declaration, source), () => false);
+		const class_has_protocol = this._typescript.declaration_structure.class_like(subtree_node).visit(
+			(class_declaration) => this.class_declares_protocol(class_declaration, source),
+			() => false,
+		);
 		if (class_has_protocol) {
 			return true;
 		}

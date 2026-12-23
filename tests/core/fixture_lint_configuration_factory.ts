@@ -17,6 +17,14 @@ export class FixtureLintConfigurationFactory {
 
 	/** Responsibilities: _isolated lint configuration creation_. **/
 	public create(): LintRunConfiguration {
-		return new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(this._adapters.node_path_adapter), worker_url_paths: new WorkerUrlPaths(this._adapters.typescript_ast_adapters.typescript), project_context_adapters: this._adapters, reporting_root: process.cwd() });
+		return new LintRunConfiguration({
+			source_io: new SourceText(),
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(this._adapters.node_path_adapter),
+			worker_url_paths: new WorkerUrlPaths(this._adapters.typescript_ast_adapters.typescript),
+			project_context_adapters: this._adapters,
+			reporting_root: process.cwd(),
+		});
 	}
 }

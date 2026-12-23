@@ -16,10 +16,10 @@ import {
 	MODULE_PROTOCOL_FILES,
 	MODULE_TYPE_FILES,
 } from "src/rules/constants";
-import { DirectoryRules } from "src/rules/directory_rules";
 import { DirectoryFileRules } from "src/rules/directory_file_rules";
-import { ModuleDeclarationsRule } from "src/rules/support/module_declarations_rule";
+import { DirectoryRules } from "src/rules/directory_rules";
 import { DirectoryFileCatalog } from "src/rules/support/directory_structure/directory_file_catalog";
+import { ModuleDeclarationsRule } from "src/rules/support/module_declarations_rule";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 

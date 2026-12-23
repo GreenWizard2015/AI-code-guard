@@ -1,5 +1,5 @@
-import type { JestMatcherAccessContract } from "src/testing_protocols";
 import type { JestAssertionShapeAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
@@ -22,7 +22,10 @@ export class JestMatcherAccess implements JestMatcherAccessContract {
 			return current.text;
 		}
 		const template = this._string_literals.static_template({ node: current });
-		return template.map((node) => node.text, () => "");
+		return template.map(
+			(node) => node.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _literal element matcher name_. **/

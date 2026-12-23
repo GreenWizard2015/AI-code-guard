@@ -1,22 +1,22 @@
+import type { ValueRulesContract } from "src/analysis_protocols";
+import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { ValueRules } from "src/linting/value_rules";
-import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { ConstructorExpressionRules } from "src/parser/analysis/constructor_expression_rules";
+import { ConstructorRules } from "src/parser/analysis/constructor_rules";
 import { DeclarationPredicates } from "src/parser/analysis/declaration_predicates";
+import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
 import { TemporaryAccessPredicates } from "src/parser/analysis/temporary_access_predicates";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
-import { TypeScriptFieldWriteTargetIndex } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/type_script_field_write_target_index";
-import { TypeScriptClassNodeRules } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_class_node_rules";
 import { ClassValueComposition } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/class_value_composition";
-import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
+import { TypeScriptClassNodeRules } from "src/rules/typescript/syntax-rules/ast/verifier/class-state/type_script_class_node_rules";
+import { TypeScriptFieldWriteTargetIndex } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/type_script_field_write_target_index";
+import type { FieldWriteTargetContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptClassDeclarationPredicatesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { TemporaryResultAccessAdapterProtocol } from "src/parser/analysis/protocols";
-import type { ValueRulesContract } from "src/analysis_protocols";
-import type { FieldWriteTargetContract } from "src/runtime_protocols";
 
 /** Responsibilities: _class value analysis_, _member rule composition_. **/
 export class ClassMemberComposition {

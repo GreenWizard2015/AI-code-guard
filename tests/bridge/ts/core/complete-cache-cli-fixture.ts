@@ -83,7 +83,7 @@ export class CompleteCacheCliFixture {
 		};
 	}
 
-/** Responsibilities: _cache miss execution options_. **/
+	/** Responsibilities: _cache miss execution options_. **/
 	public execution_options_with_miss_limit(
 		stage_timer: LintStageTimer,
 		allowed_misses: number,
@@ -143,7 +143,7 @@ export class CompleteCacheCliFixture {
 		this._project_fixture.write_source(file, text);
 	}
 
-/** Responsibilities: _small edit cache threshold_. **/
+	/** Responsibilities: _small edit cache threshold_. **/
 	public small_edit_cache_limit_result(stage_timer: LintStageTimer): {
 		failure_message: string;
 		file_cache_counts: { hits: number; misses: number };

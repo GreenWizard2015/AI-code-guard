@@ -1,4 +1,3 @@
-import { SharedParameterTypeIdentity } from "src/analysis/shared_parameter/shared_parameter_type_identity";
 import type {
 	AnalyzedCallable,
 	AnalyzedParameter,
@@ -6,6 +5,7 @@ import type {
 	SharedParameterCandidate,
 	SharedParameterKind,
 } from "src/analysis/metrics/types";
+import { SharedParameterTypeIdentity } from "src/analysis/shared_parameter/shared_parameter_type_identity";
 
 /** Responsibilities: _parameter fixture construction_, _candidate result selection_. **/
 export class TestDataFactory {

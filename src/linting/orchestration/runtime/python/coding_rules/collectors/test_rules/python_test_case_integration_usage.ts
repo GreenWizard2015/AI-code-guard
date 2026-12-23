@@ -1,15 +1,20 @@
-import { AstPythonImport, NormalizedAstFile } from "src/types";
 import { PYTHON_SETUP_NAMES } from "src/constants";
 import { PythonImportedHelperIntegrationScanner } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_imported_helper_integration_scanner";
 import type {
-	PythonTestFixtureScope, PythonTestFixtureScopesContract, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
+	PythonTestFixtureScope,
+	PythonTestFixtureScopesContract,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
 import { PythonTestScopeBindingIndex } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_scope_binding_index";
 import type {
-	PythonHelperCollection, PythonIntegrationFixtureMode, PythonTestIntegrationUsageRequest, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
+	PythonHelperCollection,
+	PythonIntegrationFixtureMode,
+	PythonTestIntegrationUsageRequest,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import { PythonTestFrameworkIdentity } from "src/linting/orchestration/runtime/test-targets/python_test_framework_identity";
-import type { AstCallableNode } from "src/types";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type { PythonImportSessionContract } from "src/source_protocols";
+import type { AstPythonImport, NormalizedAstFile } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _Python test integration usage_, _scope binding analysis_. **/
 export class PythonTestCaseIntegrationUsage {

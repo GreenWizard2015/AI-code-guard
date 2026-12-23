@@ -1,23 +1,30 @@
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
 import type { TypeScriptInstanceBindingNamesContract, TypeScriptInstanceBindingsContract } from "src/model/protocols";
 import type { TypeScriptAstOptionsFactoryContract } from "src/model/types";
 import type { PythonProjectNames } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	DeclarationPredicatesContract,
-	TypeScriptAstNodeObserverRegistryContract,
 	TypeScriptAstNodeObserverRegistryConstructorContract,
+	TypeScriptAstNodeObserverRegistryContract,
 	TypeScriptStoredBindAliasContract,
 } from "src/parser/analysis/protocols";
 import type {
 	LintAnalysisStage,
+	LintRunCacheState,
+	LintRunInventory,
 	LintRunState,
 	ProjectNames,
 	ProjectSourceAnalysisOptionsContract,
 } from "src/project_analysis_types";
-import type { ExpressionNamesContract, ProjectAnalysisIdentityContract, TextFileDiscoveryContract } from "src/runtime_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import type {
+	ExpressionNamesContract,
+	ProjectAnalysisIdentityContract,
+	TextFileDiscoveryContract,
+} from "src/runtime_protocols";
 import type {
 	CodingRuleLinterContract,
 	FileViolationCollectorContract,
@@ -28,16 +35,16 @@ import type {
 } from "src/shared_services_protocols";
 import type { AstPropertyBindingIndexContract, ProjectSourceIOContract } from "src/source_protocols";
 import type { PythonImportFileIndexContract } from "src/source_protocols";
+import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { ViolationContract } from "src/reporting_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstClassNode, NormalizedAstFile } from "src/types";
 import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { ProjectSourceScanContract } from "src/source_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _TypeScript source context inputs_. **/
@@ -223,6 +230,43 @@ export type LintRunAnalysisOptions = {
 	path_adapter: NodePathAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 	typescript_ast_adapters: TypeScriptAstAdapterDependencies;
+};
+
+/** Responsibilities: _lint stage context_. **/
+export type LintRunAnalysisStageRequest = {
+	readonly stage: LintAnalysisStage;
+};
+
+/** Responsibilities: _environment violation collection inputs_. **/
+export type CollectEnvironmentViolationsRequest = {
+	readonly environment_root: string;
+	readonly inventory: LintRunInventory;
+	readonly project_context: LintProjectContextContract;
+	readonly source_scanner: ProjectSourceScanContract;
+	readonly cache: LintRunCacheState;
+	readonly source_texts: ReadonlyMap<string, string>;
+	readonly timer: LintStageTimerContract;
+};
+
+/** Responsibilities: _project diagnostics dependencies_. **/
+export type LintRunProjectAnalysisOptions = {
+	readonly file_io: IOContract;
+	readonly path_adapter: NodePathAdapterProtocol;
+	readonly text_files: TextFileDiscoveryContract;
+	readonly unused_code: UnusedCodeScannerContract;
+};
+
+/** Responsibilities: _directory analysis inputs_. **/
+export type DirectoryAnalysisData = {
+	readonly files: string[];
+	readonly class_counts: ReadonlyMap<string, readonly AstClassNode[]>;
+	readonly source_asts: ReadonlyMap<string, NormalizedAstFile>;
+};
+
+/** Responsibilities: _directory diagnostic duplicate state_. **/
+export type DirectoryDiagnosticDuplicateContext = {
+	readonly diagnostic_root: string;
+	readonly remaining_counts: Map<string, number>;
 };
 
 /** Responsibilities: _global analysis dependencies_. **/

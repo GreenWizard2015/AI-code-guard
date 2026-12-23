@@ -13,14 +13,27 @@ import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
+import type { ParenthesizedInitializerLocations } from "tests/core/types";
 
 describe("coding-lint type boundary edge cases", () => {
 	test("rejects optional parameters at protocol, implementation, and function boundaries", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"protocol.ts": [
 					"interface PollingCancellation {",
@@ -82,9 +95,7 @@ describe("coding-lint type boundary edge cases", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 		const rest_unions = violations.filter((item) => item.rule_id() === "typescript-rest-union-contract");
-		const rest_union_locations = Object.fromEntries(
-			rest_unions.map((item) => [`${item.file()}:${item.line()}`, true]),
-		);
+		const rest_union_locations = Object.fromEntries(rest_unions.map((item) => [`${item.file()}:${item.line()}`, true]));
 
 		expect(rest_union_locations).toEqual({
 			"rest-union.ts:2": true,
@@ -170,6 +181,14 @@ describe("coding-lint type boundary edge cases", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 		const zero_index_issues = violations.filter((item) => item.rule_id() === "single-item-array-state");
+		const parenthesized_initializer_locations = zero_index_issues
+			.filter((item) => item.file() === "array-initializer-parenthesized.ts")
+			.map((item) => `${item.file()}:${item.line()}`);
+		const parenthesized_initializer_findings: ParenthesizedInitializerLocations = {
+			finding_1: parenthesized_initializer_locations[0] ?? "missing finding 1",
+			finding_2: parenthesized_initializer_locations[1] ?? "missing finding 2",
+			finding_3: parenthesized_initializer_locations[2] ?? "missing finding 3",
+		};
 
 		expect({
 			direct_guards: zero_index_issues
@@ -178,10 +197,7 @@ describe("coding-lint type boundary edge cases", () => {
 			parenthesized_guard: zero_index_issues
 				.filter((item) => item.file() === "array-guard-parenthesized.ts")
 				.map((item) => `${item.file()}:${item.line()}`),
-			parenthesized_initializer: zero_index_issues
-				.filter((item) => item.file() === "array-initializer-parenthesized.ts")
-					.map((item) => `${item.file()}:${item.line()}`)
-					.reduce((locations, location, index) => ({ ...locations, [`finding_${index + 1}`]: location }), {}),
+			parenthesized_initializer: parenthesized_initializer_findings,
 		}).toEqual({
 			direct_guards: ["array-guard.ts:3", "array-guard.ts:8"],
 			parenthesized_guard: ["array-guard-parenthesized.ts:3"],

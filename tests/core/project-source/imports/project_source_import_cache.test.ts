@@ -1,14 +1,14 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintProjectContextStore } from "src/core/project-context/lint_project_context_store";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { ProjectSourceImportCache } from "src/core/project-source/imports/project_source_import_cache";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import type { ProjectContextState } from "src/model_types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { LintRunStatistics } from "src/types";
-import { ProjectSourceImportCacheTestFixture } from "tests/core/project-source/imports/project_source_import_cache_test_fixture";
 import { PROJECT_ROOT } from "tests/core/constants";
+import { ProjectSourceImportCacheTestFixture } from "tests/core/project-source/imports/project_source_import_cache_test_fixture";
 
 describe("project source import cache", () => {
 	test.each([
@@ -41,11 +41,7 @@ describe("project source import cache", () => {
 		};
 		const python = new ProjectSourcePython(PROJECT_ROOT, new PythonImportFileIndex(path_adapter));
 		const fixture = new ProjectSourceImportCacheTestFixture(context_state, python);
-		const cache = new ProjectSourceImportCache(
-			fixture.context_state(),
-			fixture,
-			fixture,
-		);
+		const cache = new ProjectSourceImportCache(fixture.context_state(), fixture, fixture);
 		const actual = cache.should_check({
 			file,
 			path,
@@ -87,11 +83,7 @@ describe("project source import cache", () => {
 		};
 		const python = new ProjectSourcePython(PROJECT_ROOT, new PythonImportFileIndex(path_adapter));
 		const fixture = new ProjectSourceImportCacheTestFixture(context_state, python);
-		const cache = new ProjectSourceImportCache(
-			fixture.context_state(),
-			fixture,
-			fixture,
-		);
+		const cache = new ProjectSourceImportCache(fixture.context_state(), fixture, fixture);
 		const actual = cache.should_check({
 			file,
 			path,

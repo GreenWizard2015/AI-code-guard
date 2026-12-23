@@ -1,13 +1,13 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { RULE_DATA_BY_ID } from "constants/constants";
+import type { CliLintReportRequest } from "src/core/cli_types";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { CliResultReporter } from "src/core/support/reporting/cli_result_reporter";
 import { PerformanceReport } from "src/core/support/reporting/performance_report";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
-import type { CliLintReportRequest } from "src/core/cli_types";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 
 describe("coding-lint task reporting summaries", () => {
@@ -116,12 +116,7 @@ describe("coding-lint task reporting summaries", () => {
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
 		});
-		const reporter = new CliResultReporter(
-			reporting,
-			fixture._root,
-			fixture._file_io,
-			new NodePathAdapter(),
-		);
+		const reporter = new CliResultReporter(reporting, fixture._root, fixture._file_io, new NodePathAdapter());
 		const report = { files: [], violations: [] };
 		const options = {
 			project: { root: fixture._root, ignored_directories: [], entry_files: [] },
@@ -167,12 +162,7 @@ describe("coding-lint task reporting summaries", () => {
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
 		});
-		const reporter = new CliResultReporter(
-			reporting,
-			fixture._root,
-			fixture._file_io,
-			new NodePathAdapter(),
-		);
+		const reporter = new CliResultReporter(reporting, fixture._root, fixture._file_io, new NodePathAdapter());
 		const violation = new ViolationValue({
 			file: "src/example.ts",
 			line: 4,

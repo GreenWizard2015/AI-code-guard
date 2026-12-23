@@ -1,7 +1,13 @@
-import type { AstCallableReference, AstClassNode, AstPythonImport, AstStatementNode, NormalizedAstFile } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
+import type {
+	AstCallableReference,
+	AstClassNode,
+	AstPythonImport,
+	AstStatementNode,
+	NormalizedAstFile,
+} from "src/types";
 import type { PythonLintInput } from "src/types";
 
 export type PythonMethodNames = ReadonlySet<string>;

@@ -69,11 +69,12 @@ export class RuntimePatchAliasIndex implements RuntimePatchAliasIndexContract {
 				this._typescript.syntax.string_literal(name).visit(
 					(literal) => literal.text,
 					() =>
-						this._typescript.syntax.computed_property_name(name).visit((computed) =>
-							this._typescript.syntax.string_literal(computed.expression).visit(
-								(literal) => literal.text,
-								() => "",
-							),
+						this._typescript.syntax.computed_property_name(name).visit(
+							(computed) =>
+								this._typescript.syntax.string_literal(computed.expression).visit(
+									(literal) => literal.text,
+									() => "",
+								),
 							() => "",
 						),
 				),

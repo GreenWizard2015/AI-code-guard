@@ -1,5 +1,4 @@
 import type { CompleteCachePreparation } from "src/core/cache/types";
-import type { NormalizedAstFile } from "src/types";
 import type {
 	CacheState,
 	CachedLintExecutionResult,
@@ -11,6 +10,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TestTargetLink } from "src/task_types";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _cache record validity_, _cache identity matching_. **/
 export interface LintExecutionCacheRecordSnapshotContract {
@@ -80,10 +80,7 @@ export interface FileAnalysisCacheContract {
 /** Responsibilities: _source-record AST cache operations_. **/
 export interface ContextSourceRecordCacheContract {
 	clean(): void;
-	cached_asts(
-		files: readonly string[],
-		stage_timer: LintStageTimerContract,
-	): Map<string, NormalizedAstFile>;
+	cached_asts(files: readonly string[], stage_timer: LintStageTimerContract): Map<string, NormalizedAstFile>;
 	write(
 		files: readonly string[],
 		records: readonly LintSourceRecordData[],

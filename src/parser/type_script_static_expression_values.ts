@@ -64,10 +64,11 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 		const { values, node, bindings } = context;
 		return this._operations.variable_declaration(node).visit(
 			(declaration) => this.append_variable_value({ values, node: declaration, bindings }),
-			() => this._operations.binary_expression(node).visit(
-				(expression) => this.append_assignment_value({ values, node: expression, bindings }),
-				() => false,
-			),
+			() =>
+				this._operations.binary_expression(node).visit(
+					(expression) => this.append_assignment_value({ values, node: expression, bindings }),
+					() => false,
+				),
 		);
 	}
 
@@ -75,7 +76,10 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 	private append_node(context: TypeScriptStaticExpressionTraversal): boolean {
 		const { values, node, root, bindings } = context;
 		if (node !== root) {
-			const is_function_like = this._operations.function_like(node).visit(() => true, () => false);
+			const is_function_like = this._operations.function_like(node).visit(
+				() => true,
+				() => false,
+			);
 			if (is_function_like) {
 				return false;
 			}
@@ -188,12 +192,15 @@ export class TypeScriptStaticExpressionValues implements StaticExpressionValuesC
 			return literal;
 		}
 		const current = this._operations.unwrapped(expression);
-		return this._operations.identifier(current).visit((identifier) => {
-			const value = values.get(this._expression_names.static_property_name(identifier));
-			if (value === undefined) {
-				return "";
-			}
-			return value;
-		}, () => "");
+		return this._operations.identifier(current).visit(
+			(identifier) => {
+				const value = values.get(this._expression_names.static_property_name(identifier));
+				if (value === undefined) {
+					return "";
+				}
+				return value;
+			},
+			() => "",
+		);
 	}
 }

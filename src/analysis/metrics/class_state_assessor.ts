@@ -1,5 +1,5 @@
-import type { AstClassNodeStructure } from "src/types";
 import type { ClassStateEvidence } from "src/analysis/metrics/types";
+import type { AstClassNodeStructure } from "src/types";
 import type { AstClassNodeFieldAnalysis } from "src/types";
 
 /** Responsibilities: _class state evidence_, _instance field mutation assessment_. **/

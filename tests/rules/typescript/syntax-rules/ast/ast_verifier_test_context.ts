@@ -8,11 +8,11 @@ import type {
 	TypeScriptRuleScopeContract,
 } from "src/linting/types";
 import { AstPropertyBindingIndex } from "src/model/ast/ast_property_binding_index";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptBoundaryRuleAppender } from "src/rules/typescript/syntax-rules/types/type_script_boundary_rule_appender";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { CallableTypeScriptRuleOperation, TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import { ASTVerifierTestSource } from "tests/rules/typescript/syntax-rules/ast/ast_verifier_test_source";
 import type {

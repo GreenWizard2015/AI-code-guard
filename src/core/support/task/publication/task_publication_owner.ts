@@ -1,7 +1,7 @@
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
-import type { TaskPublicationOwnerContract, TaskPublicationOwnerOptions } from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskPublicationOwnerContract, TaskPublicationOwnerOptions } from "src/task_types";
 
 /** Responsibilities: _publication transaction ownership_, _owner process liveness_. **/
 export class TaskPublicationOwner implements TaskPublicationOwnerContract {

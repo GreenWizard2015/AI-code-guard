@@ -1,13 +1,13 @@
-import type { AstLanguage } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
+import type { AstLanguage } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _production importer classification_, _test import diagnostics_. **/
 export class ProductionTestImportAnalyzer {

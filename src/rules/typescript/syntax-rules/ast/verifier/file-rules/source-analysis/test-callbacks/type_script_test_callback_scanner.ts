@@ -34,30 +34,30 @@ export class TypeScriptTestCallbackScanner {
 	/** Responsibilities: _Jest call names_. **/
 	private call_name(expression: ts.Expression): string {
 		return this._typescript.syntax.identifier(expression).visit(
-			 (identifier) => identifier.text,
-			 () => this._typescript.expression_construction.call_expression(expression).visit(
-				 (call) => this.call_name(call.expression),
-				 () => this._typescript.expression_shape.property_access_expression(expression).visit(
-					 (property_access) => {
-						const is_modifier = JEST_MODIFIER_NAMES.some(
-							(modifier) => modifier === property_access.name.text,
-						);
-						if (is_modifier) {
-							return this.call_name(property_access.expression);
-						}
-						return property_access.name.text;
-					},
-					 () => "",
+			(identifier) => identifier.text,
+			() =>
+				this._typescript.expression_construction.call_expression(expression).visit(
+					(call) => this.call_name(call.expression),
+					() =>
+						this._typescript.expression_shape.property_access_expression(expression).visit(
+							(property_access) => {
+								const is_modifier = JEST_MODIFIER_NAMES.some((modifier) => modifier === property_access.name.text);
+								if (is_modifier) {
+									return this.call_name(property_access.expression);
+								}
+								return property_access.name.text;
+							},
+							() => "",
+						),
 				),
-			),
 		);
 	}
 
 	/** Responsibilities: _Jest callback traversal_. **/
 	private append_callbacks(request: TestCallbackCollectionRequest): void {
 		const callback_appended = this._typescript.expression_construction.call_expression(request.node).visit(
-			 (call) => this.append_call_callback(this.call_callback_request(request, call)),
-			 () => false,
+			(call) => this.append_call_callback(this.call_callback_request(request, call)),
+			() => false,
 		);
 		if (callback_appended) {
 			return;

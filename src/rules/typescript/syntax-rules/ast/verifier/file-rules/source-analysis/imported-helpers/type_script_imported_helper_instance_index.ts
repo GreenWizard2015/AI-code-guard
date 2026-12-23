@@ -41,8 +41,7 @@ export class TypeScriptImportedHelperInstanceIndex {
 	/** Responsibilities: _instance value classification_. **/
 	private append_instance_value(request: HelperInstanceValueQuery): void {
 		this._typescript.expression_construction.new_expression(request.value).visit(
-			(expression) =>
-				this.append_new_instance({ alias: request.alias, expression, location: request.location }),
+			(expression) => this.append_new_instance({ alias: request.alias, expression, location: request.location }),
 			() =>
 				this._typescript.expression_construction.call_expression(request.value).visit(
 					(call) => {
@@ -54,8 +53,7 @@ export class TypeScriptImportedHelperInstanceIndex {
 					},
 					() =>
 						this._typescript.syntax.identifier(request.value).visit(
-							(identifier) =>
-								this.append_existing_instance({ alias: request.alias, source_alias: identifier.text }),
+							(identifier) => this.append_existing_instance({ alias: request.alias, source_alias: identifier.text }),
 							() => undefined,
 						),
 				),

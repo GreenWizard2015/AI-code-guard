@@ -22,10 +22,16 @@ export class TypeScriptStringAliasAssignmentHistory {
 	/** Responsibilities: _block variable shadowing_. **/
 	private block_redeclares(request: BlockRedeclarationRequest): boolean {
 		for (const statement of request.block.statements) {
-			const redeclares = this._typescript.member_declaration.variable_statement(statement).visit((variable_statement) =>
+			const redeclares = this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) =>
 					variable_statement.declarationList.declarations.some((declaration) =>
-						this._typescript.syntax.identifier(declaration.name).visit((identifier) => identifier.text === request.name, () => false,),
-					), () => false,);
+						this._typescript.syntax.identifier(declaration.name).visit(
+							(identifier) => identifier.text === request.name,
+							() => false,
+						),
+					),
+				() => false,
+			);
 			if (redeclares) {
 				return true;
 			}
@@ -38,11 +44,17 @@ export class TypeScriptStringAliasAssignmentHistory {
 		if (request.node === request.scope) {
 			return false;
 		}
-		const is_function = this._typescript.callable_declaration.function_like(request.node).visit(() => true, () => false,);
+		const is_function = this._typescript.callable_declaration.function_like(request.node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_function) {
 			return true;
 		}
-		return this._typescript.statement.block(request.node).visit((block) => this.block_redeclares({ block, name: request.name }), () => false,);
+		return this._typescript.statement.block(request.node).visit(
+			(block) => this.block_redeclares({ block, name: request.name }),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _assignment binding matching_. **/
@@ -50,16 +62,20 @@ export class TypeScriptStringAliasAssignmentHistory {
 		if (request.node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
 			return false;
 		}
-		return this._typescript.syntax.identifier(request.node.left).visit((identifier) => identifier.text === request.name, () => false,);
+		return this._typescript.syntax.identifier(request.node.left).visit(
+			(identifier) => identifier.text === request.name,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _assignment candidate selection_. **/
 	private select_assignment(request: AssignmentTraversalRequest): void {
-		this._typescript.expression_construction.binary_expression(request.node).visit((binary) => {
+		this._typescript.expression_construction.binary_expression(request.node).visit(
+			(binary) => {
 				const assignment = { node: binary, name: request.lookup.name };
-		if (!this.matches_assignment_name(assignment)) {
-			return;
-		}
+				if (!this.matches_assignment_name(assignment)) {
+					return;
+				}
 				const position = binary.getStart(this._source_file);
 				const after_declaration = position > request.declaration_position;
 				const before_use = position < request.use_position;
@@ -67,7 +83,9 @@ export class TypeScriptStringAliasAssignmentHistory {
 				if (after_declaration && before_use && later_assignment) {
 					this.record_assignment({ node: binary, lookup: request.lookup, position });
 				}
-			}, () => undefined,);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _latest alias assignment recording_. **/
@@ -114,7 +132,11 @@ export class TypeScriptStringAliasAssignmentHistory {
 		while (true) {
 			const is_scope = this._typescript.statement.block(scope).visit(
 				() => true,
-				() => this._typescript.syntax.source_file(scope).visit(() => true, () => false),
+				() =>
+					this._typescript.syntax.source_file(scope).visit(
+						() => true,
+						() => false,
+					),
 			);
 			if (is_scope) {
 				break;

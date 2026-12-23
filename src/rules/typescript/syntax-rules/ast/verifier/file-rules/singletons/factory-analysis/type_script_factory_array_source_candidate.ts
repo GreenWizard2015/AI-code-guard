@@ -80,7 +80,10 @@ export class TypeScriptFactoryArraySourceCandidate {
 				this._typescript.syntax.identifier(binding_element.name).visit(
 					() => {
 						const source = this._expression_names.unwrap_transparent_expression(this._value);
-						return this._typescript.syntax.identifier(source).visit((identifier) => identifier.text, () => "");
+						return this._typescript.syntax.identifier(source).visit(
+							(identifier) => identifier.text,
+							() => "",
+						);
 					},
 					() => "",
 				),

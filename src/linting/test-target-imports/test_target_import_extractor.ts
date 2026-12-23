@@ -1,11 +1,8 @@
 import { DUNDER_TESTS_DIRECTORY_NAME } from "src/constants";
-import type { TestTargetImport, AstPythonImport } from "src/types";
-import type {
-	TestTargetImportAstAdapters,
-	TestTargetImportUsageIndexContract,
-} from "src/linting/test-support/types";
+import type { TestTargetImportAstAdapters, TestTargetImportUsageIndexContract } from "src/linting/test-support/types";
 import type { TestTargetImportsContract } from "src/testing_protocols";
 import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { AstPythonImport, TestTargetImport } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _TypeScript import extraction_, _Python import extraction_, _production import filtering_. **/
@@ -93,10 +90,7 @@ export class TestTargetImportExtractor implements TestTargetImportsContract {
 	}
 
 	/** Responsibilities: _import extraction initialization_. **/
-	public constructor(
-		ast_adapters: TestTargetImportAstAdapters,
-		usage_index: TestTargetImportUsageIndexContract,
-	) {
+	public constructor(ast_adapters: TestTargetImportAstAdapters, usage_index: TestTargetImportUsageIndexContract) {
 		this._ast_adapters = ast_adapters;
 		this._usage_index = usage_index;
 		this._string_literals = ast_adapters.expressions.literals;

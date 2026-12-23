@@ -10,10 +10,10 @@ import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { DynamicRuntimeUsage } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/dynamic_runtime_usage";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { PROJECT_ROOT } from "tests/core/constants";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
@@ -140,7 +140,7 @@ describe("dynamic runtime alias analysis", () => {
 		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const count = fixture
+		const findings = fixture
 			.with_lint_request(
 				new LintRunConfiguration({
 					source_io: new SourceText(),
@@ -180,8 +180,14 @@ describe("dynamic runtime alias analysis", () => {
 				(production_lint_configuration, options, mode) =>
 					production_lint_configuration.lint_report(options, mode).report.violations,
 			)
-			.filter((item) => item.rule_id() === "typescript-dynamic-runtime-usage").length;
-		expect(count).toBe(8);
+			.filter((item) => item.rule_id() === "typescript-dynamic-runtime-usage");
+		expect({
+			count: findings.length,
+			typed_key_reported: findings.some((item) => item.file() === "typed-key.ts"),
+			object_values_line_two_count: findings.filter(
+				(item) => item.file() === "object-values.ts" && item.line() === 2,
+			).length,
+		}).toEqual({ count: 9, typed_key_reported: true, object_values_line_two_count: 2 });
 	});
 
 	test("resolves runtime aliases from enclosing lexical scopes", () => {

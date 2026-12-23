@@ -1,10 +1,10 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { TaskRuleLanguageGroups } from "src/core/support/task/reporting/task_rule_language_groups";
 import { TaskIssueRuleSection } from "src/core/support/task/reporting/workspace/issues/task_issue_rule_section";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	TaskBatchReplacementContract,
@@ -40,15 +40,18 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		if (first_violation.done) {
 			return "";
 		}
-		const section = new TaskIssueRuleSection({
-			root: this._root,
-			rule_id,
-			first: first_violation.value,
-			violations,
-			documents: this._documents,
-			file_io: this._file_io,
-			boundary_failures: this._boundary_failures,
-		}, this._path_adapter);
+		const section = new TaskIssueRuleSection(
+			{
+				root: this._root,
+				rule_id,
+				first: first_violation.value,
+				violations,
+				documents: this._documents,
+				file_io: this._file_io,
+				boundary_failures: this._boundary_failures,
+			},
+			this._path_adapter,
+		);
 		return section.format();
 	}
 
@@ -89,7 +92,10 @@ export class TaskIssueDocument implements TaskIssueDocumentContract {
 		rule_ids: readonly string[],
 		publication_documents: ReadonlyMap<TaskWorkspaceDocument, string>,
 	): void {
-		const staging_directory = this._file_io.temporary_directory(this._path_adapter.dirname(this._root), "ai-code-guard-task-");
+		const staging_directory = this._file_io.temporary_directory(
+			this._path_adapter.dirname(this._root),
+			"ai-code-guard-task-",
+		);
 		const staged_rules = this._path_adapter.join(staging_directory, "rules");
 		try {
 			this._documentation.stage_rule_docs(rule_ids, staged_rules, this._documents);

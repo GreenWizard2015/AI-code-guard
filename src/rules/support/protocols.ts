@@ -1,9 +1,9 @@
-import type { AstLanguage, NormalizedAstFile } from "src/types";
 import type { SourceTextOccurrence } from "src/model_types";
-import type { RuleContract } from "src/reporting_protocols";
-import type { LintSourceRecordData } from "src/source_types";
 import type { DirectoryFileViolationOptions } from "src/model_types";
+import type { RuleContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { LintSourceRecordData } from "src/source_types";
+import type { AstLanguage, NormalizedAstFile } from "src/types";
 
 export type CodeCategoryCounts = Map<string, number>;
 export type CodeCategoryTotals = Map<string, CodeCategoryCounts>;

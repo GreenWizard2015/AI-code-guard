@@ -1,14 +1,14 @@
 import { CODING_LINT_PATH_PREFIX, SOURCE_EXTENSIONS } from "src/constants";
 import { ModuleMemberPlacement } from "src/linting/orchestration/runtime/global-analysis/diagnostics/module_member_placement";
 import { PlacementAnalysis } from "src/linting/orchestration/runtime/global-rules/placement_analysis";
-import type { AstLanguage } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { PlacementAnalysisContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _module importer collection_, _placement violation analysis_. **/
 export class ModulePlacementAnalyzer {

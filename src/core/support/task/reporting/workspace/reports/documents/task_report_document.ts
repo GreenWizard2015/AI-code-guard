@@ -1,9 +1,9 @@
 import { EMPTY_REPORT_MARKDOWN_ROW, REPORT_MARKDOWN_DIVIDER, REPORT_MARKDOWN_HEADER } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TaskFileFixPlan } from "src/core/support/task/reporting/workspace/reports/documents/task_file_fix_plan";
 import { TaskReportModuleApiRows } from "src/core/support/task/reporting/workspace/reports/documents/task_report_module_api_rows";
 import { TaskReportViolationRows } from "src/core/support/task/reporting/workspace/reports/documents/task_report_violation_rows";
 import type { TaskFileSelection } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TaskReportDocumentContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 

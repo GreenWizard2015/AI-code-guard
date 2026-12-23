@@ -1,7 +1,12 @@
-import type { AstCallableReference, AstClassNode } from "src/types";
-import type { CallableMatcherContext, CallableMatcherIndexes, ParsedFilesByName, SharedCallableKind, } from "src/analysis/metrics/types";
-import type { AstCallableIdentity } from "src/types";
+import type {
+	CallableMatcherContext,
+	CallableMatcherIndexes,
+	ParsedFilesByName,
+	SharedCallableKind,
+} from "src/analysis/metrics/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
+import type { AstCallableReference, AstClassNode } from "src/types";
+import type { AstCallableIdentity } from "src/types";
 
 /** Responsibilities: _callable reference matching_, _external target detection_. **/
 export class CallableReferenceMatch {

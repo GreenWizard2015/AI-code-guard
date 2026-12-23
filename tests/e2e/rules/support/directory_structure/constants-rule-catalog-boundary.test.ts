@@ -36,10 +36,7 @@ describe("rule catalog dependency boundary", () => {
 			directory,
 			diagnostic_root: "/project",
 			source_directory_children: new Map([
-				[
-					directory,
-					new Set(Array.from({ length: 11 }, (_, index) => `${directory}/child_${index}`)),
-				],
+				[directory, new Set(Array.from({ length: 11 }, (_, index) => `${directory}/child_${index}`))],
 			]),
 		});
 

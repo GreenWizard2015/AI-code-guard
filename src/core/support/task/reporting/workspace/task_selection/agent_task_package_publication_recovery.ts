@@ -1,3 +1,4 @@
+import { TASK_PUBLICATION_JOURNAL_COMMITTED } from "src/core/support/task/constants";
 import {
 	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_BACKUP_DIRECTORY_NAME,
@@ -5,16 +6,15 @@ import {
 	AGENT_TASK_PACKAGE_OUTPUT_CHANGED_MESSAGE,
 	AGENT_TASK_PACKAGE_TRANSACTION_PREFIX,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
-import { TASK_PUBLICATION_JOURNAL_COMMITTED } from "src/core/support/task/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { FileEntry, IOContract } from "src/io/protocols";
 import type {
-	AgentTaskPackagePublicationJournalDecoderAdapterProtocol,
 	AgentTaskPackageJournalRecoveryRequest,
 	AgentTaskPackagePublicationJournal,
+	AgentTaskPackagePublicationJournalDecoderAdapterProtocol,
 	AgentTaskPackageRecoveryRequest,
 	AgentTaskPackageTaskFile,
 } from "src/core/support/task/reporting/workspace/task_selection/types";
+import type { FileEntry, IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _journal validation_, _transaction recovery_. **/
 export class AgentTaskPackagePublicationRecovery {
@@ -88,10 +88,7 @@ export class AgentTaskPackagePublicationRecovery {
 
 	/** Responsibilities: _uncommitted transaction restoration_. **/
 	private restore_uncommitted_transaction(request: AgentTaskPackageRecoveryRequest): void {
-		const committed_path = this._path_adapter.join(
-			request.transaction_path,
-			TASK_PUBLICATION_JOURNAL_COMMITTED,
-		);
+		const committed_path = this._path_adapter.join(request.transaction_path, TASK_PUBLICATION_JOURNAL_COMMITTED);
 		const committed = this._file_io.file(committed_path).path_exists();
 		if (!committed) {
 			this.restore_publication(request);

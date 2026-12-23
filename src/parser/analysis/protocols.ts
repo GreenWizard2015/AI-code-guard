@@ -1,10 +1,10 @@
+import type { TypeScriptStaticExpressionScopePath } from "src/parser/static_expression_types";
+import type { TypeScriptStaticExpressionNodeQuery } from "src/parser/typescript-aliases/protocols";
 import type { CallableStaticValueResolver } from "src/runtime_types";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
 import type { CallableTypeScriptAstNodeObserver } from "src/typescript_runtime_types";
-import type { TypeScriptStaticExpressionNodeQuery } from "src/parser/typescript-aliases/protocols";
-import type { TypeScriptStaticExpressionScopePath } from "src/parser/static_expression_types";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _AST dispatch phase names_. **/

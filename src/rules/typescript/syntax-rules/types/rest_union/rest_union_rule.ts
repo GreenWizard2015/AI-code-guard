@@ -14,11 +14,14 @@ export class RestUnionRule implements RestUnionRuleContract {
 
 	/** Responsibilities: _qualified alias decomposition_. **/
 	private alias_parts(name: ts.EntityName): readonly string[] {
-		return this._typescript.syntax.identifier(name).visit((identifier) => [identifier.text], () =>
-				this._typescript.syntax.qualified_name(name).visit((qualified_name) => [
-						...this.alias_parts(qualified_name.left),
-						qualified_name.right.text,
-					], () => []));
+		return this._typescript.syntax.identifier(name).visit(
+			(identifier) => [identifier.text],
+			() =>
+				this._typescript.syntax.qualified_name(name).visit(
+					(qualified_name) => [...this.alias_parts(qualified_name.left), qualified_name.right.text],
+					() => [],
+				),
+		);
 	}
 
 	/** Responsibilities: _enclosing namespace name parts_. **/
@@ -26,7 +29,10 @@ export class RestUnionRule implements RestUnionRuleContract {
 		const parts: string[] = [];
 		let current: ts.Node | undefined = type_reference.parent;
 		while (current !== undefined) {
-			this._typescript.declaration_structure.module_declaration(current).visit((declaration) => parts.unshift(declaration.name.getText()), () => undefined);
+			this._typescript.declaration_structure.module_declaration(current).visit(
+				(declaration) => parts.unshift(declaration.name.getText()),
+				() => undefined,
+			);
 			current = current.parent;
 		}
 		return parts;
@@ -80,10 +86,12 @@ export class RestUnionRule implements RestUnionRuleContract {
 		if (type_subtree.kind === this._union_kind) {
 			return true;
 		}
-		if (this._typescript.syntax.type_reference_node(type_subtree).visit(
-			(reference) => this.referenced_union_alias(reference, union_aliases, traversal_path),
-			() => false,
-		)) {
+		if (
+			this._typescript.syntax.type_reference_node(type_subtree).visit(
+				(reference) => this.referenced_union_alias(reference, union_aliases, traversal_path),
+				() => false,
+			)
+		) {
 			return true;
 		}
 		let found = false;
@@ -107,7 +115,8 @@ export class RestUnionRule implements RestUnionRuleContract {
 	}
 	/** Responsibilities: _aggregation rest-union contract violation_. **/
 	public append_rule(parameter_candidate: ts.Node, rule_context: RuleContextContract): void {
-		this._typescript.callable_declaration.parameter(parameter_candidate).visit((parameter) => {
+		this._typescript.callable_declaration.parameter(parameter_candidate).visit(
+			(parameter) => {
 				if (parameter.dotDotDotToken === undefined || parameter.type === undefined) {
 					return;
 				}
@@ -119,6 +128,8 @@ export class RestUnionRule implements RestUnionRuleContract {
 				if (this.contains_union(parameter.type, aliases, new Set())) {
 					rule_context.for_node(parameter).append_rule(this._rule_id);
 				}
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 	}
 }

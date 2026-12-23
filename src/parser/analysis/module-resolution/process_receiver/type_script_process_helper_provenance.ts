@@ -1,12 +1,5 @@
-import type { ProcessHelperProvenanceContract } from "src/parser/analysis/module-resolution/protocols";
 import { TypeScriptProcessArgumentCallGraph } from "src/parser/analysis/module-resolution/process_receiver/type_script_create_require_process_call_graph";
-import type {
-	CallableProcessArgumentClassifier,
-	ParameterNameQuery,
-	ParameterPathQuery,
-	ProcessParameterQuery,
-	ProcessParameterScopeQuery,
-} from "src/type_script_create_require_import_collector_types";
+import type { ProcessHelperProvenanceContract } from "src/parser/analysis/module-resolution/protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
@@ -16,7 +9,14 @@ import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type {
+	CallableProcessArgumentClassifier,
+	ParameterNameQuery,
+	ParameterPathQuery,
+	ProcessParameterQuery,
+	ProcessParameterScopeQuery,
+} from "src/type_script_create_require_import_collector_types";
+import type ts from "typescript";
 
 /** Responsibilities: _helper parameter binding_, _process provenance tracking_. **/
 class TypeScriptProcessHelperProvenance implements ProcessHelperProvenanceContract {

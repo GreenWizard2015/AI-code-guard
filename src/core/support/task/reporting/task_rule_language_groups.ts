@@ -1,7 +1,7 @@
 import { RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import { LintFileName } from "src/core/context/lint_file_name";
-import type { AstLanguage } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstLanguage } from "src/types";
 
 /** Responsibilities: _rule language labels_, _diagnostic grouping_. **/
 export class TaskRuleLanguageGroups {

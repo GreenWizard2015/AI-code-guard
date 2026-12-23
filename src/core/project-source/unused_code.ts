@@ -1,18 +1,18 @@
 import { PYTHON_SOURCE_EXTENSION, TEST_PATH_SUFFIXES } from "src/constants";
 import { ProjectSourceScanner } from "src/core/project-source/project_source_scanner";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { WorkerUrlPathsContract } from "src/core/project-source/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { UnusedSourceOptions } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { UnusedCodeContract } from "src/source_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _unresolved import detection_, _unused file analysis_. **/
 export class UnusedCode implements UnusedCodeContract {
@@ -22,10 +22,7 @@ export class UnusedCode implements UnusedCodeContract {
 	private readonly _worker_url_paths: WorkerUrlPathsContract;
 
 	/** Responsibilities: _missing import diagnostics_. **/
-	private unresolved_import_violations(
-		scanner: ProjectSourceScanContract,
-		files: string[],
-	): ViolationContract[] {
+	private unresolved_import_violations(scanner: ProjectSourceScanContract, files: string[]): ViolationContract[] {
 		const available = new Set(files);
 		return files.flatMap((importer) => {
 			const file = scanner.project_source_entry().project_path(importer).relative;
@@ -41,10 +38,7 @@ export class UnusedCode implements UnusedCodeContract {
 	}
 
 	/** Responsibilities: _diagnostic policy_. **/
-	public constructor(
-		import_index: PythonImportFileIndexContract,
-		worker_url_paths: WorkerUrlPathsContract,
-	) {
+	public constructor(import_index: PythonImportFileIndexContract, worker_url_paths: WorkerUrlPathsContract) {
 		this._python_import_index = import_index;
 		this._worker_url_paths = worker_url_paths;
 		this._missing_import_rule = new DiagnosticRule("missing-import");
@@ -52,11 +46,10 @@ export class UnusedCode implements UnusedCodeContract {
 	}
 	/** Responsibilities: _public operation_. **/
 	public collect_scanner_violations(
-		root: string,
+		_: string,
 		scanner: ProjectSourceScanContract,
 		files: string[],
 	): ViolationContract[] {
-		void root;
 		const unresolved = this.unresolved_import_violations(scanner, files);
 		const syntax = new TestPathSyntax(TEST_PATH_SUFFIXES);
 		const reachable = scanner.reachable_files(files);

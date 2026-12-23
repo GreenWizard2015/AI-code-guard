@@ -46,7 +46,7 @@ export class TypeScriptJsonParseCatchBoundary {
 						(identifier) => {
 							field_names.add(identifier.text);
 						},
-						() => {},
+						() => undefined,
 					),
 				() => undefined,
 			);

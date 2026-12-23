@@ -1,11 +1,11 @@
-import { NormalizedAstFile } from "src/types";
 import { MIN_FILE_LINES } from "src/constants";
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import { DirectoryCommentSegments } from "src/core/support/directory_comment_segments";
+import type { RuleContextContract, RuleContextState } from "src/linting/types";
 import { TypeScriptInheritedStateClassNames } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/type_script_inherited_state_class_names";
 import type { DirectoryCommentSegmentsContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { RuleContextContract, RuleContextState } from "src/linting/types";
+import type { NormalizedAstFile } from "src/types";
 import type {
 	ProjectClassMetricsState,
 	TypeScriptClassMetricsBuildInput,

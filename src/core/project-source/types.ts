@@ -1,7 +1,7 @@
-import type ts from "typescript";
+import type { IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { IOContract } from "src/io/protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _analysis file identity inputs_. **/
 export type ProjectAnalysisFileIdentityOptions = {
@@ -59,4 +59,3 @@ export type CompositePathResolution = {
 	readonly matched: boolean;
 	readonly paths: readonly string[];
 };
-

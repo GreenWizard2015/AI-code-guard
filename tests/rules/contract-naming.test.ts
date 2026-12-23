@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
-import type { AstClassNode } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { DeclarationNames } from "src/rules/declaration_names";
+import type { AstClassNode } from "src/types";
 
 describe("contract naming rule", () => {
 	test("requires a domain Contract suffix without protocol words", () => {

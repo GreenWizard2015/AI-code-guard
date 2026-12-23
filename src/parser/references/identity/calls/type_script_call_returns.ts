@@ -1,9 +1,6 @@
 import { INSTANCE_PROPERTY_SIDE, STATIC_PROPERTY_SIDE } from "src/constants";
 import type { TypeScriptCallReturnsContract } from "src/model/protocols";
 import { TypeScriptImportedCallOwners } from "src/parser/references/identity/calls/type_script_imported_call_owners";
-import type { TypeScriptPropertySide } from "src/types";
-import type { TypeScriptImportedCallOwnersContract } from "src/typescript_analysis_protocols";
-import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptCallReturnsOptions } from "src/parser/references/identity/calls/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -12,6 +9,9 @@ import type {
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptPropertySide } from "src/types";
+import type { TypeScriptImportedCallOwnersContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _callable results_, _owner identity_. **/
@@ -182,17 +182,15 @@ export class TypeScriptCallReturns implements TypeScriptCallReturnsContract {
 		this._expression_shape = ast_adapters.expressions.shape;
 		this._source_file = source_file;
 		this._aliases = aliases;
-		this._imported_call_owners = new TypeScriptImportedCallOwners(
-			{
-				source_file,
-				project_root,
-				source_files,
-				source_io,
-				call_return_analysis,
-				path_adapter,
-				ast_adapters,
-			},
-		);
+		this._imported_call_owners = new TypeScriptImportedCallOwners({
+			source_file,
+			project_root,
+			source_files,
+			source_io,
+			call_return_analysis,
+			path_adapter,
+			ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _local callable owner index_. **/

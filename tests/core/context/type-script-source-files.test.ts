@@ -1,8 +1,8 @@
-import { NodePathAdapter } from "src/node_path_adapter";
 import { describe, expect, test } from "@jest/globals";
-import ts from "typescript";
-import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { TypeScriptSourceFiles } from "src/core/context/type_script_source_files";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { NodePathAdapter } from "src/node_path_adapter";
+import ts from "typescript";
 
 describe("TypeScript source file collection", () => {
 	test("parses TypeScript and TSX inputs with their proper script kinds", () => {
@@ -12,7 +12,9 @@ describe("TypeScript source file collection", () => {
 				["src/main.ts", "export const main = 1;"],
 				["src/view.tsx", "export const view = <section />;"],
 			]),
-			new TypeScriptSourceFileCache(), new NodePathAdapter());
+			new TypeScriptSourceFileCache(),
+			new NodePathAdapter(),
+		);
 		const source_files = files.source_files();
 		const main_source = source_files.get("src/main.ts");
 		const view_source = source_files.get("src/view.tsx");
@@ -40,7 +42,9 @@ describe("TypeScript source file collection", () => {
 				["src/worker.mts", "export const worker = 1;"],
 				["src/worker.cts", "export const worker = 1;"],
 			]),
-			new TypeScriptSourceFileCache(), new NodePathAdapter());
+			new TypeScriptSourceFileCache(),
+			new NodePathAdapter(),
+		);
 		const source_files = files.source_files();
 		const module_source = source_files.get("src/worker.mts");
 		const commonjs_source = source_files.get("src/worker.cts");
@@ -69,7 +73,9 @@ describe("TypeScript source file collection", () => {
 				["src/main.ts", "export const main = 1;"],
 				["src/data.json", "{}"],
 			]),
-			new TypeScriptSourceFileCache(), new NodePathAdapter());
+			new TypeScriptSourceFileCache(),
+			new NodePathAdapter(),
+		);
 		expect([...files.source_files().keys()]).toEqual(["src/main.ts"]);
 	});
 
@@ -83,7 +89,9 @@ describe("TypeScript source file collection", () => {
 				[first_file, "export const first = 1;"],
 				[second_file, "export const second = 1;"],
 			]),
-			source_file_cache, new NodePathAdapter());
+			source_file_cache,
+			new NodePathAdapter(),
+		);
 		const initial = initial_source_files.source_files();
 		const initial_parse_total = source_file_cache.parsed_file_total();
 		const changed_source_files = new TypeScriptSourceFiles(
@@ -92,7 +100,9 @@ describe("TypeScript source file collection", () => {
 				[first_file, "export const first = 2;"],
 				[second_file, "export const second = 1;"],
 			]),
-			source_file_cache, new NodePathAdapter());
+			source_file_cache,
+			new NodePathAdapter(),
+		);
 		const changed = changed_source_files.source_files();
 
 		expect({
@@ -110,8 +120,18 @@ describe("TypeScript source file collection", () => {
 		const file = "/project/repeated.ts";
 		const text = "export const repeated = true;";
 		const source_file_cache = new TypeScriptSourceFileCache();
-		const initial_source_files = new TypeScriptSourceFiles([file], new Map([[file, text]]), source_file_cache, new NodePathAdapter());
-		const repeated_source_files = new TypeScriptSourceFiles([file], new Map([[file, text]]), source_file_cache, new NodePathAdapter());
+		const initial_source_files = new TypeScriptSourceFiles(
+			[file],
+			new Map([[file, text]]),
+			source_file_cache,
+			new NodePathAdapter(),
+		);
+		const repeated_source_files = new TypeScriptSourceFiles(
+			[file],
+			new Map([[file, text]]),
+			source_file_cache,
+			new NodePathAdapter(),
+		);
 		const initial = initial_source_files.source_files();
 		const repeated = repeated_source_files.source_files();
 

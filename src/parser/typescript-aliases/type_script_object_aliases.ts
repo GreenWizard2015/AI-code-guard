@@ -1,11 +1,11 @@
 import { TypeScriptObjectPropertyValueSearch } from "src/parser/typescript-aliases/type_script_object_property_value_search";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectPropertyValueSearchOptions } from "src/typescript_runtime_protocols";
 import type { TypeScriptExpressionQuery } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectPropertyValuesQuery } from "src/typescript_runtime_protocols";
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _object alias tracking_, _property value resolution_. **/
@@ -19,13 +19,16 @@ export class TypeScriptObjectAliases {
 	/** Responsibilities: _object alias declaration addition_. **/
 	private append_value(name: string, initializer: ts.Expression): boolean {
 		const value = this.value({ expression: initializer });
-		return this._typescript.expression_shape.object_literal_expression(value).visit((object) => {
-			if (this._aliases.has(name)) {
-				return false;
-			}
-			this._aliases.set(name, object);
-			return true;
-		}, () => false);
+		return this._typescript.expression_shape.object_literal_expression(value).visit(
+			(object) => {
+				if (this._aliases.has(name)) {
+					return false;
+				}
+				this._aliases.set(name, object);
+				return true;
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _object variable addition_. **/
@@ -55,10 +58,11 @@ export class TypeScriptObjectAliases {
 	private append(node: ts.Node): boolean {
 		return this._typescript.member_declaration.variable_declaration(node).visit(
 			(variable) => this.append_variable(variable),
-			() => this._typescript.expression_construction.binary_expression(node).visit(
-				(assignment) => this.append_assignment(assignment),
-				() => false,
-			),
+			() =>
+				this._typescript.expression_construction.binary_expression(node).visit(
+					(assignment) => this.append_assignment(assignment),
+					() => false,
+				),
 		);
 	}
 
@@ -67,30 +71,40 @@ export class TypeScriptObjectAliases {
 		let current = candidate;
 		let unwrapped = true;
 		while (unwrapped) {
-			unwrapped = this._typescript.expression_shape.parenthesized_expression(current).visit((parenthesized) => {
-				current = parenthesized.expression;
-				return true;
-			}, () => false);
+			unwrapped = this._typescript.expression_shape.parenthesized_expression(current).visit(
+				(parenthesized) => {
+					current = parenthesized.expression;
+					return true;
+				},
+				() => false,
+			);
 		}
 		return this._typescript.expression_shape.object_literal_expression(current).visit(
 			() => true,
-			() => this._typescript.syntax.identifier(current).visit(() => true, () => false),
+			() =>
+				this._typescript.syntax.identifier(current).visit(
+					() => true,
+					() => false,
+				),
 		);
 	}
 
 	/** Responsibilities: _object alias declaration eligibility_. **/
 	private alias_candidate(candidate: ts.Node): boolean {
-		return this._typescript.member_declaration.variable_declaration(candidate).visit((variable) => {
-			if (variable.initializer === undefined) {
-				return false;
-			}
-			return this.expression_candidate(variable.initializer);
-		}, () => this._typescript.expression_construction.binary_expression(candidate).visit(
-			(assignment) =>
-				assignment.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-				this.expression_candidate(assignment.right),
-			() => false,
-		));
+		return this._typescript.member_declaration.variable_declaration(candidate).visit(
+			(variable) => {
+				if (variable.initializer === undefined) {
+					return false;
+				}
+				return this.expression_candidate(variable.initializer);
+			},
+			() =>
+				this._typescript.expression_construction.binary_expression(candidate).visit(
+					(assignment) =>
+						assignment.operatorToken.kind === ts.SyntaxKind.EqualsToken && this.expression_candidate(assignment.right),
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _parenthesized expression unwrapping_. **/
@@ -98,10 +112,13 @@ export class TypeScriptObjectAliases {
 		let current = candidate;
 		let unwrapped = true;
 		while (unwrapped) {
-			unwrapped = this._typescript.expression_shape.parenthesized_expression(current).visit((parenthesized) => {
-				current = parenthesized.expression;
-				return true;
-			}, () => false);
+			unwrapped = this._typescript.expression_shape.parenthesized_expression(current).visit(
+				(parenthesized) => {
+					current = parenthesized.expression;
+					return true;
+				},
+				() => false,
+			);
 		}
 		return current;
 	}
@@ -112,18 +129,21 @@ export class TypeScriptObjectAliases {
 		const seen = new Set<string>();
 		let resolved = true;
 		while (resolved) {
-			resolved = this._typescript.syntax.identifier(current).visit((identifier) => {
-				if (seen.has(identifier.text)) {
-					return false;
-				}
-				const object_value = this._aliases.get(identifier.text);
-				if (object_value === undefined) {
-					return false;
-				}
-				seen.add(identifier.text);
-				current = object_value;
-				return true;
-			}, () => false);
+			resolved = this._typescript.syntax.identifier(current).visit(
+				(identifier) => {
+					if (seen.has(identifier.text)) {
+						return false;
+					}
+					const object_value = this._aliases.get(identifier.text);
+					if (object_value === undefined) {
+						return false;
+					}
+					seen.add(identifier.text);
+					current = object_value;
+					return true;
+				},
+				() => false,
+			);
 		}
 		return current;
 	}
@@ -166,16 +186,19 @@ export class TypeScriptObjectAliases {
 	/** Responsibilities: _object property values resolution_. **/
 	public property_values(query: TypeScriptObjectPropertyValuesQuery): readonly ts.Expression[] {
 		const object = this.value({ expression: query.expression });
-		return this._typescript.expression_shape.object_literal_expression(object).visit((object_literal) => {
-			const options: TypeScriptObjectPropertyValueSearchOptions = {
-				aliases: this,
-				expression_names: this._expression_names,
-				property_name: query.property_name,
-				expression_shape: this._expression_shape,
-			};
-			const search = new TypeScriptObjectPropertyValueSearch(options);
-			search.collect(object_literal);
-			return search.values();
-		}, () => []);
+		return this._typescript.expression_shape.object_literal_expression(object).visit(
+			(object_literal) => {
+				const options: TypeScriptObjectPropertyValueSearchOptions = {
+					aliases: this,
+					expression_names: this._expression_names,
+					property_name: query.property_name,
+					expression_shape: this._expression_shape,
+				};
+				const search = new TypeScriptObjectPropertyValueSearch(options);
+				search.collect(object_literal);
+				return search.values();
+			},
+			() => [],
+		);
 	}
 }

@@ -1,9 +1,9 @@
+import type { TypeScriptModuleMatchState } from "src/parser/type_script_ast/types";
 import type {
 	CallableTypeScriptMatchHandler,
 	CallableTypeScriptUnmatchedHandler,
 	TypeScriptModuleMatchResultAdapterProtocol,
 } from "src/type_script_module_match_adapter_protocols";
-import type { TypeScriptModuleMatchState } from "src/parser/type_script_ast/types";
 
 /** Responsibilities: _module match state_, _result visitor dispatch_. **/
 export class TypeScriptModuleMatchResult<Value> implements TypeScriptModuleMatchResultAdapterProtocol<Value> {

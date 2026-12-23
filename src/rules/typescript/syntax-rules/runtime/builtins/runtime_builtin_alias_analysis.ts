@@ -1,11 +1,11 @@
 import { TYPESCRIPT_PROTOTYPE_NAME } from "src/constants";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	RuntimeBuiltinAliasAnalysisContract,
 	RuntimeBuiltinAliasDeclarationContext,
 } from "src/rules/typescript/syntax-rules/runtime/builtins/types";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { RuntimeAliasScopeContract, TypeScriptProxyExpressionsContract } from "src/typescript_analysis_protocols";
 import { NodeFlags, SyntaxKind } from "typescript";
 import type ts from "typescript";
@@ -53,10 +53,7 @@ export class RuntimeBuiltinAliasAnalysis implements RuntimeBuiltinAliasAnalysisC
 	/** Responsibilities: _declaration alias name_. **/
 	private mutable_alias_name(context: RuntimeBuiltinAliasDeclarationContext): string {
 		const declaration = context.declaration;
-		if (
-			(context.declaration_list.flags & NodeFlags.Let) === 0 ||
-			!this.mutable_alias(declaration, context.usage)
-		) {
+		if ((context.declaration_list.flags & NodeFlags.Let) === 0 || !this.mutable_alias(declaration, context.usage)) {
 			return "";
 		}
 		return declaration.name.getText();

@@ -1,8 +1,8 @@
 import type { TypeScriptPropertyInstanceFilesContract } from "src/model/protocols";
 import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
 import type { TypeScriptPropertyInstanceFileEntryOptions } from "src/parser/references/identity/properties/protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TypeScriptPropertyInstanceFileEntry } from "src/parser/references/identity/properties/type_script_property_instance_file_entry";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptPropertySide } from "src/types";
 import type ts from "typescript";
 

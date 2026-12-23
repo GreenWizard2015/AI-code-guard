@@ -14,8 +14,8 @@ export class TypeScriptTestFrameworkNames {
 	private visit_variable_statements(visit: CallableVariableStatementVisit): void {
 		const walk = (node: ts.Node): void => {
 			this._typescript.member_declaration.variable_statement(node).visit(
-				 (statement) => visit(statement),
-				 () => undefined,
+				(statement) => visit(statement),
+				() => undefined,
 			);
 			this._typescript.traversal.for_each_child(node, walk);
 		};
@@ -26,8 +26,8 @@ export class TypeScriptTestFrameworkNames {
 	private append_import_aliases(): void {
 		for (const statement of this._source_file.statements) {
 			this._typescript.module_import.import_declaration(statement).visit(
-				 (declaration) => this.append_import_declaration(declaration),
-				 () => undefined,
+				(declaration) => this.append_import_declaration(declaration),
+				() => undefined,
 			);
 		}
 	}
@@ -35,7 +35,7 @@ export class TypeScriptTestFrameworkNames {
 	/** Responsibilities: _named Jest import aliases_. **/
 	private append_import_declaration(statement: ts.ImportDeclaration): void {
 		this._typescript.syntax.string_literal(statement.moduleSpecifier).visit(
-			 (specifier) => {
+			(specifier) => {
 				if (specifier.text !== JEST_GLOBALS_MODULE) {
 					return;
 				}
@@ -44,11 +44,11 @@ export class TypeScriptTestFrameworkNames {
 					return;
 				}
 				this._typescript.module_import.named_imports(import_clause.namedBindings).visit(
-					 (named_imports) => this.append_named_imports(named_imports),
-					 () => undefined,
+					(named_imports) => this.append_named_imports(named_imports),
+					() => undefined,
 				);
 			},
-			 () => undefined,
+			() => undefined,
 		);
 	}
 
@@ -84,12 +84,12 @@ export class TypeScriptTestFrameworkNames {
 			return;
 		}
 		this._typescript.declaration_structure.object_binding_pattern(require_binding.name).visit(
-			 (binding_pattern) => {
+			(binding_pattern) => {
 				for (const element of binding_pattern.elements) {
 					this.append_required_alias(element);
 				}
 			},
-			 () => undefined,
+			() => undefined,
 		);
 	}
 
@@ -100,17 +100,17 @@ export class TypeScriptTestFrameworkNames {
 			return;
 		}
 		this._typescript.syntax.identifier(element.name).visit(
-			 (binding_name) => {
+			(binding_name) => {
 				this._typescript.syntax.identifier(property_name).visit(
-					 (property_identifier) => {
+					(property_identifier) => {
 						if (this.contains(property_identifier.text)) {
 							this._names.add(binding_name.text);
 						}
 					},
-					 () => undefined,
+					() => undefined,
 				);
 			},
-			 () => undefined,
+			() => undefined,
 		);
 	}
 
@@ -133,10 +133,11 @@ export class TypeScriptTestFrameworkNames {
 			return false;
 		}
 		return this._typescript.expression_construction.call_expression(initializer).visit(
-			(call) => this._typescript.syntax.identifier(call.expression).visit(
-				(callee) => callee.text === "require" && this.required_jest_module(call),
-				() => false,
-			),
+			(call) =>
+				this._typescript.syntax.identifier(call.expression).visit(
+					(callee) => callee.text === "require" && this.required_jest_module(call),
+					() => false,
+				),
 			() => false,
 		);
 	}
@@ -150,11 +151,11 @@ export class TypeScriptTestFrameworkNames {
 					continue;
 				}
 				this._typescript.syntax.identifier(declaration.name).visit(
-					 (name) => {
+					(name) => {
 						this._names.add(name.text);
 						changed = true;
 					},
-					 () => undefined,
+					() => undefined,
 				);
 			}
 		});
@@ -168,12 +169,12 @@ export class TypeScriptTestFrameworkNames {
 			return false;
 		}
 		return this._typescript.syntax.identifier(declaration.name).visit(
-			 (name) =>
+			(name) =>
 				this._typescript.syntax.identifier(initializer).visit(
-					 (initializer) => !this._names.has(name.text) && this._names.has(initializer.text),
-					 () => false,
+					(initializer) => !this._names.has(name.text) && this._names.has(initializer.text),
+					() => false,
 				),
-			 () => false,
+			() => false,
 		);
 	}
 

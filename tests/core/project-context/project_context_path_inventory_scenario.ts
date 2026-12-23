@@ -1,10 +1,10 @@
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import type { LintProjectContextSnapshot } from "src/core/project-context/types";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
+import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { ProjectContextPathInventoryScenarioDependencies } from "tests/core/project-context/types";
 
 /** Responsibilities: _project context snapshot inputs_, _snapshot mutation scenarios_. **/

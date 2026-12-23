@@ -1,6 +1,6 @@
-import ts from "typescript";
 import type { TypeScriptSourceFileCacheAdapterProtocol } from "src/core/context/type_script_source_file_cache_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _TypeScript source selection_, _parsed source file reuse_. **/
 export class TypeScriptSourceFiles {

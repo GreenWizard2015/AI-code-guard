@@ -1,12 +1,12 @@
-import { FoundObjectLookup } from "src/parser/found_object_lookup";
-import { MissingObjectLookup } from "src/parser/missing_object_lookup";
-import type { ObjectLookupContract } from "src/parser/types";
 import type {
 	ProcessHelperArgumentsDependencies,
 	ProcessHelperPathContract,
 	ProcessObjectLookupContract,
 	ProcessReceiverArgumentPathQuery,
 } from "src/parser/analysis/module-resolution/protocols";
+import { FoundObjectLookup } from "src/parser/found_object_lookup";
+import { MissingObjectLookup } from "src/parser/missing_object_lookup";
+import type { ObjectLookupContract } from "src/parser/types";
 import type {
 	CallableProcessReceiver,
 	HelperProcessArgumentQuery,

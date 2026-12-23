@@ -1,6 +1,6 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
 import type { TaskFileSelection, TaskViolationVisibility } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TaskFileSelectorContract } from "src/task_protocols";
 import type { TaskFileSelectionRequest } from "src/task_selection_types";

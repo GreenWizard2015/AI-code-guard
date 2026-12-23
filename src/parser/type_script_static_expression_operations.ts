@@ -123,17 +123,23 @@ export class TypeScriptStaticExpressionOperations implements TypeScriptStaticExp
 	}
 
 	/** Responsibilities: _variable declaration syntax classification_. **/
-	public variable_declaration(candidate_declaration: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.VariableDeclaration> {
+	public variable_declaration(
+		candidate_declaration: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.VariableDeclaration> {
 		return this._members.variable_declaration(candidate_declaration);
 	}
 
 	/** Responsibilities: _binary expression syntax classification_. **/
-	public binary_expression(candidate_expression: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.BinaryExpression> {
+	public binary_expression(
+		candidate_expression: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.BinaryExpression> {
 		return this._expressions.binary_expression(candidate_expression);
 	}
 
 	/** Responsibilities: _callable syntax classification_. **/
-	public function_like(candidate_callable: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.SignatureDeclaration> {
+	public function_like(
+		candidate_callable: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.SignatureDeclaration> {
 		return this._callables.function_like(candidate_callable);
 	}
 }

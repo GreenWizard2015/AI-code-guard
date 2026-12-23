@@ -1,18 +1,16 @@
 import { NODE_MODULE_CONTRACT } from "src/constants";
+import type { TypeScriptCreateRequireLoaderAliasIndexContract } from "src/parser/analysis/module-resolution/protocols";
 import type {
 	LoaderNameQuery,
 	LoaderNameTraversal,
 	LoaderNamesBySource,
 } from "src/parser/analysis/module-resolution/types";
-import type { FactoryCreatedLoaderQuery } from "src/type_script_create_require_import_collector_types";
 import type { TypeScriptCreateRequireLoaderAliasIndexOptions } from "src/parser/analysis/module-resolution/types";
-import type { TypeScriptCreateRequireLoaderAliasIndexContract } from "src/parser/analysis/module-resolution/protocols";
-import type { LoaderBindings } from "src/worker_types";
-import type {
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { FactoryCreatedLoaderQuery } from "src/type_script_create_require_import_collector_types";
+import type { LoaderBindings } from "src/worker_types";
+import type ts from "typescript";
 
 /** Responsibilities: _createRequire loader alias inventory_, _source-scoped name cache_. **/
 export class TypeScriptCreateRequireLoaderAliasIndex implements TypeScriptCreateRequireLoaderAliasIndexContract {

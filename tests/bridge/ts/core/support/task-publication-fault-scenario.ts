@@ -1,6 +1,6 @@
 import { basename, dirname, join } from "node:path";
 import type { TaskBatchReplacementOptions, TaskWorkspaceDocument } from "src/task_types";
-import { TaskPublicationFaultIO } from "tests/bridge/ts/core/support/task-publication-fault-io";
+import type { TaskPublicationFaultIO } from "tests/bridge/ts/core/support/task-publication-fault-io";
 
 /** Responsibilities: _publication test setup_, _transaction state observation_. **/
 export class TaskPublicationFaultScenario {

@@ -1,13 +1,13 @@
+import { TestFixtureCallbackUsage } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/production-usage/test_fixture_callback_usage";
 import type {
 	JestProductionBehaviorAstAdapters,
 	ProductionImportIndexContract,
 	TestCallbackContext,
 	TestFixtureCallbackUsageContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/production-usage/types";
-import { TestFixtureCallbackUsage } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/production-usage/test_fixture_callback_usage";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _production call classification_, _production behavior traversal_. **/

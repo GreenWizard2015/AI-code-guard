@@ -1,8 +1,8 @@
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
+import type { LintStageTimer } from "src/lint_stage_timer";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract, PythonAstWorkerSessionContract } from "src/python_protocols";
-import type { LintStageTimer } from "src/lint_stage_timer";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonAstCacheConsumerFixture } from "tests/bridge/ts/core/python-ast-cache-consumer-fixture";
 import { PythonAstWorkerLeaseFixture } from "tests/bridge/ts/core/python_ast_worker_lease_fixture";

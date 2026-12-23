@@ -103,9 +103,8 @@ export class DictionaryImportIndex {
 		module_resolver: TypeScriptModuleExportsContract,
 	): string {
 		return this._typescript.module_analysis.string_specifier_import(statement).visit(
-			 (import_data) =>
-				module_resolver.module_symbol(source_file.fileName, import_data.module_specifier().text),
-			 () => "",
+			(import_data) => module_resolver.module_symbol(source_file.fileName, import_data.module_specifier().text),
+			() => "",
 		);
 	}
 
@@ -143,7 +142,7 @@ export class DictionaryImportIndex {
 	public append_import_declaration(collection: ImportDeclarationCollection): void {
 		const statement = collection.statement;
 		this._typescript.module_analysis.string_specifier_import(statement).visit(
-			 (import_data) => {
+			(import_data) => {
 				const import_clause = import_data.declaration().importClause;
 				if (import_clause === undefined) {
 					return;
@@ -153,11 +152,11 @@ export class DictionaryImportIndex {
 					return;
 				}
 				this._typescript.module_import.named_imports(named_bindings).visit(
-					 (bindings) => this.append_resolved_bindings(collection, bindings),
-					 () => undefined,
+					(bindings) => this.append_resolved_bindings(collection, bindings),
+					() => undefined,
 				);
 			},
-			 () => undefined,
+			() => undefined,
 		);
 	}
 

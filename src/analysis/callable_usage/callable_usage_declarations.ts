@@ -1,10 +1,10 @@
+import type { CallableUsageDeclarationsContract } from "src/contracts/protocols/global_analysis_protocols";
 import type {
 	CallableUsageFile,
 	ClassCandidatesContract,
 	MatcherClassIndexes,
 	TypeCandidatesContract,
 } from "src/contracts/types/callable_usage_types";
-import type { CallableUsageDeclarationsContract } from "src/contracts/protocols/global_analysis_protocols";
 import type { AstTypeMemberRecord } from "src/types";
 import type { AstClassNode } from "src/types";
 
@@ -102,5 +102,4 @@ export class CallableUsageDeclarations implements CallableUsageDeclarationsContr
 			this.append_class_candidate(`${file.file}::${class_node.identity.name}`, class_node);
 		}
 	}
-
 }

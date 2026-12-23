@@ -1,11 +1,11 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, jest, test } from "@jest/globals";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
 import type { CallableDocumentationPythonProcessRunner } from "documentation_validation/types";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { PYTHON_SANDBOX_EXAMPLE } from "tests/documentation_validation/constants";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
@@ -222,11 +222,7 @@ describe("DocumentationExampleSandbox orchestration", () => {
 			signal: null,
 		}));
 
-		const sandbox = sandbox_fixture.create(
-			python_runner,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(python_runner, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output(PYTHON_SANDBOX_EXAMPLE);
 		const invocations = python_runner.mock.calls.map(([command, arguments_, options]) => ({
 			command,

@@ -1,19 +1,23 @@
-import { LintRunWorkerLifecycle } from "src/core/lint-run/lint_run_worker_lifecycle";
-import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
-import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { LintRunAnalysis } from "src/core/lint-analysis/lint_run_analysis";
 import { LintInputFileSelector } from "src/core/lint-run/lint_input_file_selector";
-import { UnusedCode } from "src/core/project-source/unused_code";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
+import { LintRunWorkerLifecycle } from "src/core/lint-run/lint_run_worker_lifecycle";
 import type {
 	LintRunConfigurationAssemblyContract,
 	LintRunConfigurationAssemblyOptions,
 	LintRunConfigurationAssemblyResult,
 } from "src/core/lint-run/types";
-import type { LintRunAnalysisServices, LintRunInputFileServices, LintRunCryptoAdapterContract } from "src/core/lint-run/types";
+import type {
+	LintRunAnalysisServices,
+	LintRunCryptoAdapterContract,
+	LintRunInputFileServices,
+} from "src/core/lint-run/types";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { UnusedCode } from "src/core/project-source/unused_code";
+import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
+import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
+import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type {
 	LintRunAnalysisContract,
 	LintRunWorkerLifecycleContract,

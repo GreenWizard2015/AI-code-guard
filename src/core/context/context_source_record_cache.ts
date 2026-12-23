@@ -1,9 +1,9 @@
 import type { ContextSourceRecordCacheContract } from "src/cache_protocols";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
-import type { NormalizedAstFile } from "src/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstDiskCacheContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _TypeScript AST retrieval_, _persistent AST cache lifecycle_. **/
 export class ContextSourceRecordCache implements ContextSourceRecordCacheContract {
@@ -12,11 +12,7 @@ export class ContextSourceRecordCache implements ContextSourceRecordCacheContrac
 	private readonly _texts: ReadonlyMap<string, string>;
 
 	/** Responsibilities: _cache construction_. **/
-	public constructor(
-		disk_cache: AstDiskCacheContract,
-		enabled: boolean,
-		texts: ReadonlyMap<string, string>,
-	) {
+	public constructor(disk_cache: AstDiskCacheContract, enabled: boolean, texts: ReadonlyMap<string, string>) {
 		this._disk_cache = disk_cache;
 		this._enabled = enabled;
 		this._texts = texts;
@@ -25,15 +21,12 @@ export class ContextSourceRecordCache implements ContextSourceRecordCacheContrac
 	/** Responsibilities: _stale cache removal_. **/
 	public clean(): void {
 		if (this._enabled) {
-		this._disk_cache.clean_to_snapshot(this._texts);
+			this._disk_cache.clean_to_snapshot(this._texts);
 		}
 	}
 
 	/** Responsibilities: _TypeScript AST cache_. **/
-	public cached_asts(
-		files: readonly string[],
-		stage_timer: LintStageTimerContract,
-	): Map<string, NormalizedAstFile> {
+	public cached_asts(files: readonly string[], stage_timer: LintStageTimerContract): Map<string, NormalizedAstFile> {
 		const cached = new Map<string, NormalizedAstFile>();
 		if (!this._enabled) {
 			return cached;

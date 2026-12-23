@@ -1,8 +1,8 @@
 import type { SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
 import type { DocumentationExampleExpectationContract } from "documentation_validation/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 
 export enum DocumentationLanguage {
 	TYPESCRIPT = "ts",

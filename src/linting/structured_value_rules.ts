@@ -1,12 +1,12 @@
-import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { StructuredValueRulesContract } from "src/runtime_protocols";
+import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _structured key resolution_, _value expression classification_. **/
 export class StructuredValueRules implements StructuredValueRulesContract {
@@ -48,7 +48,10 @@ export class StructuredValueRules implements StructuredValueRulesContract {
 	}
 
 	/** Responsibilities: _structured value rule initialization_. **/
-	public constructor(static_expression_values: StaticExpressionValuesContract, ast_adapters: TypeScriptAstAdapterDependencies) {
+	public constructor(
+		static_expression_values: StaticExpressionValuesContract,
+		ast_adapters: TypeScriptAstAdapterDependencies,
+	) {
 		this._structured_names = new Set(["structuredContent", "unwrap_tool_result"]);
 		this._static_expression_values = static_expression_values;
 		this._expression_wrappers = ast_adapters.expressions.wrappers;
@@ -67,7 +70,10 @@ export class StructuredValueRules implements StructuredValueRulesContract {
 			return key.text;
 		}
 		const template = this._expression_literals.static_template({ node: key });
-		const template_text = template.map((node) => node.text, () => undefined);
+		const template_text = template.map(
+			(node) => node.text,
+			() => undefined,
+		);
 		if (template_text !== undefined) {
 			return template_text;
 		}

@@ -34,24 +34,33 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 
 	/** Responsibilities: _pure conditional classification_. **/
 	private pure_conditional(pure_source: TypeScriptConditionalSource): boolean {
-		return this._typescript.expression_construction.binary_expression(pure_source.node).visit((node) => {
+		return this._typescript.expression_construction.binary_expression(pure_source.node).visit(
+			(node) => {
 				if (!this._conditional_parent_index.conditional_parent(node)) {
 					return false;
 				}
 				let parent = node.parent;
 				while (true) {
-					const next_parent = this._typescript.expression_shape.parenthesized_expression(parent).visit((parenthesized) => parenthesized.parent, () => parent);
+					const next_parent = this._typescript.expression_shape.parenthesized_expression(parent).visit(
+						(parenthesized) => parenthesized.parent,
+						() => parent,
+					);
 					if (next_parent === parent) {
 						break;
 					}
 					parent = next_parent;
 				}
-				const is_return = this._typescript.statement.return_statement(parent).visit(() => true, () => false);
+				const is_return = this._typescript.statement.return_statement(parent).visit(
+					() => true,
+					() => false,
+				);
 				if (is_return) {
 					return false;
 				}
 				return !this._non_boolean_analysis.contains_non_boolean(node, pure_source.source_file);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _conditional operand policy_. **/
@@ -60,49 +69,68 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 			return false;
 		}
 		const expression = value_source.node;
-		return this._typescript.expression_construction.binary_expression(expression).visit((binary_expression) =>
+		return this._typescript.expression_construction.binary_expression(expression).visit(
+			(binary_expression) =>
 				!this._assignment_value_predicates.operand_allowed(
 					binary_expression.left,
 					binary_expression.right,
 					value_source.source_file,
-				), () => false);
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _logical expression assignment context_. **/
 	private ordinary_conditional_execution(conditional_source: TypeScriptConditionalSource): boolean {
 		const branch_expression = conditional_source.node;
-		return this._typescript.expression_construction.binary_expression(branch_expression).visit((binary_expression) => {
+		return this._typescript.expression_construction.binary_expression(branch_expression).visit(
+			(binary_expression) => {
 				let parent = branch_expression.parent;
 				while (true) {
-					const next_parent = this._typescript.expression_shape.parenthesized_expression(parent).visit((parenthesized) => parenthesized.parent, () => parent);
+					const next_parent = this._typescript.expression_shape.parenthesized_expression(parent).visit(
+						(parenthesized) => parenthesized.parent,
+						() => parent,
+					);
 					if (next_parent === parent) {
 						break;
 					}
 					parent = next_parent;
 				}
-				const expression_statement = this._typescript.expression_shape.expression_statement(parent).visit(() => true, () => false);
+				const expression_statement = this._typescript.expression_shape.expression_statement(parent).visit(
+					() => true,
+					() => false,
+				);
 				if (!expression_statement && !this._conditional_parent_index.conditional_parent(binary_expression)) {
 					return this.conditional_assignment_execution(conditional_source);
 				}
 				return this.requires_explicit_branch(conditional_source);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _nullish fallback classification_. **/
 	private non_boolean_fallback(fallback_source: TypeScriptConditionalSource): boolean {
 		const { node: fallback, source_file } = fallback_source;
-		return this._typescript.expression_construction.expression(fallback).visit((expression) =>
-				this._typescript.expression_construction.binary_expression(expression).visit((binary_expression) => {
+		return this._typescript.expression_construction.expression(fallback).visit(
+			(expression) =>
+				this._typescript.expression_construction.binary_expression(expression).visit(
+					(binary_expression) => {
 						if (!this._boolean_expression.logical_operator(binary_expression)) {
 							return false;
 						}
 						return this._non_boolean_analysis.contains_non_boolean(binary_expression, source_file);
-					}, () => this._non_boolean_analysis.detects_nonboolean_call(expression, source_file)), () => false);
+					},
+					() => this._non_boolean_analysis.detects_nonboolean_call(expression, source_file),
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _conditional execution classification_. **/
 	private is_conditional_execution(execution_source: TypeScriptConditionalSource): boolean {
-		return this._typescript.expression_construction.binary_expression(execution_source.node).visit((logical_expression) => {
+		return this._typescript.expression_construction.binary_expression(execution_source.node).visit(
+			(logical_expression) => {
 				if (!this._boolean_expression.logical_operator(logical_expression)) {
 					return false;
 				}
@@ -113,13 +141,16 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 					});
 				}
 				return this.ordinary_conditional_execution(execution_source);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _conditional assignment execution_. **/
 	private conditional_assignment_execution(assignment_source: TypeScriptConditionalSource): boolean {
 		const assignment_expression = assignment_source.node;
-		return this._typescript.expression_construction.binary_expression(assignment_expression).visit((binary_expression) => {
+		return this._typescript.expression_construction.binary_expression(assignment_expression).visit(
+			(binary_expression) => {
 				if (!this._assignment_context.conditional_assignment(binary_expression)) {
 					return false;
 				}
@@ -127,13 +158,16 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 					return false;
 				}
 				return this.requires_explicit_branch(assignment_source);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _primitive type identification_. **/
 	private primitive_assignment(node: ts.ConditionalExpression): boolean {
 		const parent = node.parent;
-		return this._typescript.member_declaration.variable_declaration(parent).visit((declaration) => {
+		return this._typescript.member_declaration.variable_declaration(parent).visit(
+			(declaration) => {
 				if (declaration.initializer !== node) {
 					return false;
 				}
@@ -141,12 +175,15 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 					return false;
 				}
 				return this._primitive_type_kinds.has(declaration.type.kind);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _ternary rule classification_. **/
 	private append_ternary(candidate: ts.Node): boolean {
-		return this._typescript.expression_construction.conditional_expression(candidate).visit((conditional) => {
+		return this._typescript.expression_construction.conditional_expression(candidate).visit(
+			(conditional) => {
 				const complex_true = !this._assignment_value_predicates.primitive_expression(conditional.whenTrue);
 				const complex_false = !this._assignment_value_predicates.primitive_expression(conditional.whenFalse);
 				const complex_branch = complex_true || complex_false;
@@ -157,20 +194,28 @@ export class TypeScriptConditionalRules implements TypeScriptConditionalRulesCon
 					return false;
 				}
 				return true;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _conditional execution classification_. **/
 	private append_conditional_execution(execution_source: TypeScriptConditionalSource): boolean {
 		const { node: candidate, source_file } = execution_source;
-		return this._typescript.expression_construction.call_expression(candidate).visit((call_expression) => call_expression.questionDotToken !== undefined, () =>
-				this._typescript.expression_construction.expression(candidate).visit((expression) => {
+		return this._typescript.expression_construction.call_expression(candidate).visit(
+			(call_expression) => call_expression.questionDotToken !== undefined,
+			() =>
+				this._typescript.expression_construction.expression(candidate).visit(
+					(expression) => {
 						if (this._typescript.binding_analysis.optional_chain_access(expression)) {
 							return true;
 						}
 						const source: TypeScriptConditionalSource = { node: expression, source_file };
 						return this.is_conditional_execution(source);
-					}, () => false));
+					},
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _conditional rule composition_. **/

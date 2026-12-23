@@ -7,9 +7,9 @@ import {
 	REVIEW_PRIMARY_DOCUMENT,
 } from "src/core/support/task/constants";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ARCHITECTURE_REVIEW_INSTRUCTIONS_HEADING } from "src/core/support/task/review-agent/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskReviewDocumentationContract } from "src/task_protocols";
 
 /** Responsibilities: _review templates_, _instruction rendering_. **/
@@ -52,11 +52,7 @@ export class TaskReviewDocumentation implements TaskReviewDocumentationContract 
 	}
 
 	/** Responsibilities: _review template initialization_. **/
-	public constructor(
-		documentation_root: string,
-		io: IOContract,
-		path_adapter: NodePathAdapterProtocol,
-	) {
+	public constructor(documentation_root: string, io: IOContract, path_adapter: NodePathAdapterProtocol) {
 		this._io = io;
 		this._primary_prompt_file = path_adapter.join(documentation_root, "docs", "agent", REVIEW_PRIMARY_DOCUMENT);
 		this._common_prompt_file = path_adapter.join(documentation_root, "docs", "agent", REVIEW_COMMON_DOCUMENT);

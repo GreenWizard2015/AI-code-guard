@@ -69,7 +69,12 @@ export class TypeScriptModuleExportScope implements TypeScriptModuleExportScopeC
 		this._module_cache = options.module_cache;
 		this._typescript = options.typescript;
 		this._resolved_exports = options.module_cache.resolved_exports;
-		this._links = new TypeScriptExportLinksTable(this, options.module_resolver, options.module_cache, options.typescript);
+		this._links = new TypeScriptExportLinksTable(
+			this,
+			options.module_resolver,
+			options.module_cache,
+			options.typescript,
+		);
 		this._declarations = new TypeScriptDeclarationTable(
 			options.declaration_index,
 			this._links,

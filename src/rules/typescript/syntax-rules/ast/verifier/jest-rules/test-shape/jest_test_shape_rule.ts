@@ -1,10 +1,7 @@
 import { METRIC_KIND_FUNCTION } from "src/constants";
-import type { JestCallbackKind } from "src/types";
+import type { JestTestShapeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/types";
 import type { JestTestShapeRuleContract } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
-import type {
-	TypeScriptAstCallableDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
@@ -13,8 +10,9 @@ import type {
 	TypeScriptAstControlStatementAdapterProtocol,
 	TypeScriptAstLoopStatementAdapterProtocol,
 } from "src/type_script_ast_statement_adapter_protocols";
-import type { JestTestShapeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/types";
-import ts from "typescript";
+import type { JestCallbackKind } from "src/types";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _callback type validation_, _assertion presence detection_. **/
 export class JestTestShapeRule implements JestTestShapeRuleContract {
@@ -51,7 +49,9 @@ export class JestTestShapeRule implements JestTestShapeRuleContract {
 		let current = input_expression;
 		while (true) {
 			const child = this.unwrap_once(current);
-			if (child === current) { return current; }
+			if (child === current) {
+				return current;
+			}
 			current = child;
 		}
 	}
@@ -87,9 +87,9 @@ export class JestTestShapeRule implements JestTestShapeRuleContract {
 			return false;
 		}
 		return body.statements.some(
-				(statement) =>
-					this._control_statements.is_expression_statement(statement) &&
-					this.expect_expression(statement.expression, statement.expression),
+			(statement) =>
+				this._control_statements.is_expression_statement(statement) &&
+				this.expect_expression(statement.expression, statement.expression),
 		);
 	}
 

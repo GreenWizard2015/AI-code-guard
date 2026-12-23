@@ -5,16 +5,16 @@ import {
 } from "src/constants";
 import { ObjectIntrinsicMemberModel } from "src/linting/object_intrinsic_member_model";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { ObjectValueRulesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _Object intrinsic member model_, _Object string operation model_. **/
 export class ObjectIntrinsicModel implements ObjectValueRulesContract {
@@ -82,7 +82,12 @@ export class ObjectIntrinsicModel implements ObjectValueRulesContract {
 		this._expression_shapes = ast_adapters.expressions.shape;
 		this._object_method_name = TYPESCRIPT_OBJECT_OWN_PROPERTY_METHOD;
 		this._string_conversion_name = TYPESCRIPT_OBJECT_STRING_METHOD;
-		this._object_aliases = new TypeScriptExpressionAliases("Object", declaration_index, expression_names, ast_adapters.expressions);
+		this._object_aliases = new TypeScriptExpressionAliases(
+			"Object",
+			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
+		);
 		this._object_member_aliases = new TypeScriptMemberAliases(
 			"Object",
 			(expression, node) => this._static_expression_values.value(expression, node),

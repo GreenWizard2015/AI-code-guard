@@ -1,14 +1,14 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { RuleContextContract } from "src/linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestBindingIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_binding_index";
 import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition";
-import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest source test rules_, _test module contracts_. **/
 export class TypeScriptFileJestRules implements ASTSourceRuleContract {

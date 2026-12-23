@@ -27,7 +27,10 @@ export class TypeScriptFileNestedDeclarationRules implements ASTSourceRuleContra
 	private has_ancestor_scope(node: ts.Node, checks: readonly CallableAstScopePredicate[]): boolean {
 		let ancestor = node.parent;
 		while (ancestor !== undefined) {
-			const is_source_file = this._typescript.syntax.source_file(ancestor).visit(() => true, () => false);
+			const is_source_file = this._typescript.syntax.source_file(ancestor).visit(
+				() => true,
+				() => false,
+			);
 			if (is_source_file) {
 				return false;
 			}
@@ -62,49 +65,103 @@ export class TypeScriptFileNestedDeclarationRules implements ASTSourceRuleContra
 		this._typescript = typescript;
 		this._class_scope_checks = [
 			(node) =>
-				this._typescript.declaration_structure.class_like(node).visit(() => true, () => false),
+				this._typescript.declaration_structure.class_like(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.callable_declaration.function_like(node).visit(() => true, () => false),
+				this._typescript.callable_declaration.function_like(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.statement.block(node).visit(() => true, () => false),
+				this._typescript.statement.block(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_shape.object_literal_expression(node).visit(() => true, () => false),
+				this._typescript.expression_shape.object_literal_expression(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_construction.array_literal_expression(node).visit(() => true, () => false),
+				this._typescript.expression_construction.array_literal_expression(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_shape.property_assignment(node).visit(() => true, () => false),
+				this._typescript.expression_shape.property_assignment(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_construction.conditional_expression(node).visit(() => true, () => false),
+				this._typescript.expression_construction.conditional_expression(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) => node.kind === ts.SyntaxKind.CaseBlock,
 		];
 		this._type_scope_checks = [
 			(node) =>
-				this._typescript.callable_declaration.function_like(node).visit(() => true, () => false),
+				this._typescript.callable_declaration.function_like(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.declaration_structure.class_like(node).visit(() => true, () => false),
+				this._typescript.declaration_structure.class_like(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.statement.module_block(node).visit(() => true, () => false),
+				this._typescript.statement.module_block(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.statement.block(node).visit(() => true, () => false),
+				this._typescript.statement.block(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_shape.object_literal_expression(node).visit(() => true, () => false),
+				this._typescript.expression_shape.object_literal_expression(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.expression_construction.array_literal_expression(node).visit(() => true, () => false),
+				this._typescript.expression_construction.array_literal_expression(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) => node.kind === ts.SyntaxKind.CaseBlock,
 		];
 		this._class_declaration_checks = [
 			(node) =>
-				this._typescript.declaration_structure.class_declaration(node).visit(() => true, () => false),
+				this._typescript.declaration_structure.class_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.declaration_structure.class_expression(node).visit(() => true, () => false),
+				this._typescript.declaration_structure.class_expression(node).visit(
+					() => true,
+					() => false,
+				),
 		];
 		this._type_declaration_checks = [
 			(node) =>
-				this._typescript.member_declaration.type_alias_declaration(node).visit(() => true, () => false),
+				this._typescript.member_declaration.type_alias_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.callable_declaration.interface_declaration(node).visit(() => true, () => false),
+				this._typescript.callable_declaration.interface_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 			(node) =>
-				this._typescript.declaration_structure.enum_declaration(node).visit(() => true, () => false),
+				this._typescript.declaration_structure.enum_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 		];
 		this._nested_class_rule = new DiagnosticRule("nested-class");
 		this._nested_type_rule = new DiagnosticRule("nested-type");

@@ -1,9 +1,9 @@
+import type { ParsedFile } from "src/analysis/metrics/types";
 import type {
 	CallableConcreteDescendantIndexContract,
 	CallableSourceIdentityGraphContract,
 	CallableSymbolIndexContract,
 } from "src/analysis_protocols";
-import type { ParsedFile } from "src/analysis/metrics/types";
 import type { StringReadonlySetMap, StringSetMap } from "src/analysis_types";
 import type { AstClassNode } from "src/types";
 import type { CallableOwnershipRequest } from "src/types";

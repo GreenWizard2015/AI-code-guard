@@ -1,5 +1,5 @@
-import type { NormalizedAstFile } from "src/types";
 import type { AstCacheEntryContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _missing AST ownership_, _cache miss language rejection_. **/
 export class AstCacheMiss implements AstCacheEntryContract {

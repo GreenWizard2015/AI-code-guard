@@ -22,7 +22,12 @@ describe("concrete Python type boundaries", () => {
 		const path_adapter = new NodePathAdapter();
 		const python_ast_data = new PythonAstData({
 			worker: test_fixture.worker(),
-			analysis_identity: new ProjectAnalysisIdentity(test_fixture.file_io(), crypto_adapter, path_adapter, PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				test_fixture.file_io(),
+				crypto_adapter,
+				path_adapter,
+				PROJECT_ROOT,
+			),
 			default_stage_timer: test_fixture.stage_timer(),
 			split_batch_enabled: false,
 			file_io: test_fixture.file_io(),
@@ -69,7 +74,12 @@ describe("concrete Python type boundaries", () => {
 		const path_adapter = new NodePathAdapter();
 		const python_ast_data = new PythonAstData({
 			worker: test_fixture.worker(),
-			analysis_identity: new ProjectAnalysisIdentity(test_fixture.file_io(), crypto_adapter, path_adapter, PROJECT_ROOT),
+			analysis_identity: new ProjectAnalysisIdentity(
+				test_fixture.file_io(),
+				crypto_adapter,
+				path_adapter,
+				PROJECT_ROOT,
+			),
 			default_stage_timer: test_fixture.stage_timer(),
 			split_batch_enabled: false,
 			file_io: test_fixture.file_io(),

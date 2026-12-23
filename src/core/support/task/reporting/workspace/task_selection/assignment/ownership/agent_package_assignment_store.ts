@@ -1,5 +1,4 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AGENT_PACKAGE_OWNED_PATHS_HEADING,
 	AGENT_PACKAGE_PRODUCTION_PATHS_HEADING,
@@ -7,6 +6,7 @@ import {
 	AGENT_PACKAGE_TEST_PATHS_HEADING,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { AgentPackageAssignmentStoreContract, AgentPackagePreviousAssignment } from "src/task_selection_types";
 
 /** Responsibilities: _package assignment recovery_, _ownership manifest persistence_. **/

@@ -1,7 +1,7 @@
 import { IGNORED_DIRECTORIES, PROJECT_PREFIXES, SOURCE_EXTENSIONS } from "src/constants";
 import type { ProjectContextState } from "src/model_types";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _project source discovery_, _context source selection_. **/
 export class ProjectSourceFileDiscovery {

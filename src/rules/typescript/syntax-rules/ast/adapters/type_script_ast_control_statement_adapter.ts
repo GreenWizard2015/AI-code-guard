@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _branch statements_, _control statements_. **/
 export class TypeScriptAstControlStatementAdapter implements TypeScriptAstControlStatementAdapterProtocol {

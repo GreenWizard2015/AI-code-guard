@@ -1,15 +1,14 @@
-import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { spawn, spawnSync } from "node:child_process";
-import { ClassFieldFiles, ImportedFunction, NormalizedAstFile } from "src/types";
 import type { StringSetMap } from "src/analysis_types";
-import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
+import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ClassFieldFiles, ImportedFunction, NormalizedAstFile } from "src/types";
 
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { RULE_IDS } from "src/linting/constants";
-import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type {
 	FieldContext,
@@ -19,11 +18,12 @@ import type {
 } from "src/model/python_field_types";
 import type { ClassField, PythonClassFieldReference } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { PythonImportResolution } from "src/rules/python/python_import_resolution";
 import type { LintSourceRecordData } from "src/source_types";
 import type { PythonProjectImportContext } from "src/source_types";
+import type { AstClassNode } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _Python class-field imports_, _function ownership_. **/
 export class PythonFields {
@@ -176,7 +176,11 @@ export class PythonFields {
 	}
 
 	/** Responsibilities: _Python import context_. **/
-	public constructor(import_context: PythonProjectImportContext, path_adapter: NodePathAdapterProtocol, reporting_root: string) {
+	public constructor(
+		import_context: PythonProjectImportContext,
+		path_adapter: NodePathAdapterProtocol,
+		reporting_root: string,
+	) {
 		this._field_rule = RULE_IDS.class_field_import;
 		this._import_context = import_context;
 		this._path_adapter = path_adapter;

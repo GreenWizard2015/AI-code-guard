@@ -1,5 +1,5 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TestTargetDeclarationPath } from "src/linting/orchestration/runtime/test-targets/paths/test_target_declaration_path";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TestFileOrganizationPathContract, TestTargetFileMatchContract } from "src/testing_protocols";
 
 /** Responsibilities: _test file target matching_, _package root comparison_. **/

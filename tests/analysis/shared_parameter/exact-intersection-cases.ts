@@ -1,5 +1,5 @@
 import type { AnalyzedParameter } from "src/analysis/metrics/types";
-import { TestDataFactory } from "tests/core/test-data-factory";
+import type { TestDataFactory } from "tests/core/test-data-factory";
 
 /** Responsibilities: _overlapping parameter construction_, _intersection scenario access_. **/
 export class ExactIntersectionCases {

@@ -1,9 +1,9 @@
-import type { LintExecutionCacheContract } from "src/cache_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import type { LintExecutionCacheContract } from "src/cache_protocols";
+import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { IOContract } from "src/io/protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";

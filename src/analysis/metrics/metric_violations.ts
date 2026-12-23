@@ -1,9 +1,20 @@
-import { METRIC_KIND_CLASS_METHODS, METRIC_KIND_CLASS_SIZE, METRIC_KIND_FUNCTION, METRIC_KIND_LONG_FUNCTION, METRIC_KIND_LONG_METHOD, METRIC_KIND_METHOD, METRIC_KIND_SHORT_CLASS, METRIC_KIND_SHORT_FUNCTION, METRIC_KIND_SHORT_METHOD, METRIC_RULE_IDS, } from "src/constants";
+import {
+	METRIC_KIND_CLASS_METHODS,
+	METRIC_KIND_CLASS_SIZE,
+	METRIC_KIND_FUNCTION,
+	METRIC_KIND_LONG_FUNCTION,
+	METRIC_KIND_LONG_METHOD,
+	METRIC_KIND_METHOD,
+	METRIC_KIND_SHORT_CLASS,
+	METRIC_KIND_SHORT_FUNCTION,
+	METRIC_KIND_SHORT_METHOD,
+	METRIC_RULE_IDS,
+} from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { MetricViolationsContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 import type { LineDepth } from "src/types";
 import type { MetricViolationKind } from "src/types";

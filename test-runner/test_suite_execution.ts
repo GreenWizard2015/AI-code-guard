@@ -1,6 +1,5 @@
 import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { CommandRunnerContract, TestExecutionRequest, TestRunnerOutput } from "test-runner/types";
 import {
 	END_TO_END_TEST_DIRECTORY,
 	JEST_EXECUTABLE,
@@ -12,6 +11,7 @@ import {
 	PYTHON_EXECUTABLE,
 	PYTHON_TEST_DIRECTORY,
 } from "test-runner/constants";
+import type { CommandRunnerContract, TestExecutionRequest, TestRunnerOutput } from "test-runner/types";
 
 /** Responsibilities: _Python suite execution_, _TypeScript suite execution_. **/
 export class TestSuiteExecution {

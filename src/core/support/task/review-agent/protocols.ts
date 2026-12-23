@@ -2,8 +2,12 @@ import type { SpawnOptions, SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns
 import type { Readable } from "node:stream";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessGroupReference } from "src/analysis_protocols";
+import type { RawHookPayload } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
 import type { HookDecision, HookPayload } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskReviewAgentContract } from "src/task_protocols";
 import type { ReviewAgentDialogueExecution, ReviewStageDefinition, TaskReviewRunResult } from "src/task_review_types";
 import type {
 	ReviewAgentExecutionResult,
@@ -15,10 +19,6 @@ import type {
 	ReviewAgentRunRequest,
 	ReviewAgentSelection,
 } from "src/task_review_types";
-import type { RawHookPayload } from "src/core/support/task/review-agent/types";
-import type { TaskReviewAgentContract } from "src/task_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review-agent process dependencies_. **/
 export type ReviewAgentProcessOptions = {

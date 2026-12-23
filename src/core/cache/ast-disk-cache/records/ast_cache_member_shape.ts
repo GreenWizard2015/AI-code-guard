@@ -1,8 +1,8 @@
-import type { NormalizedAstSource } from "src/types";
 import type { AstCacheAst, AstCacheAstModuleMetadata, AstCacheAstReferences } from "src/cache_types";
+import type { AstCacheRecord } from "src/model_types";
+import type { NormalizedAstSource } from "src/types";
 import type { NormalizedAstControlFlow } from "src/types";
 import type { AstTypeMemberSerialized, AstTypeMemberSerializedGroup } from "src/types";
-import type { AstCacheRecord } from "src/model_types";
 
 /** Responsibilities: _cache record shape_, _type member integrity_. **/
 export class AstCacheMemberShape {

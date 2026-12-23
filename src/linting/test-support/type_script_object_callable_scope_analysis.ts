@@ -5,18 +5,18 @@ import type {
 	TypeScriptObjectCallableScopeAnalysisOptions,
 } from "src/linting/test-support/protocols";
 import { TypeScriptCallableTypeBindings } from "src/linting/test-support/type_script_callable_type_bindings";
-import { TypeScriptTypedCallableBindings } from "src/parser/typescript-aliases/callables/type_script_typed_callable_bindings";
-import type {
-	TypeScriptCallableTypePropertiesContract,
-	TypeScriptExpressionAliasesContract,
-	TypeScriptTypedCallableBindingsContract,
-} from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptIdentifierAliasQuery,
 	TypeScriptInstanceAliasQuery,
 	TypeScriptObjectAliasQuery,
 	TypeScriptObjectCallableScopeAstAdapters,
 } from "src/linting/test-support/types";
+import { TypeScriptTypedCallableBindings } from "src/parser/typescript-aliases/callables/type_script_typed_callable_bindings";
+import type {
+	TypeScriptCallableTypePropertiesContract,
+	TypeScriptExpressionAliasesContract,
+	TypeScriptTypedCallableBindingsContract,
+} from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _typed scope state_, _callable alias propagation_. **/
@@ -124,10 +124,7 @@ export class TypeScriptObjectCallableScopeAnalysis implements TypeScriptObjectCa
 		if (shape.is_identifier(current)) {
 			return this.append_object_properties(binding, current.text);
 		}
-		if (
-			!shape.is_new_expression(current) ||
-			!shape.is_identifier(current.expression)
-		) {
+		if (!shape.is_new_expression(current) || !shape.is_identifier(current.expression)) {
 			return false;
 		}
 		return this.append_object_properties(binding, current.expression.text);
@@ -154,10 +151,7 @@ export class TypeScriptObjectCallableScopeAnalysis implements TypeScriptObjectCa
 	private append_node(node: ts.Node): boolean {
 		const { members, callables } = this._ast_adapters.declarations;
 		let changed = this._contract_bindings.append(node);
-		if (
-			members.is_variable_declaration(node) &&
-			this.append_variable(node)
-		) {
+		if (members.is_variable_declaration(node) && this.append_variable(node)) {
 			changed = true;
 		}
 		if (node !== this._root && callables.is_function_like(node)) {
@@ -187,11 +181,9 @@ export class TypeScriptObjectCallableScopeAnalysis implements TypeScriptObjectCa
 			options.ast_adapters,
 			true,
 		);
-		this._contract_bindings = new TypeScriptCallableTypeBindings(
-			this._interfaces,
-			this._typed_callable_bindings,
-			{ declarations: options.ast_adapters.declarations },
-		);
+		this._contract_bindings = new TypeScriptCallableTypeBindings(this._interfaces, this._typed_callable_bindings, {
+			declarations: options.ast_adapters.declarations,
+		});
 	}
 
 	/** Responsibilities: _typed object scope pass_. **/

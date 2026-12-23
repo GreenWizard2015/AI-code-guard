@@ -1,10 +1,10 @@
 import { AstModel } from "src/core/ast_model";
-import { PythonAstData } from "src/core/python-ast/python_ast_data";
-import { LintStageTimer } from "src/lint_stage_timer";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectContextAdapters } from "src/core/context/types";
+import { PythonAstData } from "src/core/python-ast/python_ast_data";
+import type { LintStageTimer } from "src/lint_stage_timer";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonCacheWorker } from "tests/bridge/ts/core/python-cache-worker";
 
 /** Responsibilities: _cache consumer scenario_, _environment restoration_. **/

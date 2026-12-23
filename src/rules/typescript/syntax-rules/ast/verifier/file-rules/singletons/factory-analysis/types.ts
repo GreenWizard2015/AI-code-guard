@@ -83,6 +83,12 @@ export type NestedPropertyContext = {
 	readonly object_binding: ts.ObjectBindingPattern;
 };
 
+/** Responsibilities: _nested object property lookup_. **/
+export type NestedObjectPropertyRequest = {
+	readonly property: ts.ObjectLiteralElementLike;
+	readonly context: NestedPropertyContext;
+};
+
 /** Responsibilities: _spread property traversal context_. **/
 export type SpreadPropertyContext = {
 	readonly property_name: string;

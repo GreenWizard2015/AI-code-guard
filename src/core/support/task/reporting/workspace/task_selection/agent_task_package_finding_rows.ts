@@ -20,15 +20,18 @@ export class AgentTaskPackageFindingRows {
 		if (first_violation.done) {
 			return "";
 		}
-		const section = new TaskIssueRuleSection({
-			root: this._context.root,
-			rule_id,
-			first: first_violation.value,
-			violations: rule_violations,
-			documents: this._context.documents,
-			file_io: this._context.file_io,
-			boundary_failures: this._context.boundary_failures,
-		}, this._context.path_adapter);
+		const section = new TaskIssueRuleSection(
+			{
+				root: this._context.root,
+				rule_id,
+				first: first_violation.value,
+				violations: rule_violations,
+				documents: this._context.documents,
+				file_io: this._context.file_io,
+				boundary_failures: this._context.boundary_failures,
+			},
+			this._context.path_adapter,
+		);
 		return section.format();
 	}
 

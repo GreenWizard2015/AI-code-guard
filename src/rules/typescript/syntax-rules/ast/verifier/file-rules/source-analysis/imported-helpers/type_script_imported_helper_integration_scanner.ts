@@ -74,7 +74,8 @@ export class TypeScriptImportedHelperIntegrationScanner {
 				process_required_names: process_names,
 				helper_source_for: (request) => this._factory_analysis.helper_source_for(request),
 				factory_returns_helper: (request) => this._factory_analysis.factory_returns_helper(request),
-				process_argument: (argument, call) => this._global_process.contains_process({ expression: argument, location: call }),
+				process_argument: (argument, call) =>
+					this._global_process.contains_process({ expression: argument, location: call }),
 			},
 			this._typescript,
 		);

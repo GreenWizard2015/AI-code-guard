@@ -1,6 +1,6 @@
-import type { CompositionModelOptions } from "src/linting/composition/types";
-import { CompositionModel } from "src/linting/composition/composition_model";
 import type { CompositionModelContract } from "src/contracts/protocols/composition_protocols";
+import { CompositionModel } from "src/linting/composition/composition_model";
+import type { CompositionModelOptions } from "src/linting/composition/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _composition test options_, _AST dependency binding_. **/

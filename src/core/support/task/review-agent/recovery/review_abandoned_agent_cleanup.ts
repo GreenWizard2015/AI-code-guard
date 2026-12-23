@@ -1,10 +1,10 @@
 import type { ProcessSignalContract } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { REVIEW_AGENT_DIRECTORY } from "src/core/support/task/review-agent/constants";
 import type { ReviewAbandonedAgentCleanupContract } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import type { FileEntry, IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _abandoned review-agent discovery_, _stale process termination_. **/
 export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupContract {
@@ -45,7 +45,9 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 			ownership_token: "",
 			path_adapter: this._path_adapter,
 		});
-		const stored = reader.stored_identity(this._file_io.file(this._path_adapter.join(directory, entry.name)).file_text());
+		const stored = reader.stored_identity(
+			this._file_io.file(this._path_adapter.join(directory, entry.name)).file_text(),
+		);
 		if (stored.serialized().length === 0) {
 			return false;
 		}
@@ -68,7 +70,11 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 	}
 
 	/** Responsibilities: _cleanup dependency initialization_. **/
-	public constructor(file_io: IOContract, process_signal: ProcessSignalContract, path_adapter: NodePathAdapterProtocol) {
+	public constructor(
+		file_io: IOContract,
+		process_signal: ProcessSignalContract,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._file_io = file_io;
 		this._process_signal = process_signal;
 		this._path_adapter = path_adapter;

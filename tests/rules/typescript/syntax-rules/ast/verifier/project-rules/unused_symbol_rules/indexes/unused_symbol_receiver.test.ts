@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("unused symbol receiver type lookup", () => {

@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("additional class metrics rules", () => {
 	test("detects TypeScript dictionary returns, nested classes, and procedural names", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"dictionary.ts": [
 					"type ProfileData = { name: string; serialize(): string; };",
@@ -49,9 +61,7 @@ describe("additional class metrics rules", () => {
 			dictionary_returns: violations.filter((item) => item.rule_id() === "typescript-dictionary-return").length,
 			nested_classes: violations.filter((item) => item.rule_id() === "nested-class").length,
 			procedural_names: Object.fromEntries(
-				violations
-					.filter((item) => item.rule_id() === "procedural-class-name")
-					.map((item) => [item.message(), true]),
+				violations.filter((item) => item.rule_id() === "procedural-class-name").map((item) => [item.message(), true]),
 			),
 			json_document: violations.filter((item) => item.message() === 'class name describes a job: "JsonDocument"')
 				.length,
@@ -68,11 +78,23 @@ describe("additional class metrics rules", () => {
 	});
 
 	test("applies procedural class-name metrics consistently to Python", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"names.py": [
 					"class JsonParser:",
@@ -94,9 +116,7 @@ describe("additional class metrics rules", () => {
 
 		expect({
 			procedural_names: Object.fromEntries(
-				violations
-					.filter((item) => item.rule_id() === "procedural-class-name")
-					.map((item) => [item.message(), true]),
+				violations.filter((item) => item.rule_id() === "procedural-class-name").map((item) => [item.message(), true]),
 			),
 			json_document: violations.filter((item) => item.message() === 'class name describes a job: "JsonDocument"')
 				.length,

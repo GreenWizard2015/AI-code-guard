@@ -1,10 +1,10 @@
+import { TypeScriptJsonConfigurationTextVisitor } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_json_configuration_text_visitor";
 import type {
 	CallableConfigurationTextCapture,
 	CallableTypeScriptConfigFileReader,
 	TypeScriptConfigReadVisitorContract,
 	TypeScriptModuleJsonConfigurationAdapterProtocol,
 } from "src/type_script_config_adapter_protocols";
-import { TypeScriptJsonConfigurationTextVisitor } from "src/parser/type_script_ast/compiler_operations/module_adapters/type_script_json_configuration_text_visitor";
 import ts from "typescript";
 
 /** Responsibilities: _JSON configuration loading_, _JSON source construction_, _command-line interpretation_. **/

@@ -39,8 +39,8 @@ export class TypeScriptCallableOperatorAnalysis implements TypeScriptCallableOpe
 						return this._static_expression_values.value(argument, owner_node);
 					},
 					() => "",
-					),
-			);
+				),
+		);
 	}
 
 	/** Responsibilities: _project function matching_. **/
@@ -56,10 +56,9 @@ export class TypeScriptCallableOperatorAnalysis implements TypeScriptCallableOpe
 					(element_access) => this.member_name(element_access, typeof_expression).length > 0,
 					() =>
 						this._typescript.syntax.identifier(expression).visit(
-							(identifier) =>
-								this._member_aliases.member({ expression: identifier, node: typeof_expression }),
+							(identifier) => this._member_aliases.member({ expression: identifier, node: typeof_expression }),
 							() => false,
-					),
+						),
 				),
 		);
 	}
@@ -142,11 +141,11 @@ export class TypeScriptCallableOperatorAnalysis implements TypeScriptCallableOpe
 											() => {
 												throw new Error("Unsupported callable feature node.");
 											},
-											),
-									),
-							),
-					),
-			);
+										),
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _prototype member matching_. **/

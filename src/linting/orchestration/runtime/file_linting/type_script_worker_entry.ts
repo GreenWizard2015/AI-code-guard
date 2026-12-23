@@ -1,3 +1,12 @@
+import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_JSX_SOURCE_KIND } from "src/constants";
+import type { NodeWorkerRuntimeAdapterProtocol } from "src/contracts/protocols/lint_runtime_protocols";
+import { NodeWorkerRuntimeAdapter } from "src/linting/orchestration/runtime/file_linting/node_worker_runtime_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import type {
+	TypeScriptSourceKind,
+	TypeScriptWorkerSourceFileAdapterProtocol,
+	TypeScriptWorkerSourceFileResult,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptWorkerBootstrapInput,
 	TypeScriptWorkerErrorDetails,
@@ -5,15 +14,6 @@ import type {
 	TypeScriptWorkerOutput,
 	TypeScriptWorkerTimer,
 } from "src/worker_types";
-import type { NodeWorkerRuntimeAdapterProtocol } from "src/contracts/protocols/lint_runtime_protocols";
-import type {
-	TypeScriptSourceKind,
-	TypeScriptWorkerSourceFileAdapterProtocol,
-	TypeScriptWorkerSourceFileResult,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodeWorkerRuntimeAdapter } from "src/linting/orchestration/runtime/file_linting/node_worker_runtime_adapter";
-import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_JSX_SOURCE_KIND } from "src/constants";
 
 /** Responsibilities: _worker job execution_, _worker IPC delivery_. **/
 export class TypeScriptWorkerEntry {

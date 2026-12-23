@@ -1,17 +1,17 @@
-import { AstClassNode } from "src/types";
-import { PythonTypeRuleCollector } from "src/linting/orchestration/runtime/python/coding_rules/collectors/python_type_rule_collector";
-import type { PythonRuleInput } from "src/linting/types";
 import { CallableMetrics } from "src/analysis/callable_metrics/callable_metrics";
 import { CallableNamingRules } from "src/analysis/callable_metrics/callable_naming_rules";
 import { ClassStructureReporter } from "src/analysis/metrics/class_structure_reporter";
-import { EMPTY_MUTATED_FIELDS } from "src/constants";
-import { SharedParameterAdapter } from "src/analysis/shared_parameter/shared_parameter_adapter";
 import type { SharedParameterTypeSource } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
+import { SharedParameterAdapter } from "src/analysis/shared_parameter/shared_parameter_adapter";
+import { EMPTY_MUTATED_FIELDS } from "src/constants";
+import { PythonTypeRuleCollector } from "src/linting/orchestration/runtime/python/coding_rules/collectors/python_type_rule_collector";
+import type { PythonRuleInput } from "src/linting/types";
 import type { PythonTypeRuleCollectorContract } from "src/python_protocols";
 import { MethodOrder } from "src/rules/method_order";
 import type { CallableNamingRulesContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _Python metrics_, _Python contracts_. **/
 export class PythonMetricRuleCollector {

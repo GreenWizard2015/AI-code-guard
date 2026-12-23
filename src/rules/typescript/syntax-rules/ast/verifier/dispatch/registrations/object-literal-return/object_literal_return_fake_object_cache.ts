@@ -2,6 +2,7 @@ import type { RuleContextContract } from "src/linting/types";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import type { ObjectLiteralReturnFakeObjectCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
@@ -9,7 +10,6 @@ import { TypeScriptRuntimeFakeObjectAssembly } from "src/rules/typescript/syntax
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { FakeObjectContract, StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,

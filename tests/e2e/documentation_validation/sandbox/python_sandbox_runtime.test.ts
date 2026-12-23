@@ -1,11 +1,11 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
@@ -13,7 +13,11 @@ import { PythonSandboxRuntimeExampleBuilder } from "tests/bridge/ts/documentatio
 
 describe("Python documentation sandbox interpreter boundary", () => {
 	test("[local-process] executes relative imports from the in-memory example package", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -30,11 +34,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 		});
 		example_builder.add_source_file({ path: "cli.py", text: "from src.catalog.card import Card\nCard().report()" });
 		const example = example_builder.build();
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 
 		const result = sandbox.capture_output(example);
 
@@ -42,7 +42,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] executes dynamic imports of in-memory example modules", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -56,11 +60,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 		});
 		example_builder.add_source_file({ path: "cli.py", text: "from src.reporter import report\nreport()" });
 		const example = example_builder.build();
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 
 		const result = sandbox.capture_output(example);
 
@@ -68,7 +68,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] executes an ImportError fallback for a missing in-memory package module", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -83,11 +87,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 			path: "cli.py",
 			text: "from src.catalog.record import Record\nRecord().report()",
 		});
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const example = example_builder.build();
 		const result = sandbox.capture_output(example);
 
@@ -95,7 +95,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] executes literal Python attribute mutation and reads the changed value", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -110,11 +114,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 			path: "cli.py",
 			text: "from src.profile import Profile\nprofile = Profile()\nprofile.rename('attribute-ready')\nprofile.report()",
 		});
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const example = example_builder.build();
 		const result = sandbox.capture_output(example);
 
@@ -122,7 +122,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] rejects sandbox validation when a Python unittest fails", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -138,11 +142,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 			text: "def main() -> None:\n    return None\nmain()",
 		});
 		const example = example_builder.build();
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 
 		const result = sandbox.capture_output(example);
 
@@ -151,7 +151,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] does not parse or execute unreachable Python example modules", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -168,11 +172,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 			text: "class Report:\n    def show(self) -> None:\n        print('reachable-ready')",
 		});
 		example_builder.add_source_file({ path: "cli.py", text: "from src.report import Report\nReport().show()" });
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const example = example_builder.build();
 		const result = sandbox.capture_output(example);
 
@@ -180,7 +180,11 @@ describe("Python documentation sandbox interpreter boundary", () => {
 	});
 
 	test("[local-process] reports the exception type and message raised by the isolated Python interpreter", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -191,11 +195,7 @@ describe("Python documentation sandbox interpreter boundary", () => {
 			path: "cli.py",
 			text: 'raise ValueError("python runtime exception sentinel")',
 		});
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const example = example_builder.build();
 		const result = sandbox.capture_output(example);
 

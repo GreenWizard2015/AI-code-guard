@@ -229,9 +229,7 @@ describe("test runner quality checks", () => {
 			success_message: String(output.stdout.read()).includes("All tests passed!"),
 			test_commands: calls.slice(-2),
 			quality_commands,
-			review_options: all_arguments.filter((argument) =>
-				review_arguments.has(argument),
-			),
+			review_options: all_arguments.filter((argument) => review_arguments.has(argument)),
 		}).toEqual({
 			exit_code: 0,
 			build_command: expected_build_command,

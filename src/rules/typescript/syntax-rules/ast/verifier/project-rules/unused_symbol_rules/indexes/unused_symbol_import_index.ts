@@ -21,9 +21,9 @@ import { UnusedSymbolDefinitionLookup } from "src/rules/typescript/syntax-rules/
 import { PythonReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_graph";
 import { PythonReexportTraversal } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/python_reexport_traversal";
 import { TypeScriptReexportGraph } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/reexports/type_script_reexport_graph";
+import type { UnusedSymbolImportIndexOptions } from "src/rules/unused_symbol_rule_types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";
-import type { UnusedSymbolImportIndexOptions } from "src/rules/unused_symbol_rule_types";
 
 /** Responsibilities: _imported definition indexing_, _language-specific re-export resolution_, _source registration invalidation_. **/
 export class UnusedSymbolImportIndex implements UnusedSymbolImportIndexContract {

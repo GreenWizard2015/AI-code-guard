@@ -3,8 +3,8 @@ import type { TypeScriptExampleModuleCatalogContract } from "documentation_valid
 import { TypeScriptModuleImportPolicy } from "documentation_validation/sandbox/typescript/execution/type_script_module_import_policy";
 import { TypeScriptRuntimeCapabilityPolicy } from "documentation_validation/sandbox/typescript/execution/type_script_runtime_capability_policy";
 import { TypeScriptReflectionPolicy } from "documentation_validation/sandbox/typescript/type_script_reflection_policy";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_JSX_SOURCE_KIND } from "src/constants";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptSourceKind } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptSourceFileAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 

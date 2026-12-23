@@ -1,11 +1,14 @@
-import type { AstClassNode, NormalizedAstFile } from "src/types";
-import type { PythonCallableReferenceTargetMapperContract, PythonCompositionImportsContract, } from "src/contracts/protocols/lint_runtime_protocols";
+import type {
+	PythonCallableReferenceTargetMapperContract,
+	PythonCompositionImportsContract,
+} from "src/contracts/protocols/lint_runtime_protocols";
 import { PythonCompositionImports } from "src/linting/composition_analysis/python_composition_imports";
 import { PythonCallableReferenceMapping } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/python_callable_reference_mapping";
-import type { AstCallableReference } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
-import type { LintSourceRecordData, PythonProjectImportContext } from "src/source_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { LintSourceRecordData, PythonProjectImportContext } from "src/source_types";
+import type { AstClassNode, NormalizedAstFile } from "src/types";
+import type { AstCallableReference } from "src/types";
 
 /** Responsibilities: _Python reference normalization_, _imported target resolution_. **/
 export class PythonCallableReferenceTargetMapper implements PythonCallableReferenceTargetMapperContract {

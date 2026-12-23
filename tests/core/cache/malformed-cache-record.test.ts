@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ViolationCache } from "src/core/cache/violation_cache";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ReportViolationOptions } from "src/reporting_protocols";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 

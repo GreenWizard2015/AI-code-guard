@@ -1,9 +1,9 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewPathPolicy } from "src/core/support/task/review-agent/policy/paths/review_path_policy";
 import { ReviewReadPolicy } from "src/core/support/task/review-agent/policy/review_read_policy";
 import { NodeFileIO } from "src/io/node_file_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("review hook command options", () => {
 	test("rejects recursive symlink traversal and additional sed scripts", () => {

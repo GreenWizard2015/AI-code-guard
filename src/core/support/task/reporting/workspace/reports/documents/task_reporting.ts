@@ -12,9 +12,9 @@ import {
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import { TaskFileSelector } from "src/core/support/task/reporting/workspace/task_selection/task_file_selector";
 import { TaskWorkspace } from "src/core/task_workspace";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
 import type { TaskFileSelection } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	TaskBatchReplacementContract,

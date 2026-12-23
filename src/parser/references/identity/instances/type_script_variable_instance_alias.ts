@@ -103,7 +103,6 @@ export class TypeScriptVariableInstanceAlias {
 		return false;
 	}
 
-
 	/** Responsibilities: _destructured initializer alias registration_. **/
 	private append_binding_initializer(binding_name: ts.BindingName, initializer: ts.Expression): boolean {
 		if (this._member_declarations.is_object_pattern(binding_name)) {
@@ -138,8 +137,8 @@ export class TypeScriptVariableInstanceAlias {
 		if (this.append_binding_initializer(binding_name, initializer)) {
 			return true;
 		}
-		const identifier_alias = this._expression_shape.is_identifier(binding_name)
-			&& this._expression_shape.is_identifier(initializer);
+		const identifier_alias =
+			this._expression_shape.is_identifier(binding_name) && this._expression_shape.is_identifier(initializer);
 		if (identifier_alias) {
 			const alias_recorded = this.append_reference_alias(initializer);
 			if (alias_recorded) {

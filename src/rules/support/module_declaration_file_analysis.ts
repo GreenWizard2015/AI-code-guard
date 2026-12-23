@@ -1,13 +1,23 @@
-import { NormalizedAstFile, NormalizedAstModuleDeclarations, NormalizedAstSource, NormalizedAstSymbolReferences } from "src/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { AstSourceSpan } from "src/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import {
-	MODULE_FUNCTION_KIND, MODULE_PROTOCOL_NAME, MODULE_TYPES_SEPARATION_RULE_ID, PYTHON_DATA_MODELS_FILE_NAME, PYTHON_TYPES_FILE_NAME, } from "src/rules/constants";
-import type { ModuleDeclarationPolicyData } from "src/rules/support/protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import {
+	MODULE_FUNCTION_KIND,
+	MODULE_PROTOCOL_NAME,
+	MODULE_TYPES_SEPARATION_RULE_ID,
+	PYTHON_DATA_MODELS_FILE_NAME,
+	PYTHON_TYPES_FILE_NAME,
+} from "src/rules/constants";
+import type { ModuleDeclarationPolicyData } from "src/rules/support/protocols";
+import type {
+	NormalizedAstFile,
+	NormalizedAstModuleDeclarations,
+	NormalizedAstSource,
+	NormalizedAstSymbolReferences,
+} from "src/types";
+import type { AstSourceSpan } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _module declaration placement_, _forbidden declaration content_, _target path creation_. **/
 export class ModuleDeclarationFileAnalysis {

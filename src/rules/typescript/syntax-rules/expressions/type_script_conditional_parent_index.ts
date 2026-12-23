@@ -17,7 +17,10 @@ export class TypeScriptConditionalParentIndex implements TypeScriptConditionalPa
 		if (container === undefined) {
 			return false;
 		}
-		this._typescript.expression_construction.binary_expression(search_node).visit((binary) => path.push(binary), () => undefined);
+		this._typescript.expression_construction.binary_expression(search_node).visit(
+			(binary) => path.push(binary),
+			() => undefined,
+		);
 		if (!this._expression_containers.contains(container, search_node)) {
 			return this.statement_condition_parent(container, search_node);
 		}

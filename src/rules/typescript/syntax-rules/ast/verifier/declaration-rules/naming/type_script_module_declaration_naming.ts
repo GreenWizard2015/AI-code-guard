@@ -1,13 +1,13 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
-import { UPPER_SNAKE_CASE_PATTERN } from "src/rules/constants";
-import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import { UPPER_SNAKE_CASE_PATTERN } from "src/rules/constants";
 import { TypeScriptModuleDeclarationScope } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/type_script_module_declaration_scope";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import { RuleParameterName } from "src/types";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import { NodeFlags } from "typescript";
 import type ts from "typescript";
 

@@ -1,3 +1,10 @@
+import type { ReadonlyStringSet, StringSet, StringSetMap, StringStringMap } from "src/analysis_types";
+import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	AstLiteralConstant,
 	AstLiteralReference,
@@ -12,14 +19,7 @@ import type {
 	NormalizedAstControlFlow,
 	NormalizedAstSource,
 } from "src/types";
-import type { ReadonlyStringSet, StringSet, StringSetMap, StringStringMap } from "src/analysis_types";
-import type { IOContract } from "src/io/protocols";
 import type { AstCallableReference } from "src/types";
-import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _cache AST references contract_. **/

@@ -1,23 +1,23 @@
 import { TASK_PUBLICATION_LOCK_DIRECTORY } from "src/core/support/task/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { TaskPublicationOwner } from "src/core/support/task/publication/task_publication_owner";
 import { TaskPublicationRecoveryClaim } from "src/core/support/task/publication/task_publication_recovery_claim";
 import { TaskPublicationTransaction } from "src/core/support/task/publication/task_publication_transaction";
 import { TaskPublicationTransactionPath } from "src/core/support/task/publication/task_publication_transaction_path";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
-import type {
-	TaskPublicationLockContract,
-	TaskPublicationOwnerContract,
-	TaskPublicationRecoveryContract,
-	TaskPublicationTransactionContract,
-	TaskPublicationLockOptions,
-	TaskPublicationOwnerOptions,
-} from "src/task_types";
 import type { IOContract } from "src/io/protocols";
 import { TEST_SCOPE_DIRECTORIES } from "src/linting/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	TaskPublicationLockContract,
+	TaskPublicationLockOptions,
+	TaskPublicationOwnerContract,
+	TaskPublicationOwnerOptions,
+	TaskPublicationRecoveryContract,
+	TaskPublicationTransactionContract,
+} from "src/task_types";
 
 /** Responsibilities: _task publication ownership_, _abandoned transaction recovery_. **/
 export class TaskPublicationLock implements TaskPublicationLockContract {
@@ -46,7 +46,14 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 		if (start_time.length > 0 && boot_id.length > 0) {
 			process_identity = `${pid}\n${start_time}\n${boot_id}\n`;
 		}
-		return { pid, transaction: transaction.trim(), token: token.trim(), process_identity, file_io: this._file_io, path_adapter: this._path_adapter };
+		return {
+			pid,
+			transaction: transaction.trim(),
+			token: token.trim(),
+			process_identity,
+			file_io: this._file_io,
+			path_adapter: this._path_adapter,
+		};
 	}
 
 	/** Responsibilities: _recovery claim finalization_. **/
@@ -107,7 +114,9 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 	private acquire_lock(): boolean {
 		try {
 			this._file_io.create_directory_exclusive(this._acquisition_staging_path);
-			this._file_io.file(this._path_adapter.join(this._acquisition_staging_path, "owner")).write_text(this._acquisition_owner_content);
+			this._file_io
+				.file(this._path_adapter.join(this._acquisition_staging_path, "owner"))
+				.write_text(this._acquisition_owner_content);
 			return this.publish_lock();
 		} finally {
 			this._file_io.remove_path(this._acquisition_staging_path);
@@ -169,13 +178,16 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 			this._file_io,
 			this._path_adapter,
 		);
-		return new TaskPublicationTransaction({
-			lock_path: this._lock_path,
-			owner_token: this._owner_token,
-			process_identity: this._process_identity,
-			path: transaction_path,
-			file_io: this._file_io,
-		}, this._path_adapter);
+		return new TaskPublicationTransaction(
+			{
+				lock_path: this._lock_path,
+				owner_token: this._owner_token,
+				process_identity: this._process_identity,
+				path: transaction_path,
+				file_io: this._file_io,
+			},
+			this._path_adapter,
+		);
 	}
 
 	/** Responsibilities: _publication lock ownership_. **/

@@ -4,8 +4,6 @@ import { CacheDirectoryTree } from "src/core/cache/cache_directory_tree";
 import { LintCacheInputFile } from "src/core/cache/lint_cache_input_file";
 import { LintExecutionCache } from "src/core/cache/lint_execution/lint_execution_cache";
 import { LintExecutionCacheIdentity } from "src/core/cache/lint_execution/lint_execution_cache_identity";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintExecutionCacheContextOptions } from "src/core/cache/types";
 import {
 	CACHE_DIRECTORY,
@@ -14,9 +12,11 @@ import {
 	LINT_EXECUTION_CACHE_VERSION,
 } from "src/core/constants";
 import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
+import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import type { IOContract } from "src/io/protocols";
-import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { LintExecutionCacheState, LintFileFingerprint } from "src/project_analysis_types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";

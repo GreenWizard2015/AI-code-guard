@@ -1,5 +1,5 @@
-import type { TestTargetImport } from "src/types";
 import type { TestPathCheckerContract } from "src/testing_protocols";
+import type { TestTargetImport } from "src/types";
 
 /** Responsibilities: _test path fixtures_, _import target fixtures_. **/
 export class MockTestPathChecker implements TestPathCheckerContract {

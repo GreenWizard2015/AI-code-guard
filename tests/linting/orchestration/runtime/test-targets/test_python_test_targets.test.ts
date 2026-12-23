@@ -1,11 +1,11 @@
 import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TestFileOrganization } from "src/linting/orchestration/runtime/test-targets/test_file_organization";
 import { TestTargets } from "src/linting/orchestration/runtime/test-targets/test_targets";
 import { TestTargetImportExtractor } from "src/linting/test-target-imports/test_target_import_extractor";
 import { TestTargetImportUsageIndex } from "src/linting/test-target-imports/test_target_import_usage_index";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { AstPythonImport } from "src/types";
 import { MockTestPathChecker } from "tests/linting/orchestration/runtime/test-targets/mock_test_path_checker";
@@ -90,7 +90,11 @@ describe("test target resolution", () => {
 
 	test("resolves application and project-root packages", () => {
 		const path_adapter = new NodePathAdapter();
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"), path_adapter);
+		const organization = new TestFileOrganization(
+			"/project",
+			new MockTestPathChecker("/project/src/payments"),
+			path_adapter,
+		);
 		const ast_adapter_bundle = new TypeScriptAstAdapters();
 		const ast_adapters = ast_adapter_bundle.dependencies();
 		const test_target_ast_adapters = {
@@ -271,7 +275,11 @@ describe("test target resolution", () => {
 
 	test("uses normalized Python imports instead of matching source strings", () => {
 		const path_adapter = new NodePathAdapter();
-		const organization = new TestFileOrganization("/project", new MockTestPathChecker("/project/src/payments"), path_adapter);
+		const organization = new TestFileOrganization(
+			"/project",
+			new MockTestPathChecker("/project/src/payments"),
+			path_adapter,
+		);
 		const ast_adapter_bundle = new TypeScriptAstAdapters();
 		const ast_adapters = ast_adapter_bundle.dependencies();
 		const test_target_ast_adapters = {

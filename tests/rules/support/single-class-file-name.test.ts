@@ -1,10 +1,10 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TEST_PATH_SUFFIXES } from "src/constants";
-import type { AstClassNode } from "src/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
 import { FileNameRules } from "src/rules/support/file_name_rules";
 import { TestPathSyntax } from "src/test_path_syntax";
+import type { AstClassNode } from "src/types";
 
 describe("single class file name rule", () => {
 	test("requires the snake_case TypeScript file name", () => {

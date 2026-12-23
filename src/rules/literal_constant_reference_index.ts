@@ -1,12 +1,12 @@
 import { IMPLEMENTATION_RELATION } from "src/constants";
-import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
-import type { AstLiteralReference } from "src/types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { AstLiteralReference } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _literal reference indexing_, _constant reuse findings_. **/
 export class LiteralConstantReferenceIndex {

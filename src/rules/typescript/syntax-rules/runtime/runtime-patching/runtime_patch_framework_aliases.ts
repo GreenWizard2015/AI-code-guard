@@ -1,13 +1,13 @@
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import {
 	EMPTY_PATCH_METHODS,
 	PATCH_METHODS,
 } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/constants";
 import type { RuntimePatchFrameworkAliasesContract } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _framework API aliases_, _framework patch method inventory_. **/
@@ -23,7 +23,13 @@ export class RuntimePatchFrameworkAliases implements RuntimePatchFrameworkAliase
 		expression_adapters: TypeScriptAstExpressionAdapterDependencies,
 	) {
 		this._framework = framework;
-		this._member_index = new TypeScriptMemberAliases(framework, () => "", declaration_index, expression_names, expression_adapters);
+		this._member_index = new TypeScriptMemberAliases(
+			framework,
+			() => "",
+			declaration_index,
+			expression_names,
+			expression_adapters,
+		);
 	}
 
 	/** Responsibilities: _framework method lookup_. **/

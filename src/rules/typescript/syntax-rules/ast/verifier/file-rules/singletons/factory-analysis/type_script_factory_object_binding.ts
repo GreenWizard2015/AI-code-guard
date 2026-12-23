@@ -1,8 +1,8 @@
 import type { TypeScriptFactoryObjectBindingOptions } from "src/contracts/protocols/lint_runtime_protocols";
+import type { FactoryBindingSource } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptFactoryObjectPropertiesContract } from "src/typescript_runtime_protocols";
-import type { FactoryBindingSource } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
 import type ts from "typescript";
 
 /** Responsibilities: _factory binding source_, _factory binding expressions_. **/
@@ -27,10 +27,7 @@ export class TypeScriptFactoryObjectBinding {
 	}
 
 	/** Responsibilities: _binding element source resolution_. **/
-	private binding_source(
-		element: ts.BindingElement,
-		initializer: ts.ObjectLiteralExpression,
-	): FactoryBindingSource {
+	private binding_source(element: ts.BindingElement, initializer: ts.ObjectLiteralExpression): FactoryBindingSource {
 		let matched = false;
 		let source = "";
 		this._typescript.declaration_structure.binding_element(element).visit(
@@ -82,10 +79,11 @@ export class TypeScriptFactoryObjectBinding {
 					this.append_binding_expressions(object_source, expressions);
 				}
 			},
-			() => this._typescript.expression_shape.object_literal_expression(source).visit(
-				(literal) => this.append_binding_expressions(literal, expressions),
-				() => undefined,
-			),
+			() =>
+				this._typescript.expression_shape.object_literal_expression(source).visit(
+					(literal) => this.append_binding_expressions(literal, expressions),
+					() => undefined,
+				),
 		);
 	}
 
@@ -100,10 +98,11 @@ export class TypeScriptFactoryObjectBinding {
 				}
 				return this.literal_source(source);
 			},
-			() => this._typescript.expression_shape.object_literal_expression(expression).visit(
-				(literal) => this.literal_source(literal),
-				() => "",
-			),
+			() =>
+				this._typescript.expression_shape.object_literal_expression(expression).visit(
+					(literal) => this.literal_source(literal),
+					() => "",
+				),
 		);
 	}
 }

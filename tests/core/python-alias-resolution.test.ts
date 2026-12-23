@@ -81,8 +81,8 @@ describe("Python alias resolution in project lint", () => {
 					"        return value",
 				].join("\n"),
 			},
-				(production_lint_configuration, options, mode) =>
-					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		/** Responsibilities: _violation counts_. **/
 		const count_for = (rule_id: string, file: string): number =>
@@ -190,8 +190,8 @@ describe("Python alias resolution in project lint", () => {
 					"        self._name = value",
 				].join("\n"),
 			},
-				(production_lint_configuration, options, mode) =>
-					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		/** Responsibilities: _message violation counts_. **/
 		const count_for = (message: string, file: string): number =>

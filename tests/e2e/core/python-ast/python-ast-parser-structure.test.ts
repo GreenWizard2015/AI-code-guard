@@ -98,7 +98,8 @@ describe("Python AST parser results", () => {
 		);
 
 		const arguments_by_name = Object.fromEntries(
-			parsed.source.functions.flatMap((function_node) => function_node.signature.typed_arguments)
+			parsed.source.functions
+				.flatMap((function_node) => function_node.signature.typed_arguments)
 				.map((argument) => [argument.name, { type: argument.type, kind: argument.kind }]),
 		);
 		expect(arguments_by_name).toEqual({

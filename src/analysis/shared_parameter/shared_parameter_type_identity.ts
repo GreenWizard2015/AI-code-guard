@@ -1,10 +1,10 @@
-import { SHARED_PARAMETER_REFERENCE_KIND } from "src/constants";
 import type {
 	SharedParameterKind,
 	SharedParameterTypeIdentityContract,
 	SharedParameterTypeSource,
 } from "src/analysis/metrics/types";
 import type { TypeSyntaxSegment } from "src/analysis/metrics/types";
+import { SHARED_PARAMETER_REFERENCE_KIND } from "src/constants";
 
 /** Responsibilities: _parameter type syntax_, _source-scoped type identity_. **/
 export class SharedParameterTypeIdentity implements SharedParameterTypeIdentityContract {

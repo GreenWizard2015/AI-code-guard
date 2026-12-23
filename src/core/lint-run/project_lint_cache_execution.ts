@@ -2,18 +2,18 @@ import type { LintExecutionCachePreparerContract } from "src/cache_protocols";
 import { LintExecutionCachePreparer } from "src/core/cache/lint_execution/lint_execution_cache_preparer";
 import type { CompleteCachePreparation } from "src/core/cache/types";
 import { FILE_ANALYSIS_CACHE_NAME } from "src/core/constants";
+import { ProjectLintSnapshotExecution } from "src/core/lint-run/project_lint_snapshot_execution";
 import type {
 	ProjectLintExecutionContract,
 	ProjectLintExecutionOptions,
 	ProjectLintExecutionResult,
 } from "src/core/lint-run/types";
-import { ProjectLintSnapshotExecution } from "src/core/lint-run/project_lint_snapshot_execution";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { FilterCheckState } from "src/core/support/reporting/filter_check_state";
 import { LintReportMode } from "src/lint_execution_types";
 import { ProjectTestTargetImportPaths } from "src/linting/test-target-imports/project_test_target_import_paths";
-import type { LintExecutionReport, CacheStatistic } from "src/runtime_types";
+import type { CacheStatistic, LintExecutionReport } from "src/runtime_types";
 import type { TestTargetLink } from "src/task_types";
 
 /** Responsibilities: _complete cache execution_, _cache miss handling_. **/

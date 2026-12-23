@@ -3,7 +3,7 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
 class PythonDynamicRulesTest(unittest.TestCase):
@@ -18,7 +18,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "type_factory = getattr(builtins, 'type')\n"
             "created_type = type_factory('Created', (), {})\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -37,7 +38,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "    if isinstance(value, str):\n"
             "        return value\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in collector.coding_issues() if issue["kind"] == "python-isinstance"]
 
         self.assertEqual(issues, [{"line": 7, "kind": "python-isinstance", "name": ""}])
@@ -52,7 +54,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "    marker = 1\n"
             '    return factories["make"]("Created", (), {})\n'
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
@@ -71,7 +74,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "def build():\n"
             '    return factories["make"]("Created", (), {})\n'
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
@@ -92,7 +96,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "        with getattr(self, key)(value=2):\n"
             "            pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         subtest_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "python-test-subtest"]
 
         self.assertEqual([issue["line"] for issue in subtest_issues], [3])
@@ -107,7 +112,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "        with subtest(value=1):\n"
             "            pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         subtest_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "python-test-subtest"]
 
         self.assertEqual([issue["line"] for issue in subtest_issues], [4])
@@ -123,7 +129,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "        with context():\n"
             "            self.assertEqual(1, 1)\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         subtest_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "python-test-subtest"]
 
         self.assertEqual([issue["line"] for issue in subtest_issues], [5])
@@ -131,7 +138,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
     def test_collects_dynamic_type_in_raise(self) -> None:
         """Responsibilities: _dynamic type exception_."""
         source = 'raise type("DynamicError", (Exception,), {})("failure")\n'
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -140,7 +148,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
     def test_collects_dynamic_type_in_expression_statement(self) -> None:
         """Responsibilities: _dynamic type registration_."""
         source = 'registry.setdefault("Dynamic", type("Dynamic", (), {}))\n'
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -149,7 +158,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
     def test_collects_dynamic_type_with_list_unpack_arguments(self) -> None:
         """Responsibilities: _starred-list argument support_."""
         source = 'created = type("Created", *[(), {}])\n'
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -158,7 +168,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
     def test_collects_dynamic_type_with_tuple_unpack_arguments(self) -> None:
         """Responsibilities: _tuple unpack type detection_."""
         source = 'created = type("Created", *((), {}))\n'
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"],
             ["dynamic-type"],
@@ -176,7 +187,8 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "    pending = print\n"
             "    pending()\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in collector.coding_issues() if issue["kind"] == "unasserted-async-completion"]
 
         self.assertEqual(
@@ -193,12 +205,14 @@ class PythonDynamicRulesTest(unittest.TestCase):
             "    pass\n"
             'assert type("Asserted", (), {})\n'
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in collector.coding_issues() if issue["kind"] == "dynamic-type"]
         self.assertEqual(len(issues), 3)
 
     def test_collects_dynamic_type_through_reflected_builtin(self) -> None:
         """Responsibilities: _reflected dynamic type coverage_."""
         source = 'import builtins\ncreated = getattr(builtins, "type")("Created", (), {})\n'
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertIn("dynamic-type", [issue["kind"] for issue in collector.coding_issues()])

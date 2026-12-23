@@ -25,17 +25,15 @@ export class ExecutableFunctionBodyMissingState implements ExecutableFunctionBod
 	}
 
 	/** Responsibilities: _body identity rejection_. **/
-	public matches_body(candidate: ts.ConciseBody): boolean {
-		void candidate;
+	public matches_body(_: ts.ConciseBody): boolean {
 		return false;
 	}
 
 	/** Responsibilities: _missing body visitor dispatch_. **/
 	public evaluate<T>(
 		missing: CallableMissingExecutableFunctionBody<T>,
-		found: CallableFoundExecutableFunctionBody<T>,
+		_: CallableFoundExecutableFunctionBody<T>,
 	): T {
-		void found;
 		return missing();
 	}
 }

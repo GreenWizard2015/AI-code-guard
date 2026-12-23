@@ -1,15 +1,15 @@
 import { JEST_DESCRIBE_NAME } from "src/constants";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { JestSuite } from "src/types";
 import { JestSuiteCallNames } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_call_names";
 import type { CallableConsumer } from "src/runtime_types";
-import type { JestSuiteCollectorContract, JestTestCallbackTraversal } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { JestSuiteCollectorContract, JestTestCallbackTraversal } from "src/testing_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type { JestSuite } from "src/types";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest suite discovery_, _callback traversal_. **/
@@ -59,9 +59,7 @@ export class JestSuiteCollector implements JestSuiteCollectorContract {
 			if (call_name === this._describe_name) {
 				this.with_callback(node, (callback) => {
 					if (callback.body !== undefined) {
-						this._traversal.for_each_child(callback.body, (child) =>
-							this.root_test_nodes(child, true, root_tests),
-						);
+						this._traversal.for_each_child(callback.body, (child) => this.root_test_nodes(child, true, root_tests));
 					}
 				});
 				return;
@@ -136,9 +134,7 @@ export class JestSuiteCollector implements JestSuiteCollectorContract {
 	public suites(source_file: ts.SourceFile): JestSuite[] {
 		const suites: JestSuite[] = [];
 		const active_suites: JestSuite[] = [];
-		this._traversal.for_each_child(source_file, (child) =>
-			this.visit_suite_nodes(child, active_suites, suites, 0),
-		);
+		this._traversal.for_each_child(source_file, (child) => this.visit_suite_nodes(child, active_suites, suites, 0));
 		return suites;
 	}
 

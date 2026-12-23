@@ -11,32 +11,33 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 	private readonly _identities: Set<string>;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _implicit enum value resolution_. **/
-	private implicit_identity(previous_identity: string): string {
-		if (previous_identity.length === 0) {
-			return "number:0";
-		}
-		if (!previous_identity.startsWith("number:")) {
-			return "";
-		}
-		const previous_value = Number(previous_identity.slice("number:".length));
-		return `number:${previous_value + 1}`;
-	}
-
 	/** Responsibilities: _explicit enum value resolution_. **/
 	private explicit_identity(explicit_member: ts.EnumMember): string {
 		const initializer = explicit_member.initializer;
 		if (initializer === undefined) {
 			return "";
 		}
-		return this._typescript.syntax.string_literal(initializer).visit((literal) => `string:${literal.text}`, () =>
-				this._typescript.syntax.numeric_literal(initializer).visit((literal) => `number:${Number(literal.text)}`, () => "",),);
+		return this._typescript.syntax.string_literal(initializer).visit(
+			(literal) => `string:${literal.text}`,
+			() =>
+				this._typescript.syntax.numeric_literal(initializer).visit(
+					(literal) => `number:${Number(literal.text)}`,
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _enum member identity resolution_. **/
 	private member_identity(identity_member: ts.EnumMember, previous_identity: string): string {
 		if (identity_member.initializer === undefined) {
-			return this.implicit_identity(previous_identity);
+			if (previous_identity.length === 0) {
+				return "number:0";
+			}
+			if (!previous_identity.startsWith("number:")) {
+				return "";
+			}
+			const previous_value = Number(previous_identity.slice("number:".length));
+			return `number:${previous_value + 1}`;
 		}
 		return this.explicit_identity(identity_member);
 	}
@@ -65,9 +66,11 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 		let previous_identity = "";
 		for (const member of node.members) {
 			const identity = this.member_identity(member, previous_identity);
-			const is_identifier = this._typescript.syntax.identifier(member.name).visit(() => true, () => false);
-			const is_string_literal = this._typescript.syntax.string_literal(member.name).visit(() => true, () => false);
-			if ((!is_identifier && !is_string_literal) || !this.append_member_identity(member, identity)) {
+			const valid_name = this._typescript.syntax.identifier(member.name).visit(
+				() => true,
+				() => this._typescript.syntax.string_literal(member.name).visit(() => true, () => false),
+			);
+			if (!valid_name || !this.append_member_identity(member, identity)) {
 				this._names.clear();
 				this._identities.clear();
 				return;

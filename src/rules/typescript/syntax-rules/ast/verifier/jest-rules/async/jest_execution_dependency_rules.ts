@@ -2,15 +2,15 @@ import { JEST_SHARED_MUTATION_METHODS } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import { JestModuleState } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_module_state";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { JestExecutionDependencyOptions } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { JestAsyncAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { JestSuiteCollectorContract } from "src/testing_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import type ts from "typescript";
 
 /** Responsibilities: _test time dependencies_, _test execution order dependencies_. **/
@@ -60,23 +60,27 @@ export class JestExecutionDependencyRules {
 			if (callback.body === undefined) {
 				return;
 			}
-			const region = new JestExecutionRegion(callback.body, (node) => {
-				if (this.uncontrolled_time(node)) {
-					const line = this._source_file.getLineAndCharacterOfPosition(node.getStart(this._source_file)).line + 1;
-					violations.push(this._time_dependency_rule.violation(this._file, line));
-				}
-			}, {
-				declarations: {
-					callables: this._adapter_dependencies.declarations.callables,
-					members: this._adapter_dependencies.declarations.members,
+			const region = new JestExecutionRegion(
+				callback.body,
+				(node) => {
+					if (this.uncontrolled_time(node)) {
+						const line = this._source_file.getLineAndCharacterOfPosition(node.getStart(this._source_file)).line + 1;
+						violations.push(this._time_dependency_rule.violation(this._file, line));
+					}
 				},
-				expressions: this._adapter_dependencies.expressions,
-				statements: {
-					control: this._adapter_dependencies.statements.control,
-					loops: this._adapter_dependencies.statements.loops,
+				{
+					declarations: {
+						callables: this._adapter_dependencies.declarations.callables,
+						members: this._adapter_dependencies.declarations.members,
+					},
+					expressions: this._adapter_dependencies.expressions,
+					statements: {
+						control: this._adapter_dependencies.statements.control,
+						loops: this._adapter_dependencies.statements.loops,
+					},
+					traversal: this._adapter_dependencies.compiler.traversal,
 				},
-				traversal: this._adapter_dependencies.compiler.traversal,
-			});
+			);
 			region.visit();
 		});
 	}

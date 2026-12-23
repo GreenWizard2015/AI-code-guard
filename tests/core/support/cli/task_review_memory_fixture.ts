@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import {
 	REVIEW_COMMON_DOCUMENT,
@@ -13,6 +12,7 @@ import {
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
 
 /** Responsibilities: _CLI test workspace_, _in-memory source state_. **/
@@ -45,10 +45,7 @@ export class TaskReviewMemoryFixture {
 				files.set(join(PROJECT_ROOT, path), `# ${path}\n`);
 			}
 		}
-		files.set(
-			join(PROJECT_ROOT, "docs", "agent", "typescript", "restrictions.md"),
-			"# TypeScript restrictions\n",
-		);
+		files.set(join(PROJECT_ROOT, "docs", "agent", "typescript", "restrictions.md"), "# TypeScript restrictions\n");
 		files.set(join(PROJECT_ROOT, "docs", "agent", "python", "restrictions.md"), "# Python restrictions\n");
 		const prompt = `# Architecture review agent instructions\n${REVIEW_PATH_PLACEHOLDER}\n${REVIEW_PREAMBLE_PLACEHOLDER}\n`;
 		for (const file of REVIEW_DOCUMENT_NAMES) {

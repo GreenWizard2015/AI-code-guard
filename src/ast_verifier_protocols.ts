@@ -1,5 +1,5 @@
-import type { ViolationContract } from "src/reporting_protocols";
 import type { RuleContextContract } from "src/linting/types";
+import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	CallableTypeScriptNodeVerifier,
 	TypeScriptNodeVerificationRequest,

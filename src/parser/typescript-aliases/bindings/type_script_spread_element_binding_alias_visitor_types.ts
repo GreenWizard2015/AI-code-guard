@@ -1,6 +1,6 @@
 import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 export type TypeScriptSpreadElementBindingAliasVisitorOptions = {
 	readonly aliases: Set<string>;

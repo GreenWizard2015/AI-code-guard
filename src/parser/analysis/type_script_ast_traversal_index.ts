@@ -22,11 +22,11 @@ export class TypeScriptAstTraversalIndex {
 		if (node.kind === ts.SyntaxKind.ClassDeclaration || node.kind === ts.SyntaxKind.ClassExpression) {
 			return this._typescript.declaration_structure.class_like(node).visit(
 				(class_node) => {
-				let owner = "";
-				if (class_node.name !== undefined) {
-					owner = class_node.name.text;
-				}
-				return { ...inherited, owner };
+					let owner = "";
+					if (class_node.name !== undefined) {
+						owner = class_node.name.text;
+					}
+					return { ...inherited, owner };
 				},
 				() => inherited,
 			);
@@ -148,10 +148,7 @@ export class TypeScriptAstTraversalIndex {
 	}
 
 	/** Responsibilities: _cached subtree traversal_. **/
-	public visit_cached_nodes(
-		root_node: ts.Node,
-		should_descend: CallableTypeScriptAstTraversalDecision,
-	): boolean {
+	public visit_cached_nodes(root_node: ts.Node, should_descend: CallableTypeScriptAstTraversalDecision): boolean {
 		const root_index = this._state._node_indices.get(root_node);
 		if (root_index === undefined) {
 			return false;

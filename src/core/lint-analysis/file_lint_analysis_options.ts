@@ -1,8 +1,6 @@
-import type {
-	FileLintAnalysisOptionsContract,
-	FileLintAnalysisOptionsData,
-} from "src/core/lint-analysis/types";
+import type { FileLintAnalysisOptionsContract, FileLintAnalysisOptionsData } from "src/core/lint-analysis/types";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { LintRunState, ProjectNames } from "src/project_analysis_types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
@@ -10,7 +8,6 @@ import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract, PythonImportFileIndexContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _FileLintAnalysisOptions data_, _LintRunState access_. **/
 export class FileLintAnalysisOptions implements FileLintAnalysisOptionsContract {

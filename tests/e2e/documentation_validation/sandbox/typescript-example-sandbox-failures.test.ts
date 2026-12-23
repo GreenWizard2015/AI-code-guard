@@ -1,11 +1,11 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
@@ -13,17 +13,17 @@ import { TYPESCRIPT_SANDBOX_EXAMPLE } from "tests/documentation_validation/const
 
 describe("TypeScript documentation example failures", () => {
 	test("[local-process] reports failed assertions from example test files", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output({
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [
@@ -44,17 +44,17 @@ describe("TypeScript documentation example failures", () => {
 	});
 
 	test("[local-process] isolates sources and registered tests across sequential examples", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const first = {
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [
@@ -89,17 +89,17 @@ describe("TypeScript documentation example failures", () => {
 	});
 
 	test("[local-process] rejects asynchronous assertion failures before CLI execution", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output({
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [
@@ -130,17 +130,17 @@ describe("TypeScript documentation example failures", () => {
 	});
 
 	test("[local-process] preserves isolated TypeScript runtime errors for documentation diagnostics", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output({
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [{ path: "cli.ts", text: 'throw new Error("example failure");' }],
@@ -149,17 +149,17 @@ describe("TypeScript documentation example failures", () => {
 	});
 
 	test("[local-process] does not call object conversion hooks from the sandbox output callback", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output({
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [
@@ -178,17 +178,17 @@ describe("TypeScript documentation example failures", () => {
 	});
 
 	test("[local-process] executes TypeScript CLI entrypoints with a Node shebang", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const sandbox = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const result = sandbox.capture_output({
 			...TYPESCRIPT_SANDBOX_EXAMPLE,
 			source_files: [

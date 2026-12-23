@@ -1,12 +1,12 @@
+import type { StoredAliasMemberExpression, TypeScriptStoredAliasDeclarationAdapters } from "src/model/types";
 import type { StoredAliasDeclarationIndexContract, StoredAliasNames } from "src/parser/analysis/protocols";
 import type { SourceAliasLookupCache } from "src/parser/types";
-import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptAstDeclarationAdapterDependencies,
 	TypeScriptAstExpressionAdapterDependencies,
 	TypeScriptAstTraversalAdapterProtocol,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { StoredAliasMemberExpression, TypeScriptStoredAliasDeclarationAdapters } from "src/model/types";
+import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _source member alias matching_, _alias cache ownership_. **/
@@ -30,7 +30,10 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 			return argument.text;
 		}
 		const template = this._expressions.literals.static_template({ node: argument });
-		return template.map((node) => node.text, () => "");
+		return template.map(
+			(node) => node.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _static member name resolution_. **/
@@ -89,9 +92,7 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 	}
 
 	/** Responsibilities: _source alias cache initialization_. **/
-	public constructor(
-		ast_adapters: TypeScriptStoredAliasDeclarationAdapters,
-	) {
+	public constructor(ast_adapters: TypeScriptStoredAliasDeclarationAdapters) {
 		this._present_aliases = new WeakMap();
 		this._absent_aliases = new WeakMap();
 		this._expressions = ast_adapters.expressions;

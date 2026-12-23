@@ -1,13 +1,13 @@
+import { ProjectTypeBoundary } from "src/analysis/metrics/project_type_boundary";
+import type { ProjectTypeBoundaryNames } from "src/analysis/metrics/types";
 import { PYTHON_LANGUAGE } from "src/constants";
 import { PythonMutableCollectionType } from "src/linting/orchestration/runtime/python/type_rules/python_mutable_collection_type";
 import type { PythonRuleInput } from "src/linting/types";
-import { ProjectTypeBoundary } from "src/analysis/metrics/project_type_boundary";
-import type { ProjectTypeBoundaryNames } from "src/analysis/metrics/types";
-import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import type { AstClassNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _Python field typing_, _project type boundaries_. **/
 export class PythonClassFieldTypeRules {

@@ -27,14 +27,14 @@ export class TypeScriptArrayStateRules implements ASTSourceRuleContract {
 	/** Responsibilities: _zero-index guard classification_. **/
 	private zero_index_guarded(guard_candidate: ts.Node): boolean {
 		return this._typescript.statement.if_statement(guard_candidate).visit(
-			 (statement) => {
+			(statement) => {
 				const name = this._zero_index_guard.guarded_name(statement.expression);
 				if (name.length === 0) {
 					return false;
 				}
 				return this._zero_index_guard.zero_assignment_precedes(statement, name);
 			},
-			 () => false,
+			() => false,
 		);
 	}
 
@@ -66,15 +66,15 @@ export class TypeScriptArrayStateRules implements ASTSourceRuleContract {
 	/** Responsibilities: _array access detection_. **/
 	public array_access(access_candidate: ts.Node, source_file: ts.SourceFile): boolean {
 		return this._typescript.expression_construction.element_access_expression(access_candidate).visit(
-			 (element_access) => this._inspector.single_item_expression(element_access.expression, source_file),
-			 () =>
+			(element_access) => this._inspector.single_item_expression(element_access.expression, source_file),
+			() =>
 				this._typescript.member_declaration.variable_declaration(access_candidate).visit(
-					 (declaration) =>
+					(declaration) =>
 						this._typescript.declaration_structure.array_binding_pattern(declaration.name).visit(
-							 (pattern) => this._inspector.single_item_binding(pattern),
-							 () => this.single_item_call(access_candidate, source_file),
+							(pattern) => this._inspector.single_item_binding(pattern),
+							() => this.single_item_call(access_candidate, source_file),
 						),
-					 () => this.single_item_call(access_candidate, source_file),
+					() => this.single_item_call(access_candidate, source_file),
 				),
 		);
 	}

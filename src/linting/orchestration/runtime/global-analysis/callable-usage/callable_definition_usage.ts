@@ -1,16 +1,24 @@
+import type {
+	CallableClassIndex,
+	CallableDefinition,
+	CallableDefinitionUsageInput,
+	CallableProjectIndex,
+	ParsedFile,
+} from "src/analysis/metrics/types";
 import { MIN_USAGE_FILES } from "src/constants";
 import type { UsageData } from "src/contracts/types/composition_types";
 import { CallableReferenceMatcher } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_matcher";
-import type {
-	CallableClassIndex, CallableDefinition, CallableDefinitionUsageInput, CallableProjectIndex, ParsedFile, } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type {
-	CallableDefinitionUsageContract, CallableReferenceMatcherContract, SourceReferenceIndexContract, } from "src/shared_services_protocols";
+	CallableDefinitionUsageContract,
+	CallableReferenceMatcherContract,
+	SourceReferenceIndexContract,
+} from "src/shared_services_protocols";
+import type { AstCallableNode } from "src/types";
 import type { CallableOwnershipResolver } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _callable usage aggregation_, _unused callable diagnostics_. **/
 export class CallableDefinitionUsage implements CallableDefinitionUsageContract {

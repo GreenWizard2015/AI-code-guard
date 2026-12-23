@@ -1,11 +1,11 @@
 import type { TypeScriptExpressionValueQuery } from "src/parser/types";
+import type { TypeScriptStaticExpressionValueEvaluatorOptions } from "src/parser/typescript-aliases/callables/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionOperationsContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptStaticExpressionValueEvaluatorOptions } from "src/parser/typescript-aliases/callables/types";
 import ts from "typescript";
 
 /** Responsibilities: _static expression value evaluation_, _branch equivalence resolution_. **/

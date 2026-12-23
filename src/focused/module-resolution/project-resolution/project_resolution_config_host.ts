@@ -32,11 +32,15 @@ export class ProjectResolutionConfigHost {
 			useCaseSensitiveFileNames: true,
 			readDirectory: (): string[] => [],
 			fileExists: (file: string): boolean => {
-				if (!this._source_io.source_available(file)) { return false; }
+				if (!this._source_io.source_available(file)) {
+					return false;
+				}
 				return this.tracked_source(file).length > 0;
 			},
 			readFile: (file: string) => {
-				if (!this._source_io.source_available(file)) { return undefined; }
+				if (!this._source_io.source_available(file)) {
+					return undefined;
+				}
 				this.tracked_source(file);
 				return this._source_io.source_text(file);
 			},

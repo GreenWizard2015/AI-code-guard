@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _local declarations_, _member declarations_. **/
 export class TypeScriptAstMemberDeclarationAdapter implements TypeScriptAstMemberDeclarationAdapterProtocol {

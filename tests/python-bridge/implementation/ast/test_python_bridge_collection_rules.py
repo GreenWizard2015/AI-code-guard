@@ -6,7 +6,8 @@ from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAd
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -31,6 +32,8 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_multiple_result_shape_subscript(self) -> None:
         """Responsibilities: _subscript result shape verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = 'value = result["structuredContent"]\n'
         parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
@@ -39,6 +42,8 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
 
     def test_multiple_result_shape_mapping_get(self) -> None:
         """Responsibilities: _mapping response shape verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def content_from_response(response: dict[str, str]) -> str:\n"
             '    structured_content = response.get("structuredContent")\n'
@@ -164,6 +169,8 @@ def last():
 
     def test_builtin_property_alias(self) -> None:
         """Responsibilities: _builtin property alias verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "from builtins import property as prop\n"
             "\n"
@@ -179,6 +186,8 @@ def last():
 
     def test_protocol_property_declaration_is_not_a_getter_implementation(self) -> None:
         """Responsibilities: _property contract classification verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "from typing import Protocol\n"
             "\n"
@@ -192,6 +201,8 @@ def last():
 
     def test_collects_single_item_array_state_issue(self) -> None:
         """Responsibilities: _array state indexing verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = "def find_service() -> list[Service]:\n    return []\nservice = find_service()[0]\n"
         parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
@@ -199,6 +210,8 @@ def last():
 
     def test_collects_zero_index_and_single_value_unpacking_without_name_assumptions(self) -> None:
         """Responsibilities: _single-item indexing_, _single-item unpacking_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"
@@ -216,6 +229,8 @@ def last():
 
     def test_dispatches_node_rules_and_operator_precedence(self) -> None:
         """Responsibilities: _AST rule dispatch_, _precedence dispatch_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def values() -> list[int]:\n"
             "    return []\n"
@@ -230,6 +245,8 @@ def last():
 
     def test_collects_single_item_array_state_alias(self) -> None:
         """Responsibilities: _array alias state verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"
@@ -247,6 +264,8 @@ def last():
 
     def test_indexes_alias_history_without_changing_latest_callable(self) -> None:
         """Responsibilities: _array alias history indexing_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"

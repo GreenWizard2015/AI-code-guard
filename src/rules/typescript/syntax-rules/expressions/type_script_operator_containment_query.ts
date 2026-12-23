@@ -1,5 +1,5 @@
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _operator node containment query_, _nested operand containment_. **/
 export class TypeScriptOperatorContainmentQuery {
@@ -104,10 +104,12 @@ export class TypeScriptOperatorContainmentQuery {
 	private access_contains(): boolean {
 		return this._typescript.expression_shape.property_access_expression(this._parent).visit(
 			(property_access) => property_access.expression === this._nested_node,
-			() => this._typescript.expression_construction.element_access_expression(this._parent).visit(
-				(element_access) => element_access.expression === this._nested_node || element_access.argumentExpression === this._nested_node,
-				() => false,
-			),
+			() =>
+				this._typescript.expression_construction.element_access_expression(this._parent).visit(
+					(element_access) =>
+						element_access.expression === this._nested_node || element_access.argumentExpression === this._nested_node,
+					() => false,
+				),
 		);
 	}
 

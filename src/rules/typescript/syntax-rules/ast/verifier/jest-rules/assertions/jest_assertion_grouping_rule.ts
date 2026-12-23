@@ -1,12 +1,12 @@
 import { JestAssertionChain } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_assertion_chain";
 import { JestAssertionShapeMatcher } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_assertion_shape_matcher";
-import type { JestAssertionAnalysisContract, JestMatcherAccessContract } from "src/testing_protocols";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { JestAssertionAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
+import type { JestAssertionAnalysisContract, JestMatcherAccessContract } from "src/testing_protocols";
 import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstStatementAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _assertion groups_, _assertion limits_. **/

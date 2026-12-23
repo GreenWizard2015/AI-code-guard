@@ -23,11 +23,17 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 	/** Responsibilities: _module function declarations_. **/
 	private has_module_function(statements: readonly ts.Statement[]): boolean {
 		for (const statement of statements) {
-			const named_function = this._typescript.callable_declaration.function_declaration(statement).visit((function_declaration) => function_declaration.name !== undefined, () => false);
+			const named_function = this._typescript.callable_declaration.function_declaration(statement).visit(
+				(function_declaration) => function_declaration.name !== undefined,
+				() => false,
+			);
 			if (named_function) {
 				return true;
 			}
-			const function_variable = this._typescript.member_declaration.variable_statement(statement).visit((variable_statement) => this.has_function_value(variable_statement), () => false);
+			const function_variable = this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) => this.has_function_value(variable_statement),
+				() => false,
+			);
 			if (function_variable) {
 				return true;
 			}
@@ -37,11 +43,17 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _function-valued initializer classification_. **/
 	private is_function_initializer(initializer: ts.Expression): boolean {
-		const arrow_function = this._typescript.expression_construction.arrow_function(initializer).visit(() => true, () => false);
+		const arrow_function = this._typescript.expression_construction.arrow_function(initializer).visit(
+			() => true,
+			() => false,
+		);
 		if (arrow_function) {
 			return true;
 		}
-		return this._typescript.callable_declaration.function_expression(initializer).visit(() => true, () => false);
+		return this._typescript.callable_declaration.function_expression(initializer).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _top-level function-valued bindings_. **/
@@ -57,11 +69,17 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _class nesting detection_. **/
 	private is_class_boundary(scope_candidate: ts.Node): boolean {
-		const class_boundary = this._typescript.declaration_structure.class_like(scope_candidate).visit(() => true, () => false);
+		const class_boundary = this._typescript.declaration_structure.class_like(scope_candidate).visit(
+			() => true,
+			() => false,
+		);
 		if (class_boundary) {
 			return true;
 		}
-		return this._typescript.callable_declaration.function_like(scope_candidate).visit(() => true, () => false);
+		return this._typescript.callable_declaration.function_like(scope_candidate).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _class nesting boundaries_. **/
@@ -79,7 +97,10 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 		collected_classes: ts.ClassLikeDeclaration[],
 	): void {
 		if (!inside_nested_scope) {
-			this._typescript.declaration_structure.class_like(candidate_node).visit((class_declaration) => collected_classes.push(class_declaration), () => {});
+			this._typescript.declaration_structure.class_like(candidate_node).visit(
+				(class_declaration) => collected_classes.push(class_declaration),
+				() => undefined,
+			);
 		}
 		const child_nested = inside_nested_scope || this.nested_class_scope(candidate_node);
 		this._typescript.traversal.for_each_child(candidate_node, (child) => {
@@ -102,10 +123,11 @@ export class TypeScriptFileTopLevelRules implements ASTSourceRuleContract {
 		return candidate_clause.types.some((base) =>
 			this._typescript.syntax.identifier(base.expression).visit(
 				(identifier) => identifier.text === "Error",
-				() => this._typescript.expression_shape.property_access_expression(base.expression).visit(
-					(access) => access.name.text === "Error",
-					() => false,
-				),
+				() =>
+					this._typescript.expression_shape.property_access_expression(base.expression).visit(
+						(access) => access.name.text === "Error",
+						() => false,
+					),
 			),
 		);
 	}

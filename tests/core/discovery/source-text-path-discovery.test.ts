@@ -4,9 +4,9 @@ import { LintFileDiscovery } from "src/core/discovery/lint_file_discovery";
 import { LintInputFileDiscovery } from "src/core/discovery/lint_input_file_discovery";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
+import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { NodePlatformAdapter } from "src/node_platform_adapter";
-import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 
 describe("source path discovery", () => {
 	test("assembles input files with the configured path adapter", () => {
@@ -39,7 +39,8 @@ describe("source path discovery", () => {
 				[`${root}/src/service.ts`, "export class Service {}"],
 				[`${root}/src/worker.py`, "class Worker: pass"],
 				[`${root}/README.md`, "project documentation"],
-			]), new NodePathAdapter(),
+			]),
+			new NodePathAdapter(),
 		);
 		const discovery = new LintFileDiscovery(
 			root,
@@ -83,7 +84,8 @@ describe("source path discovery", () => {
 			new Map([
 				[`${root}/src/service.ts`, "export class Service {}"],
 				[`${ignored_directory}/nested/deep/generated.ts`, "export class Generated {}"],
-			]), new NodePathAdapter(),
+			]),
+			new NodePathAdapter(),
 		);
 		const discovery = new LintFileDiscovery(
 			root,

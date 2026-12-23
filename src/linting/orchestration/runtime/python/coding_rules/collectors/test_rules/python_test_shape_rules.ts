@@ -1,13 +1,19 @@
-import { AstClassNode } from "src/types";
-import { MAX_TESTS_PER_SUITE, MAX_TEST_LINES, MIN_TESTS_PER_SUITE, MIN_TEST_LINES, PYTHON_TESTCASE_BASE, } from "src/constants";
+import {
+	MAX_TESTS_PER_SUITE,
+	MAX_TEST_LINES,
+	MIN_TESTS_PER_SUITE,
+	MIN_TEST_LINES,
+	PYTHON_TESTCASE_BASE,
+} from "src/constants";
 import { PYTEST_FIXTURE_NAME, PYTHON_EXPAND_DECORATOR, PYTHON_TEST_CALLABLE_PREFIX } from "src/constants";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonTestFrameworkIdentityContract } from "src/python_protocols";
 import type { RuleContract, ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _test shape policy_, _suite size limits_, _suite count limits_. **/
 export class PythonTestShapeRules {

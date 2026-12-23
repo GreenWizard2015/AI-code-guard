@@ -1,5 +1,6 @@
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptProxyExpressions } from "src/rules/typescript/syntax-rules/callables/proxies/type_script_proxy_expressions";
 import { RuntimeAliasScope } from "src/rules/typescript/syntax-rules/runtime/aliases/runtime_alias_scope";
@@ -8,7 +9,6 @@ import { RuntimeBuiltinPredicates } from "src/rules/typescript/syntax-rules/runt
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import type { TypeScriptBuiltinMutationContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 

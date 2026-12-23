@@ -1,5 +1,6 @@
 import { RULE_IDS } from "src/linting/constants";
 import type { RuleContextContract } from "src/linting/types";
+import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
@@ -8,19 +9,18 @@ import { ConsoleMock } from "src/rules/typescript/syntax-rules/runtime/builtins/
 import { RuntimePatching } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/runtime_patching";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
-import type { TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
-import type {
-	TypeScriptExpressionAliasesContract,
-	TypeScriptObjectAliasDeclarationIndexContract,
-} from "src/typescript_runtime_protocols";
-import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
-import type ts from "typescript";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptExpressionAliasesContract,
+	TypeScriptObjectAliasDeclarationIndexContract,
+} from "src/typescript_runtime_protocols";
+import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _Jest assertion checks_, _console mock policy checks_. **/
 export class TypeScriptTestNodeRules implements TypeScriptTestNodeRulesContract {

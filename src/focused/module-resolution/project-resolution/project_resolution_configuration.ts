@@ -1,13 +1,13 @@
 import { TYPESCRIPT_CONFIG_FILE } from "src/constants";
 import { CompilerResolutionSettings } from "src/focused/module-resolution/project-resolution/compiler_resolution_settings";
 import { ProjectResolutionConfigHost } from "src/focused/module-resolution/project-resolution/project_resolution_config_host";
-import { ProjectConfigTextReadResult } from "src/project_config_text_read_result";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { ProjectConfigTextReadResult } from "src/project_config_text_read_result";
 import type { ProjectSourceContentIOContract } from "src/source_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptConfigReadVisitorContract } from "src/type_script_config_adapter_protocols";
 import type { TypeScriptResolutionBases } from "src/type_script_module_protocols";
 import type { TypeScriptModuleResolutionOptions } from "src/type_script_module_protocols";
-import type { TypeScriptConfigReadVisitorContract } from "src/type_script_config_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _compiler config sources_, _resolution base paths_. **/
@@ -22,8 +22,9 @@ export class ProjectResolutionConfiguration implements TypeScriptConfigReadVisit
 
 	/** Responsibilities: _parsed compiler options_. **/
 	private parsed_config(): ts.ParsedCommandLine {
-		return this._typescript.json_configuration
-			.config_result(this._config_file, (file) => {
+		return this._typescript.json_configuration.config_result(
+			this._config_file,
+			(file) => {
 				if (!this._source_io.source_available(file)) {
 					return new ProjectConfigTextReadResult({ kind: "missing", text: "" });
 				}
@@ -31,7 +32,9 @@ export class ProjectResolutionConfiguration implements TypeScriptConfigReadVisit
 					kind: "found",
 					text: this._source_io.source_text(file),
 				});
-			}, this);
+			},
+			this,
+		);
 	}
 
 	/** Responsibilities: _compiler path bases_. **/
@@ -50,6 +53,16 @@ export class ProjectResolutionConfiguration implements TypeScriptConfigReadVisit
 			}
 		}
 		return { base_url, paths_base };
+	}
+
+	/** Responsibilities: _configuration diagnostic source tracking_. **/
+	private record_diagnostic_sources(diagnostics: readonly ts.Diagnostic[]): void {
+		for (const diagnostic of diagnostics) {
+			if (diagnostic.file === undefined) {
+				continue;
+			}
+			this._configuration_sources.add(this._path_adapter.resolve(diagnostic.file.fileName));
+		}
 	}
 
 	/** Responsibilities: _configuration source ownership_. **/
@@ -75,22 +88,29 @@ export class ProjectResolutionConfiguration implements TypeScriptConfigReadVisit
 
 	/** Responsibilities: _configuration command-line interpretation_. **/
 	public parsed(config_file: ts.TsConfigSourceFile): ts.ParsedCommandLine {
-		return this._typescript.json_configuration.parsed_command_line(
+		const config_path = this._path_adapter.resolve(config_file.fileName);
+		this._configuration_sources.add(config_path);
+		const parsed_config = this._typescript.json_configuration.parsed_command_line(
 			config_file,
 			this._config_host,
 			this._project_root,
 		);
+		this.record_diagnostic_sources(parsed_config.errors);
+		return parsed_config;
 	}
 
 	/** Responsibilities: _empty configuration fallback_. **/
 	public failed(error: ts.Diagnostic): ts.ParsedCommandLine {
-		void error;
+		this._configuration_sources.add(this._config_file);
+		this.record_diagnostic_sources([error]);
 		const empty_config = this._typescript.json_configuration.json_source_file(this._config_file, "{}");
-		return this._typescript.json_configuration.parsed_command_line(
+		const parsed_config = this._typescript.json_configuration.parsed_command_line(
 			empty_config,
 			this._config_host,
 			this._project_root,
 		);
+		this.record_diagnostic_sources(parsed_config.errors);
+		return parsed_config;
 	}
 
 	/** Responsibilities: _transitive configuration files_. **/

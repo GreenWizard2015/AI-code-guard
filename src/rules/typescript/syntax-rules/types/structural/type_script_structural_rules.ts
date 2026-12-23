@@ -28,13 +28,22 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 		alternative_statements: readonly ts.Statement[],
 	): readonly { readonly node: ts.Node; readonly rule_id: string }[] {
 		const targets: { readonly node: ts.Node; readonly rule_id: string }[] = [];
-		this._typescript.statement.block(then_statement).visit(() => undefined, () => targets.push({ node: then_statement, rule_id: TS_BLOCK }));
+		this._typescript.statement.block(then_statement).visit(
+			() => undefined,
+			() => targets.push({ node: then_statement, rule_id: TS_BLOCK }),
+		);
 		for (const alternative of alternative_statements) {
-			const is_if = this._typescript.statement.if_statement(alternative).visit(() => true, () => false);
+			const is_if = this._typescript.statement.if_statement(alternative).visit(
+				() => true,
+				() => false,
+			);
 			if (is_if) {
 				continue;
 			}
-			this._typescript.statement.block(alternative).visit(() => undefined, () => targets.push({ node: alternative, rule_id: TS_BLOCK }));
+			this._typescript.statement.block(alternative).visit(
+				() => undefined,
+				() => targets.push({ node: alternative, rule_id: TS_BLOCK }),
+			);
 		}
 		return targets;
 	}
@@ -126,11 +135,17 @@ export class TypeScriptStructuralRules implements TypeScriptStructuralRulesContr
 	/** Responsibilities: _structural syntax rules_. **/
 	public append(candidate: ts.Node, context: RuleContextContract): void {
 		const timer = context.state().analysis.stage_timer;
-		this._typescript.expression_construction.binary_expression(candidate).visit((binary) => {
+		this._typescript.expression_construction.binary_expression(candidate).visit(
+			(binary) => {
 				for (const target of this.binary_rule_targets(binary, timer)) {
 					context.for_node(target.node).append_rule(target.rule_id);
 				}
-			}, () => undefined);
-		this._typescript.statement.if_statement(candidate).visit((branch) => this.append_if_rules(branch, context), () => undefined);
+			},
+			() => undefined,
+		);
+		this._typescript.statement.if_statement(candidate).visit(
+			(branch) => this.append_if_rules(branch, context),
+			() => undefined,
+		);
 	}
 }

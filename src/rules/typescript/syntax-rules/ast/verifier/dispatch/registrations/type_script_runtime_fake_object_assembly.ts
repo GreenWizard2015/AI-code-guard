@@ -64,6 +64,7 @@ export class TypeScriptRuntimeFakeObjectAssembly {
 				named: this._ast_adapters.declarations.named,
 			},
 			expressions: { shape: this._ast_adapters.expressions.shape },
+			expression_wrappers: this._ast_adapters.expressions.wrappers,
 		};
 	}
 

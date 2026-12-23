@@ -1,14 +1,18 @@
-import type { TypeScriptModuleAnalysisAdapterProtocol, TypeScriptModuleImportWithStringSpecifierContract, TypeScriptModuleSpecifierVisitorContract } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import { TypeScriptModuleMatchResult } from "src/parser/type_script_ast/type_script_module_match_result";
+import type {
+	TypeScriptModuleAnalysisAdapterProtocol,
+	TypeScriptModuleImportWithStringSpecifierContract,
+	TypeScriptModuleSpecifierVisitorContract,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _module syntax analysis_, _module declaration analysis_. **/
-export class TypeScriptModuleAnalysisAdapter
-	implements TypeScriptModuleAnalysisAdapterProtocol
-{
+export class TypeScriptModuleAnalysisAdapter implements TypeScriptModuleAnalysisAdapterProtocol {
 	/** Responsibilities: _type alias classification_. **/
-	public type_alias_declaration(alias_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeAliasDeclaration> {
+	public type_alias_declaration(
+		alias_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeAliasDeclaration> {
 		if (ts.isTypeAliasDeclaration(alias_node)) {
 			return new TypeScriptModuleMatchResult<ts.TypeAliasDeclaration>({
 				matched_values: new Map<boolean, ts.TypeAliasDeclaration>([[true, alias_node]]),
@@ -40,9 +44,7 @@ export class TypeScriptModuleAnalysisAdapter
 			module_specifier: () => module_specifier,
 		};
 		return new TypeScriptModuleMatchResult<TypeScriptModuleImportWithStringSpecifierContract>({
-			matched_values: new Map<boolean, TypeScriptModuleImportWithStringSpecifierContract>([
-				[true, import_reference],
-			]),
+			matched_values: new Map<boolean, TypeScriptModuleImportWithStringSpecifierContract>([[true, import_reference]]),
 		});
 	}
 

@@ -1,5 +1,4 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import type {
 	ReviewRecoveryClaimOwnerContract,
@@ -10,6 +9,7 @@ import type {
 	ReviewRecoveryProcessIdentity,
 } from "src/core/support/task/review-agent/types";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _recovery owner identity_, _owner record lifecycle_. **/
 export class ReviewRecoveryClaimOwner implements ReviewRecoveryClaimOwnerContract {

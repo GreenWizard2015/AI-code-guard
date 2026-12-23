@@ -1,5 +1,5 @@
-import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptStatementSloc } from "src/analysis/metrics/type_script_statement_sloc";
+import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptExpressionIdentity } from "src/model/typescript/type_script_expression_identity";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestInlineAssertionObjectLiterals } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_inline_assertion_object_literals";
@@ -13,7 +13,6 @@ import type {
 	JestTestSuitePolicyContract,
 	JestTestTypeChecksContract,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
-import type { JestSuite } from "src/types";
 import type {
 	JestExecutionDependencyRequest,
 	JestSuiteAliases,
@@ -21,20 +20,21 @@ import type {
 	JestTestRuleComposerOptions,
 	JestTestTypeRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_types";
+import { JestTestSuitePolicy } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_suite_policy";
 import type {
 	JestTestSuitePolicyAnalysis,
 	JestTestSuitePolicyCollaborators,
 } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
-import { JestTestSuitePolicy } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_suite_policy";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type {
-	TypeScriptAstAdapterDependencies,
-	TypeScriptAstTraversalAdapterProtocol,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { JestSuite } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest hidden operation analysis_, _Jest suite policy validation_, _Jest dependency diagnostics_, _Jest test type analysis_. **/
@@ -86,8 +86,7 @@ export class JestTestRuleViolations implements JestTestRuleViolationsContract {
 			this._declaration_members.is_variable_statement(node) ||
 			this._declaration_callables.is_function_declaration(node);
 		const class_declaration =
-			this._declaration_callables.is_class_declaration(node) ||
-			this._declaration_callables.is_method_declaration(node);
+			this._declaration_callables.is_class_declaration(node) || this._declaration_callables.is_method_declaration(node);
 		return statement_declaration || class_declaration;
 	}
 

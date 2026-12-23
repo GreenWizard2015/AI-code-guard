@@ -1,6 +1,6 @@
+import type { ViolationContract } from "src/reporting_protocols";
 import type { AstCallableIdentity } from "src/types";
 import type { AstClassNode, AstPythonImport, AstReferenceAlias, LineOnly, NamedLine } from "src/types";
-import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _function placement AST input_. **/
 export type PlacementFunctionNode = { identity: AstCallableIdentity };

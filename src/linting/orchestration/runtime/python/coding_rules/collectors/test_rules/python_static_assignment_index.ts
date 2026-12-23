@@ -1,7 +1,5 @@
-import {
-	PYTHON_FOUND_STATUS,
-	PYTHON_MISSING_STATUS,
-} from "src/constants";
+import { PYTHON_FOUND_STATUS, PYTHON_MISSING_STATUS } from "src/constants";
+import type { PythonStaticAssignmentIndexContract } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/fixtures/protocols";
 import type {
 	PythonResolvedText,
 	PythonStaticAssignmentQuery,
@@ -10,7 +8,6 @@ import type {
 	PythonAssignmentCache,
 	PythonAssignmentExpression,
 } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
-import type { PythonStaticAssignmentIndexContract } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/fixtures/protocols";
 
 /** Responsibilities: _Python static assignment cache_, _assignment alias lookup_. **/
 export class PythonStaticAssignmentIndex implements PythonStaticAssignmentIndexContract {

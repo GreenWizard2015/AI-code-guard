@@ -23,7 +23,10 @@ export class TypeScriptDeclarationMetadata {
 	) {
 		this._declaration_names = declaration_names;
 		this._import_issues = import_issues;
-		this._import_declaration = new TypeScriptImportSymbolDeclaration(source_file, ast_adapters.module_analysis.module_bindings);
+		this._import_declaration = new TypeScriptImportSymbolDeclaration(
+			source_file,
+			ast_adapters.module_analysis.module_bindings,
+		);
 		this._type_declarations = new TypeScriptTypeDeclarations(source_file, ast_adapters);
 	}
 

@@ -1,4 +1,6 @@
+import type { JestBindingIndexContract, JestSuiteCollectorContract } from "src/testing_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
@@ -7,9 +9,10 @@ import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstLoopStatementAdapterProtocol, TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type { JestBindingIndexContract, JestSuiteCollectorContract } from "src/testing_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _Jest asynchronous declaration adapters_. **/

@@ -1,18 +1,21 @@
-import { GET_BUILTIN_MODULE_METHOD, PROJECT_MARKER_CACHES } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/constants";
+import {
+	GET_BUILTIN_MODULE_METHOD,
+	PROJECT_MARKER_CACHES,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/constants";
 import type {
 	ImportedHelperModuleMetadata,
 	ImportedHelperModuleMetadataRequest,
 	ImportedHelperProjectMarkerCache,
 	ImportedHelperSourceRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/types";
-import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_integration_import_scanner";
+import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_scanner";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptModuleAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleSpecifierVisitorContract } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _project helper metadata cache_, _builtin marker discovery_. **/
 export class ImportedHelperModuleMetadataIndex implements TypeScriptModuleSpecifierVisitorContract<void> {
@@ -24,7 +27,11 @@ export class ImportedHelperModuleMetadataIndex implements TypeScriptModuleSpecif
 
 	/** Responsibilities: _direct helper marker collection_. **/
 	private direct_markers(request: ImportedHelperSourceRequest): string[] {
-		const import_scanner = new TypeScriptIntegrationImportScanner(request.source, this._path_syntax, this._ast_adapters);
+		const import_scanner = new TypeScriptIntegrationImportScanner(
+			request.source,
+			this._path_syntax,
+			this._ast_adapters,
+		);
 		const imports = import_scanner.runtime_imports();
 		imports.push(...this.builtin_specifiers(request.source));
 		return imports.filter((specifier) => this._path_syntax.integration_import_present([specifier]));
@@ -36,7 +43,9 @@ export class ImportedHelperModuleMetadataIndex implements TypeScriptModuleSpecif
 		for (const statement of module_source.statements) {
 			this._typescript.module_analysis.string_specifier_import(statement).visit(
 				(import_declaration) => import_specifiers.push(import_declaration.module_specifier().text),
-				() => {},
+				() => {
+					// Non-import statements do not contribute a module specifier.
+				},
 			);
 		}
 		return import_specifiers;
@@ -86,14 +95,16 @@ export class ImportedHelperModuleMetadataIndex implements TypeScriptModuleSpecif
 		}
 		const metadata: ImportedHelperModuleMetadata = {
 			direct_markers: this.direct_markers(request),
-		import_specifiers: this.import_specifiers(request.source),
+			import_specifiers: this.import_specifiers(request.source),
 		};
 		this._project_cache.metadata_by_path.set(request.source_path, metadata);
 		return metadata;
 	}
 
 	/** Responsibilities: _missing builtin module specifier_. **/
-	public not_found(): void {}
+	public not_found(): void {
+		// A node without a builtin module specifier requires no collection action.
+	}
 
 	/** Responsibilities: _builtin marker collection_. **/
 	public found(specifier: string): void {

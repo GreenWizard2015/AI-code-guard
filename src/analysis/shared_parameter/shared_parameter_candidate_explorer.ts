@@ -1,4 +1,3 @@
-import { MIN_SHARED_METHODS } from "src/constants";
 import type {
 	CallableLocation,
 	CandidateExtension,
@@ -10,6 +9,7 @@ import type {
 	SharedParameterCandidateExplorerContract,
 	SharedParameterNode,
 } from "src/analysis/metrics/types";
+import { MIN_SHARED_METHODS } from "src/constants";
 
 /** Responsibilities: _candidate branch expansion_, _maximal candidate selection_. **/
 export class SharedParameterCandidateExplorer implements SharedParameterCandidateExplorerContract {

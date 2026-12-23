@@ -1,15 +1,15 @@
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { StringSetMap } from "src/analysis_types";
 import { TYPESCRIPT_CACHE_OWNER } from "src/constants";
-import type { NormalizedAstFile } from "src/types";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { TypeScriptClassFieldContext } from "src/model/types";
 import { TypeScriptClassFieldSourceAnalysis } from "src/model/typescript/type_script_class_field_source_analysis";
 import { TypeScriptImportedFunctionAliases } from "src/model/typescript/type_script_imported_function_aliases";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
-import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { TypeScriptImportedFunctionAliasesContract } from "src/typescript_analysis_types";
 
 /** Responsibilities: _project class-field indexing_, _project class-field diagnostics_. **/
 export class TypeScriptContextClassFieldAnalysis {
@@ -46,17 +46,15 @@ export class TypeScriptContextClassFieldAnalysis {
 				.filter((source) => source.language === TYPESCRIPT_CACHE_OWNER)
 				.map((source) => [source.absolute_path, source.typescript_ast.source_file_node()] as const),
 		);
-		return new TypeScriptImportedFunctionAliases(
-			{
-				project_root: this._repo_root,
-				source_files: shared_source_files,
-				filesystem_fallback: false,
-				source_io: this._context.source_io(),
-				map_cache: new SourceFileMapCache(),
-				path_adapter: this._path_adapter,
-				ast_adapters: this._ast_adapters,
-			},
-		);
+		return new TypeScriptImportedFunctionAliases({
+			project_root: this._repo_root,
+			source_files: shared_source_files,
+			filesystem_fallback: false,
+			source_io: this._context.source_io(),
+			map_cache: new SourceFileMapCache(),
+			path_adapter: this._path_adapter,
+			ast_adapters: this._ast_adapters,
+		});
 	}
 
 	/** Responsibilities: _source-file class-field diagnostics_. **/

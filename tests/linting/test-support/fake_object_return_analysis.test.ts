@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { FakeObjectReturnAnalysis } from "src/linting/test-support/fake_object_return_analysis";
-import { FakeObjectTestFixture } from "tests/linting/test-support/fake_object_test_fixture";
 import { FakeObjectReturnAnalysisTestFixture } from "tests/linting/test-support/fake_object_return_analysis_test_fixture";
+import { FakeObjectTestFixture } from "tests/linting/test-support/fake_object_test_fixture";
 
 describe("fake object return analysis", () => {
 	test("allows callable object literals returned directly from a method", () => {
@@ -13,6 +13,7 @@ describe("fake object return analysis", () => {
 		const analysis = new FakeObjectReturnAnalysis(
 			adapters.declarations,
 			adapters.expressions.shape,
+			adapters.expressions.wrappers,
 			adapters.compiler.traversal,
 			adapters.statements.control,
 		);
@@ -29,6 +30,7 @@ describe("fake object return analysis", () => {
 		const analysis = new FakeObjectReturnAnalysis(
 			adapters.declarations,
 			adapters.expressions.shape,
+			adapters.expressions.wrappers,
 			adapters.compiler.traversal,
 			adapters.statements.control,
 		);

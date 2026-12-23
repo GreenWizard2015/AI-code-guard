@@ -1,6 +1,6 @@
 import { basename, resolve } from "node:path";
 import type { FileEntry, FileResourceContract, IOContract } from "src/io/protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskPublicationFaultFileResource } from "tests/bridge/ts/core/support/task-publication-fault-file-resource";
 
 /** Responsibilities: _publication fault injection_, _transaction tracking_. **/

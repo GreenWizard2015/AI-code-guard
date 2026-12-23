@@ -1,12 +1,12 @@
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PassThrough } from "node:stream";
 import { Readable } from "node:stream";
 import { describe, expect, jest, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { ReviewAgentProcessLifecycle } from "src/core/support/task/review-agent/process/node/review_agent_process_lifecycle";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";

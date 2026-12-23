@@ -1,8 +1,8 @@
 import { runInNewContext } from "node:vm";
 import { PYTHON_AST_WORKER_REGISTRIES } from "src/core/python-ast/constants";
-import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 import type { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
+import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type { PythonAstWorkerVmScenarioResult } from "tests/e2e/core/python-ast/types";

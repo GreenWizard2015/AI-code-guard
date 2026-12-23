@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { NodePathAdapter } from "src/node_path_adapter";

@@ -36,22 +36,22 @@ export class TypeScriptFactoryArrayAlias implements TypeScriptFactoryArrayAliasC
 
 	/** Responsibilities: _inline array factory lookup_. **/
 	public expressions(declaration: ts.VariableDeclaration): ReadonlyMap<string, ts.FunctionLikeDeclarationBase> {
-		return this._declaration_structure.array_binding_pattern(declaration.name).visit<
-			ReadonlyMap<string, ts.FunctionLikeDeclarationBase>
-		>(
-			(binding) => {
-				const binding_data = this._sources.binding_data(declaration);
-				const traversal = new TypeScriptFactoryArrayBindingTraversal(
-					this._name,
-					this._expression_names,
-					this._sources,
-					this._object_sources,
-					this._ast_adapters,
-				);
-				return traversal.binding_expressions(binding, binding_data.values);
-			},
-			() => new Map(),
-		);
+		return this._declaration_structure
+			.array_binding_pattern(declaration.name)
+			.visit<ReadonlyMap<string, ts.FunctionLikeDeclarationBase>>(
+				(binding) => {
+					const binding_data = this._sources.binding_data(declaration);
+					const traversal = new TypeScriptFactoryArrayBindingTraversal(
+						this._name,
+						this._expression_names,
+						this._sources,
+						this._object_sources,
+						this._ast_adapters,
+					);
+					return traversal.binding_expressions(binding, binding_data.values);
+				},
+				() => new Map(),
+			);
 	}
 
 	/** Responsibilities: _nested array factory lookup_. **/

@@ -136,7 +136,12 @@ export class PythonImportRootIndex implements PythonImportRootIndexContract {
 	}
 
 	/** Responsibilities: _Python import root state_. **/
-	public constructor(root: string, files: ReadonlySet<string>, directories: ReadonlyMap<string, readonly string[]>, path_adapter: NodePathAdapterProtocol) {
+	public constructor(
+		root: string,
+		files: ReadonlySet<string>,
+		directories: ReadonlyMap<string, readonly string[]>,
+		path_adapter: NodePathAdapterProtocol,
+	) {
 		this._root = root;
 		this._files = files;
 		this._directories = directories;

@@ -1,6 +1,11 @@
+import type {
+	CallableOwnerReference,
+	MethodOwnerReferences,
+	MethodReferencesByFile,
+	MethodReferencesByName,
+} from "src/analysis/metrics/types";
 import type { OwnerReferenceIndexContract } from "src/contracts/protocols/global_analysis_protocols";
 import type { CallableUsageFile } from "src/contracts/types/callable_usage_types";
-import type { CallableOwnerReference, MethodOwnerReferences, MethodReferencesByFile, MethodReferencesByName } from "src/analysis/metrics/types";
 import type { AstCallableReference } from "src/types";
 
 /** Responsibilities: _method owner reference index_, _file index replacement_. **/

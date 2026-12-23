@@ -58,7 +58,10 @@ export class DestructuredAliasScope implements DestructuredAliasCollectorContrac
 			return this.append_value(binding.text, current);
 		}
 		if (this._declaration_adapters.members.is_object_pattern(binding)) {
-			return this._typescript_adapters.expression_shape.object_literal_expression(current).visit((object_literal) => this.append_object_elements(binding, object_literal), () => false);
+			return this._typescript_adapters.expression_shape.object_literal_expression(current).visit(
+				(object_literal) => this.append_object_elements(binding, object_literal),
+				() => false,
+			);
 		}
 		if (this._declaration_adapters.members.is_array_pattern(binding)) {
 			if (!this._expression_adapters.shape.is_array_literal(current)) {
@@ -78,7 +81,10 @@ export class DestructuredAliasScope implements DestructuredAliasCollectorContrac
 		if (property === undefined) {
 			return false;
 		}
-		return this._typescript_adapters.expression_shape.property_assignment(property).visit((assignment) => this.append_nested(element.name, assignment.initializer), () => false);
+		return this._typescript_adapters.expression_shape.property_assignment(property).visit(
+			(assignment) => this.append_nested(element.name, assignment.initializer),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _object alias elements_. **/
@@ -137,7 +143,10 @@ export class DestructuredAliasScope implements DestructuredAliasCollectorContrac
 		const initializer = this._expression_aliases.unwrapped(node.initializer);
 		const binding_name = node.name;
 		if (this._declaration_adapters.members.is_object_pattern(binding_name)) {
-			return this._typescript_adapters.expression_shape.object_literal_expression(initializer).visit((object_literal) => this.append_object_elements(binding_name, object_literal), () => false);
+			return this._typescript_adapters.expression_shape.object_literal_expression(initializer).visit(
+				(object_literal) => this.append_object_elements(binding_name, object_literal),
+				() => false,
+			);
 		}
 		if (this._declaration_adapters.members.is_array_pattern(binding_name)) {
 			if (!this._expression_adapters.shape.is_array_literal(initializer)) {

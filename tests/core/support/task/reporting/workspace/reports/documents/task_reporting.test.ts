@@ -3,8 +3,8 @@ import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
-import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 
 describe("coding-lint task reporting totals", () => {
 	test("reports all diagnostics while selecting task files by category", () => {

@@ -1,11 +1,11 @@
+import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { StringSetMap } from "src/analysis_types";
 import type { PrivateAccessAnalysisContract } from "src/contracts/types/type_script_rule_group_types";
 import type { LintRunResult } from "src/project_analysis_types";
-import type { PrivateMemberKeysContract, StaticExpressionOperationsContract } from "src/shared_services_protocols";
-import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { DynamicRuntimeUsageContract } from "src/runtime_protocols";
-import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
+import type { PrivateMemberKeysContract, StaticExpressionOperationsContract } from "src/shared_services_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
+import type { TypeScriptTestNodeRulesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 export type LintExecutionReport = { context: LintProjectContextContract; report: LintRunResult };

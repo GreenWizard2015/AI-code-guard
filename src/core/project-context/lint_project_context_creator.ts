@@ -13,14 +13,14 @@ import type {
 	SourceRecordCreationOptions,
 } from "src/core/project-context/types";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintProjectContextRequest } from "src/project_analysis_types";
 import type { PythonAstDataContract } from "src/python_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ContextSourceRecordsOptions } from "src/source_types";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _source language preparation_, _AST integration_, _project context assembly_. **/

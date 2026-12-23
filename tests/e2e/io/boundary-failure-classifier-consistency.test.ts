@@ -2,11 +2,11 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 describe("shared boundary failure policy", () => {
@@ -22,10 +22,7 @@ describe("shared boundary failure policy", () => {
 			rmSync(temporary_directory, { recursive: true, force: true });
 		}
 		const system_failure = classifier.check(filesystem_failure, BoundaryFailureCategory.System);
-		const permission_failure = classifier.check(
-			"EPERM: permission denied",
-			BoundaryFailureCategory.Permission,
-		);
+		const permission_failure = classifier.check("EPERM: permission denied", BoundaryFailureCategory.Permission);
 		const ordinary_failure = classifier.check("ValueError: invalid request", BoundaryFailureCategory.System);
 
 		expect({ system_failure, permission_failure, ordinary_failure }).toEqual({
@@ -36,10 +33,7 @@ describe("shared boundary failure policy", () => {
 	});
 
 	test("injects one analysis classifier and keeps review-agent ownership local", () => {
-		const project_identity_source = readFileSync(
-			join(process.cwd(), "src/project_analysis_identity.ts"),
-			"utf8",
-		);
+		const project_identity_source = readFileSync(join(process.cwd(), "src/project_analysis_identity.ts"), "utf8");
 		const project_file_source = readFileSync(
 			join(process.cwd(), "src/core/project-source/project_analysis_file_identity.ts"),
 			"utf8",

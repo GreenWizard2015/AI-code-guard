@@ -97,7 +97,8 @@ export class TypeScriptSharedParameterRules implements ASTSourceRuleContract {
 		if (interface_names.some((interface_name) => interface_name.endsWith(ADAPTER_PROTOCOL_SUFFIX))) {
 			return true;
 		}
-		return this._typescript.declaration_structure.class_like(declaration).visit((class_declaration) => {
+		return this._typescript.declaration_structure.class_like(declaration).visit(
+			(class_declaration) => {
 				const heritage_clauses = class_declaration.heritageClauses;
 				if (heritage_clauses === undefined) {
 					return false;
@@ -109,7 +110,9 @@ export class TypeScriptSharedParameterRules implements ASTSourceRuleContract {
 							implemented_type.expression.getText().endsWith(ADAPTER_PROTOCOL_SUFFIX),
 						),
 				);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _node type guard_. **/
@@ -122,13 +125,19 @@ export class TypeScriptSharedParameterRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _class declaration identification_. **/
 	private class_declaration_name(declaration: ts.Node): string {
-		return this._typescript.declaration_structure.class_like(declaration).visit((class_declaration) => {
+		return this._typescript.declaration_structure.class_like(declaration).visit(
+			(class_declaration) => {
 				if (class_declaration.name !== undefined) {
 					return class_declaration.name.text;
 				}
 				return "";
-			}, () =>
-				this._typescript.declaration_structure.interface_declaration(declaration).visit((interface_declaration) => interface_declaration.name.text, () => ""));
+			},
+			() =>
+				this._typescript.declaration_structure.interface_declaration(declaration).visit(
+					(interface_declaration) => interface_declaration.name.text,
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _class declaration matching_. **/
@@ -165,10 +174,7 @@ export class TypeScriptSharedParameterRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _matching class candidate diagnostics_. **/
-	private append_candidate_diagnostics(
-		analysis: ClassParameterAnalysis,
-		class_node: AstClassNode,
-	): void {
+	private append_candidate_diagnostics(analysis: ClassParameterAnalysis, class_node: AstClassNode): void {
 		const adapter_implementation = this.adapter_protocol_class(
 			analysis.node,
 			class_node.identity.name,
@@ -213,8 +219,14 @@ export class TypeScriptSharedParameterRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _class declaration dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		const is_class = this._typescript.declaration_structure.class_like(request.node).visit(() => true, () => false);
-		const is_interface = this._typescript.declaration_structure.interface_declaration(request.node).visit(() => true, () => false);
+		const is_class = this._typescript.declaration_structure.class_like(request.node).visit(
+			() => true,
+			() => false,
+		);
+		const is_interface = this._typescript.declaration_structure.interface_declaration(request.node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_class || is_interface) {
 			this.append_class(this.class_analysis_context(request));
 		}

@@ -59,11 +59,14 @@ export class TypeScriptExpressionTerminalRules implements TypeScriptExpressionRu
 
 	/** Responsibilities: _as assertion diagnostics_. **/
 	private append_as_assertion(as_expression: ts.Node, append_as_violation: CallableRuleAppender): void {
-		this._typescript.expression_construction.as_expression(as_expression).visit((expression) => {
+		this._typescript.expression_construction.as_expression(as_expression).visit(
+			(expression) => {
 				if (expression.type.getText(expression.getSourceFile()) !== "const") {
 					append_as_violation(expression, TYPE_ASSERTION);
 				}
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _value expression diagnostics_. **/
@@ -106,10 +109,13 @@ export class TypeScriptExpressionTerminalRules implements TypeScriptExpressionRu
 		stage_timer: LintStageTimerContract,
 	): void {
 		stage_timer.measure("typescript-expression.terminal-rules", () => {
-			const is_catch_clause = this._typescript.statement.catch_clause(expression_node).visit((clause) => {
+			const is_catch_clause = this._typescript.statement.catch_clause(expression_node).visit(
+				(clause) => {
 					this.append_catch_clause(clause, append_rule);
 					return true;
-				}, () => false);
+				},
+				() => false,
+			);
 			if (is_catch_clause) {
 				return;
 			}

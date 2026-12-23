@@ -1,6 +1,5 @@
 import { TaskReviewFile } from "src/core/support/task/reporting/workspace/review/task_review_file";
 import { ResolvedReviewArchive } from "src/core/support/task/resolved_review_archive";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_COMPLETION_FILE,
@@ -13,6 +12,7 @@ import {
 import type { ReviewStateIdentityContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewStateIdentity } from "src/core/support/task/review-agent/recovery/review_state_identity";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskReviewContract, TaskReviewFileContract } from "src/task_protocols";
 import type { TaskReviewOptions } from "src/task_types";
 

@@ -13,20 +13,24 @@ export class TypeScriptBlockInstanceCapture implements TypeScriptBlockInstanceCa
 
 	/** Responsibilities: _variable declarations_. **/
 	private append_variable_declarations(node: ts.Node, declarations: ts.VariableDeclaration[]): void {
-		const function_boundary = this._typescript.callable_declaration.function_like(node).visit(() => true, () => false);
+		const function_boundary = this._typescript.callable_declaration.function_like(node).visit(
+			() => true,
+			() => false,
+		);
 		if (function_boundary) {
 			return;
 		}
-		const class_boundary = this._typescript.declaration_structure.class_like(node).visit(() => true, () => false);
+		const class_boundary = this._typescript.declaration_structure.class_like(node).visit(
+			() => true,
+			() => false,
+		);
 		if (class_boundary) {
 			return;
 		}
 		if (this.append_node_declarations(node, declarations)) {
 			return;
 		}
-		this._typescript.traversal.for_each_child(node, (child) =>
-			this.append_variable_declarations(child, declarations),
-		);
+		this._typescript.traversal.for_each_child(node, (child) => this.append_variable_declarations(child, declarations));
 	}
 
 	/** Responsibilities: _node declaration extraction_. **/
@@ -60,7 +64,10 @@ export class TypeScriptBlockInstanceCapture implements TypeScriptBlockInstanceCa
 	public module_variables(statements: readonly ts.Statement[]): ts.VariableDeclaration[] {
 		const declarations: ts.VariableDeclaration[] = [];
 		for (const statement of statements) {
-			const is_block = this._typescript.statement.block(statement).visit(() => true, () => false);
+			const is_block = this._typescript.statement.block(statement).visit(
+				() => true,
+				() => false,
+			);
 			if (!is_block) {
 				this.append_variable_declarations(statement, declarations);
 			}
@@ -90,12 +97,7 @@ export class TypeScriptBlockInstanceCapture implements TypeScriptBlockInstanceCa
 			}
 			return this._typescript.syntax.identifier(declaration.name).visit(
 				(name) => {
-					const analysis = new BlockVariableEscapeAnalysis(
-						this._source_file,
-						name.text,
-						names,
-						this._typescript,
-					);
+					const analysis = new BlockVariableEscapeAnalysis(this._source_file, name.text, names, this._typescript);
 					return analysis.escapes_block(block);
 				},
 				() => false,

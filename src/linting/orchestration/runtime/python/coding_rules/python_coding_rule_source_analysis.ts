@@ -1,4 +1,4 @@
-import type { AstCodingIssue, NormalizedAstFile } from "src/types";
+import { RULE_DATA_BY_ID } from "constants/constants";
 import type { DuplicateTypeShapesContract } from "src/analysis_protocols";
 import {
 	JEST_TEAR_DOWN_NAME,
@@ -8,20 +8,20 @@ import {
 	PYTHON_TYPE_CALL,
 } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
-import { PythonCodingLineRules } from "src/linting/orchestration/runtime/python/coding_rules/python_coding_line_rules";
 import { PythonCodingIssueDiagnostics } from "src/linting/orchestration/runtime/python/coding_rules/python_coding_issue_diagnostics";
-import type { AstCallableNode } from "src/types";
-import { RuleParameterName } from "src/types";
-import { RULE_DATA_BY_ID } from "constants/constants";
+import { PythonCodingLineRules } from "src/linting/orchestration/runtime/python/coding_rules/python_coding_line_rules";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { Syntax } from "src/parser/analysis/syntax";
-import { TypeScriptAstTypeNodeAdapter } from "src/type_script_ast_type_node_adapter";
-import { RuleParameters } from "src/rule_parameters";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
+import { TypeScriptAstTypeNodeAdapter } from "src/type_script_ast_type_node_adapter";
+import type { AstCodingIssue, NormalizedAstFile } from "src/types";
+import type { AstCallableNode } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _Python source analysis_, _test issue classification_. **/
 export class PythonCodingRuleSourceAnalysis {

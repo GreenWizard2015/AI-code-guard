@@ -1,22 +1,25 @@
-
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
-import { LintReportMode } from "src/lint_execution_types";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
-import { NodeFileIO } from "src/io/node_file_io";
 import { WorkerUrlPaths } from "src/core/worker_url_paths";
+import { NodeFileIO } from "src/io/node_file_io";
+import { LintReportMode } from "src/lint_execution_types";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { InMemoryLintProject } from "tests/core/lint-run-configuration-project";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("Python E2E import attribution", () => {
 	test("does not attribute with and match bindings to imported modules", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
@@ -38,7 +41,15 @@ describe("Python E2E import attribution", () => {
 			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: project._source_io,
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.rule_id() === "e2e-without-integration-import")
@@ -52,7 +63,11 @@ describe("Python E2E import attribution", () => {
 	});
 
 	test("does not attribute match star captures to imported modules", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
@@ -68,7 +83,15 @@ describe("Python E2E import attribution", () => {
 			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: project._source_io,
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.rule_id() === "e2e-without-integration-import")
@@ -79,7 +102,11 @@ describe("Python E2E import attribution", () => {
 	});
 
 	test("recognizes unittest test prefixes and inherited setup methods", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
@@ -104,7 +131,15 @@ describe("Python E2E import attribution", () => {
 			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: project._source_io,
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.rule_id() === "e2e-without-integration-import")
@@ -115,7 +150,11 @@ describe("Python E2E import attribution", () => {
 	});
 
 	test("recognizes module-level pytest functions with the default test prefix", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
@@ -132,7 +171,15 @@ describe("Python E2E import attribution", () => {
 			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: project._source_io,
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.rule_id() === "e2e-without-integration-import")
@@ -143,7 +190,11 @@ describe("Python E2E import attribution", () => {
 	});
 
 	test("keeps e2e scope when a nested tests directory follows e2e", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const project = new InMemoryLintProject(
 			{
@@ -158,7 +209,15 @@ describe("Python E2E import attribution", () => {
 			project_context_adapters_1,
 		);
 		project.initialize_sources();
-		const configuration = new LintRunConfiguration({ source_io: project._source_io, file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT });
+		const configuration = new LintRunConfiguration({
+			source_io: project._source_io,
+			file_io: new NodeFileIO(process.cwd()),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+			project_context_adapters: project_context_adapters_1,
+			reporting_root: PROJECT_ROOT,
+		});
 		const violations = configuration
 			.lint_report(project.options(configuration), LintReportMode.IN_MEMORY_PROJECT)
 			.report.violations.filter((item) => item.rule_id() === "e2e-without-integration-import")

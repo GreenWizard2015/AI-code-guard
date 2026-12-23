@@ -8,7 +8,6 @@ import ts from "typescript";
 
 describe("TypeScript member aliases", () => {
 	test("resolves a member alias from its owning scope", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-aliases.ts",
 			"const value = this.value; value;",
@@ -34,7 +33,6 @@ describe("TypeScript member aliases", () => {
 	});
 
 	test("does not classify unrelated identifiers as member aliases", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-aliases.ts",
 			"const value = this.value; other;",
@@ -60,7 +58,6 @@ describe("TypeScript member aliases", () => {
 	});
 
 	test("resolves a member alias inside its owning function", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-aliases.ts",
 			"function first_scope() { const value = this.value; value; }",
@@ -89,7 +86,6 @@ describe("TypeScript member aliases", () => {
 	});
 
 	test("does not reuse a member alias in a sibling function", () => {
-		
 		const source_file = ts.createSourceFile(
 			"member-aliases.ts",
 			[

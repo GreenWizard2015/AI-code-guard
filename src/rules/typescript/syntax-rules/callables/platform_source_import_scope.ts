@@ -1,5 +1,11 @@
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleDeclarationStructureAdapterProtocol, TypeScriptModuleExpressionShapeAdapterProtocol, TypeScriptModuleImportAdapterProtocol, TypeScriptModuleMemberDeclarationAdapterProtocol, TypeScriptModuleSyntaxAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type {
+	TypeScriptModuleDeclarationStructureAdapterProtocol,
+	TypeScriptModuleExpressionShapeAdapterProtocol,
+	TypeScriptModuleImportAdapterProtocol,
+	TypeScriptModuleMemberDeclarationAdapterProtocol,
+	TypeScriptModuleSyntaxAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type { PlatformSourceImportScopeContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
@@ -80,8 +86,7 @@ export class PlatformSourceImportScope implements PlatformSourceImportScopeContr
 			const matches = this._members.property_declaration(member).visit(
 				(property) =>
 					this._syntax.identifier(property.name).visit(
-						(identifier) =>
-							identifier.text === field_name && this.node_api_type(property),
+						(identifier) => identifier.text === field_name && this.node_api_type(property),
 						() => false,
 					),
 				() => false,
@@ -155,7 +160,13 @@ export class PlatformSourceImportScope implements PlatformSourceImportScopeContr
 	/** Responsibilities: _platform adapter call classification_. **/
 	public adapter_member(call: ts.CallExpression, field_name: string): boolean {
 		let owner = call.parent;
-		while (owner !== undefined && !this._declarations.class_like(owner).visit(() => true, () => false)) {
+		while (
+			owner !== undefined &&
+			!this._declarations.class_like(owner).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			owner = owner.parent;
 		}
 		if (owner === undefined) {

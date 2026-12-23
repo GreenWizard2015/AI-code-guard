@@ -1,6 +1,6 @@
 import { PythonProjectImportSession } from "src/core/project-source/python-imports/python_project_import_session";
-import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { PythonImportSessionCache } from "src/python_types";
+import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { ProjectSourcePythonContract, PythonImportSessionContract } from "src/source_protocols";
 
 /** Responsibilities: _Python import snapshot ownership_, _Python import index reuse_. **/

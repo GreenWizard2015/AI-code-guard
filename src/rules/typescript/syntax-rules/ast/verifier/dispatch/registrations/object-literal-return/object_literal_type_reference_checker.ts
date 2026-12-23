@@ -11,10 +11,11 @@ export class ObjectLiteralTypeReferenceChecker {
 	private type_name(node: ts.EntityName): string {
 		return this._typescript.syntax.identifier(node).visit(
 			(identifier) => identifier.text,
-			() => this._typescript.syntax.qualified_name(node).visit(
-				(qualified_name) => qualified_name.right.text,
-				() => "",
-			),
+			() =>
+				this._typescript.syntax.qualified_name(node).visit(
+					(qualified_name) => qualified_name.right.text,
+					() => "",
+				),
 		);
 	}
 
@@ -56,7 +57,8 @@ export class ObjectLiteralTypeReferenceChecker {
 
 	/** Responsibilities: _nested contract type detection_. **/
 	public contains(node: ts.TypeNode): boolean {
-		return this._typescript.syntax.type_reference_node(node).visit((reference) => {
+		return this._typescript.syntax.type_reference_node(node).visit(
+			(reference) => {
 				if (this.contains_name(reference.typeName)) {
 					return true;
 				}
@@ -65,6 +67,8 @@ export class ObjectLiteralTypeReferenceChecker {
 					return false;
 				}
 				return arguments_list.some((argument) => this.contains(argument));
-		}, () => this.composite_type_contains(node));
+			},
+			() => this.composite_type_contains(node),
+		);
 	}
 }

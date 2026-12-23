@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptSingletonCollector } from "src/rules/type_script_singleton_collector";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import ts from "typescript";
 
 describe("singleton architecture rules", () => {

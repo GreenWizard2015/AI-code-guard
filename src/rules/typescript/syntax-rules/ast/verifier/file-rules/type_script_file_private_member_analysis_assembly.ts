@@ -1,10 +1,13 @@
-import type { PrivateAccessAnalysisContract, PrivateAccessAnalysisOptions } from "src/contracts/types/type_script_rule_group_types";
+import type {
+	PrivateAccessAnalysisContract,
+	PrivateAccessAnalysisOptions,
+} from "src/contracts/types/type_script_rule_group_types";
 import type { RuleContextContract } from "src/linting/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
-import { PrivateAccessAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_analysis";
 import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptFilePrivateMemberDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/type_script_file_private_member_dependencies";
+import { PrivateAccessAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_analysis";
 import type { CallablePrivateAccessAnalysisFinalizer } from "src/runtime_types";
 import type { PrivateMemberAnalysisDependencies } from "src/runtime_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";

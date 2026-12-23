@@ -1,10 +1,10 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DUNDER_TESTS_DIRECTORY_NAME, LINTER_TEST_PATH_CATEGORY_LABELS } from "src/constants";
+import type { TestFileOrganizationPathOptions } from "src/linting/orchestration/runtime/test-targets/paths/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { TestFileOrganizationPathContract } from "src/testing_protocols";
 import type { TestPathCheckerContract } from "src/testing_protocols";
-import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import { TestPathKind } from "src/types";
-import type { TestFileOrganizationPathOptions } from "src/linting/orchestration/runtime/test-targets/paths/types";
 
 /** Responsibilities: _test file structure_, _test module path derivation_. **/
 export class TestFileOrganizationPath implements TestFileOrganizationPathContract {
@@ -113,9 +113,7 @@ export class TestFileOrganizationPath implements TestFileOrganizationPathContrac
 	}
 
 	/** Responsibilities: _test file path initialization_. **/
-	public constructor(
-		options: TestFileOrganizationPathOptions,
-	) {
+	public constructor(options: TestFileOrganizationPathOptions) {
 		this._project_root = options.project_root;
 		this._path_checker = options.path_checker;
 		this._file = options.file;

@@ -2,20 +2,20 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import type { TypeScriptProjectAnalysisContract } from "src/ast_verifier_protocols";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import type { CompositionModelContract } from "src/contracts/protocols/composition_protocols";
 import { ProjectSourcePython } from "src/core/project-source/project_source_python";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { CompositionAnalyzer } from "src/linting/composition/composition_analyzer";
 import { CompositionModel } from "src/linting/composition/composition_model";
-import type { CompositionModelContract } from "src/contracts/protocols/composition_protocols";
 import type { ProjectSourceAnalysisOptionsContract } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptProjectRuleCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import type { LintSourceRecordData } from "src/source_types";
 import { TestPathSyntax } from "src/test_path_syntax";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import { TestPathKind } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
-import type { TypeScriptAstNamedDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _composition graph analysis_, _project violation reporting_. **/
 export class TypeScriptProjectCompositionRules implements ASTSourceRuleContract, TypeScriptProjectAnalysisContract {

@@ -1,8 +1,14 @@
-import { NormalizedAstFile } from "src/types";
-import { DUNDER_TESTS_DIRECTORY_FRAGMENT, DUNDER_TESTS_DIRECTORY_NAME, DUNDER_TESTS_DIRECTORY_PREFIX, TESTS_DIRECTORY_FRAGMENT, TESTS_DIRECTORY_PREFIX, } from "src/constants";
-import type { AstPythonImport } from "src/types";
+import {
+	DUNDER_TESTS_DIRECTORY_FRAGMENT,
+	DUNDER_TESTS_DIRECTORY_NAME,
+	DUNDER_TESTS_DIRECTORY_PREFIX,
+	TESTS_DIRECTORY_FRAGMENT,
+	TESTS_DIRECTORY_PREFIX,
+} from "src/constants";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type { PythonImportSessionContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstPythonImport } from "src/types";
 
 /** Responsibilities: _helper import classification_, _transitive marker lookup_. **/
 export class PythonImportedHelperIntegrationScanner {

@@ -31,5 +31,4 @@ export class ReviewMutationPolicy implements ReviewMutationPolicyContract {
 		}
 		return { allowed: false, reason: "Only open review findings may be changed." };
 	}
-
 }

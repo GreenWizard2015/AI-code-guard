@@ -1,9 +1,9 @@
 import { SHARED_MODULE_CACHES } from "src/constants";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { TypeScriptModuleExports } from "src/focused/module-resolution/exports/type_script_module_exports";
+import type { TypeScriptModuleExportsContextOptions } from "src/focused/module-resolution/types";
 import { TypeScriptModulePathCatalog } from "src/focused/type_module_resolution/type_script_module_path_catalog";
 import { TypeScriptProjectResolutionCache } from "src/focused/type_module_resolution/type_script_project_resolution_cache";
-import type { TypeScriptModuleExportsContextOptions } from "src/focused/module-resolution/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";

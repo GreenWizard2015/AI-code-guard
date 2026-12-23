@@ -1,12 +1,12 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
 import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typescript/execution/documentation_assert_adapter";
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TYPESCRIPT_SANDBOX_EXAMPLE } from "tests/documentation_validation/constants";
 import { DocumentationExampleSandboxFixture } from "tests/documentation_validation/sandbox/documentation_example_sandbox_fixture";
 
@@ -17,7 +17,11 @@ import { DocumentationProjectFixture } from "tests/documentation_validation/docu
 
 describe("TypeScript documentation template handling", () => {
 	test("[local-process] expands templates before executing source files", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -33,16 +37,14 @@ describe("TypeScript documentation template handling", () => {
 			with_worker: async (operation) => await operation(),
 		};
 		const executor = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
-		const validation_runner = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["empty-error-handler"],
-				lint_runner,
-				executor,
-				source_io: fixture._source_io,
-				path_adapter: project_context_adapters.node_path_adapter,
-			},
-		);
+		const validation_runner = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["empty-error-handler"],
+			lint_runner,
+			executor,
+			source_io: fixture._source_io,
+			path_adapter: project_context_adapters.node_path_adapter,
+		});
 		const validation = validation_runner.validate([]);
 		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
 
@@ -51,17 +53,17 @@ describe("TypeScript documentation template handling", () => {
 		}).toEqual({ passed: [true] });
 	});
 	test("[local-process] captures output from generated TypeScript source", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
 			new DocumentationAssertAdapter(),
 		);
-		const executor = sandbox_fixture.create(
-			spawnSync,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const executor = sandbox_fixture.create(spawnSync, new DocumentationExampleOutput(), project_context_adapters);
 		const execution = executor.capture_output(TYPESCRIPT_SANDBOX_EXAMPLE);
 
 		expect(execution).toEqual({ stdout: "ready\n", exit_code: 0 });

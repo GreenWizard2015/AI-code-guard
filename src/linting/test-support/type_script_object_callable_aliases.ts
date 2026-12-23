@@ -1,13 +1,13 @@
 import type { NodeReadonlyStringSetCache } from "src/cache_types";
 import { TypeScriptObjectCallableScopeAnalysis } from "src/linting/test-support/type_script_object_callable_scope_analysis";
+import type { TypeScriptObjectCallableScopeAstAdapters } from "src/linting/test-support/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptCallableTypePropertiesContract,
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectCallableAliasesContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectCallableScopeAstAdapters } from "src/linting/test-support/types";
-import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _object callable alias collection_, _scoped callable lookup_. **/

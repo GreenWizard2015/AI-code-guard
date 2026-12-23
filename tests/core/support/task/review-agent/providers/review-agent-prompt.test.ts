@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { ReviewAgentCatalog } from "src/core/support/task/review-agent/providers/review_agent_catalog";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeFileIO } from "src/io/node_file_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { CATALOG_REVIEW_REQUEST } from "tests/core/support/task/review-agent/providers/constants";
 
 describe("review prompt construction", () => {

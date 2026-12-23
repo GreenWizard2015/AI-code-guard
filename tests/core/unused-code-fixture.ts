@@ -1,16 +1,14 @@
-
-
 import { ProjectSourceScanner } from "src/core/project-source/project_source_scanner";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import type { UnusedCode } from "src/core/project-source/unused_code";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { WorkerUrlPaths } from "src/core/worker_url_paths";
-import { PROJECT_ROOT } from "tests/core/constants";
-import { UnusedCode } from "src/core/project-source/unused_code";
 import type { ProjectSourceOptions } from "src/model_types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
-import { TestFixture } from "tests/core/test-fixture";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
+import type { TestFixture } from "tests/core/test-fixture";
 
 /** Responsibilities: _virtual source scanner_, _unused declaration results_. **/
 export class UnusedCodeFixture {

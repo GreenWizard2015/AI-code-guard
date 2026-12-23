@@ -1,6 +1,6 @@
 import type { ViolationContract } from "src/reporting_protocols";
-import { TestFixture } from "tests/core/test-fixture";
-import { LanguageParityDirectCaseRunner } from "tests/e2e/language-parity/language_parity_direct_case_runner";
+import type { TestFixture } from "tests/core/test-fixture";
+import type { LanguageParityDirectCaseRunner } from "tests/e2e/language-parity/language_parity_direct_case_runner";
 import type { DirectCase, LanguageParityCaseRunnerContract, ProjectCase } from "tests/language-parity/protocols";
 
 /** Responsibilities: _direct parity cases execution_, _architecture parity cases execution_, _parity cases execution projection_. **/

@@ -1,24 +1,23 @@
-
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 
-import type { ProjectContextAdapterAssemblyAdapterProtocol } from "tests/core/types";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
-import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
-import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
-import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { ProjectSourceAnalysisOptionsFixture } from "tests/core/project_source_analysis_options_fixture";
+import type { ProjectContextAdapterAssemblyAdapterProtocol } from "tests/core/types";
 import type { CallableProjectSourceAction, CallablePythonAstWorkerProvider, Fixture } from "tests/core/types";
 import type ts from "typescript";
 
@@ -82,7 +81,7 @@ export class ProjectSourceFixture {
 				unique_token_adapter: project_context_adapters.unique_token_adapter,
 			}),
 			analysis_identity,
-					source_io: new InMemoryProjectSourceIO(source_texts, project_context_adapters.node_path_adapter),
+			source_io: new InMemoryProjectSourceIO(source_texts, project_context_adapters.node_path_adapter),
 			file_io,
 			ts_source_cache: new TypeScriptSourceFileCache(),
 			map_cache: new SourceFileMapCache(),
@@ -128,11 +127,11 @@ export class ProjectSourceFixture {
 		const path_adapter = project_context_adapters.node_path_adapter;
 		return this.with_in_memory_project(
 			files,
-				({ root, context, files: project_files }) => {
-					const worker_url_paths_adapter_set_1 = new TypeScriptAstAdapters();
-					const worker_url_paths_adapter_bundle_1 = worker_url_paths_adapter_set_1.dependencies();
-					const worker_url_paths_typescript_1 = worker_url_paths_adapter_bundle_1.typescript;
-					const source_options = new ProjectSourceAnalysisOptionsFixture(
+			({ root, context, files: project_files }) => {
+				const worker_url_paths_adapter_set_1 = new TypeScriptAstAdapters();
+				const worker_url_paths_adapter_bundle_1 = worker_url_paths_adapter_set_1.dependencies();
+				const worker_url_paths_typescript_1 = worker_url_paths_adapter_bundle_1.typescript;
+				const source_options = new ProjectSourceAnalysisOptionsFixture(
 					root,
 					project_files,
 					context,
@@ -145,9 +144,9 @@ export class ProjectSourceFixture {
 					path_adapter,
 					project_context_adapters.typescript_ast_adapters,
 					entry_files,
-					);
-					return { root, scanner: source_options.scanner(), files: [...project_files] };
-				},
+				);
+				return { root, scanner: source_options.scanner(), files: [...project_files] };
+			},
 			new Map(),
 		);
 	}

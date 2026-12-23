@@ -13,4 +13,3 @@ export type JestTestShapeAstAdapters = {
 export type JestTestSizeAstAdapters = {
 	readonly statements: TypeScriptAstStatementAdapterDependencies;
 };
-

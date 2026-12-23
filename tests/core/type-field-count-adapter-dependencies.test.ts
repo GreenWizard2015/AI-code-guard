@@ -17,33 +17,74 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("adapter dependency field count", () => {
 	test("allows aggregate aliases composed only from named adapter protocols", () => {
-		const protocol_names = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+		const protocol_names = [
+			"One",
+			"Two",
+			"Three",
+			"Four",
+			"Five",
+			"Six",
+			"Seven",
+			"Eight",
+			"Nine",
+			"Ten",
+			"Eleven",
+			"Twelve",
+		];
 		const protocol_declarations = protocol_names.map((name) => `interface ${name}AdapterProtocol { run(): void; }`);
 		const properties = protocol_names.map((name, index) => `readonly dependency_${index}: ${name}AdapterProtocol;`);
 		protocol_declarations.push("export type ModuleAdapterDependencies = {", ...properties, "};");
 		const source_text = protocol_declarations.join("\n");
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(adapter_fixture.adapters().typescript_ast_adapters.typescript), project_context_adapters: adapter_fixture.adapters(), reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(adapter_fixture.adapters().typescript_ast_adapters.typescript),
+				project_context_adapters: adapter_fixture.adapters(),
+				reporting_root: PROJECT_ROOT,
+			}),
 			{ "adapter-dependencies.ts": source_text },
 			(configuration, options, mode) => configuration.lint_report(options, mode).report.violations,
 		);
-		const field_count = violations.filter((violation) => violation.file() === "adapter-dependencies.ts" && violation.rule_id() === "type-field-count");
+		const field_count = violations.filter(
+			(violation) => violation.file() === "adapter-dependencies.ts" && violation.rule_id() === "type-field-count",
+		);
 		expect(field_count).toHaveLength(0);
 	});
 
 	test("continues reporting large project data aliases", () => {
 		const property_lines = Array.from({ length: 12 }, (_, index) => `readonly field_${index}: string;`);
 		const source_lines = ["export type ProjectData = {", ...property_lines, "};"];
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(adapter_fixture.adapters().typescript_ast_adapters.typescript), project_context_adapters: adapter_fixture.adapters(), reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(adapter_fixture.adapters().typescript_ast_adapters.typescript),
+				project_context_adapters: adapter_fixture.adapters(),
+				reporting_root: PROJECT_ROOT,
+			}),
 			{ "project-data.ts": source_lines.join("\n") },
 			(configuration, options, mode) => configuration.lint_report(options, mode).report.violations,
 		);
-		const field_count = violations.filter((violation) => violation.file() === "project-data.ts" && violation.rule_id() === "type-field-count");
+		const field_count = violations.filter(
+			(violation) => violation.file() === "project-data.ts" && violation.rule_id() === "type-field-count",
+		);
 		expect(field_count).toHaveLength(1);
 	});
 });

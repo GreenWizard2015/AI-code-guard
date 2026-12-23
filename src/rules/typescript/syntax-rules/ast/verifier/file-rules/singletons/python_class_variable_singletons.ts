@@ -1,9 +1,9 @@
-import { AstReferenceAlias, NormalizedAstFile, NormalizedAstSource } from "src/types";
 import { PYTHON_CLASSVAR_NAME } from "src/constants";
-import type { AstClassField } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonClassVariableSingletonsContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstReferenceAlias, NormalizedAstFile, NormalizedAstSource } from "src/types";
+import type { AstClassField } from "src/types";
 
 /** Responsibilities: _class variable resolution_, _singleton diagnostics_. **/
 export class PythonClassVariableSingletons implements PythonClassVariableSingletonsContract {

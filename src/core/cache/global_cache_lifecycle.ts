@@ -2,9 +2,9 @@ import { BoundaryFailureCategory, type SystemFailureClassificationContract } fro
 import type {
 	CachePublicationAttempt,
 	CallableCacheCleanupFailureHandler,
-	GlobalCacheLifecycleOptions,
 	GlobalAnalysisCacheCleanupRequest,
 	GlobalAnalysisCacheWriterIdentity,
+	GlobalCacheLifecycleOptions,
 } from "src/core/cache/types";
 import type { FileEntry, IOContract } from "src/io/protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";

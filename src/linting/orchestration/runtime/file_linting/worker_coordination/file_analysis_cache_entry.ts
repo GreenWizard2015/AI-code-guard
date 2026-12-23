@@ -1,11 +1,11 @@
 import type { FileAnalysisCacheEntryContract } from "src/cache_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	FileAnalysisCacheEntryOptions,
 	FileAnalysisCacheRecordIdentity,
 } from "src/contracts/protocols/lint_runtime_protocols";
 import { ViolationCache } from "src/core/cache/violation_cache";
 import { FILE_ANALYSIS_CACHE_VERSION } from "src/core/constants";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { CacheState, FileAnalysisCacheRecord } from "src/project_analysis_types";
 import type { ReportViolationOptions } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -66,7 +66,10 @@ export class FileAnalysisCacheEntry implements FileAnalysisCacheEntryContract {
 	public constructor(options: FileAnalysisCacheEntryOptions, path_adapter: NodePathAdapterProtocol) {
 		const source_file = path_adapter.resolve(options.file);
 		const identity = `${FILE_ANALYSIS_CACHE_VERSION}\u0000${options.context_hash}\u0000${source_file}\u0000${options.source_hash}\u0000${options.ignored}`;
-		this._cache_file = path_adapter.resolve(options.cache_directory, `${options.analysis_identity.content(identity)}.json`);
+		this._cache_file = path_adapter.resolve(
+			options.cache_directory,
+			`${options.analysis_identity.content(identity)}.json`,
+		);
 		this._path_adapter = path_adapter;
 		this._context_hash = options.context_hash;
 		this._source_file = source_file;

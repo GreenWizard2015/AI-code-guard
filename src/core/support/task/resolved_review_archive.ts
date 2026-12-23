@@ -6,9 +6,9 @@ import {
 	REVIEW_FAILURE_FILE,
 	REVIEW_STATUS_RESOLVED,
 } from "src/core/support/task/review-agent/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ReviewFindingDocument } from "src/core/support/task/review-agent/review_finding_document";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ResolvedReviewArchiveContract } from "src/task_protocols";
 
 /** Responsibilities: _review status_, _review archive_. **/

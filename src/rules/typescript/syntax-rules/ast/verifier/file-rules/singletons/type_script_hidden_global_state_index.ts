@@ -23,11 +23,26 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 
 	/** Responsibilities: _named callable classification_. **/
 	private named_callable(candidate: ts.SignatureDeclaration): boolean {
-		return this._typescript.callable_declaration.function_declaration(candidate).visit(() => true, () =>
-				this._typescript.callable_declaration.method_declaration(candidate).visit(() => true, () =>
-						this._typescript.declaration_structure.constructor_declaration(candidate).visit(() => true, () =>
-								this._typescript.callable_declaration.getter_declaration(candidate).visit(() => true, () =>
-										this._typescript.callable_declaration.setter_declaration(candidate).visit(() => true, () => false)))));
+		return this._typescript.callable_declaration.function_declaration(candidate).visit(
+			() => true,
+			() =>
+				this._typescript.callable_declaration.method_declaration(candidate).visit(
+					() => true,
+					() =>
+						this._typescript.declaration_structure.constructor_declaration(candidate).visit(
+							() => true,
+							() =>
+								this._typescript.callable_declaration.getter_declaration(candidate).visit(
+									() => true,
+									() =>
+										this._typescript.callable_declaration.setter_declaration(candidate).visit(
+											() => true,
+											() => false,
+										),
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _collection assignment mutation_. **/
@@ -35,24 +50,34 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 		if (!this._assignment_kinds.has(candidate.operatorToken.kind)) {
 			return "";
 		}
-		return this._typescript.syntax.identifier(candidate.left).visit((identifier) => this._registry.binding(identifier), () => "");
+		return this._typescript.syntax.identifier(candidate.left).visit(
+			(identifier) => this._registry.binding(identifier),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _collection method mutation_. **/
 	private mutated_call(candidate: ts.CallExpression): string {
-		return this._typescript.expression_shape.property_access_expression(candidate.expression).visit((property_access) =>
-				this._typescript.syntax.identifier(property_access.expression).visit((identifier) => {
+		return this._typescript.expression_shape.property_access_expression(candidate.expression).visit(
+			(property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit(
+					(identifier) => {
 						const collection = this._registry.binding(identifier);
 						if (!collection || !this._collection_mutators.has(property_access.name.text)) {
 							return "";
 						}
 						return collection;
-					}, () => ""), () => "");
+					},
+					() => "",
+				),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _named callable ownership_. **/
 	private append_named_owner(candidate: ts.Node, owners: StringNumberSetMap, collection: string): boolean {
-		return this._typescript.callable_declaration.function_like(candidate).visit((callable) => {
+		return this._typescript.callable_declaration.function_like(candidate).visit(
+			(callable) => {
 				if (!this.named_callable(callable)) {
 					return false;
 				}
@@ -63,14 +88,19 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 				}
 				callable_owners.add(callable.getStart());
 				return true;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection callable ownership_. **/
 	private append_owner(target: ts.Node, owners: StringNumberSetMap, collection: string): void {
 		let current = target;
 		while (true) {
-			const is_source_file = this._typescript.syntax.source_file(current).visit(() => true, () => false);
+			const is_source_file = this._typescript.syntax.source_file(current).visit(
+				() => true,
+				() => false,
+			);
 			if (is_source_file) {
 				return;
 			}
@@ -91,10 +121,11 @@ export class TypeScriptHiddenGlobalStateIndex implements TypeScriptHiddenGlobalS
 		for (const node of nodes) {
 			const collection = this._typescript.expression_construction.binary_expression(node).visit(
 				(expression) => this.mutated_assignment(expression),
-				() => this._typescript.expression_construction.call_expression(node).visit(
-					(expression) => this.mutated_call(expression),
-					() => "",
-				),
+				() =>
+					this._typescript.expression_construction.call_expression(node).visit(
+						(expression) => this.mutated_call(expression),
+						() => "",
+					),
 			);
 			if (collection) {
 				this.append_owner(node, owners, collection);

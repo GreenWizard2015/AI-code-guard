@@ -1,10 +1,16 @@
 import {
-	FUNCTION_MODULE_NAMES, NODE_EXECUTABLE_SHEBANG, PYTHON_PACKAGE_SUFFIX, PYTHON_SOURCE_EXTENSION, SOURCE_EXTENSIONS, TEST_PATH_SUFFIXES, } from "src/constants";
+	FUNCTION_MODULE_NAMES,
+	NODE_EXECUTABLE_SHEBANG,
+	PYTHON_PACKAGE_SUFFIX,
+	PYTHON_SOURCE_EXTENSION,
+	SOURCE_EXTENSIONS,
+	TEST_PATH_SUFFIXES,
+} from "src/constants";
 import type { ProjectSourceOptions } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { ProjectSourceClassification, ProjectSourceEntryContract, ProjectSourcePath } from "src/source_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";
 
@@ -22,7 +28,9 @@ export class ProjectSourceEntry implements ProjectSourceEntryContract {
 		if (relative_path.endsWith(PYTHON_PACKAGE_SUFFIX)) {
 			return true;
 		}
-		return this._source_context.source_record(absolute_path).normalized_ast.module_declarations.python_main_guard === true;
+		return (
+			this._source_context.source_record(absolute_path).normalized_ast.module_declarations.python_main_guard === true
+		);
 	}
 
 	/** Responsibilities: _JavaScript executable entry classification_. **/

@@ -24,7 +24,10 @@ export class ObjectCallableAliases implements ObjectCallableAliasesContract {
 		if (this._declaration_adapters.named.is_source_file(scope)) {
 			return true;
 		}
-		return this._typescript_adapters.callable_declaration.function_like(scope).visit(() => true, () => false);
+		return this._typescript_adapters.callable_declaration.function_like(scope).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _callable alias initialization_. **/

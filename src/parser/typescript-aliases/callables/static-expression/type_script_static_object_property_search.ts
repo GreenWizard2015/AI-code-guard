@@ -3,8 +3,8 @@ import type {
 	TypeScriptStaticObjectValuesContract,
 } from "src/parser/types";
 import type { CallableStaticObjectValueAppender } from "src/runtime_types";
-import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _static object property search_, _spread precedence resolution_. **/

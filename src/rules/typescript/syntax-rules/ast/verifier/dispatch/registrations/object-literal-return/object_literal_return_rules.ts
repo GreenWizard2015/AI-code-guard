@@ -16,24 +16,26 @@ export class ObjectLiteralReturnRules implements ASTSourceRuleContract {
 	private readonly _analysis: ObjectLiteralReturnAnalysisContract;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
-	/** Responsibilities: _object return node collection_. **/
-	private append_return_node(node: ts.Node, context: RuleContextContract): void {
-		const alias = this._typescript.module_analysis.type_alias_declaration(node).visit(
-			(type_alias) => type_alias,
-			() => undefined,
-		);
-		const return_statement = this._typescript.statement.return_statement(node).visit(
-			(statement) => statement,
-			() => undefined,
-		);
-		if (alias === undefined && return_statement === undefined) { return; }
+	/** Responsibilities: _object return nodes_. **/
+	private source_nodes(context: RuleContextContract): ObjectReturnNodes {
 		let nodes = this._nodes_by_context.get(context);
 		if (nodes === undefined) {
 			nodes = { aliases: [], returns: [] };
 			this._nodes_by_context.set(context, nodes);
 		}
-		if (alias !== undefined) { nodes.aliases.push(alias); }
-		if (return_statement !== undefined) { nodes.returns.push(return_statement); }
+		return nodes;
+	}
+
+	/** Responsibilities: _object return node collection_. **/
+	private append_return_node(node: ts.Node, context: RuleContextContract): void {
+		this._typescript.module_analysis.type_alias_declaration(node).visit(
+			(type_alias) => this.source_nodes(context).aliases.push(type_alias),
+			() => undefined,
+		);
+		this._typescript.statement.return_statement(node).visit(
+			(return_statement) => this.source_nodes(context).returns.push(return_statement),
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _object return caching_. **/

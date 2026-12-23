@@ -146,7 +146,7 @@ export class TypeScriptAssignmentAnalysis implements TypeScriptAssignmentAnalysi
 					return [];
 				}
 				return this._typescript.expression_construction.new_expression(expression).visit(
-					(constructor) => this.constructor_argument_names(constructor),
+					(new_expression) => this.constructor_argument_names(new_expression),
 					() =>
 						this._typescript.syntax.identifier(expression).visit(
 							(identifier) => [identifier.text],

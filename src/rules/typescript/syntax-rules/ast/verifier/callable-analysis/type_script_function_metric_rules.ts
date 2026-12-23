@@ -35,14 +35,20 @@ export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _callable names_. **/
 	private callable_name(node: ts.Node, source_file: ts.SourceFile): string {
-		return this._typescript.callable_declaration.function_declaration(node).visit((function_declaration) => {
+		return this._typescript.callable_declaration.function_declaration(node).visit(
+			(function_declaration) => {
 				const name = function_declaration.name;
 				if (name === undefined) {
 					return "";
 				}
 				return name.text;
-			}, () =>
-				this._typescript.member_declaration.variable_declaration(node).visit((variable_declaration) => variable_declaration.name.getText(source_file), () => ""));
+			},
+			() =>
+				this._typescript.member_declaration.variable_declaration(node).visit(
+					(variable_declaration) => variable_declaration.name.getText(source_file),
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _callable metrics_. **/
@@ -98,7 +104,7 @@ export class TypeScriptFunctionMetricRules implements ASTSourceRuleContract {
 			() => {
 				this._typescript.member_declaration.variable_declaration(request.node).visit(
 					() => this.append_metrics(request, request.context.state()),
-					() => {},
+					() => undefined,
 				);
 			},
 		);

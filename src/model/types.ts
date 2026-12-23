@@ -1,10 +1,10 @@
 import type { StringSetMap } from "src/analysis_types";
 import { MODULE_CLASS_KIND, MODULE_INTERFACE_KIND, MODULE_ROOT_KIND } from "src/constants";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptClassCallableNodesContract, TypeScriptPropertyStateContract } from "src/model/protocols";
 import type { TypeScriptStatementSlocContract } from "src/model/protocols";
 import type { TypeScriptInstanceBindingNamesContract, TypeScriptInstanceBindingsContract } from "src/model/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptStoredBindAliasContract } from "src/parser/analysis/protocols";
 import type { TypeScriptAstNodeObserverRegistryContract } from "src/parser/analysis/protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
@@ -135,7 +135,6 @@ export type TypeScriptMetadataNodeIndexConfiguration = {
 	readonly flags_by_kind: ReadonlyMap<ts.SyntaxKind, number>;
 	readonly node_kinds: readonly ts.SyntaxKind[];
 };
-
 
 /** Responsibilities: _AST source traversal_, _project source access_. **/
 export type TypeScriptAstSourceOptions = {

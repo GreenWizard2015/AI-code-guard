@@ -1,23 +1,23 @@
-import { FoundObjectLookup } from "src/parser/found_object_lookup";
-import { MissingObjectLookup } from "src/parser/missing_object_lookup";
-import type { ObjectLookupContract } from "src/parser/types";
+import { TypeScriptSourceBindingProperties } from "src/parser/analysis/module-resolution/process_receiver/type_script_source_binding_properties";
 import { UninitializedObjectLookup } from "src/parser/analysis/module-resolution/process_receiver/uninitialized_object_lookup";
 import type { ProcessObjectLookupContract } from "src/parser/analysis/module-resolution/protocols";
 import type { TypeScriptSourceBindingPropertiesContract } from "src/parser/analysis/module-resolution/protocols";
-import { TypeScriptSourceBindingProperties } from "src/parser/analysis/module-resolution/process_receiver/type_script_source_binding_properties";
+import { FoundObjectLookup } from "src/parser/found_object_lookup";
+import { MissingObjectLookup } from "src/parser/missing_object_lookup";
+import type { ObjectLookupContract } from "src/parser/types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstMemberDeclarationAdapterProtocol,
+	TypeScriptAstNamedDeclarationAdapterProtocol,
+} from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type {
 	ObjectPropertyQuery,
 	ScopeInitializerQuery,
 	StatementInitializerQuery,
 	VariableInitializerQuery,
 } from "src/type_script_create_require_import_collector_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type {
-	TypeScriptAstMemberDeclarationAdapterProtocol,
-	TypeScriptAstNamedDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _source-scoped bindings_, _object property lookup_. **/
@@ -31,10 +31,7 @@ export class TypeScriptSourceBindings implements ProcessObjectLookupContract {
 	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 
 	/** Responsibilities: _latest scope initializer_. **/
-	private latest_scope_initializer(
-		statements: readonly ts.Statement[],
-		name: string,
-	): ObjectLookupContract {
+	private latest_scope_initializer(statements: readonly ts.Statement[], name: string): ObjectLookupContract {
 		for (let index = statements.length - 1; index >= 0; index -= 1) {
 			const statement = statements[index];
 			if (statement === undefined) {

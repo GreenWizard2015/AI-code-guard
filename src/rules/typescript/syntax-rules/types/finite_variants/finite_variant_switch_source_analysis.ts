@@ -15,7 +15,10 @@ export class FiniteVariantSwitchSourceAnalysis implements FiniteVariantSwitchSou
 	private matches_source_discriminant(source_type: string, expression: ts.Expression): boolean {
 		const discriminant = this._discriminants_by_type.get(source_type);
 		if (discriminant === undefined) {
-			return this._typescript.syntax.identifier(expression).visit(() => true, () => false,);
+			return this._typescript.syntax.identifier(expression).visit(
+				() => true,
+				() => false,
+			);
 		}
 		const expression_discriminant = this._typescript.expression_shape.property_access_expression(expression).visit(
 			(property_access) => property_access.name.text,
@@ -37,23 +40,32 @@ export class FiniteVariantSwitchSourceAnalysis implements FiniteVariantSwitchSou
 
 	/** Responsibilities: _callable source parameter type_. **/
 	public source_type(callable_owner: ts.Node, parameter_name: string): string {
-		return this._typescript.callable_declaration.function_like(callable_owner).visit((callable) => {
-		for (const parameter of callable.parameters) {
-			const matches_name = this._typescript.syntax.identifier(parameter.name).visit((name) => name.text === parameter_name, () => false,);
-			if (!matches_name) {
-				continue;
-			}
-			if (parameter.type === undefined) {
+		return this._typescript.callable_declaration.function_like(callable_owner).visit(
+			(callable) => {
+				for (const parameter of callable.parameters) {
+					const matches_name = this._typescript.syntax.identifier(parameter.name).visit(
+						(name) => name.text === parameter_name,
+						() => false,
+					);
+					if (!matches_name) {
+						continue;
+					}
+					if (parameter.type === undefined) {
+						return "";
+					}
+					return this._typescript.syntax.type_reference_node(parameter.type).visit(
+						(type_reference) =>
+							this._typescript.syntax.identifier(type_reference.typeName).visit(
+								(type_name) => type_name.text,
+								() => "",
+							),
+						() => "",
+					);
+				}
 				return "";
-			}
-			return this._typescript.syntax.type_reference_node(parameter.type).visit(
-				(type_reference) =>
-					this._typescript.syntax.identifier(type_reference.typeName).visit((type_name) => type_name.text, () => ""),
-				() => "",
-			);
-		}
-		return "";
-		}, () => "",);
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _callable result type resolution_. **/
@@ -65,7 +77,10 @@ export class FiniteVariantSwitchSourceAnalysis implements FiniteVariantSwitchSou
 				}
 				return this._typescript.syntax.type_reference_node(callable.type).visit(
 					(type_reference) =>
-						this._typescript.syntax.identifier(type_reference.typeName).visit((type_name) => type_name.text, () => ""),
+						this._typescript.syntax.identifier(type_reference.typeName).visit(
+							(type_name) => type_name.text,
+							() => "",
+						),
 					() => "",
 				);
 			},
@@ -77,7 +92,10 @@ export class FiniteVariantSwitchSourceAnalysis implements FiniteVariantSwitchSou
 	public owner(node: ts.Node): ts.Node {
 		let current = node.parent;
 		while (current !== undefined) {
-			const owner = this._typescript.callable_declaration.function_like(current).visit((callable) => callable, () => undefined);
+			const owner = this._typescript.callable_declaration.function_like(current).visit(
+				(callable) => callable,
+				() => undefined,
+			);
 			if (owner !== undefined) {
 				return owner;
 			}
@@ -88,11 +106,21 @@ export class FiniteVariantSwitchSourceAnalysis implements FiniteVariantSwitchSou
 
 	/** Responsibilities: _switch source binding extraction_. **/
 	public source_name(node: ts.Expression): string {
-		const direct_name = this._typescript.syntax.identifier(node).visit((identifier) => identifier.text, () => "",);
+		const direct_name = this._typescript.syntax.identifier(node).visit(
+			(identifier) => identifier.text,
+			() => "",
+		);
 		if (direct_name.length > 0) {
 			return direct_name;
 		}
-		return this._typescript.expression_shape.property_access_expression(node).visit((property_access) => this._typescript.syntax.identifier(property_access.expression).visit((receiver) => receiver.text, () => "",), () => "",);
+		return this._typescript.expression_shape.property_access_expression(node).visit(
+			(property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit(
+					(receiver) => receiver.text,
+					() => "",
+				),
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _source variants for switch_. **/

@@ -1,8 +1,8 @@
 import type { GlobalAnalysisCacheContract } from "src/cache_protocols";
 import { GlobalAnalysisCache } from "src/core/cache/global_analysis_cache";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import type { GlobalAnalysisRunOptions } from "src/core/lint-analysis/types";
+import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { GlobalViolationCollector } from "src/linting/orchestration/runtime/global-analysis/diagnostics/global_violation_collector";
 import type { LintRunState } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";

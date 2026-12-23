@@ -1,8 +1,15 @@
-import { MAX_CLASS_LINES, MAX_TESTS_PER_SUITE, MAX_TEST_LINES, MIN_CLASS_LINES, MIN_TESTS_PER_SUITE, MIN_TEST_LINES, } from "src/constants";
-import type { JestSuite } from "src/types";
+import {
+	MAX_CLASS_LINES,
+	MAX_TESTS_PER_SUITE,
+	MAX_TEST_LINES,
+	MIN_CLASS_LINES,
+	MIN_TESTS_PER_SUITE,
+	MIN_TEST_LINES,
+} from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DiagnosticRuleContract } from "src/model/protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { JestTestEndingRule } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_test_ending_rule";
 import { JestMatcherAccess } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/matchers/jest_matcher_access";
 import { JestAsyncCompletionRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_async_completion_rules";
@@ -17,9 +24,13 @@ import type {
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { JestInlineAssertionObjectLiteralsContract } from "src/testing_protocols";
 import type {
-	JestAsyncCompletionRulesContract, JestSetupRulesContract, JestSuiteCollectorContract, JestTestSizeContract, } from "src/testing_protocols";
+	JestAsyncCompletionRulesContract,
+	JestSetupRulesContract,
+	JestSuiteCollectorContract,
+	JestTestSizeContract,
+} from "src/testing_protocols";
+import type { JestSuite } from "src/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 

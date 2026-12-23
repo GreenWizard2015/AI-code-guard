@@ -1,10 +1,6 @@
 import { performance } from "node:perf_hooks";
 import { MessageChannel, receiveMessageOnPort } from "node:worker_threads";
-import type {
-	TypeScriptWorkerInput,
-	TypeScriptWorkerOutput,
-	TypeScriptWorkerParseSource,
-	} from "src/worker_types";
+import type { TypeScriptWorkerInput, TypeScriptWorkerOutput, TypeScriptWorkerParseSource } from "src/worker_types";
 import type { CallableTypeScriptWorkerEntryFactory } from "tests/linting/orchestration/runtime/file_linting/typescript_worker/types";
 
 /** Responsibilities: _worker entry scenarios_, _worker timer observations_. **/
@@ -43,8 +39,12 @@ export class TypeScriptWorkerEntryScenario {
 			],
 			entry_factory,
 		);
-		if (!output.ok || output.parsed_files !== 2) { return false; }
-		if (output.violations.length !== 0 || output.error !== "" || output.stack !== "") { return false; }
+		if (!output.ok || output.parsed_files !== 2) {
+			return false;
+		}
+		if (output.violations.length > 0 || output.error !== "" || output.stack !== "") {
+			return false;
+		}
 		return true;
 	}
 
@@ -64,8 +64,12 @@ export class TypeScriptWorkerEntryScenario {
 	/** Responsibilities: _empty shard worker results_. **/
 	public empty_shard_result(entry_factory: CallableTypeScriptWorkerEntryFactory): boolean {
 		const output = this.worker_output([], [], entry_factory);
-		if (!output.ok || output.parsed_files !== 0) { return false; }
-		if (output.violations.length !== 0 || output.error !== "" || output.stack !== "") { return false; }
+		if (!output.ok || output.parsed_files !== 0) {
+			return false;
+		}
+		if (output.violations.length > 0 || output.error !== "" || output.stack !== "") {
+			return false;
+		}
 		return true;
 	}
 

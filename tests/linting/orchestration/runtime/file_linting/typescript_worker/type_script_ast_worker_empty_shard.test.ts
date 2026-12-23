@@ -11,8 +11,7 @@ describe("TypeScript AST worker empty shard", () => {
 		const ast_adapters = adapter_set.dependencies();
 		const source_files = ast_adapters.compiler.source_files;
 		const valid_result = scenario.empty_shard_result(
-			(input) =>
-				new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
+			(input) => new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
 		);
 		expect(valid_result).toBe(true);
 	});
@@ -22,8 +21,9 @@ describe("TypeScript AST worker empty shard", () => {
 		const adapter_set = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_set.dependencies();
 		const source_files = ast_adapters.compiler.source_files;
-		const timer_recorded = scenario.empty_shard_timer("typescript.worker.shard.empty.queue", (input) =>
-			new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
+		const timer_recorded = scenario.empty_shard_timer(
+			"typescript.worker.shard.empty.queue",
+			(input) => new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
 		);
 		expect(timer_recorded).toBe(true);
 	});
@@ -33,8 +33,9 @@ describe("TypeScript AST worker empty shard", () => {
 		const adapter_set = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_set.dependencies();
 		const source_files = ast_adapters.compiler.source_files;
-		const timer_recorded = scenario.empty_shard_timer("typescript.worker.shard.empty.parse", (input) =>
-			new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
+		const timer_recorded = scenario.empty_shard_timer(
+			"typescript.worker.shard.empty.parse",
+			(input) => new TypeScriptWorkerEntry(input, source_files, new NodeWorkerRuntimeAdapter()),
 		);
 		expect(timer_recorded).toBe(true);
 	});

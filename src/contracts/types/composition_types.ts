@@ -1,4 +1,3 @@
-import type { CompositionChainFrameContract } from "src/contracts/protocols/composition_protocols";
 import type {
 	CallableClassIndex,
 	CallableDefinition,
@@ -7,10 +6,11 @@ import type {
 	CallableReferencesByFile,
 	ParsedFile,
 } from "src/analysis/metrics/types";
+import type { CompositionChainFrameContract } from "src/contracts/protocols/composition_protocols";
 import type { CodeClass, ImportedSymbol } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { CallableMethodCountsContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PythonProjectImportContext } from "src/source_types";
 import type { AstClassNode } from "src/types";

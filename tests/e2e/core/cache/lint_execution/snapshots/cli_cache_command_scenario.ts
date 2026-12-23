@@ -1,8 +1,8 @@
 import { type SpawnSyncOptionsWithStringEncoding, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { PROJECT_ROOT } from "tests/core/constants";
 import { LintExecutionCacheRecordSnapshot } from "src/core/cache/lint_execution/snapshots/lint_execution_cache_record_snapshot";
+import { PROJECT_ROOT } from "tests/core/constants";
 import type { CliCacheE2eFixture } from "tests/e2e/core/cache/lint_execution/snapshots/cli_cache_fixture";
 import type { CliCacheMissingRecordOutcome } from "tests/e2e/core/cache/lint_execution/snapshots/types";
 import type { CliCacheCommandOutcome, CliCommandOutcome } from "tests/e2e/core/cache/lint_execution/snapshots/types";

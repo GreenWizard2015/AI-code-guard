@@ -2,7 +2,7 @@ import type { SourceTextOccurrence } from "src/model_types";
 import type {
 	TypeScriptSourceTextToken,
 	TypeScriptSourceTokenScannerAdapterProtocol,
-	} from "src/type_script_ast_compiler_operation_adapter_protocols";
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _TypeScript source comments_, _TypeScript string literals_. **/
 export class TypeScriptSourceTextScanner {
@@ -35,11 +35,7 @@ export class TypeScriptSourceTextScanner {
 	}
 
 	/** Responsibilities: _source token classification_. **/
-	private append_token(
-		token: TypeScriptSourceTextToken,
-		line: number,
-		occurrences: SourceTextOccurrence[],
-	): void {
+	private append_token(token: TypeScriptSourceTextToken, line: number, occurrences: SourceTextOccurrence[]): void {
 		const { start, end } = token;
 		const column = start - this._source_text.lastIndexOf("\n", start - 1) - 1;
 		occurrences.push({ line, text: this._source_text.slice(start, end), kind: token.kind, column });

@@ -137,10 +137,7 @@ export class JestBindingIndex implements JestBindingIndexContract {
 	}
 
 	/** Responsibilities: _binding index initialization_. **/
-	public constructor(
-		source_file: ts.SourceFile,
-		ast_adapters: TypeScriptAstAdapterDependencies,
-	) {
+	public constructor(source_file: ts.SourceFile, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._bindings = new WeakMap<ts.Node, Map<string, ts.Declaration>>();
 		this._parent_scopes = new WeakMap<ts.Node, ts.Node>();
 		this._node_scopes = new WeakMap<ts.Node, ts.Node>();

@@ -2,14 +2,14 @@ import { AstCacheHit } from "src/core/cache/ast-disk-cache/ast_cache_hit";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstCacheMemberShape } from "src/core/cache/ast-disk-cache/records/ast_cache_member_shape";
 import type { AstCacheSourceIdentity } from "src/core/cache/ast-disk-cache/types";
+import type { AstCacheRecordStateOptions } from "src/core/cache/ast-disk-cache/types";
 import { AST_ANALYSIS_CACHE_VERSION } from "src/core/constants";
 import type { IOContract } from "src/io/protocols";
-import type { AstTypeMembers } from "src/types";
 import type { AstCacheRecord } from "src/model_types";
-import type { AstCacheEntryContract } from "src/source_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { AstCacheRecordStateOptions } from "src/core/cache/ast-disk-cache/types";
+import type { AstCacheEntryContract } from "src/source_protocols";
+import type { AstTypeMembers } from "src/types";
 
 /** Responsibilities: _AST cache record state_, _source identity validation_. **/
 export class AstCacheRecordState {

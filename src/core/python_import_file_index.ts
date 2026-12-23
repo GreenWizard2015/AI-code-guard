@@ -12,7 +12,7 @@ export class PythonImportFileIndex implements PythonImportFileIndexContract {
 
 	/** Responsibilities: _directory descendant file registration_. **/
 	private append_directory_file(file: string, directories: PythonDirectoryMap): void {
-			let current = this._path_adapter.dirname(file);
+		let current = this._path_adapter.dirname(file);
 		while (current.length > 0) {
 			let directory_files = directories.get(current);
 			if (directory_files === undefined) {

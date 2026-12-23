@@ -1,22 +1,25 @@
-
-
-import { NodePathAdapter } from "src/node_path_adapter";
 import { describe, expect, test } from "@jest/globals";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
-import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
-import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { ProjectLintExecution } from "src/core/lint-run/project_lint_execution";
-import { LintStageTimer } from "src/lint_stage_timer";
-import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
+import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("complete cache agent reports", () => {
 	test("reuses complete analysis for agent reports", async () => {
 		process.env[NODE_ENV_VARIABLE] = "production";
-		const scenario = new CompleteCacheCliFixture(new InMemoryFileIO(), new TypeScriptSourceFileCache(), new PythonImportFileIndex(new NodePathAdapter()), new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()));
+		const scenario = new CompleteCacheCliFixture(
+			new InMemoryFileIO(),
+			new TypeScriptSourceFileCache(),
+			new PythonImportFileIndex(new NodePathAdapter()),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		const agent_timer = new LintStageTimer();
 		let links_match = false;
 		try {
@@ -34,7 +37,12 @@ describe("complete cache agent reports", () => {
 
 	test("reads complete analysis cache for agent reports", async () => {
 		process.env[NODE_ENV_VARIABLE] = "production";
-		const scenario = new CompleteCacheCliFixture(new InMemoryFileIO(), new TypeScriptSourceFileCache(), new PythonImportFileIndex(new NodePathAdapter()), new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()));
+		const scenario = new CompleteCacheCliFixture(
+			new InMemoryFileIO(),
+			new TypeScriptSourceFileCache(),
+			new PythonImportFileIndex(new NodePathAdapter()),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		const agent_timer = new LintStageTimer();
 		let cache_hit = false;
 		try {

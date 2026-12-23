@@ -1,11 +1,11 @@
-import type { TypeScriptExpressionNormalizerContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
-	TypeScriptAstExpressionLiteralAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptExpressionNormalizerContract } from "src/typescript_runtime_protocols";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _expression target identity_, _transparent expression normalization_. **/
@@ -74,7 +74,10 @@ export class TypeScriptExpressionTarget implements TypeScriptExpressionNormalize
 			return key.text;
 		}
 		const static_template = this._expression_literals.static_template({ node: key });
-		return static_template.map((node) => node.text, () => "");
+		return static_template.map(
+			(node) => node.text,
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _dotted target path recognition_. **/

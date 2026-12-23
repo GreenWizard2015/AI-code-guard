@@ -4,11 +4,11 @@ import {
 	REVIEW_DIRECTORY,
 	REVIEW_FAILURE_FILE,
 } from "src/core/support/task/review-agent/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ResolvedReviewPathPolicy } from "src/core/support/task/review-agent/policy/paths/resolved_review_path_policy";
 import type { ReviewPathPolicyContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
 import type { HookDecision } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review directory boundary_, _review file ownership_. **/
 export class ReviewPathPolicy implements ReviewPathPolicyContract {

@@ -25,21 +25,27 @@ export class TypeScriptConstructorState {
 		fields: TypeScriptClassFieldReadIndex,
 		classifier: TypeScriptClassFieldClassifierContract,
 	): boolean {
-		return this._typescript.binding_analysis.named_property(member).visit((property) => {
+		return this._typescript.binding_analysis.named_property(member).visit(
+			(property) => {
 				const declaration = property.declaration();
 				const initializer = declaration.initializer;
 				if (initializer === undefined) {
 					return false;
 				}
-				return this._typescript.expression_construction.new_expression(initializer).visit(() => {
+				return this._typescript.expression_construction.new_expression(initializer).visit(
+					() => {
 						const field_name = property.name().text;
 						if (!fields.used_fields.has(field_name)) {
 							return false;
 						}
 						const classification = classifier.field(field_name);
 						return !classification.data && !classification.collection;
-					}, () => false);
-			}, () => false);
+					},
+					() => false,
+				);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _owned collaborator detection_. **/
@@ -61,10 +67,19 @@ export class TypeScriptConstructorState {
 			return;
 		}
 		for (const member of this._declaration.members) {
-			this._typescript.declaration_structure.constructor_declaration(member).visit((constructor) => this._constructor_assignments.set(
-					constructor,
-					new TypeScriptConstructorAssignments(constructor, field_reads, this._classifier, this._ast_adapters),
-				), () => undefined);
+			this._typescript.declaration_structure.constructor_declaration(member).visit(
+				(constructor_declaration) =>
+					this._constructor_assignments.set(
+						constructor_declaration,
+						new TypeScriptConstructorAssignments(
+							constructor_declaration,
+							field_reads,
+							this._classifier,
+							this._ast_adapters,
+						),
+					),
+				() => undefined,
+			);
 			if (this._constructor_assignments.size > 0) {
 				break;
 			}

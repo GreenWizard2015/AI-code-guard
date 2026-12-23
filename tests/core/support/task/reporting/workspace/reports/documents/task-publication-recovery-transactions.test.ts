@@ -2,9 +2,9 @@ import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskPublicationRecoveryScenario } from "tests/bridge/ts/core/support/task-publication-recovery-scenario";
 import { TaskPublicationRecoveryTestFixtures } from "tests/bridge/ts/core/support/task-publication-recovery-test-fixtures";
@@ -61,7 +61,14 @@ describe("task publication transaction recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.create_reporting_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
 		const lock = fixtures.create_abandoned_lock(fixture, "");
@@ -78,7 +85,14 @@ describe("task publication transaction recovery", () => {
 		const fixtures = new TaskPublicationRecoveryTestFixtures(new TaskReportingMemoryFixture());
 		const fixture = fixtures.create_reporting_fixture();
 		const { _root, _file_io: io } = fixture;
-		const reporting = new TaskReporting(_root, { file_io: io, documentation: fixture._documentation, path_adapter: fixture._path_adapter, crypto_adapter: new NodeCryptoAdapter(), unique_token_adapter: new NodeCryptoAdapter(), reporting_root: fixture._reporting_root });
+		const reporting = new TaskReporting(_root, {
+			file_io: io,
+			documentation: fixture._documentation,
+			path_adapter: fixture._path_adapter,
+			crypto_adapter: new NodeCryptoAdapter(),
+			unique_token_adapter: new NodeCryptoAdapter(),
+			reporting_root: fixture._reporting_root,
+		});
 		const scenario = new TaskPublicationRecoveryScenario(fixture, fixture._batch);
 		const previous = scenario.prepare(reporting);
 		const workspace = join(_root, ".ai-code-guard");

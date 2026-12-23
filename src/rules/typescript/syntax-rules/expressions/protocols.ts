@@ -18,4 +18,3 @@ export interface TypeScriptOverloadRulesContract {
 	interface_method_overload(node: ts.MethodSignature): boolean;
 	call_signature_overload(node: ts.CallSignatureDeclaration): boolean;
 }
-

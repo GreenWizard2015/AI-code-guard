@@ -18,11 +18,14 @@ export class TypeScriptAttributeDepthRules implements ASTSourceRuleContract {
 		let expression = node.expression;
 		let nested = true;
 		while (nested) {
-			nested = this._typescript.expression_shape.property_access_expression(expression).visit((property) => {
+			nested = this._typescript.expression_shape.property_access_expression(expression).visit(
+				(property) => {
 					depth += 1;
 					expression = property.expression;
 					return true;
-				}, () => false);
+				},
+				() => false,
+			);
 		}
 		return depth;
 	}
@@ -53,10 +56,12 @@ export class TypeScriptAttributeDepthRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _property access dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		this._typescript.expression_shape.property_access_expression(request.node).visit((property) => {
-				const parent_access = this._typescript.expression_shape
-					.property_access_expression(property.parent)
-					.visit(() => true, () => false);
+		this._typescript.expression_shape.property_access_expression(request.node).visit(
+			(property) => {
+				const parent_access = this._typescript.expression_shape.property_access_expression(property.parent).visit(
+					() => true,
+					() => false,
+				);
 				if (parent_access) {
 					return;
 				}
@@ -64,6 +69,8 @@ export class TypeScriptAttributeDepthRules implements ASTSourceRuleContract {
 				if (depth > this._maximum_allowed_depth) {
 					this.append_depth_violation(property, request.context, depth);
 				}
-			}, () => undefined);
+			},
+			() => undefined,
+		);
 	}
 }

@@ -1,9 +1,9 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { GlobalAnalysisCacheWriterIdentity } from "src/core/cache/types";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { FileResourceContract, IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _temporary file lifecycle_, _cache record persistence_. **/
 export class AstDiskCacheTemporaryFiles {

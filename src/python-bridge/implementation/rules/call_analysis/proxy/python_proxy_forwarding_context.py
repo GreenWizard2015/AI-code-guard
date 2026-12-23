@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 
 from implementation.protocols import PythonProxyCallableSyntaxContract
+from implementation.references.protocols import PythonProxyReceiverAliasesContract
 
 
 class PythonProxyForwardingContext:
@@ -78,15 +79,28 @@ class PythonProxyForwardingContext:
             return False
         return self._argument_mapping_matches(parameters)
 
+    def _method_receiver_target(self) -> bool:
+        """Responsibilities: _method receiver target validation_."""
+        positional = [*self._arguments.posonlyargs, *self._arguments.args]
+        if not positional or positional[0].arg not in {"self", "cls"}:
+            return True
+        match self._invocation.func:
+            case ast.Attribute(value=receiver):
+                return self._receiver_aliases.valid(receiver, positional[0].arg)
+            case _:
+                return False
+
     def __init__(
         self,
         invocation: ast.Call,
         arguments: ast.arguments,
+        receiver_aliases: PythonProxyReceiverAliasesContract,
         syntax: PythonProxyCallableSyntaxContract,
     ) -> None:
         """Responsibilities: _forwarding invocation ownership_."""
         self._invocation: ast.Call = invocation
         self._arguments: ast.arguments = arguments
+        self._receiver_aliases: PythonProxyReceiverAliasesContract = receiver_aliases
         self._syntax: PythonProxyCallableSyntaxContract = syntax
 
     def parameter_names(self) -> list[str]:
@@ -104,6 +118,8 @@ class PythonProxyForwardingContext:
     def matches(self) -> bool:
         """Responsibilities: _proxy argument forwarding_."""
         if not self._syntax.supported_target(self._invocation):
+            return False
+        if not self._method_receiver_target():
             return False
         if self._syntax.owned_collection_mutation(self._arguments, self._invocation):
             return False

@@ -57,10 +57,11 @@ export class TypeScriptDestructuredHelperInstanceIndex {
 		const property_name = property_query.binding.propertyName ?? property_query.binding.name;
 		return this._typescript.syntax.identifier(property_name).visit(
 			(identifier) => new FoundProcessAnalysisResult(identifier.text),
-			() => this._typescript.syntax.string_literal(property_name).visit(
-				(string_literal) => new FoundProcessAnalysisResult(string_literal.text),
-				() => new MissingProcessAnalysisResult(),
-			),
+			() =>
+				this._typescript.syntax.string_literal(property_name).visit(
+					(string_literal) => new FoundProcessAnalysisResult(string_literal.text),
+					() => new MissingProcessAnalysisResult(),
+				),
 		);
 	}
 
@@ -116,10 +117,11 @@ export class TypeScriptDestructuredHelperInstanceIndex {
 	private property_name_matches(property_name: ts.PropertyName, searched_name: string): boolean {
 		return this._typescript.syntax.identifier(property_name).visit(
 			(identifier) => identifier.text === searched_name,
-			() => this._typescript.syntax.string_literal(property_name).visit(
-				(string_literal) => string_literal.text === searched_name,
-				() => false,
-			),
+			() =>
+				this._typescript.syntax.string_literal(property_name).visit(
+					(string_literal) => string_literal.text === searched_name,
+					() => false,
+				),
 		);
 	}
 

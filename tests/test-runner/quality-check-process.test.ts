@@ -16,9 +16,9 @@ describe("quality check execution", () => {
 			project_root: PROJECT_ROOT,
 			command_runner: runner,
 			output: {
-			stdout: new PassThrough(),
-			stderr: new PassThrough(),
-		},
+				stdout: new PassThrough(),
+				stderr: new PassThrough(),
+			},
 			source_text: new SourceText(),
 			path_adapter: new NodePathAdapter(),
 			operating_system: new NodePlatformAdapter(),
@@ -42,9 +42,9 @@ describe("quality check execution", () => {
 			project_root: PROJECT_ROOT,
 			command_runner: runner,
 			output: {
-			stdout: new PassThrough(),
-			stderr: new PassThrough(),
-		},
+				stdout: new PassThrough(),
+				stderr: new PassThrough(),
+			},
 			source_text: new SourceText(),
 			path_adapter: new NodePathAdapter(),
 			operating_system: new NodePlatformAdapter(),
@@ -71,7 +71,12 @@ describe("quality check execution", () => {
 		"Coding lint",
 		"Rule documentation validation",
 	])("stops at quality stage %s", (label) => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const quality_checks_list = definitions.all_checks();
 		const failed_index = quality_checks_list.findIndex((check) => check.label === label);
 		const statuses = Array.from({ length: quality_checks_list.length }, () => 0);
@@ -83,9 +88,9 @@ describe("quality check execution", () => {
 			project_root: PROJECT_ROOT,
 			command_runner: runner,
 			output: {
-			stdout: new PassThrough(),
-			stderr: new PassThrough(),
-		},
+				stdout: new PassThrough(),
+				stderr: new PassThrough(),
+			},
 			source_text: new SourceText(),
 			path_adapter: new NodePathAdapter(),
 			operating_system: new NodePlatformAdapter(),
@@ -107,9 +112,9 @@ describe("quality check execution", () => {
 			project_root: PROJECT_ROOT,
 			command_runner: runner,
 			output: {
-			stdout: new PassThrough(),
-			stderr: new PassThrough(),
-		},
+				stdout: new PassThrough(),
+				stderr: new PassThrough(),
+			},
 			source_text: new SourceText(),
 			path_adapter: new NodePathAdapter(),
 			operating_system: new NodePlatformAdapter(),
@@ -135,9 +140,9 @@ describe("quality check execution", () => {
 			project_root: PROJECT_ROOT,
 			command_runner: runner,
 			output: {
-			stdout: new PassThrough(),
-			stderr: new PassThrough(),
-		},
+				stdout: new PassThrough(),
+				stderr: new PassThrough(),
+			},
 			source_text: new SourceText(),
 			path_adapter: new NodePathAdapter(),
 			operating_system: new NodePlatformAdapter(),

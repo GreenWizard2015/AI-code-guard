@@ -1,11 +1,11 @@
-import type { NormalizedAstFile } from "src/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { MODULE_PROTOCOL_NAME, MODULE_TYPES_SEPARATION_RULE_ID, MODULE_TYPE_NAME } from "src/rules/constants";
 import { ModuleDeclarationFileAnalysis } from "src/rules/support/module_declaration_file_analysis";
 import type { ModuleDeclarationPolicyData } from "src/rules/support/protocols";
 import type { ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _module content classification_, _declaration placement diagnostics_. **/
 export class ModuleDeclarationsRule implements ModuleDeclarationsRuleContract {

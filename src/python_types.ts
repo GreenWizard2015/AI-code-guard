@@ -1,6 +1,6 @@
-import type { NormalizedAstFile } from "src/types";
 import type { PythonImportSessionContract } from "src/source_protocols";
 import type { AbsoluteImportCandidate } from "src/source_types";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _Python import root lookup_. **/
 export interface PythonImportRootIndexContract {

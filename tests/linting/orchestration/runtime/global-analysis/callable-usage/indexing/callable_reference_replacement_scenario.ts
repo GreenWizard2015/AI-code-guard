@@ -1,6 +1,6 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import type { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _callable reference replacement_, _owner bucket lookup_. **/

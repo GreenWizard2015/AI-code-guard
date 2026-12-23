@@ -11,8 +11,8 @@ import type {
 import type { SourceFileResolverContract } from "src/core/project-source/types";
 import { LintStageTimer } from "src/lint_stage_timer";
 import type {
-	TypeScriptAstAnalysisServicesOptions,
 	TypeScriptAstAliasOptions,
+	TypeScriptAstAnalysisServicesOptions,
 	TypeScriptAstDeclarationOptions,
 	TypeScriptAstNodeDispatchOptions,
 	TypeScriptAstOptions,
@@ -99,9 +99,7 @@ export class TypeScriptAstContext implements TypeScriptAstOptionsFactoryContract
 	}
 
 	/** Responsibilities: _AST node dispatch configuration_. **/
-	private dispatch_options(
-		dispatch_groups: TypeScriptAstOptionDependencyGroups,
-	): TypeScriptAstNodeDispatchOptions {
+	private dispatch_options(dispatch_groups: TypeScriptAstOptionDependencyGroups): TypeScriptAstNodeDispatchOptions {
 		return {
 			node_dispatcher: dispatch_groups.observers.node_dispatcher,
 			ownership_node_dispatcher: dispatch_groups.observers.ownership_node_dispatcher,

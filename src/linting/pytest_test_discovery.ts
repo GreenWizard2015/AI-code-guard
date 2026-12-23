@@ -1,9 +1,9 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
 import type { PytestSettings } from "src/linting/types";
-import type { NormalizedAstSource } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { NormalizedAstSource } from "src/types";
 
 /** Responsibilities: _test path matching_, _test declaration lookup_. **/
 export class PytestTestDiscovery {
@@ -148,11 +148,7 @@ export class PytestTestDiscovery {
 	}
 
 	/** Responsibilities: _pytest discovery dependencies_. **/
-	public constructor(
-		project_root: string,
-		source_io: ProjectSourceIOContract,
-		path_adapter: NodePathAdapterProtocol,
-	) {
+	public constructor(project_root: string, source_io: ProjectSourceIOContract, path_adapter: NodePathAdapterProtocol) {
 		this._project_root = project_root;
 		this._source_io = source_io;
 		this._settings_cache = new Map<string, PytestSettings>();

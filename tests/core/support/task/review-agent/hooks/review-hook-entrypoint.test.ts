@@ -1,10 +1,10 @@
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
-import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
 import { HookPayloadNormalizer } from "src/core/support/task/review-agent/hooks/hook_payload_normalizer";
 import type { RawHookPayload } from "src/core/support/task/review-agent/types";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { HOOK_TOOL_CONTEXT, PROJECT_ROOT } from "tests/core/constants";
 
@@ -29,7 +29,7 @@ describe("review hook payload normalization", () => {
 		const normalizer = new HookPayloadNormalizer("review-algorithms-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 
@@ -53,7 +53,7 @@ const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapt
 		const normalizer = new HookPayloadNormalizer("review-tests-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 
@@ -86,7 +86,7 @@ const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapt
 		});
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const decision = application.decision(payload);
 
 		expect({
@@ -101,7 +101,7 @@ const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapt
 		const normalizer = new HookPayloadNormalizer("", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize({
 			event: "PreToolUse",
 			hook_event_name: "PreToolUse",
@@ -136,7 +136,7 @@ const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapt
 		const normalizer = new HookPayloadNormalizer("review-abstractions-", Number.POSITIVE_INFINITY);
 		const io = new InMemoryFileIO();
 		io.create_directory(PROJECT_ROOT);
-const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const payload = normalizer.normalize(raw);
 		const decision = application.decision(payload);
 

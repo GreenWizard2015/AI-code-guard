@@ -12,10 +12,10 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import type { ReviewAgentIdentityOptions } from "src/core/support/task/review-agent/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _process identity_, _agent identity storage_. **/
 export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewAgentProcessCleanupContract {

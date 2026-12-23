@@ -114,10 +114,11 @@ export class PackageImportMappingRun {
 	private member_name(member: ts.PropertyAssignment): string {
 		return this._typescript.syntax.string_literal(member.name).visit(
 			(literal) => literal.text,
-			() => this._typescript.syntax.identifier(member.name).visit(
-				(identifier) => identifier.text,
-				() => "",
-			),
+			() =>
+				this._typescript.syntax.identifier(member.name).visit(
+					(identifier) => identifier.text,
+					() => "",
+				),
 		);
 	}
 

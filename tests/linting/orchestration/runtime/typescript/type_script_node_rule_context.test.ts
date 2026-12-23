@@ -3,8 +3,8 @@ import { LintStageTimer } from "src/lint_stage_timer";
 import { TypeScriptNodeRuleContext } from "src/linting/orchestration/runtime/typescript/type_script_node_rule_context";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 import ts from "typescript";
 
 describe("TypeScript node rule context", () => {

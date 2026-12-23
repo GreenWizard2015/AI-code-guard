@@ -27,11 +27,17 @@ export class TemporalCallableFieldAccessCollector {
 	/** Responsibilities: _callable-local field traversal_. **/
 	private visit(current: ts.Node): void {
 		if (current !== this._callable) {
-			const is_callable = this._typescript.callable_declaration.function_like(current).visit(() => true, () => false);
+			const is_callable = this._typescript.callable_declaration.function_like(current).visit(
+				() => true,
+				() => false,
+			);
 			if (is_callable) {
 				return;
 			}
-			const is_class = this._typescript.declaration_structure.class_declaration(current).visit(() => true, () => false);
+			const is_class = this._typescript.declaration_structure.class_declaration(current).visit(
+				() => true,
+				() => false,
+			);
 			if (is_class) {
 				return;
 			}

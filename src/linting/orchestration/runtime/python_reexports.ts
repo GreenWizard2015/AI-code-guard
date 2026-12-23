@@ -1,13 +1,13 @@
 import { PYTHON_PACKAGE_SUFFIX } from "src/constants";
 import type { ReexportsContract } from "src/contracts/protocols/lint_runtime_protocols";
 import { PythonReexportLine } from "src/linting/orchestration/runtime/python_reexport_line";
-import type { NormalizedAstFile } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { LintSourceRecordData } from "src/source_types";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import type { LintSourceRecordData } from "src/source_types";
+import type { NormalizedAstFile } from "src/types";
+import { RuleParameterName } from "src/types";
 import type { TypeScriptReexportsContract } from "src/typescript_runtime_protocols";
 
 /** Responsibilities: _Python facade detection_, _reexport violation reporting_. **/

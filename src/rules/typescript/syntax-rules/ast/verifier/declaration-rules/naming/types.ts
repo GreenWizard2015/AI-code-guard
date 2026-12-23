@@ -1,7 +1,7 @@
-import type ts from "typescript";
 import type { ViolationContent } from "src/model_types";
 import type { NormalizedAstFile } from "src/types";
 import type { NamingCandidates, NamingIndex, NamingMatches } from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 export type TypeScriptModuleDeclarationStatement = {
 	declaration: ts.VariableDeclaration;

@@ -1,5 +1,4 @@
 import type { StringSetMap } from "src/analysis_types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { REVIEW_FILES_FROM_OPTION, REVIEW_IGNORE_FILE_OPTION } from "src/core/support/task/review-agent/constants";
 import { CommandOptionPolicy } from "src/core/support/task/review-agent/policy/commands/command_option_policy";
 import { CommandPolicy } from "src/core/support/task/review-agent/policy/commands/command_policy";
@@ -12,6 +11,7 @@ import type {
 	ReviewReadPolicyContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { HookDecision } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _read-only shell classification_, _read-only shell authorization_. **/
 export class ReviewReadPolicy implements ReviewReadPolicyContract {

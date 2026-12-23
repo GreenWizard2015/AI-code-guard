@@ -1,9 +1,9 @@
-import { AstCallableIdentity, AstCallableNode } from "src/types";
 import { MAX_TEST_ASSERTIONS } from "src/constants";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableDeclaration } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
+import type { AstCallableIdentity, AstCallableNode } from "src/types";
+import type { AstCallableDeclaration } from "src/types";
 
 /** Responsibilities: _test method assertion rules_, _exception assertion checks_. **/
 export class PythonTestMethodAssertions {

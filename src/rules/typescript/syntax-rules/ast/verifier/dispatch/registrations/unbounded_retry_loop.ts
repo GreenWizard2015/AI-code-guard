@@ -15,10 +15,18 @@ export class UnboundedRetryLoop implements ASTSourceRuleContract {
 		if (current === root) {
 			return false;
 		}
-		if (this._typescript.callable_declaration.function_like(current).visit(() => true, () => false)) {
+		if (
+			this._typescript.callable_declaration.function_like(current).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			return true;
 		}
-		return this._typescript.statement.iteration_statement(current, false).visit(() => true, () => false);
+		return this._typescript.statement.iteration_statement(current, false).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _nested operation lookup_. **/
@@ -62,13 +70,19 @@ export class UnboundedRetryLoop implements ASTSourceRuleContract {
 			return false;
 		}
 		const has_attempt = this.contains_node(node.tryBlock, (current) =>
-			this._typescript.expression_construction.call_expression(current).visit(() => true, () => false),
+			this._typescript.expression_construction.call_expression(current).visit(
+				() => true,
+				() => false,
+			),
 		);
 		if (!has_attempt) {
 			return false;
 		}
 		return this.contains_node(catch_clause.block, (current) =>
-			this._typescript.statement.continue_statement(current).visit(() => true, () => false),
+			this._typescript.statement.continue_statement(current).visit(
+				() => true,
+				() => false,
+			),
 		);
 	}
 

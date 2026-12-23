@@ -6,7 +6,8 @@ from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAd
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.references.aliases.python_reference_aliases import (
     PythonReferenceAliases,
 )
@@ -63,7 +64,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "unbounded_type, ignored = (Any, None)\n"
             "candidate_value: unbounded_type = None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unbounded-type"]
 
         expected_lines = [1, 3, 3, 7]
@@ -80,7 +82,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    def candidate(value: local_type) -> int:\n"
             "        return 1\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unbounded-type"]
 
         self.assertEqual(
@@ -97,7 +100,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    def load(self, value: 'Model') -> 'Model':\n"
             "        return value\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         expected_annotation_lines = [1, 3, 3]
@@ -114,7 +118,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
         source = (
             'class Formatter:\n    def format(self, value):  # type: ("str") -> "str"\n        return value.strip()\n'
         )
-        tree = PythonAstTree(source, ast.parse(source, type_comments=True), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source, type_comments=True), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "python-string-type-annotation"]
 
         self.assertEqual([issue["line"] for issue in issues], [1, 1])
@@ -141,7 +146,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "    parsed_alias, *ignored = (parsed, None, None)\n"
             "    return parsed_alias.attribute_accesses is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 4)
 
@@ -157,7 +163,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_attributes(parsed: Parsed) -> bool:\n"
             "    return parsed.attribute_accesses is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)
 
@@ -392,7 +399,8 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_value(container: Container) -> bool:\n"
             "    return container.record.value is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)
 
@@ -411,6 +419,7 @@ class PythonUndefinedCheckComponentsTest(unittest.TestCase):
             "def has_value(container: Container) -> bool:\n"
             "    return container.record.holder.value is None\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue for issue in tree.coding_issues() if issue["kind"] == "unnecessary-undefined-check"]
         self.assertEqual(len(issues), 1)

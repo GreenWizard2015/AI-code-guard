@@ -1,3 +1,4 @@
+import { RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import { RULE_DOCUMENT_SUFFIX } from "documentation_validation/constants";
 import type {
 	RuleDocumentPath,
@@ -5,9 +6,8 @@ import type {
 	RuleDocumentationPathInventory,
 } from "documentation_validation/types";
 import { RULE_DOCUMENT_DIRECTORY } from "src/constants";
-import { RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 
 /** Responsibilities: _canonical rule-document paths_, _documentation inventory_. **/
 export class RuleDocumentationPaths {
@@ -43,9 +43,7 @@ export class RuleDocumentationPaths {
 		registered_paths: ReadonlyMap<string, string>,
 		entries: readonly string[],
 	): RuleDocumentPresence {
-		const present_paths = new Set(
-			entries.map((path) => this._path_adapter.join(RULE_DOCUMENT_DIRECTORY, path)),
-		);
+		const present_paths = new Set(entries.map((path) => this._path_adapter.join(RULE_DOCUMENT_DIRECTORY, path)));
 		const present_documents: RuleDocumentPath[] = [];
 		const missing_documents: string[] = [];
 		for (const [path, rule_id] of registered_paths) {

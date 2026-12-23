@@ -1,12 +1,12 @@
 import { join, resolve } from "node:path";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, test } from "@jest/globals";
-import { PROJECT_ROOT } from "tests/core/constants";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import type { ViolationContract } from "src/reporting_protocols";
 import { TaskPublicationFailureIO } from "tests/bridge/ts/core/support/report_publication_failure_io";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("task reporting first publication", () => {
 	test("publishes lint-only reports without review-agent templates", () => {

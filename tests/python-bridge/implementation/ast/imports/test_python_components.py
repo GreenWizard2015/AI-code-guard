@@ -9,7 +9,8 @@ from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAd
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.call_analysis.python_unnecessary_undefined_check import (
@@ -30,6 +31,8 @@ from python_reference_test_support import PythonReferenceTestSupport
 from tests.python.constants import (
     UNDEFINED_INDEX_SOURCE,
 )
+
+
 
 
 class PythonComponentsMetricsTest(unittest.TestCase):
@@ -57,7 +60,8 @@ class PythonComponentsMetricsTest(unittest.TestCase):
 
     def test_coding_issue_timers_preserve_diagnostics(self) -> None:
         """Responsibilities: _coding issue timer stages_, _diagnostic preservation_."""
-        tree = PythonAstTree(
+        python_ast_adapter_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_adapter_test_helper.python_ast_tree(
             'created = type("Generated", (), {})\n',
             ast.parse('created = type("Generated", (), {})\n'),
             PythonAstNodeIndex(PythonAstTraversalAdapter()),
@@ -108,7 +112,8 @@ class PythonComponentsMetricsTest(unittest.TestCase):
             "        except Exception:\n"
             "            continue\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_adapter_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_adapter_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         issues = tree.coding_issues()
         timings = tree.timings_data()
@@ -152,7 +157,8 @@ class PythonComponentsMetricsTest(unittest.TestCase):
     def test_collects_each_dynamic_type_diagnostic_once(self) -> None:
         """Responsibilities: _dynamic type diagnostics collection_."""
         source = 'first = type("GeneratedFirst", (), {})\nsecond = type("GeneratedSecond", (), {})\n'
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_adapter_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_adapter_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = tree.coding_issues()
 
         self.assertEqual(

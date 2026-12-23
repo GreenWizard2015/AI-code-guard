@@ -45,13 +45,14 @@ export class TypeScriptTypeRules implements ASTSourceRuleContract {
 				this._conditional_rules.append(property_access, source_file, append_rule);
 				return true;
 			},
-			() => this._typescript.expression_construction.element_access_expression(access_node).visit(
-				(element_access) => {
-					this._conditional_rules.append(element_access, source_file, append_rule);
-					return true;
-				},
-				() => false,
-			),
+			() =>
+				this._typescript.expression_construction.element_access_expression(access_node).visit(
+					(element_access) => {
+						this._conditional_rules.append(element_access, source_file, append_rule);
+						return true;
+					},
+					() => false,
+				),
 		);
 	}
 
@@ -61,38 +62,57 @@ export class TypeScriptTypeRules implements ASTSourceRuleContract {
 			return;
 		}
 		alias_context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.typescript_bare_type_alias}`, () => {
-			this._typescript.member_declaration.type_alias_declaration(node).visit((declaration) => this.append_alias(declaration, alias_context.for_node(declaration)), () => undefined);
+			this._typescript.member_declaration.type_alias_declaration(node).visit(
+				(declaration) => this.append_alias(declaration, alias_context.for_node(declaration)),
+				() => undefined,
+			);
 		});
 	}
 
 	/** Responsibilities: _bare alias recognition_. **/
 	private bare_alias(statement: ts.TypeAliasDeclaration): boolean {
-		return this._typescript.syntax.type_reference_node(statement.type).visit((type_reference) => {
-			if (type_reference.typeArguments !== undefined) {
-				return false;
-			}
-			return this._typescript.syntax.identifier(type_reference.typeName).visit(
-				(identifier) => {
-					if (statement.typeParameters === undefined) {
-						return true;
-					}
-					return !statement.typeParameters.some((parameter) => parameter.name.text === identifier.text);
-				},
-				() => this._typescript.syntax.qualified_name(type_reference.typeName).visit(() => true, () => false),
-			);
-		}, () => false);
+		return this._typescript.syntax.type_reference_node(statement.type).visit(
+			(type_reference) => {
+				if (type_reference.typeArguments !== undefined) {
+					return false;
+				}
+				return this._typescript.syntax.identifier(type_reference.typeName).visit(
+					(identifier) => {
+						if (statement.typeParameters === undefined) {
+							return true;
+						}
+						return !statement.typeParameters.some((parameter) => parameter.name.text === identifier.text);
+					},
+					() =>
+						this._typescript.syntax.qualified_name(type_reference.typeName).visit(
+							() => true,
+							() => false,
+						),
+				);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _conditional syntax matching_. **/
 	private matches_conditional_expression(expression_node: ts.Node): boolean {
 		if (expression_node.kind === ts.SyntaxKind.BinaryExpression) {
-			return this._typescript.expression_construction.binary_expression(expression_node).visit(() => true, () => false);
+			return this._typescript.expression_construction.binary_expression(expression_node).visit(
+				() => true,
+				() => false,
+			);
 		}
 		if (expression_node.kind === ts.SyntaxKind.ConditionalExpression) {
-			return this._typescript.expression_construction.conditional_expression(expression_node).visit(() => true, () => false);
+			return this._typescript.expression_construction.conditional_expression(expression_node).visit(
+				() => true,
+				() => false,
+			);
 		}
 		if (expression_node.kind === ts.SyntaxKind.CallExpression) {
-			return this._typescript.expression_construction.call_expression(expression_node).visit(() => true, () => false);
+			return this._typescript.expression_construction.call_expression(expression_node).visit(
+				() => true,
+				() => false,
+			);
 		}
 		return false;
 	}

@@ -1,12 +1,7 @@
 import { REMOVED_SKIP_REVIEW_MESSAGE, REVIEW_STAGES, SKIP_REVIEW_OPTION } from "src/constants";
-import type { CliOptionApplicationContract, CliOptionApplicationInput } from "src/task_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type {
-	CliProjectOptions,
-	CliReviewOptions,
-	CliSourceFilterOptions,
-	CliTaskOptions,
-} from "src/task_types";
+import type { CliOptionApplicationContract, CliOptionApplicationInput } from "src/task_protocols";
+import type { CliProjectOptions, CliReviewOptions, CliSourceFilterOptions, CliTaskOptions } from "src/task_types";
 
 /** Responsibilities: _CLI option dispatch_, _CLI state update_. **/
 export class CliOptionApplication implements CliOptionApplicationContract {
@@ -56,7 +51,9 @@ export class CliOptionApplication implements CliOptionApplicationContract {
 			return false;
 		}
 		const allowed_misses = Number(this._next_value);
-		if ((!Number.isInteger(allowed_misses)) || (allowed_misses < 0 || allowed_misses > 101)) {
+		const invalid_integer = !Number.isInteger(allowed_misses);
+		const invalid_range = allowed_misses < 0 || allowed_misses > 101;
+		if (invalid_integer || invalid_range) {
 			throw new Error(`Invalid --cache-miss-usage value: ${this._next_value}`);
 		}
 		this._task_options.cache_miss_usage = allowed_misses;

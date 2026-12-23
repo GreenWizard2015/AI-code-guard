@@ -1,12 +1,14 @@
-import type { TypeScriptSpreadElementBindingVisitorContract } from "src/parser/typescript-aliases/protocols";
-import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
 import { TypeScriptArraySpreadAliasVisitor } from "src/parser/typescript-aliases/bindings/type_script_array_spread_alias_visitor";
 import type { TypeScriptSpreadElementBindingAliasVisitorOptions } from "src/parser/typescript-aliases/bindings/type_script_spread_element_binding_alias_visitor_types";
+import type { TypeScriptSpreadElementBindingVisitorContract } from "src/parser/typescript-aliases/protocols";
+import type { TypeScriptBindingAliasesAdapterProtocol } from "src/parser/typescript-aliases/protocols";
 import type { CallableAliasAppender, CallableExpressionNormalizer } from "src/runtime_types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _spread binding aliases_, _array spread dispatch_. **/
-export class TypeScriptSpreadElementBindingAliasVisitor implements TypeScriptSpreadElementBindingVisitorContract<boolean> {
+export class TypeScriptSpreadElementBindingAliasVisitor
+	implements TypeScriptSpreadElementBindingVisitorContract<boolean>
+{
 	private readonly _aliases: Set<string>;
 	private readonly _binding: ts.BindingElement;
 	private readonly _value: ts.Expression;

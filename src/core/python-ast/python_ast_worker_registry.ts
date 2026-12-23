@@ -5,10 +5,10 @@ import {
 	PYTHON_AST_WORKER_REGISTRIES,
 } from "src/core/python-ast/constants";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
-import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import { PythonAstWorkerSession } from "src/core/python-ast/python_ast_worker_session";
 import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type {
 	PythonAstWorkerContract,
 	PythonAstWorkerLeaseOwnerContract,

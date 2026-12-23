@@ -2,9 +2,9 @@ import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 
 describe("gitignore parser", () => {
 	test("evaluates global ignore patterns relative to a repository outside the home directory", () => {

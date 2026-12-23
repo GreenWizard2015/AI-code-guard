@@ -42,26 +42,28 @@ export class TypeScriptAstDeclarationMetadata {
 		};
 	}
 
+	/** Responsibilities: _constant span collection_. **/
+	private append_constant_spans(statements: readonly ts.Statement[], spans: AstSourceSpan[]): void {
+		for (const statement of statements) {
+			if (this._declarations.members.is_variable_statement(statement)) {
+				if ((statement.declarationList.flags & ts.NodeFlags.Const) !== 0) {
+					spans.push(this.statement_span(statement));
+				}
+				continue;
+			}
+			if (!this._declarations.named.is_module_declaration(statement) || statement.body === undefined) {
+				continue;
+			}
+			if (this._declarations.named.is_module_block(statement.body)) {
+				this.append_constant_spans(statement.body.statements, spans);
+			}
+		}
+	}
+
 	/** Responsibilities: _module constant spans_. **/
 	private module_constant_spans(): AstSourceSpan[] {
 		const spans: AstSourceSpan[] = [];
-		const collect = (statements: readonly ts.Statement[]): void => {
-			for (const statement of statements) {
-				if (this._declarations.members.is_variable_statement(statement)) {
-					if ((statement.declarationList.flags & ts.NodeFlags.Const) !== 0) {
-						spans.push(this.statement_span(statement));
-					}
-					continue;
-				}
-				if (!this._declarations.named.is_module_declaration(statement) || statement.body === undefined) {
-					continue;
-				}
-				if (this._declarations.named.is_module_block(statement.body)) {
-					collect(statement.body.statements);
-				}
-			}
-		};
-		collect(this._source_file.statements);
+		this.append_constant_spans(this._source_file.statements, spans);
 		return spans;
 	}
 

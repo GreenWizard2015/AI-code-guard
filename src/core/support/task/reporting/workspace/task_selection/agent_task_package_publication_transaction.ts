@@ -1,17 +1,14 @@
 import { TASK_PUBLICATION_JOURNAL_COMMITTED } from "src/core/support/task/constants";
+import { AgentTaskPackagePublicationStaging } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_staging";
 import {
 	AGENT_PACKAGE_TASKS_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_BACKUP_DIRECTORY_NAME,
 	AGENT_TASK_PACKAGE_JOURNAL_FILE_NAME,
 	AGENT_TASK_PACKAGE_STAGING_DIRECTORY_NAME,
 } from "src/core/support/task/reporting/workspace/task_selection/constants";
-import { AgentTaskPackagePublicationStaging } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_staging";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
-import type {
-	AgentPackagePublicationData,
-	AgentTaskPackageMarkdownContract,
-} from "src/task_selection_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { AgentPackagePublicationData, AgentTaskPackageMarkdownContract } from "src/task_selection_types";
 
 /** Responsibilities: _atomic package publication_, _rollback recovery_. **/
 export class AgentTaskPackagePublicationTransaction {

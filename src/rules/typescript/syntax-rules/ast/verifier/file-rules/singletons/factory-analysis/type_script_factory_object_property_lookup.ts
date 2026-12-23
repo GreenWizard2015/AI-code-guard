@@ -1,11 +1,11 @@
-import type { TypeScriptFactoryObjectPropertyLookupContract } from "src/typescript_runtime_protocols";
 import type {
 	TypeScriptFactoryAstAdapterDependencies,
 	TypeScriptFactoryObjectPropertyLookupOptions,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptFactoryObjectPropertyLookupContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _factory property source_, _factory callable expression resolution_. **/
@@ -145,9 +145,7 @@ export class TypeScriptFactoryObjectPropertyLookup implements TypeScriptFactoryO
 	}
 
 	/** Responsibilities: _factory object property context_. **/
-	public constructor(
-		options: TypeScriptFactoryObjectPropertyLookupOptions,
-	) {
+	public constructor(options: TypeScriptFactoryObjectPropertyLookupOptions) {
 		this._initializer = options.initializer;
 		this._property_name = options.property_name;
 		this._object_sources = options.object_sources;

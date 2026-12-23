@@ -2,9 +2,7 @@ import { RULE_IDS } from "src/linting/constants";
 import { OVERLOAD } from "src/parser/internals/constants";
 import type { TypeScriptOverloadRulesContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type {
-	TypeScriptModuleAdapterDependencies,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { CallableRuleAppender } from "src/types";
 import type { TypeScriptExpressionRuleContract } from "src/typescript_runtime_protocols";
 import ts from "typescript";
@@ -20,10 +18,11 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 	private argument_container(child: ts.Node, parent: ts.Node): boolean {
 		return this._typescript.expression_construction.call_expression(parent).visit(
 			(call) => call.expression !== child,
-			() => this._typescript.expression_construction.new_expression(parent).visit(
-				(expression) => expression.expression !== child,
-				() => false,
-			),
+			() =>
+				this._typescript.expression_construction.new_expression(parent).visit(
+					(expression) => expression.expression !== child,
+					() => false,
+				),
 		);
 	}
 
@@ -50,7 +49,12 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 	private callable_parent(node: ts.FunctionLikeDeclaration): ts.Node {
 		let child: ts.Node = node;
 		let parent = node.parent;
-		while (!this._typescript.syntax.source_file(parent).visit(() => true, () => false)) {
+		while (
+			!this._typescript.syntax.source_file(parent).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			if (this.callable_boundary(child, parent)) {
 				return parent;
 			}
@@ -66,8 +70,14 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 			return false;
 		}
 		const parent = this.callable_parent(node);
-		return this._typescript.member_declaration.variable_declaration(parent).visit((declaration) =>
-				this._typescript.syntax.identifier(declaration.name).visit(() => declaration.type === undefined && node.type === undefined, () => false), () => false);
+		return this._typescript.member_declaration.variable_declaration(parent).visit(
+			(declaration) =>
+				this._typescript.syntax.identifier(declaration.name).visit(
+					() => declaration.type === undefined && node.type === undefined,
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _missing callable result annotation_. **/
@@ -80,8 +90,14 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 				return node.type === undefined;
 			case ts.SyntaxKind.ArrowFunction:
 			case ts.SyntaxKind.FunctionExpression:
-				return this._typescript.expression_construction.arrow_function(node).visit((arrow_function) => this.missing_variable_return(arrow_function), () =>
-						this._typescript.callable_declaration.function_expression(node).visit((function_expression) => this.missing_variable_return(function_expression), () => false));
+				return this._typescript.expression_construction.arrow_function(node).visit(
+					(arrow_function) => this.missing_variable_return(arrow_function),
+					() =>
+						this._typescript.callable_declaration.function_expression(node).visit(
+							(function_expression) => this.missing_variable_return(function_expression),
+							() => false,
+						),
+				);
 			default:
 				return false;
 		}
@@ -89,10 +105,22 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 
 	/** Responsibilities: _overload declaration classification_. **/
 	private overloaded_declaration(node: ts.Node): boolean {
-		return this._typescript.callable_declaration.function_declaration(node).visit((declaration) => this._overload_rules.function_overload(declaration), () =>
-				this._typescript.callable_declaration.method_declaration(node).visit((method) => this._overload_rules.class_method_overload(method), () =>
-						this._typescript.callable_declaration.method_signature(node).visit((method) => this._overload_rules.interface_method_overload(method), () =>
-								this._typescript.callable_declaration.call_signature_declaration(node).visit((signature) => this._overload_rules.call_signature_overload(signature), () => false))));
+		return this._typescript.callable_declaration.function_declaration(node).visit(
+			(declaration) => this._overload_rules.function_overload(declaration),
+			() =>
+				this._typescript.callable_declaration.method_declaration(node).visit(
+					(method) => this._overload_rules.class_method_overload(method),
+					() =>
+						this._typescript.callable_declaration.method_signature(node).visit(
+							(method) => this._overload_rules.interface_method_overload(method),
+							() =>
+								this._typescript.callable_declaration.call_signature_declaration(node).visit(
+									(signature) => this._overload_rules.call_signature_overload(signature),
+									() => false,
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _explicit callable result reporting_. **/
@@ -124,7 +152,10 @@ export class TypeScriptExpressionDeclarationRules implements TypeScriptExpressio
 				append_rule(node, OVERLOAD);
 			}
 			if (this._return_type_kinds.has(node.kind)) {
-				this._typescript.callable_declaration.function_like(node).visit((signature) => this.append_return_rule(signature, append_rule), () => undefined);
+				this._typescript.callable_declaration.function_like(node).visit(
+					(signature) => this.append_return_rule(signature, append_rule),
+					() => undefined,
+				);
 			}
 		});
 	}

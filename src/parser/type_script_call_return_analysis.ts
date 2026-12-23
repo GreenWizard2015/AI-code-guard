@@ -1,7 +1,7 @@
 import { TypeScriptReferenceType } from "src/parser/analysis/module-resolution/type_script_reference_type";
-import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionWrapperAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptCallReturnAnalysisContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _invocation result expressions_, _reference owner resolution_. **/

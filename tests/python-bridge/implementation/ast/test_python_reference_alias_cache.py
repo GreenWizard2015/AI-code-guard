@@ -3,7 +3,8 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.python_json_adapter import PythonJsonAdapter
 
 
@@ -14,7 +15,8 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
 
     def test_shares_module_aliases_between_ast_consumers(self) -> None:
         """Responsibilities: _module alias consistency_."""
-        tree = PythonAstTree(
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(
             "import builtins as native\ncallback = native.getattr\n",
             ast.parse("import builtins as native\ncallback = native.getattr\n"),
             PythonAstNodeIndex(PythonAstTraversalAdapter()),
@@ -41,12 +43,13 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
 
     def test_keeps_shared_aliases_owned_by_each_source(self) -> None:
         """Responsibilities: _source alias isolation_."""
-        first = PythonAstTree(
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        first = python_ast_test_helper.python_ast_tree(
             "from builtins import getattr as callback\n",
             ast.parse("from builtins import getattr as callback\n"),
             PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
-        second = PythonAstTree(
+        second = python_ast_test_helper.python_ast_tree(
             "from builtins import setattr as callback\n",
             ast.parse("from builtins import setattr as callback\n"),
             PythonAstNodeIndex(PythonAstTraversalAdapter()),
@@ -65,7 +68,12 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
             "from collections import UserList\n"
             "EntryList: Alias = UserList[str]\n"
         )
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         ast_data = tree.ast()
         json_view = PythonJsonAdapter()
         json_view.read(ast_data["reference_aliases"])

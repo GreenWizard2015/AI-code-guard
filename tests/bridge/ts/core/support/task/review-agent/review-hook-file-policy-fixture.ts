@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { HookPayload } from "src/model_types";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _review hook request data_, _review-stage file layout_. **/
 export class ReviewHookFilePolicyFixture {

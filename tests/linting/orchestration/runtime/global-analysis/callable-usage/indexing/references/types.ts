@@ -22,17 +22,27 @@ export class CallableOwnerReferenceState {
 	}
 
 	/** Responsibilities: _owner presence_. **/
-	public owner_found(): boolean { return this._owner_found; }
+	public owner_found(): boolean {
+		return this._owner_found;
+	}
 
 	/** Responsibilities: _reference count_. **/
-	public reference_count(): number { return this._reference_count; }
+	public reference_count(): number {
+		return this._reference_count;
+	}
 
 	/** Responsibilities: _first reference line_. **/
-	public first_reference_line(): number { return this._first_reference_line; }
+	public first_reference_line(): number {
+		return this._first_reference_line;
+	}
 
 	/** Responsibilities: _second reference line_. **/
-	public second_reference_line(): number { return this._second_reference_line; }
+	public second_reference_line(): number {
+		return this._second_reference_line;
+	}
 
 	/** Responsibilities: _third reference line_. **/
-	public third_reference_line(): number { return this._third_reference_line; }
+	public third_reference_line(): number {
+		return this._third_reference_line;
+	}
 }

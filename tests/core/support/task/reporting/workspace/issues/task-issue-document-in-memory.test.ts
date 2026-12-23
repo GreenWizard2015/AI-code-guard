@@ -1,18 +1,24 @@
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule_documentation";
 import { TaskIssueDocument } from "src/core/support/task/reporting/workspace/issues/task_issue_document";
 import { ViolationValue } from "src/model/violation_value";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskIssueDocumentFixture } from "tests/bridge/ts/core/support/task/reporting/task_issue_document_fixture";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 
 describe("task issue document in-memory IOContract", () => {
 	test("uses shared rule documentation for a language-labeled diagnostic", () => {
 		const root = "/virtual/task-issue-document-shared-rule";
 		const crypto_adapter = new NodeCryptoAdapter();
-		const fixture = new TaskIssueDocumentFixture(root, new InMemoryFileIO(), new NodePathAdapter(), crypto_adapter, crypto_adapter);
+		const fixture = new TaskIssueDocumentFixture(
+			root,
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			crypto_adapter,
+			crypto_adapter,
+		);
 		const documentation = new TaskRuleDocumentation(root, fixture._file_io, fixture._path_adapter);
 
 		expect(documentation.source_path("numeric-file-name[python]")).toBe(join(root, "docs/rules/numeric-file-name.md"));
@@ -21,7 +27,13 @@ describe("task issue document in-memory IOContract", () => {
 	test("renders source context and publishes its rule document virtually", () => {
 		const root = "/virtual/task-issue-document";
 		const crypto_adapter = new NodeCryptoAdapter();
-		const fixture = new TaskIssueDocumentFixture(root, new InMemoryFileIO(), new NodePathAdapter(), crypto_adapter, crypto_adapter);
+		const fixture = new TaskIssueDocumentFixture(
+			root,
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			crypto_adapter,
+			crypto_adapter,
+		);
 		fixture.prepare_files();
 		const document = new TaskIssueDocument({
 			root: root,
@@ -51,7 +63,15 @@ describe("task issue document in-memory IOContract", () => {
 	test("renders an explicit unavailable-source result after the source disappears", () => {
 		const root = "/virtual/task-issue-document-missing-source";
 		const crypto_adapter = new NodeCryptoAdapter();
-		const fixture = new TaskIssueDocumentFixture(root, new InMemoryFileIO(), new NodePathAdapter(), crypto_adapter, crypto_adapter, "src/removed.ts", false);
+		const fixture = new TaskIssueDocumentFixture(
+			root,
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			crypto_adapter,
+			crypto_adapter,
+			"src/removed.ts",
+			false,
+		);
 		fixture.prepare_files();
 		const document = new TaskIssueDocument({
 			root: root,
@@ -84,7 +104,13 @@ describe("task issue document in-memory IOContract", () => {
 	test("includes unresolved review paths after lint sections", () => {
 		const root = "/virtual/task-issue-document-review";
 		const crypto_adapter = new NodeCryptoAdapter();
-		const fixture = new TaskIssueDocumentFixture(root, new InMemoryFileIO(), new NodePathAdapter(), crypto_adapter, crypto_adapter);
+		const fixture = new TaskIssueDocumentFixture(
+			root,
+			new InMemoryFileIO(),
+			new NodePathAdapter(),
+			crypto_adapter,
+			crypto_adapter,
+		);
 		fixture.prepare_files();
 		const document = new TaskIssueDocument({
 			root: root,

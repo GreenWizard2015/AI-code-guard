@@ -1,6 +1,6 @@
 import type { CliOptions } from "src/task_types";
-import { CommandLineOptionsProjectCliRunner } from "tests/core/support/cli/command_line_options_project_cli_runner";
-import { CommandLineOptionsProjectStateFactory } from "tests/core/support/cli/command_line_options_project_state_factory";
+import type { CommandLineOptionsProjectCliRunner } from "tests/core/support/cli/command_line_options_project_cli_runner";
+import type { CommandLineOptionsProjectStateFactory } from "tests/core/support/cli/command_line_options_project_state_factory";
 import type { CommandLineOptionsProjectState, IgnoredSourceCliOutcome } from "tests/core/support/cli/types";
 
 /** Responsibilities: _project fixture creation_, _CLI execution_, _state coordination_. **/
@@ -23,7 +23,7 @@ export class CommandLineOptionsProjectFixture {
 	}
 
 	/** Responsibilities: _ignored source CLI execution_. **/
-	public async run_cli_ignoring_source(
+	public run_cli_ignoring_source(
 		project: CommandLineOptionsProjectState,
 		options: CliOptions,
 		ignored_source: string,

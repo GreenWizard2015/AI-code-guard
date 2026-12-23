@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintCacheInputFile } from "src/core/cache/lint_cache_input_file";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 describe("lint cache input file fingerprints", () => {
 	test.each(["\n", "\r\n", "\r"])("matches unchanged ignore content using %p line endings", (newline) => {

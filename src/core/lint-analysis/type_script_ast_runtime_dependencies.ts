@@ -16,9 +16,9 @@ import { TypeScriptInstanceBindingNames } from "src/parser/references/instance/i
 import { TypeScriptCallReturnAnalysis } from "src/parser/type_script_call_return_analysis";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 
 /** Responsibilities: _observer dependencies_, _alias dependencies_, _value dependencies_. **/
 export class TypeScriptAstRuntimeDependencies implements TypeScriptAstRuntimeDependenciesContract {

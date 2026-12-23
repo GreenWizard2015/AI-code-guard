@@ -1,8 +1,8 @@
+import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstTraversalAdapterProtocol,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
 import type {
 	TypeScriptModuleDeclarationStructureAdapterProtocol,
 	TypeScriptModuleMemberDeclarationAdapterProtocol,
@@ -60,8 +60,9 @@ export class TypeScriptTypeAliases implements TypeScriptTypeAliasesContract {
 			this._member_declaration_adapter.type_alias_declaration(node).visit(
 				(declaration) => {
 					declarations.push(declaration);
+					return undefined;
 				},
-				() => {},
+				() => undefined,
 			);
 			this._traversal_adapter.for_each_child(node, (child) => {
 				pending.push(child);

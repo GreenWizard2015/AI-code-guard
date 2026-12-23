@@ -1,11 +1,11 @@
 import type {
-	CallableBindingMatch,
 	BindingClassificationQuery,
+	CallableBindingMatch,
 	ConstructorScopeBindingsContract,
 	ConstructorScopeDeclarationIndexContract,
 	ExpectedNameQuery,
-	ImportBindingQuery,
 	ImportBindingClassificationQuery,
+	ImportBindingQuery,
 	LocalClassBindingQuery,
 	ScopeBindingQuery,
 	ZeroArgumentConstructorAstAdapters,
@@ -76,9 +76,8 @@ export class ZeroArgumentConstructorScopeBindings implements ConstructorScopeBin
 				this._bindings.import_binding(binding_query(binding, true)),
 			);
 		}
-		return this.nearest_binding_matches(
-			scope_query,
-			(binding) => this._bindings.import_binding(binding_query(binding, false)),
+		return this.nearest_binding_matches(scope_query, (binding) =>
+			this._bindings.import_binding(binding_query(binding, false)),
 		);
 	}
 }

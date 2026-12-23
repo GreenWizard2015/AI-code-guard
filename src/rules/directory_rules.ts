@@ -1,6 +1,6 @@
+import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
-import type { IOContract } from "src/io/protocols";
 import type { DirectoryFileSet } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import {
@@ -14,10 +14,7 @@ import { DirectoryFacadeRules } from "src/rules/support/directory_structure/dire
 import { DirectorySourceStructure } from "src/rules/support/directory_structure/directory_source_structure";
 import { DirectoryStructureRules } from "src/rules/support/directory_structure/directory_structure_rules";
 import { ModuleDeclarationsRule } from "src/rules/support/module_declarations_rule";
-import type {
-	DirectoryRulesContract,
-	ModuleDeclarationsRuleContract,
-} from "src/shared_services_protocols";
+import type { DirectoryRulesContract, ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { AstClassNode, NormalizedAstFile } from "src/types";
 

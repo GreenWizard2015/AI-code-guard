@@ -4,8 +4,8 @@ import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
-import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
 
 describe("coding-lint task issue documents", () => {
 	test("shares each identical problem and hint once", () => {
@@ -76,10 +76,7 @@ describe("coding-lint task issue documents", () => {
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
 		});
-		const violations = [
-			scenario.violation("a.ts", 1, "parse-error"),
-			scenario.violation("b.ts", 1, "parse-error"),
-		];
+		const violations = [scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")];
 		const output = reporting.format(violations, { batch_size: 10, skip_review: false });
 		const document = scenario.documents(fixture, output).report_details;
 		const line_count = document.split("- Line 1:").length - 1;

@@ -1,7 +1,7 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { AI_CODE_GUARD_DIRECTORY, RESOLVED_REVIEW_DIRECTORY } from "src/core/support/task/review-agent/constants";
 import type { ResolvedReviewPathPolicyContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review path authorization_, _project boundary enforcement_. **/
 export class ResolvedReviewPathPolicy implements ResolvedReviewPathPolicyContract {

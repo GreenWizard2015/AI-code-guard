@@ -4,8 +4,11 @@ import type {
 	DeclarationPredicatesContract,
 } from "src/parser/analysis/protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstDeclarationAdapterDependencies,
+	TypeScriptAstModifierAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptClassDeclarationPredicatesContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstDeclarationAdapterDependencies, TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _declaration classification_, _constructor analysis_. **/

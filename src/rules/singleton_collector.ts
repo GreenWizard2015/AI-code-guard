@@ -1,13 +1,13 @@
-import type { NormalizedAstFile } from "src/types";
+import { BUILTIN_CONSTRUCTORS } from "src/constants";
+import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonClassVariableSingletonsContract } from "src/python_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { TypeScriptSingletonCollectorContract } from "src/typescript_analysis_protocols";
-import { BUILTIN_CONSTRUCTORS } from "src/constants";
-import type { AstModuleInstance } from "src/types";
-import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptSingletonCollector } from "src/rules/type_script_singleton_collector";
-import { PythonClassVariableSingletons } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/python_class_variable_singletons";
 import type { SingletonCollectorOptions } from "src/rules/types";
+import { PythonClassVariableSingletons } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/python_class_variable_singletons";
+import type { NormalizedAstFile } from "src/types";
+import type { AstModuleInstance } from "src/types";
+import type { TypeScriptSingletonCollectorContract } from "src/typescript_analysis_protocols";
 
 /** Responsibilities: _singleton instance detection_, _language-specific singleton diagnostics_. **/
 export class SingletonCollector {

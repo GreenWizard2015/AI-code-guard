@@ -61,7 +61,9 @@ export class DocumentationExampleExpectation<T> implements DocumentationExampleA
 	}
 
 	/** Responsibilities: _mock call assertion_. **/
-	public assert_called(this: DocumentationExampleAssertionMatcherContract<DocumentationExampleConsoleSpyContract>): void {
+	public assert_called(
+		this: DocumentationExampleAssertionMatcherContract<DocumentationExampleConsoleSpyContract>,
+	): void {
 		const spy = this.actual_value();
 		if (typeof spy !== "object" || spy === null) {
 			throw new TypeError(DOCUMENTATION_ASSERTION_VALIDATION_ERRORS.CONSOLE_SPY);

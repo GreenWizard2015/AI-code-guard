@@ -24,25 +24,28 @@ export class TypeScriptTestCallbackProperties {
 	/** Responsibilities: _callback property key_. **/
 	private candidate_property_name(candidate: ts.ObjectLiteralElementLike): string {
 		return this._typescript.callable_declaration.method_declaration(candidate).visit(
-			 (method) => this.property_name_text(method.name),
-			 () => this._typescript.expression_shape.property_assignment(candidate).visit(
-				 (property) => this.property_name_text(property.name),
-				 () => "",
-			),
+			(method) => this.property_name_text(method.name),
+			() =>
+				this._typescript.expression_shape.property_assignment(candidate).visit(
+					(property) => this.property_name_text(property.name),
+					() => "",
+				),
 		);
 	}
 
 	/** Responsibilities: _static callback property name_. **/
 	private property_name_text(name: ts.PropertyName): string {
 		return this._typescript.syntax.identifier(name).visit(
-			 (identifier) => identifier.text,
-			 () => this._typescript.syntax.string_literal(name).visit(
-				 (string_literal) => string_literal.text,
-				 () => this._typescript.syntax.numeric_literal(name).visit(
-					 (numeric_literal) => numeric_literal.text,
-					 () => "",
+			(identifier) => identifier.text,
+			() =>
+				this._typescript.syntax.string_literal(name).visit(
+					(string_literal) => string_literal.text,
+					() =>
+						this._typescript.syntax.numeric_literal(name).visit(
+							(numeric_literal) => numeric_literal.text,
+							() => "",
+						),
 				),
-			),
 		);
 	}
 
@@ -60,12 +63,12 @@ export class TypeScriptTestCallbackProperties {
 	/** Responsibilities: _callback property alias match_. **/
 	private property_matches(candidate: ts.ObjectLiteralElementLike, query: TestCallbackPropertyQuery): boolean {
 		const is_method = this._typescript.callable_declaration.method_declaration(candidate).visit(
-			 () => true,
-			 () => false,
+			() => true,
+			() => false,
 		);
 		const is_property = this._typescript.expression_shape.property_assignment(candidate).visit(
-			 () => true,
-			 () => false,
+			() => true,
+			() => false,
 		);
 		if (!is_method && !is_property) {
 			return false;
@@ -82,7 +85,7 @@ export class TypeScriptTestCallbackProperties {
 		expression: ts.ElementAccessExpression,
 	): CallbackValueStateContract<TestCallbackPropertyQuery> {
 		return this._typescript.syntax.identifier(expression.expression).visit(
-			 (owner) => {
+			(owner) => {
 				const argument = expression.argumentExpression;
 				let property_name = "";
 				if (argument !== undefined) {
@@ -97,7 +100,7 @@ export class TypeScriptTestCallbackProperties {
 					expression,
 				});
 			},
-			 () => new MissingCallbackValue(),
+			() => new MissingCallbackValue(),
 		);
 	}
 
@@ -111,18 +114,21 @@ export class TypeScriptTestCallbackProperties {
 	/** Responsibilities: _callback property reference_. **/
 	public reference(expression: ts.Expression): CallbackValueStateContract<TestCallbackPropertyQuery> {
 		return this._typescript.expression_shape.property_access_expression(expression).visit(
-			 (property_access) => this._typescript.syntax.identifier(property_access.expression).visit(
-				 (owner) => new FoundCallbackValue<TestCallbackPropertyQuery>({
-					owner: owner.text,
-					property_name: property_access.name.text,
-					expression: property_access,
-				}),
-				 () => new MissingCallbackValue(),
-			),
-			 () => this._typescript.expression_construction.element_access_expression(expression).visit(
-				 (element_access) => this.element_access_reference(element_access),
-				 () => new MissingCallbackValue(),
-			),
+			(property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit(
+					(owner) =>
+						new FoundCallbackValue<TestCallbackPropertyQuery>({
+							owner: owner.text,
+							property_name: property_access.name.text,
+							expression: property_access,
+						}),
+					() => new MissingCallbackValue(),
+				),
+			() =>
+				this._typescript.expression_construction.element_access_expression(expression).visit(
+					(element_access) => this.element_access_reference(element_access),
+					() => new MissingCallbackValue(),
+				),
 		);
 	}
 

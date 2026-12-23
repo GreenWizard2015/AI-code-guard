@@ -28,7 +28,10 @@ export class TypeScriptMemberAliases implements TypeScriptMemberAliasesContract 
 		const scopes: ts.Node[] = [];
 		let current = query.node;
 		while (
-			this._typescript.syntax.source_file(current).visit(() => false, () => true)
+			this._typescript.syntax.source_file(current).visit(
+				() => false,
+				() => true,
+			)
 		) {
 			if (this._typescript.callable_declaration.function_like(current)) {
 				scopes.push(current);
@@ -43,7 +46,10 @@ export class TypeScriptMemberAliases implements TypeScriptMemberAliasesContract 
 	private cache_owner(node: ts.Node): ts.Node {
 		let current = node;
 		while (
-			this._typescript.syntax.source_file(current).visit(() => false, () => true)
+			this._typescript.syntax.source_file(current).visit(
+				() => false,
+				() => true,
+			)
 		) {
 			if (this._typescript.callable_declaration.function_like(current)) {
 				return current;
@@ -121,12 +127,15 @@ export class TypeScriptMemberAliases implements TypeScriptMemberAliasesContract 
 
 	/** Responsibilities: _named member alias classification_. **/
 	public property(query: TypeScriptNamedMemberAliasQuery): boolean {
-		return this._typescript.syntax.identifier(query.expression).visit((expression) => {
+		return this._typescript.syntax.identifier(query.expression).visit(
+			(expression) => {
 				const properties = this.properties(query).get(expression.text);
 				if (properties === undefined) {
 					return false;
 				}
 				return properties.has(query.name);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 }

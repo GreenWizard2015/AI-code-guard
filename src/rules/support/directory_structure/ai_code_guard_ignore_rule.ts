@@ -1,8 +1,8 @@
 import { AI_CODE_GUARD_DIRECTORY, GITIGNORE_PROBE_NAME } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
-import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { GitIgnoredPathsContract } from "src/runtime_protocols";
@@ -22,12 +22,7 @@ export class AiCodeGuardIgnoreRule {
 		if (existing !== undefined) {
 			return existing;
 		}
-		const created = new GitIgnoredPaths(
-			ignore_root,
-			this._source_io,
-			this._path_adapter,
-			this._operating_system,
-		);
+		const created = new GitIgnoredPaths(ignore_root, this._source_io, this._path_adapter, this._operating_system);
 		this._git_ignored_paths.set(ignore_root, created);
 		return created;
 	}

@@ -1,10 +1,10 @@
 import { PUBLIC_FIELD_KIND } from "src/constants";
 import type { UnusedSymbolReferenceIndexContract } from "src/contracts/protocols/global_analysis_protocols";
 import type { UnusedSymbolDefinition, UnusedSymbolKind } from "src/core/unused_symbol_types";
-import type { RuleContract, ViolationContract } from "src/reporting_protocols";
-import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import type { UnusedSymbolDefinitionReporterOptions } from "src/lint_execution_types";
+import type { RuleContract, ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _unused definition diagnostics_, _test-only public field reporting_. **/
 export class UnusedSymbolDefinitionReporter {

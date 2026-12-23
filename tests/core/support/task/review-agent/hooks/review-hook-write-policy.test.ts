@@ -1,13 +1,13 @@
 import "src/core/project-context/lint_project_context_creator";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
-import { PROJECT_ROOT } from "tests/core/constants";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ExternalReviewProgressScenario } from "tests/bridge/ts/core/support/task/review-agent/external_review_progress_scenario";
 import { ReviewHookFilePolicyFixture } from "tests/bridge/ts/core/support/task/review-agent/review-hook-file-policy-fixture";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { HOOK_TOOL_CONTEXT } from "tests/core/constants";
 
 describe("review hook write policy", () => {
@@ -15,7 +15,7 @@ describe("review hook write policy", () => {
 		const fixture = new ReviewHookFilePolicyFixture("review-hook-stage", new InMemoryFileIO());
 		fixture.initialize(new Map());
 		const { _root, _io } = fixture;
-const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
 		_io.create_directory(fixture.review_root());
 		const finding = join(fixture.review_root(), "review-boundaries-worker-failure-cleanup.md");
 
@@ -30,7 +30,7 @@ const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), 
 		const scenario = new ExternalReviewProgressScenario();
 		const setup = scenario.setup();
 		const { file_io, payload, target_template_path } = setup;
-const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const decision = application.decision(payload);
 
 		expect({
@@ -46,7 +46,7 @@ const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePath
 		const scenario = new ExternalReviewProgressScenario();
 		const setup = scenario.setup();
 		const { file_io, payload } = setup;
-const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePathAdapter(), new NodeCryptoAdapter());
 		const decision = application.decision(payload);
 		const response = application.response({ payload, decision });
 		const expected_response =
@@ -60,7 +60,7 @@ const application = new AgentHookApplication(file_io, PROJECT_ROOT, new NodePath
 		const fixture = new ReviewHookFilePolicyFixture("review-hook-write-symlink", new InMemoryFileIO());
 		fixture.initialize(new Map());
 		const { _root, _io } = fixture;
-const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const directory = fixture.review_root();
 		_io.create_directory(directory);
 		const linked_finding = join(directory, "review-boundaries-linked.md");
@@ -81,7 +81,7 @@ const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), 
 		const fixture = new ReviewHookFilePolicyFixture("review-hook-directory-symlink", new InMemoryFileIO());
 		fixture.initialize(new Map());
 		const { _root, _io } = fixture;
-const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
 		const directory = fixture.review_root();
 		const outside = join(_root, "outside-review");
 		_io.create_directory(directory);
@@ -104,7 +104,7 @@ const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), 
 		const fixture = new ReviewHookFilePolicyFixture("review-hook-missing-prefix", new InMemoryFileIO());
 		fixture.initialize(new Map());
 		const { _root, _io } = fixture;
-const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
+		const application = new AgentHookApplication(_io, _root, new NodePathAdapter(), new NodeCryptoAdapter());
 		_io.create_directory(fixture.review_root());
 		const decision = application.decision({
 			...fixture.payload(_root, "Write", {

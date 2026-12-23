@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
 import { FileNameRules } from "src/rules/support/file_name_rules";
 import { TestPathSyntax } from "src/test_path_syntax";

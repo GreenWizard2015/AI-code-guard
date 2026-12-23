@@ -1,12 +1,12 @@
 import { MODULE_VARIABLE_KIND, TYPE_FIELD_SYMBOL_KIND } from "src/constants";
 import type { NamedSymbolMetadataContract } from "src/model/ast/declarations/types";
-import type { NamedSymbol, NamedSymbolKind } from "src/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
+import type { NamedSymbol, NamedSymbolKind } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _callable member symbol construction_, _property member symbol construction_. **/
@@ -118,10 +118,7 @@ export class DeclarationMemberSymbols {
 	}
 
 	/** Responsibilities: _symbol factory initialization_. **/
-	public constructor(
-		ast_adapters: TypeScriptAstAdapterDependencies,
-		symbols: NamedSymbolMetadataContract,
-	) {
+	public constructor(ast_adapters: TypeScriptAstAdapterDependencies, symbols: NamedSymbolMetadataContract) {
 		this._callables = ast_adapters.declarations.callables;
 		this._members = ast_adapters.declarations.members;
 		this._symbols = symbols;

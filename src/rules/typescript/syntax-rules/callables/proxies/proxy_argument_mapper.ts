@@ -1,8 +1,8 @@
+import type { ProxyArgumentCollection } from "src/rules/typescript/syntax-rules/callables/proxies/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { ProxyArgumentCollection } from "src/rules/typescript/syntax-rules/callables/proxies/types";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _proxy argument matching_, _proxy parameter extraction_. **/
@@ -27,16 +27,25 @@ export class ProxyArgumentMapper {
 	}
 
 	/** Responsibilities: _proxy argument expansion_. **/
-	private append_expanded_arguments(callable_invocation: ts.Node, expanded_collection: ProxyArgumentCollection): boolean {
-		return this._expression_construction.call_expression(callable_invocation).visit((call_expression) =>
-				call_expression.arguments.every((argument) => this.append_argument(argument, expanded_collection)), () =>
-				this._expression_construction.new_expression(callable_invocation).visit((new_expression) => {
+	private append_expanded_arguments(
+		callable_invocation: ts.Node,
+		expanded_collection: ProxyArgumentCollection,
+	): boolean {
+		return this._expression_construction.call_expression(callable_invocation).visit(
+			(call_expression) =>
+				call_expression.arguments.every((argument) => this.append_argument(argument, expanded_collection)),
+			() =>
+				this._expression_construction.new_expression(callable_invocation).visit(
+					(new_expression) => {
 						const provided_arguments = new_expression.arguments;
 						if (provided_arguments === undefined) {
 							return true;
 						}
 						return provided_arguments.every((argument) => this.append_argument(argument, expanded_collection));
-					}, () => false));
+					},
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _proxy argument name extraction_. **/

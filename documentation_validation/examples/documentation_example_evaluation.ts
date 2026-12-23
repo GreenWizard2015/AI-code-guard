@@ -11,8 +11,8 @@ import type {
 	DocumentationExampleSourceFiles,
 	ExampleResult,
 } from "documentation_validation/types";
-import type { ViolationContract } from "src/reporting_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _single example linting_, _single example result assembly_. **/
 export class DocumentationExampleEvaluation {

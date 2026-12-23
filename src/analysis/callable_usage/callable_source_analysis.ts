@@ -1,10 +1,10 @@
-import type { AstClassNode, NormalizedAstFile, AstCallableNode, NormalizedAstSource } from "src/types";
+import type { CallableDefinition, ParsedFile, SharedCallableKind } from "src/analysis/metrics/types";
 import type { CallableSourceImportScopeContract } from "src/analysis_protocols";
 import { PROPERTY_DECORATOR_NAMES } from "src/constants";
-import type { CallableClassNamesByFile, CallableReferenceAliases } from "src/contracts/types/callable_usage_types";
 import { CONSTRUCTOR_NAME } from "src/constants";
-import type { CallableDefinition, ParsedFile, SharedCallableKind } from "src/analysis/metrics/types";
+import type { CallableClassNamesByFile, CallableReferenceAliases } from "src/contracts/types/callable_usage_types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
+import type { AstCallableNode, AstClassNode, NormalizedAstFile, NormalizedAstSource } from "src/types";
 
 /** Responsibilities: _source declaration analysis_, _callable eligibility_. **/
 export class CallableSourceAnalysis {

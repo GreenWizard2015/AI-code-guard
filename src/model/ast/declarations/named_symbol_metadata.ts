@@ -1,9 +1,9 @@
-import type { NamedSymbol, NamedSymbolKind } from "src/types";
 import { MODULE_CONSTANT_KIND, MODULE_VARIABLE_KIND, PROTECTED_VISIBILITY } from "src/constants";
-import type { AstVisibility } from "src/types";
-import type { ModuleSymbolFlags } from "src/parser/types";
-import ts from "typescript";
 import type { NamedSymbolDefinition, NamedSymbolMetadataContract } from "src/model/ast/declarations/types";
+import type { ModuleSymbolFlags } from "src/parser/types";
+import type { NamedSymbol, NamedSymbolKind } from "src/types";
+import type { AstVisibility } from "src/types";
+import ts from "typescript";
 
 /** Responsibilities: _named symbol metadata_, _declaration visibility_. **/
 export class NamedSymbolMetadata implements NamedSymbolMetadataContract {

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { SourceText } from "src/io/source_text";
 import { CodingRuleSourceServicesCache } from "src/linting/orchestration/runtime/file_linting/coding_rule_source_services_cache";
 import { AstPropertyBindingIndex } from "src/model/ast/ast_property_binding_index";
 import { TypeScriptAstNodeObserverRegistry } from "src/model/type_script_ast_node_observer_registry";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 
 describe("coding rule source-services cache", () => {

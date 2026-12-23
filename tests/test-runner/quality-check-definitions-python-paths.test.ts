@@ -12,7 +12,12 @@ import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("Python quality check paths", () => {
 	test("formats every project Python source with the shared line width", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.python_checks();
 		const black = checks.find((check) => check.label === "Python formatting");
 		assert.ok(black);
@@ -31,7 +36,12 @@ describe("Python quality check paths", () => {
 	});
 
 	test("checks nested Python files with project-root paths", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.python_checks();
 		const pyflakes = checks.find((check) => check.label === "Python unused imports and names");
 		const vulture = checks.find((check) => check.label === "Python unused functions and classes");
@@ -60,7 +70,12 @@ describe("Python quality check paths", () => {
 	});
 
 	test("passes project and test support roots to all-project Python type checking", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const mypy = definitions.python_checks().find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
 		const configured_mypy_paths = process.env[MYPYPATH_VARIABLE];
@@ -78,4 +93,3 @@ describe("Python quality check paths", () => {
 		expect(mypy.environment[MYPYPATH_VARIABLE]).toBe(expected_mypy_path);
 	});
 });
-

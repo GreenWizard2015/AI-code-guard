@@ -2,13 +2,16 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { CALLABLE_TYPE_NAME } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
 import { RuleParameters } from "src/rule_parameters";
+import type {
+	CallableNestedGenericMarker,
+	CallableTypeScriptAstNodeVisitor,
+} from "src/rules/typescript/syntax-rules/types/types";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { RuleParameterName } from "src/types";
 import type {
 	TypeScriptFunctionTypeRuleRequest,
 	TypeScriptNodeVerificationRequest,
 } from "src/typescript_analysis_types";
-import type { CallableNestedGenericMarker, CallableTypeScriptAstNodeVisitor } from "src/rules/typescript/syntax-rules/types/types";
 import type ts from "typescript";
 
 /** Responsibilities: _callable type contracts_, _nested generic diagnostics_. **/
@@ -58,8 +61,8 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 		let owner = start;
 		while (true) {
 			const next_owner = this._typescript.syntax.parenthesized_type_node(owner).visit(
-				 (parenthesized) => parenthesized.parent,
-				 () => owner,
+				(parenthesized) => parenthesized.parent,
+				() => owner,
 			);
 			if (next_owner === owner) {
 				return owner;
@@ -71,14 +74,14 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 	/** Responsibilities: _callback size owner label_. **/
 	private callback_owner_name(owner: ts.Node): string {
 		return this._typescript.member_declaration.type_alias_declaration(owner).visit(
-			 (alias) => alias.name.text,
-			 () =>
+			(alias) => alias.name.text,
+			() =>
 				this._typescript.member_declaration.property_signature(owner).visit(
-					 (property) => property.name.getText(property.getSourceFile()),
-					 () =>
+					(property) => property.name.getText(property.getSourceFile()),
+					() =>
 						this._typescript.member_declaration.property_declaration(owner).visit(
-							 (property) => property.name.getText(property.getSourceFile()),
-							 () => {
+							(property) => property.name.getText(property.getSourceFile()),
+							() => {
 								throw new Error("Unsupported callback size owner.");
 							},
 						),
@@ -89,14 +92,14 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 	/** Responsibilities: _callback size owner eligibility_. **/
 	private callback_size_owner(owner: ts.Node): boolean {
 		return this._typescript.member_declaration.type_alias_declaration(owner).visit(
-			 () => true,
-			 () =>
+			() => true,
+			() =>
 				this._typescript.member_declaration.property_signature(owner).visit(
-					 () => true,
-					 () =>
+					() => true,
+					() =>
 						this._typescript.member_declaration.property_declaration(owner).visit(
-							 () => true,
-							 () => false,
+							() => true,
+							() => false,
 						),
 				),
 		);
@@ -131,8 +134,8 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 		}
 		const parent = this.parenthesized_type_parent(node.parent);
 		const nested_parent = this._typescript.syntax.type_reference_node(parent).visit(
-			 (type_reference) => type_reference.typeArguments !== undefined,
-			 () => false,
+			(type_reference) => type_reference.typeArguments !== undefined,
+			() => false,
 		);
 		if (nested_parent) {
 			return;
@@ -141,14 +144,11 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _function type verification_. **/
-	private verify_function_type(
-		node: ts.FunctionTypeNode,
-		function_context: TypeScriptNodeVerificationRequest,
-	): void {
+	private verify_function_type(node: ts.FunctionTypeNode, function_context: TypeScriptNodeVerificationRequest): void {
 		const owner = this.parenthesized_type_parent(node.parent);
 		const is_callable_alias = this._typescript.member_declaration.type_alias_declaration(owner).visit(
-			 (alias) => alias.name.text.startsWith(CALLABLE_TYPE_NAME),
-			 () => false,
+			(alias) => alias.name.text.startsWith(CALLABLE_TYPE_NAME),
+			() => false,
 		);
 		const function_request: TypeScriptFunctionTypeRuleRequest = {
 			node,
@@ -180,15 +180,17 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { node } = request;
 		this._typescript.callable_declaration.function_type_node(node).visit(
-			 (function_type) => this.verify_function_type(function_type, request),
-			 () => undefined,
+			(function_type) => this.verify_function_type(function_type, request),
+			() => undefined,
 		);
 		this._typescript.syntax.type_reference_node(node).visit(
-			 (type_reference) =>
-				request.context.state().analysis.stage_timer.measure(`rule.${RULE_IDS.nested_generic_type}`, () =>
-					this.append_nested_generic(type_reference, request),
-				),
-			 () => undefined,
+			(type_reference) =>
+				request.context
+					.state()
+					.analysis.stage_timer.measure(`rule.${RULE_IDS.nested_generic_type}`, () =>
+						this.append_nested_generic(type_reference, request),
+					),
+			() => undefined,
 		);
 	}
 }

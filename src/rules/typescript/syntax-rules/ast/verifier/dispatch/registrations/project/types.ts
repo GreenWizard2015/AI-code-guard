@@ -5,6 +5,15 @@ import type {
 	TypeScriptAstDeclarationAdapterDependencies,
 	TypeScriptAstExpressionAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+
+export type TypeScriptProjectUnusedSymbolRuleAdapters = {
+	readonly expression_adapters: TypeScriptAstExpressionAdapterDependencies;
+	readonly declaration_adapters: TypeScriptAstDeclarationAdapterDependencies;
+	readonly module_binding_adapter: ModuleBindingAdapterProtocol;
+	readonly expression_literal_adapter: TypeScriptAstExpressionLiteralAdapterProtocol;
+	readonly type_node_adapter: TypeScriptAstTypeNodeAdapterProtocol;
+};
 
 export type TypeScriptProjectUnusedSymbolAstAdapters = {
 	readonly declarations: TypeScriptAstDeclarationAdapterDependencies;

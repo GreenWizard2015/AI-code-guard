@@ -5,12 +5,12 @@ import type { ViolationContract } from "src/reporting_protocols";
 import { JestAssertionGroupingRule } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_assertion_grouping_rule";
 import { JestTestResultShapeRule } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_test_result_shape_rule";
 import { JestTestShapeRule } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/test-shape/jest_test_shape_rule";
+import type { JestTestShapeViolationsOptions } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type {
 	JestAssertionAnalysisContract,
 	JestTestAssertionContract,
 	JestTestShapeRuleContract,
 } from "src/testing_protocols";
-import type { JestTestShapeViolationsOptions } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type ts from "typescript";
 
 /** Responsibilities: _test shape diagnostics_, _test result diagnostics_. **/

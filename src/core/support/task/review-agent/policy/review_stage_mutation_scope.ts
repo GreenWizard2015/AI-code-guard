@@ -1,11 +1,11 @@
 import { WRITE_TOOL_NAME } from "src/core/support/task/review-agent/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewPathPolicyContract,
 	ReviewStageMutationScopeContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
 import type { HookPayload, HookToolInput } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review-stage mutation paths_, _review-stage ownership_. **/
 export class ReviewStageMutationScope implements ReviewStageMutationScopeContract {

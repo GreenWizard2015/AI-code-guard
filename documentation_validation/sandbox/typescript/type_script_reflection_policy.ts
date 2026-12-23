@@ -5,19 +5,16 @@ import {
 import type { TypeScriptReflectionPolicyContract } from "documentation_validation/protocols";
 import { TYPESCRIPT_PROTOTYPE_NAME, TYPESCRIPT_SAFE_OBJECT_METHOD_NAMES } from "src/constants";
 import type {
-	TypeScriptAstCallableDeclarationAdapterProtocol,
-} from "src/type_script_ast_declaration_adapter_protocols";
-import type {
-	TypeScriptAstExpressionLiteralAdapterProtocol,
-	TypeScriptAstExpressionShapeAdapterProtocol,
-} from "src/type_script_ast_expression_adapter_protocols";
-import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstTraversalAdapterProtocol,
 	TypeScriptCompilerSemanticsAdapterProtocol,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type {
+	TypeScriptAstExpressionLiteralAdapterProtocol,
+	TypeScriptAstExpressionShapeAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
-
 
 /** Responsibilities: _reflection access policy_, _safe prototype operations_. **/
 export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyContract {
@@ -143,7 +140,10 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 			return argument.text;
 		}
 		const static_template = this._expression_literals.static_template({ node: argument });
-		const template_value = static_template.map((node) => node.text, () => "");
+		const template_value = static_template.map(
+			(node) => node.text,
+			() => "",
+		);
 		if (template_value.length > 0) {
 			return template_value;
 		}
@@ -180,11 +180,7 @@ export class TypeScriptReflectionPolicy implements TypeScriptReflectionPolicyCon
 	}
 
 	/** Responsibilities: _reflection policy setup_. **/
-	public constructor(
-		path: string,
-		source: ts.SourceFile,
-		ast_adapters: TypeScriptAstAdapterDependencies,
-	) {
+	public constructor(path: string, source: ts.SourceFile, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._path = path;
 		this._source = source;
 		this._class_declarations = ast_adapters.declarations.callables;

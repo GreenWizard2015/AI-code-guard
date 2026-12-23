@@ -1,20 +1,18 @@
+import { performance } from "node:perf_hooks";
 import { inspect } from "node:util";
 import { types as runtime_types } from "node:util";
 import { deserialize } from "node:v8";
-import { performance } from "node:perf_hooks";
-	import { isMainThread, workerData } from "node:worker_threads";
-	import type { MessagePort } from "node:worker_threads";
+import { isMainThread, MessagePort, workerData } from "node:worker_threads";
 import type { NodeWorkerRuntimeAdapterProtocol } from "src/contracts/protocols/lint_runtime_protocols";
-import type {
-	TypeScriptWorkerErrorDetails,
-	TypeScriptWorkerBootstrapInput,
-	TypeScriptWorkerParseSnapshot,
-} from "src/worker_types";
-import { METRIC_KIND_FUNCTION } from "src/constants";
 import {
 	WORKER_CONTROL_TYPE_ERROR,
 	WORKER_PORT_TYPE_ERROR,
 } from "src/linting/orchestration/runtime/file_linting/constants";
+import type {
+	TypeScriptWorkerBootstrapInput,
+	TypeScriptWorkerErrorDetails,
+	TypeScriptWorkerParseSnapshot,
+} from "src/worker_types";
 
 /** Responsibilities: _worker runtime access_, _worker bootstrap validation_. **/
 export class NodeWorkerRuntimeAdapter implements NodeWorkerRuntimeAdapterProtocol {
@@ -49,13 +47,7 @@ export class NodeWorkerRuntimeAdapter implements NodeWorkerRuntimeAdapterProtoco
 		if (typeof candidate !== "object" || candidate === null) {
 			throw new TypeError(WORKER_PORT_TYPE_ERROR);
 		}
-		if (typeof candidate.postMessage !== METRIC_KIND_FUNCTION) {
-			throw new TypeError(WORKER_PORT_TYPE_ERROR);
-		}
-		if (typeof candidate.once !== METRIC_KIND_FUNCTION) {
-			throw new TypeError(WORKER_PORT_TYPE_ERROR);
-		}
-		if (typeof candidate.close !== METRIC_KIND_FUNCTION) {
+		if (Object.getPrototypeOf(candidate) !== MessagePort.prototype) {
 			throw new TypeError(WORKER_PORT_TYPE_ERROR);
 		}
 		return candidate;

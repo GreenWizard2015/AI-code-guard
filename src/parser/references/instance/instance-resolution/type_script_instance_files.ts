@@ -5,32 +5,37 @@ import type {
 	TypeScriptLexicalScopeContract,
 	TypeScriptPropertyInstanceFilesContract,
 } from "src/model/protocols";
-import type { TypeScriptInstanceBindingNamesContract, TypeScriptInstanceFileIdentityContract } from "src/model/protocols";
+import type {
+	TypeScriptInstanceBindingNamesContract,
+	TypeScriptInstanceFileIdentityContract,
+} from "src/model/protocols";
 import { TYPESCRIPT_DECLARATION_CATEGORY } from "src/parser/references/instance/instance-resolution/constants";
+import { TypeScriptInstanceClassIdentity } from "src/parser/references/instance/instance-resolution/type_script_instance_class_identity";
+import { TypeScriptInstanceFileIdentity } from "src/parser/references/instance/instance-resolution/type_script_instance_file_identity";
+import { TypeScriptInstanceFileScope } from "src/parser/references/instance/instance-resolution/type_script_instance_file_scope";
 import type {
 	TypeScriptDeclarationCategory,
 	TypeScriptInstanceFileCollectionOwnerContract,
 	TypeScriptInstanceFileIdentityAdapters,
 } from "src/parser/references/instance/instance-resolution/types";
-import { TypeScriptInstanceClassIdentity } from "src/parser/references/instance/instance-resolution/type_script_instance_class_identity";
-import { TypeScriptInstanceFileIdentity } from "src/parser/references/instance/instance-resolution/type_script_instance_file_identity";
-import { TypeScriptInstanceFileScope } from "src/parser/references/instance/instance-resolution/type_script_instance_file_scope";
 import { TypeScriptLexicalScope } from "src/parser/references/instance/type_script_lexical_scope";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type {
-	TypeScriptAstAdapterDependencies,
-	TypeScriptAstTraversalAdapterProtocol,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _instance declaration collection_, _instance file identities_, _lexical instance resolution_. **/
-export class TypeScriptInstanceFiles implements TypeScriptInstanceFilesContract, TypeScriptInstanceFileCollectionOwnerContract {
+export class TypeScriptInstanceFiles
+	implements TypeScriptInstanceFilesContract, TypeScriptInstanceFileCollectionOwnerContract
+{
 	private readonly _imported_binding_files: ReadonlyMap<string, string>;
 	private readonly _instance_files: Map<ts.Node, TypeScriptInstanceFileScopeContract>;
 	private readonly _scope_resolver: TypeScriptLexicalScopeContract;

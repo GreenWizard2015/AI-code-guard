@@ -30,10 +30,7 @@ export class AgentFindingUnitCollection implements AgentFindingUnitCollectionCon
 	}
 
 	/** Responsibilities: _violation unit construction_. **/
-	private materialize_unit(
-		violations: readonly ViolationContract[],
-		file: string,
-	): AgentFindingUnit {
+	private materialize_unit(violations: readonly ViolationContract[], file: string): AgentFindingUnit {
 		const files = [file];
 		const counted_violations = this.counted_violations(violations);
 		return {
@@ -79,7 +76,7 @@ export class AgentFindingUnitCollection implements AgentFindingUnitCollectionCon
 		return units.sort((left, right) => this._ownership.compare_units(left, right));
 	}
 
-/** Responsibilities: _agent unit collection_. **/
+	/** Responsibilities: _agent unit collection_. **/
 	public units(request: AgentPackageUnitBuildRequest): AgentFindingUnit[] {
 		const grouped_violations = new Map<string, ViolationContract[]>();
 		for (const violation of request.violations) {

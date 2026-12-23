@@ -366,7 +366,7 @@ ai-code-guard
 
 # TypeScript
 pnpm exec tsc --noEmit
-pnpm exec biome lint --reporter=summary --max-diagnostics=none .
+pnpm exec biome lint --reporter=summary --max-diagnostics=none documentation_validation test-runner src tests
 
 # Python lint
 python3 -m ruff check --isolated --select ALL --extend-select ARG --ignore D101,D102,D103,D105,D106,D107,FBT001,FBT002,N803,PT009 .

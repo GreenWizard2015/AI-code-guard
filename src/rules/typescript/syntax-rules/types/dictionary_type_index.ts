@@ -1,5 +1,5 @@
-import type { DictionaryAliasExpansion } from "src/rules/typescript/syntax-rules/types/types";
 import { DictionaryTypeQuery } from "src/rules/typescript/syntax-rules/types/dictionary_type_query";
+import type { DictionaryAliasExpansion } from "src/rules/typescript/syntax-rules/types/types";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { DictionaryNameIndex, DictionaryTypeIndexContract } from "src/typescript_analysis_types";
 import type ts from "typescript";

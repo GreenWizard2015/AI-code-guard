@@ -71,9 +71,13 @@ export class TypeScriptDeclarationTable implements TypeScriptDeclarationsContrac
 	/** Responsibilities: _named declaration export identity_. **/
 	private named_declaration(file: string, declaration_statement: ts.Statement): TypeScriptModuleSymbolReference {
 		const class_name = this.class_declaration_name(declaration_statement);
-		if (class_name.length > 0) { return { file, name: class_name }; }
+		if (class_name.length > 0) {
+			return { file, name: class_name };
+		}
 		const callable_name = this.function_declaration_name(declaration_statement);
-		if (callable_name.length > 0) { return { file, name: callable_name }; }
+		if (callable_name.length > 0) {
+			return { file, name: callable_name };
+		}
 		return this.contract_reference(file, declaration_statement);
 	}
 

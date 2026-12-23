@@ -4,8 +4,12 @@ import type {
 	CallableReturnCandidateMatcher,
 	TypeScriptCallableDeclarationAdapters,
 } from "src/linting/test-support/types";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import { FakeObjectCallableReturnAnalysis } from "src/linting/test-support/fake_object_callable_return_analysis";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptAstExpressionShapeAdapterProtocol,
+	TypeScriptAstExpressionWrapperAdapterProtocol,
+} from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import { SyntaxKind } from "typescript";
 import type ts from "typescript";
@@ -15,7 +19,7 @@ export class FakeObjectReturnAnalysis {
 	private readonly _declarations: TypeScriptCallableDeclarationAdapters;
 	private readonly _expression_shape: TypeScriptAstExpressionShapeAdapterProtocol;
 	private readonly _traversal: TypeScriptAstTraversalAdapterProtocol;
-	private readonly _control_statements: TypeScriptAstControlStatementAdapterProtocol;
+	private readonly _callable_return_analysis: FakeObjectCallableReturnAnalysis;
 
 	/** Responsibilities: _reference traversal_. **/
 	private returned_reference(candidate: ts.Node, classify_reference: CallableNodeReferenceClassifier): boolean {
@@ -77,28 +81,22 @@ export class FakeObjectReturnAnalysis {
 		}
 	}
 
-	/** Responsibilities: _direct callable object return_. **/
-	private direct_object_return(declaration: ts.Node, object_literal: ts.ObjectLiteralExpression): boolean {
-		if (
-			!this._control_statements.is_return_statement(declaration) ||
-			declaration.expression !== object_literal
-		) {
-			return false;
-		}
-		return this.callable_returns_local(declaration, () => true);
-	}
-
 	/** Responsibilities: _analysis dependencies_. **/
 	public constructor(
 		declarations: TypeScriptCallableDeclarationAdapters,
 		expression_shape: TypeScriptAstExpressionShapeAdapterProtocol,
+		expression_wrappers: TypeScriptAstExpressionWrapperAdapterProtocol,
 		traversal: TypeScriptAstTraversalAdapterProtocol,
 		control_statements: TypeScriptAstControlStatementAdapterProtocol,
 	) {
 		this._declarations = declarations;
 		this._expression_shape = expression_shape;
 		this._traversal = traversal;
-		this._control_statements = control_statements;
+		this._callable_return_analysis = new FakeObjectCallableReturnAnalysis(
+			declarations,
+			expression_wrappers,
+			control_statements,
+		);
 	}
 
 	/** Responsibilities: _local reference classification_. **/
@@ -115,10 +113,10 @@ export class FakeObjectReturnAnalysis {
 
 	/** Responsibilities: _local object return_. **/
 	public local_object_return(object_literal: ts.ObjectLiteralExpression): boolean {
-		const declaration = object_literal.parent;
-		if (this.direct_object_return(declaration, object_literal)) {
+		if (this._callable_return_analysis.callable_return_analysis(object_literal)) {
 			return true;
 		}
+		const declaration = object_literal.parent;
 		if (!this._declarations.members.is_variable_declaration(declaration)) {
 			return false;
 		}

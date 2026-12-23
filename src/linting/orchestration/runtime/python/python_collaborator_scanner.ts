@@ -1,15 +1,23 @@
-import { NormalizedAstFile } from "src/types";
+import { PYTHON_CONSTRUCTOR_NAME, PYTHON_POST_INIT_METHOD } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
 import { PythonCollaboratorFileAnalysis } from "src/linting/orchestration/runtime/python/python_collaborator_file_analysis";
 import type {
-	PythonCollaboratorFileContextContract, PythonCollaboratorImport, PythonCollaboratorMethod, PythonCollaboratorMethodAnalysisOptions, PythonCollaboratorScannerOptions, PythonCollaboratorUseOptions, PythonCompositionImportsContract, PythonMethodMap, } from "src/linting/orchestration/runtime/python/python_collaborator_types";
+	PythonCollaboratorFileContextContract,
+	PythonCollaboratorImport,
+	PythonCollaboratorMethod,
+	PythonCollaboratorMethodAnalysisOptions,
+	PythonCollaboratorScannerOptions,
+	PythonCollaboratorUseOptions,
+	PythonCompositionImportsContract,
+	PythonMethodMap,
+} from "src/linting/orchestration/runtime/python/python_collaborator_types";
 import { PythonCollaboratorUse } from "src/linting/orchestration/runtime/python/python_collaborator_use";
-import { PYTHON_CONSTRUCTOR_NAME, PYTHON_POST_INIT_METHOD } from "src/constants";
-import type { AstClassNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { ImportedSymbol } from "src/model_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstClassNode } from "src/types";
 import { TestPathKind } from "src/types";
 import type { PythonLintInput } from "src/types";
 

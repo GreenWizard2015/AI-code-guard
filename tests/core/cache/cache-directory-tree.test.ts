@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { CacheDirectoryTree } from "src/core/cache/cache_directory_tree";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { DirectoryListingFileIO } from "tests/core/cache/directory-listing-file-io";
-import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("cache directory tree", () => {
 	test("discovers source directories and skips ignored directory names", () => {

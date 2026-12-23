@@ -18,7 +18,11 @@ export class TemporalFieldStateCollector {
 					() =>
 						this._typescript.callable_declaration.getter_declaration(member).visit(
 							() => true,
-							() => this._typescript.callable_declaration.setter_declaration(member).visit(() => true, () => false),
+							() =>
+								this._typescript.callable_declaration.setter_declaration(member).visit(
+									() => true,
+									() => false,
+								),
 						),
 				),
 		);

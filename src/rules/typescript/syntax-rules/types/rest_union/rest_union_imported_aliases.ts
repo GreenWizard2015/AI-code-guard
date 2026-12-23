@@ -22,17 +22,23 @@ export class RestUnionImportedAliases {
 		namespace: readonly string[],
 		aliases: Map<string, ts.TypeAliasDeclaration>,
 	): void {
-		this._typescript.declaration_structure.module_declaration(node).visit((module_declaration) => {
+		this._typescript.declaration_structure.module_declaration(node).visit(
+			(module_declaration) => {
 				if (module_declaration.body !== undefined) {
 					this.collect_aliases(module_declaration.body, [...namespace, module_declaration.name.getText()], aliases);
 				}
-			}, () => {
-				this._typescript.member_declaration.type_alias_declaration(node).visit((alias) => {
+			},
+			() => {
+				this._typescript.member_declaration.type_alias_declaration(node).visit(
+					(alias) => {
 						const qualified_name_parts = [...namespace, alias.name.text];
 						aliases.set(qualified_name_parts.join("."), alias);
-					}, () => undefined);
+					},
+					() => undefined,
+				);
 				this._typescript.traversal.for_each_child(node, (child) => this.collect_aliases(child, namespace, aliases));
-			});
+			},
+		);
 	}
 
 	/** Responsibilities: _resolver cache selection_. **/

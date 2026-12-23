@@ -1,19 +1,19 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
+import type { CliLintReportRequest } from "src/core/cli_types";
 import {
-	FILTER_CHECK_SKIPPED_KIND,
 	FILTERED_ONLY_LABEL,
+	FILTER_CHECK_SKIPPED_KIND,
 	UNFILTERED_ONLY_LABEL,
 } from "src/core/support/reporting/constants";
 import { PerformanceReport } from "src/core/support/reporting/performance_report";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { PERFORMANCE_DOCUMENT_NAME } from "src/core/support/task/constants";
-import type { CliLintReportRequest } from "src/core/cli_types";
+import type { IOContract } from "src/io/protocols";
 import type {
 	FilterCheckStateValue,
 	SourceFilterDiagnosticDifference,
 	SourceFilterDiagnosticOutput,
 } from "src/lint_execution_types";
-import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintRunResult } from "src/project_analysis_types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { TaskReportingFormatContract } from "src/task_protocols";
@@ -77,7 +77,9 @@ export class CliResultReporter {
 			if (difference.kind === "unfiltered-only") {
 				filter_state = UNFILTERED_ONLY_LABEL;
 			}
-			lines.push(`  ${violation.file()}:${violation.line()} ${violation.rule_id()} (${filter_state}): ${violation.message()}`);
+			lines.push(
+				`  ${violation.file()}:${violation.line()} ${violation.rule_id()} (${filter_state}): ${violation.message()}`,
+			);
 		}
 		return lines;
 	}

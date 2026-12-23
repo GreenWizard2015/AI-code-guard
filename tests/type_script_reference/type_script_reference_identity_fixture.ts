@@ -1,10 +1,10 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
+import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 import ts from "typescript";
 
 /** Responsibilities: _AST reference fixture construction_, _property access selection_. **/
@@ -38,7 +38,11 @@ export class TypeScriptReferenceIdentityFixture {
 		root: string,
 		texts: { [Path in keyof Files]: string },
 	): InMemoryProjectSourceIO {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const source_files = new Map<string, string>();
 		for (const [name, text] of Object.entries(texts)) {

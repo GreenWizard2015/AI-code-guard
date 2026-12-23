@@ -19,20 +19,33 @@ export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 	/** Responsibilities: _non-namespace declaration placement_. **/
 	private first_non_namespace(source_file: ts.SourceFile): ts.Node[] {
 		for (const statement of source_file.statements) {
-			const is_import = this._typescript.module_import.import_declaration(statement).visit(() => true, () => false);
-			if (is_import) {
-				continue;
-			}
-			const is_import_equals = this._typescript.module_import.import_equals_declaration(statement).visit(() => true, () => false);
-			if (is_import_equals) {
-				continue;
-			}
-			const is_module_declaration = this._typescript.declaration_structure.module_declaration(statement).visit(() => true, () => false,);
-			if (!is_module_declaration) {
+			if (!this.is_namespace_preamble(statement)) {
 				return [statement];
 			}
 		}
 		return [];
+	}
+
+	/** Responsibilities: _namespace preamble classification_. **/
+	private is_namespace_preamble(statement: ts.Statement): boolean {
+		const is_import = this._typescript.module_import.import_declaration(statement).visit(
+			() => true,
+			() => false,
+		);
+		if (is_import) {
+			return true;
+		}
+		const is_import_equals = this._typescript.module_import.import_equals_declaration(statement).visit(
+			() => true,
+			() => false,
+		);
+		if (is_import_equals) {
+			return true;
+		}
+		return this._typescript.declaration_structure.module_declaration(statement).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _namespace placement violations_. **/
@@ -64,16 +77,22 @@ export class TypeScriptFileNamespaceRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _namespace node collection_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
-		this._typescript.declaration_structure.module_declaration(request.node).visit((declaration) => {
-			this._typescript.syntax.identifier(declaration.name).visit(() => {
-				let namespaces = this._namespaces.get(request.context);
-				if (namespaces === undefined) {
-					namespaces = [];
-					this._namespaces.set(request.context, namespaces);
-				}
-				namespaces.push(declaration);
-			}, () => undefined);
-		}, () => undefined);
+		this._typescript.declaration_structure.module_declaration(request.node).visit(
+			(declaration) => {
+				this._typescript.syntax.identifier(declaration.name).visit(
+					() => {
+						let namespaces = this._namespaces.get(request.context);
+						if (namespaces === undefined) {
+							namespaces = [];
+							this._namespaces.set(request.context, namespaces);
+						}
+						namespaces.push(declaration);
+					},
+					() => undefined,
+				);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _namespace file policy_. **/

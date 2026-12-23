@@ -1,21 +1,20 @@
-import {
-	MAX_FILE_LINES,
-	MIN_FILE_LINES,
-	PYTHON_CONFTEST_FILE_NAME,
-	TEST_PATH_SUFFIXES,
-} from "src/constants";
+import { MAX_FILE_LINES, MIN_FILE_LINES, PYTHON_CONFTEST_FILE_NAME, TEST_PATH_SUFFIXES } from "src/constants";
 import { DirectoryCommentSegments } from "src/core/support/directory_comment_segments";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { DirectoryFileViolationOptions } from "src/model_types";
-import type { FileNameRulesContract, LintStageTimerContract, ModuleDeclarationsRuleContract } from "src/shared_services_protocols";
-import type { AstSourceSpan } from "src/types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import { FileNameRules } from "src/rules/support/file_name_rules";
 import { RuleParameters } from "src/rule_parameters";
-import { RuleParameterName } from "src/types";
-import { TestPathSyntax } from "src/test_path_syntax";
+import { FileNameRules } from "src/rules/support/file_name_rules";
 import type { DirectoryFileRulesContract } from "src/rules/support/protocols";
+import type {
+	FileNameRulesContract,
+	LintStageTimerContract,
+	ModuleDeclarationsRuleContract,
+} from "src/shared_services_protocols";
+import { TestPathSyntax } from "src/test_path_syntax";
+import type { AstSourceSpan } from "src/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _file size diagnostics_, _file name diagnostics_. **/
 export class DirectoryFileRules implements DirectoryFileRulesContract {
@@ -56,10 +55,7 @@ export class DirectoryFileRules implements DirectoryFileRulesContract {
 	}
 
 	/** Responsibilities: _file-rule initialization_. **/
-	public constructor(
-		path_adapter: NodePathAdapterProtocol,
-		module_declarations_rule: ModuleDeclarationsRuleContract,
-	) {
+	public constructor(path_adapter: NodePathAdapterProtocol, module_declarations_rule: ModuleDeclarationsRuleContract) {
 		this._path_adapter = path_adapter;
 		this._max_file_lines = MAX_FILE_LINES;
 		this._min_file_lines = MIN_FILE_LINES;

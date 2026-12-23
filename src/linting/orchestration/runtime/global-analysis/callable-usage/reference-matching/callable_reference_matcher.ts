@@ -1,12 +1,19 @@
-import { AstCallableReference, AstClassNode } from "src/types";
+import type {
+	CallableMatcherContext,
+	CallableMatcherIndexes,
+	CallableOwnerReference,
+	CallableReferencesByFile,
+	MethodOwnerReferenceView,
+	ParsedFile,
+	SharedCallableKind,
+} from "src/analysis/metrics/types";
 import { MIN_USAGE_FILES } from "src/constants";
 import { CallableReferenceMatch } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/callable_reference_match";
-import type {
-	CallableMatcherContext, CallableMatcherIndexes, CallableOwnerReference, CallableReferencesByFile, MethodOwnerReferenceView, ParsedFile, SharedCallableKind, } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
 import { MODULE_FUNCTION_KIND } from "src/rules/constants";
 import type { CallableReferenceMatcherContract, SourceReferenceIndexContract } from "src/shared_services_protocols";
 import type { SourceReference } from "src/source_types";
+import type { AstCallableReference, AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _callable reference matching_, _external target resolution_. **/
 export class CallableReferenceMatcher implements CallableReferenceMatcherContract {

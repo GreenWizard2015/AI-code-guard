@@ -8,8 +8,7 @@ from path_python_bridge_file_io import PathPythonBridgeFileIO
 from python_bridge_transport_assembly import PythonBridgeTransportAssembly
 from python_bridge_entrypoint_options import PythonBridgeEntrypointOptions
 from python_bridge_input import PythonBridgeInput
-from python_ast_adapter_test_helper import python_ast_bridge
-
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from tests.python.constants import INSTANCE_SOURCE
 
 
@@ -18,11 +17,12 @@ class PythonBridgeReferenceTest(unittest.TestCase):
 
     def test_reference_tracking(self) -> None:
         """Responsibilities: _reference tracking verification_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         output = io.StringIO()
         json_adapter = PythonJsonAdapter()
         entrypoint = PythonBridgeTransportAssembly(
             PythonBridgeEntrypointOptions(
-                python_ast_bridge(),
+                python_ast_test_helper.python_ast_bridge(),
                 io.StringIO(),
                 output,
                 PythonBridgeInput(PathPythonBridgeFileIO(Path())),
@@ -41,11 +41,12 @@ class PythonBridgeReferenceTest(unittest.TestCase):
 
     def test_reports_owner_for_a_single_method_call(self) -> None:
         """Responsibilities: _single method owner reporting_."""
+        python_ast_test_helper = PythonAstAdapterTestHelper()
         output = io.StringIO()
         json_adapter = PythonJsonAdapter()
         entrypoint = PythonBridgeTransportAssembly(
             PythonBridgeEntrypointOptions(
-                python_ast_bridge(),
+                python_ast_test_helper.python_ast_bridge(),
                 io.StringIO(),
                 output,
                 PythonBridgeInput(PathPythonBridgeFileIO(Path())),

@@ -27,29 +27,39 @@ export class TypeScriptFactoryArrayAliases implements TypeScriptFactoryArrayAlia
 	/** Responsibilities: _module variable collection_. **/
 	private variable_declarations(): readonly ts.VariableDeclaration[] {
 		const declarations: ts.VariableDeclaration[] = [];
-		const visit = (node: ts.Node): void => {
-			const is_callable = this._typescript.callable_declaration.function_like(node).visit(() => true, () => false);
-			if (is_callable) {
-				return;
-			}
-			const is_class = this._typescript.declaration_structure.class_like(node).visit(() => true, () => false);
-			if (is_class) {
-				return;
-			}
-			const is_variable = this._typescript.member_declaration.variable_declaration(node).visit(
-				(declaration) => {
-					declarations.push(declaration);
-					return true;
-				},
-				() => false,
-			);
-			if (is_variable) {
-				return;
-			}
-			this._typescript.traversal.for_each_child(node, visit);
-		};
-		visit(this._source_file);
+		this.append_variable_declarations(this._source_file, declarations);
 		return declarations;
+	}
+
+	/** Responsibilities: _module variable traversal_. **/
+	private append_variable_declarations(node: ts.Node, declarations: ts.VariableDeclaration[]): void {
+		if (this.is_scope_boundary(node)) {
+			return;
+		}
+		const declaration = this._typescript.member_declaration.variable_declaration(node).visit(
+			(value) => value,
+			() => undefined,
+		);
+		if (declaration !== undefined) {
+			declarations.push(declaration);
+			return;
+		}
+		this._typescript.traversal.for_each_child(node, (child) => this.append_variable_declarations(child, declarations));
+	}
+
+	/** Responsibilities: _variable traversal boundary_. **/
+	private is_scope_boundary(node: ts.Node): boolean {
+		const is_callable = this._typescript.callable_declaration.function_like(node).visit(
+			() => true,
+			() => false,
+		);
+		if (is_callable) {
+			return true;
+		}
+		return this._typescript.declaration_structure.class_like(node).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _nested array alias names_. **/
@@ -69,7 +79,7 @@ export class TypeScriptFactoryArrayAliases implements TypeScriptFactoryArrayAlia
 			() =>
 				this._typescript.declaration_structure.object_binding_pattern(name).visit(
 					(binding) => this.append_binding_elements(binding.elements, names),
-					() => {},
+					() => undefined,
 				),
 		);
 	}
@@ -82,7 +92,7 @@ export class TypeScriptFactoryArrayAliases implements TypeScriptFactoryArrayAlia
 				() =>
 					this._typescript.declaration_structure.array_binding_pattern(element).visit(
 						(binding) => this.append_binding_name(binding, names),
-						() => {},
+						() => undefined,
 					),
 			);
 		}

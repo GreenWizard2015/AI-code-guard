@@ -6,16 +6,18 @@ import { PythonTestMethodAssertions } from "src/linting/orchestration/runtime/py
 import { PythonTestProductionUsage } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_production_usage";
 import { PythonTestShapeRules } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_shape_rules";
 import type {
-	PythonTestHiddenOperationsContract, PythonTestIntegrationUsageContract, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
+	PythonTestHiddenOperationsContract,
+	PythonTestIntegrationUsageContract,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/types";
 import { PythonTestFrameworkIdentity } from "src/linting/orchestration/runtime/test-targets/python_test_framework_identity";
 import type { PythonRuleInput } from "src/linting/types";
-import type { NormalizedAstFile } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { PythonTestRuleCollectorContract } from "src/python_protocols";
 import type { RuleContract } from "src/reporting_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { PythonImportSessionContract } from "src/source_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
+import type { NormalizedAstFile } from "src/types";
 import { TestPathKind } from "src/types";
 
 /** Responsibilities: _Python test assertion checks_, _production usage checks_. **/

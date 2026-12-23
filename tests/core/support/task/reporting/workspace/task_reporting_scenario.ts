@@ -1,6 +1,6 @@
-import { ViolationValue } from "src/model/violation_value";
 import { RULE_DATA_BY_ID } from "constants/constants";
-import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
+import { ViolationValue } from "src/model/violation_value";
+import type { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import type { TaskReportingMemoryWorkspace } from "tests/bridge/ts/core/support/task-reporting-memory-workspace";
 import type { TaskDocuments } from "tests/core/types";
 

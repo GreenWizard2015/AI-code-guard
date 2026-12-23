@@ -1,6 +1,6 @@
 import { IGNORED_DIRS, MARKDOWN_TEXT_SUFFIXES } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
 import type { GitIgnoredPathsContract, TextFileProjectContract, TextFileProjectOptions } from "src/runtime_protocols";

@@ -1,11 +1,14 @@
-import { AstClassField } from "src/types";
 import { ProjectTypeBoundary } from "src/analysis/metrics/project_type_boundary";
 import type {
-	ProjectTypeBoundaryNames as ProjectBoundaryNamesData, ProjectTypeBoundarySource, TypeScriptProjectBoundaryNamesContract, } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
-import type { ViolationContract } from "src/reporting_protocols";
+	ProjectTypeBoundaryNames as ProjectBoundaryNamesData,
+	ProjectTypeBoundarySource,
+	TypeScriptProjectBoundaryNamesContract,
+} from "src/analysis/metrics/types";
 import type { RuleContextContract, RuleContextState } from "src/linting/types";
+import type { ViolationContract } from "src/reporting_protocols";
 import type { TypeScriptProjectBoundaryReporterContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
+import type { AstClassField } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _boundary input construction_, _violation evaluation_, _diagnostic delivery_. **/
 export class TypeScriptProjectBoundaryReporter implements TypeScriptProjectBoundaryReporterContract {

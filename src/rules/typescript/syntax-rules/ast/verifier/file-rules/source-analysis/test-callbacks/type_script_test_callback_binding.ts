@@ -36,37 +36,58 @@ export class TypeScriptTestCallbackBinding {
 		}
 		request.visited.add(visit_key);
 		return this._callback_scopes.callback_binding(request.name, request.location, (declaration) => {
-			return this._typescript.callable_declaration.function_declaration(declaration).visit((function_declaration) => {
+			return this._typescript.callable_declaration.function_declaration(declaration).visit(
+				(function_declaration) => {
 					request.callbacks.push(function_declaration);
 					return TEST_CALLBACK_RESOLVED;
-				}, () =>
-					this._typescript.member_declaration.variable_declaration(declaration).visit((variable_declaration) =>
-							this._callback_source.callback_declaration({ ...request, declaration: variable_declaration }), () => TEST_CALLBACK_MISSING));
+				},
+				() =>
+					this._typescript.member_declaration.variable_declaration(declaration).visit(
+						(variable_declaration) =>
+							this._callback_source.callback_declaration({ ...request, declaration: variable_declaration }),
+						() => TEST_CALLBACK_MISSING,
+					),
+			);
 		});
 	}
 
 	/** Responsibilities: _callback expression wrapper resolution_. **/
 	private callback_expression_wrapper(wrapper_context: TestCallbackResolutionRequest): TestCallbackResolution {
 		const expression = wrapper_context.expression;
-		return this._typescript.expression_shape.parenthesized_expression(expression).visit((parenthesized) =>
-				this.expression({ ...wrapper_context, expression: parenthesized.expression }), () =>
-				this._typescript.expression_construction.as_expression(expression).visit((assertion) => this.expression({ ...wrapper_context, expression: assertion.expression }), () =>
-						this._typescript.expression_construction.satisfies_expression(expression).visit((satisfies) =>
-								this.expression({ ...wrapper_context, expression: satisfies.expression }), () =>
-								this._typescript.expression_shape.non_null_expression(expression).visit((non_null) =>
-										this.expression({ ...wrapper_context, expression: non_null.expression }), () => TEST_CALLBACK_MISSING))));
+		return this._typescript.expression_shape.parenthesized_expression(expression).visit(
+			(parenthesized) => this.expression({ ...wrapper_context, expression: parenthesized.expression }),
+			() =>
+				this._typescript.expression_construction.as_expression(expression).visit(
+					(assertion) => this.expression({ ...wrapper_context, expression: assertion.expression }),
+					() =>
+						this._typescript.expression_construction.satisfies_expression(expression).visit(
+							(satisfies) => this.expression({ ...wrapper_context, expression: satisfies.expression }),
+							() =>
+								this._typescript.expression_shape.non_null_expression(expression).visit(
+									(non_null) => this.expression({ ...wrapper_context, expression: non_null.expression }),
+									() => TEST_CALLBACK_MISSING,
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _inline callback expression collection_. **/
 	private collect_inline_callback(request: TestCallbackResolutionRequest): boolean {
-		return this._typescript.expression_construction.arrow_function(request.expression).visit((arrow_function) => {
+		return this._typescript.expression_construction.arrow_function(request.expression).visit(
+			(arrow_function) => {
 				request.callbacks.push(arrow_function);
 				return true;
-			}, () =>
-				this._typescript.callable_declaration.function_expression(request.expression).visit((function_expression) => {
+			},
+			() =>
+				this._typescript.callable_declaration.function_expression(request.expression).visit(
+					(function_expression) => {
 						request.callbacks.push(function_expression);
 						return true;
-					}, () => false));
+					},
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _property assignment callback resolution_. **/
@@ -75,14 +96,7 @@ export class TypeScriptTestCallbackBinding {
 		assignment: ts.PropertyAssignment,
 	): TestCallbackResolution {
 		const callback = assignment.initializer;
-		const inline_callback = this._typescript.expression_construction.arrow_function(callback).visit((arrow_function) => {
-				assignment_context.callbacks.push(arrow_function);
-				return true;
-			}, () =>
-				this._typescript.callable_declaration.function_expression(callback).visit((function_expression) => {
-						assignment_context.callbacks.push(function_expression);
-						return true;
-					}, () => false));
+		const inline_callback = this.collect_inline_callback({ ...assignment_context, expression: callback, location: assignment });
 		if (inline_callback) {
 			return TEST_CALLBACK_RESOLVED;
 		}
@@ -100,11 +114,18 @@ export class TypeScriptTestCallbackBinding {
 	): TestCallbackResolution {
 		return property_resolution.visit(
 			() => TEST_CALLBACK_SHADOWED,
-			(property) => this._typescript.callable_declaration.method_declaration(property).visit((method) => {
-					property_context.callbacks.push(method);
-					return TEST_CALLBACK_RESOLVED;
-				}, () =>
-					this._typescript.expression_shape.property_assignment(property).visit((assignment) => this.resolve_assignment_callback(property_context, assignment), () => TEST_CALLBACK_SHADOWED)),
+			(property) =>
+				this._typescript.callable_declaration.method_declaration(property).visit(
+					(method) => {
+						property_context.callbacks.push(method);
+						return TEST_CALLBACK_RESOLVED;
+					},
+					() =>
+						this._typescript.expression_shape.property_assignment(property).visit(
+							(assignment) => this.resolve_assignment_callback(property_context, assignment),
+							() => TEST_CALLBACK_SHADOWED,
+						),
+				),
 		);
 	}
 
@@ -126,11 +147,17 @@ export class TypeScriptTestCallbackBinding {
 
 	/** Responsibilities: _callback property reference shape_. **/
 	private is_member_reference(expression: ts.Expression): boolean {
-		const is_property = this._typescript.expression_shape.property_access_expression(expression).visit(() => true, () => false);
+		const is_property = this._typescript.expression_shape.property_access_expression(expression).visit(
+			() => true,
+			() => false,
+		);
 		if (is_property) {
 			return true;
 		}
-		return this._typescript.expression_construction.element_access_expression(expression).visit(() => true, () => false);
+		return this._typescript.expression_construction.element_access_expression(expression).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _identifier callback binding resolution_. **/
@@ -149,12 +176,15 @@ export class TypeScriptTestCallbackBinding {
 	/** Responsibilities: _callback reference expression resolution_. **/
 	private resolve_callback_reference(reference_request: TestCallbackResolutionRequest): TestCallbackResolution {
 		const expression = reference_request.expression;
-		return this._typescript.syntax.identifier(expression).visit((identifier) => this.bind_identifier(identifier, reference_request), () => {
+		return this._typescript.syntax.identifier(expression).visit(
+			(identifier) => this.bind_identifier(identifier, reference_request),
+			() => {
 				if (this.is_member_reference(expression)) {
 					return this.callback_property(reference_request);
 				}
 				return this.callback_expression_wrapper(reference_request);
-			});
+			},
+		);
 	}
 
 	/** Responsibilities: _callback binding initialization_. **/

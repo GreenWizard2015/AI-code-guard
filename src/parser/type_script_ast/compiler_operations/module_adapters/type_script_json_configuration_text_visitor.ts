@@ -1,10 +1,12 @@
+import { ProjectConfigTextReadResult } from "src/project_config_text_read_result";
 import type { TypeScriptConfigTextReadVisitorContract } from "src/type_script_config_adapter_protocols";
 import type { CallableConfigurationTextCapture } from "src/type_script_config_adapter_protocols";
-import { ProjectConfigTextReadResult } from "src/project_config_text_read_result";
 import type { ProjectConfigTextReadResultAdapterProtocol } from "src/types";
 
 /** Responsibilities: _configuration text adaptation_, _source text ownership_. **/
-export class TypeScriptJsonConfigurationTextVisitor implements TypeScriptConfigTextReadVisitorContract<ProjectConfigTextReadResultAdapterProtocol> {
+export class TypeScriptJsonConfigurationTextVisitor
+	implements TypeScriptConfigTextReadVisitorContract<ProjectConfigTextReadResultAdapterProtocol>
+{
 	private readonly _file_name: string;
 	private readonly _path: string;
 	private readonly _capture_source_text: CallableConfigurationTextCapture;

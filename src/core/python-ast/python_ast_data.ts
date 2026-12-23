@@ -1,18 +1,20 @@
-import type { PythonAstCacheBatch, PythonBatchAstOptions } from "src/core/python-ast/types";
 import { performance } from "node:perf_hooks";
 import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import { AstModel } from "src/core/ast_model";
 import {
-	PYTHON_AST_EMPTY_SOURCE_RESULT_MESSAGE, PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE, } from "src/core/python-ast/constants";
+	PYTHON_AST_EMPTY_SOURCE_RESULT_MESSAGE,
+	PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE,
+} from "src/core/python-ast/constants";
 import { PythonAstBatchCache } from "src/core/python-ast/python_ast_batch_cache";
 import { PythonAstBatchResult } from "src/core/python-ast/python_ast_batch_result";
+import type { PythonAstCacheBatch, PythonBatchAstOptions } from "src/core/python-ast/types";
 import type { PythonAstBridgeOptions, PythonBatchAstPreparation } from "src/core/python-ast/types";
-import type { NormalizedAstFile } from "src/types";
-import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
 import type { PythonAstDataContract } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstModelContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _Python AST ownership_, _batch cache_, _worker state_. **/
 export class PythonAstData implements PythonAstDataContract {

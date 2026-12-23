@@ -1,7 +1,4 @@
 import { TypeScriptVariableBinding } from "src/linting/type_script_variable_binding";
-import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
-import type { TypeScriptGlobalCollectionReferenceContract } from "src/typescript_analysis_types";
-import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
@@ -9,7 +6,10 @@ import type {
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptGlobalCollectionReferenceContract } from "src/typescript_analysis_types";
+import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 /** Responsibilities: _collection reference context_, _lexical shadow lookup_. **/
 export class TypeScriptGlobalCollectionReference implements TypeScriptGlobalCollectionReferenceContract {

@@ -1,9 +1,12 @@
 import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptStaticExpressionScopeIndexContract,
+	TypeScriptStoredBindAliasContract,
+} from "src/parser/analysis/protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
-import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptStoredBindAliasContract, TypeScriptStaticExpressionScopeIndexContract } from "src/parser/analysis/protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ModuleNamespaceImportsContract } from "src/typescript_analysis_protocols";
+import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _collaborator contract import lookup_. **/

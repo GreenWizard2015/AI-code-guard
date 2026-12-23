@@ -1,7 +1,7 @@
-import { AstReferenceAlias } from "src/types";
 import { PYTHON_TESTCASE_BASE, PYTHON_UNITTEST_FRAMEWORK } from "src/constants";
-import type { AstPythonImport } from "src/types";
 import type { PythonFrameworkImportNameQuery, PythonTestFrameworkIdentityContract } from "src/python_protocols";
+import type { AstReferenceAlias } from "src/types";
+import type { AstPythonImport } from "src/types";
 
 /** Responsibilities: _Python framework import resolution_, _unittest base identification_. **/
 export class PythonTestFrameworkIdentity implements PythonTestFrameworkIdentityContract {

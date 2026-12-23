@@ -2,8 +2,8 @@ import "src/core/project-context/lint_project_context_creator";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { ReviewRunLock } from "src/core/support/task/review-agent/recovery/review_run_lock";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewRunLockProcessSignalFixture } from "tests/bridge/ts/core/support/task/review-agent/review_run_lock_process_signal_fixture";
 import { ReviewRunLockAgentsScenario } from "tests/core/support/task/review-agent/recovery/review_run_lock_agents_scenario";
@@ -65,14 +65,17 @@ describe("review run lock agent ownership", () => {
 			new Set(["4321:review-run-token"]),
 		);
 		const surviving_member_crypto = new NodeCryptoAdapter();
-		const scenario = new ReviewRunLockAgentsScenario({
-			root,
+		const scenario = new ReviewRunLockAgentsScenario(
+			{
+				root,
+				file_io,
+				process_signal: surviving_member_signal,
+				path_adapter: new NodePathAdapter(),
+				crypto_adapter: surviving_member_crypto,
+				unique_token_adapter: surviving_member_crypto,
+			},
 			file_io,
-			process_signal: surviving_member_signal,
-			path_adapter: new NodePathAdapter(),
-			crypto_adapter: surviving_member_crypto,
-			unique_token_adapter: surviving_member_crypto,
-		}, file_io);
+		);
 		const lock_options = scenario.seed_orphaned_group_with_survivor();
 		const lock = new ReviewRunLock(lock_options);
 		const acquired = lock.try_acquire();
@@ -87,10 +90,12 @@ describe("review run lock agent ownership", () => {
 		const lock_path = join(root, ".ai-code-guard", "review", ".review-run-lock");
 		const stat_fields = Array.from({ length: 19 }, () => "0");
 		stat_fields.push("agent-start");
-		file_io.seed_files(new Map([
-			["/proc/4321/stat", `4321 (agent) ${stat_fields.join(" ")}\n`],
-			["/proc/sys/kernel/random/boot_id", "current-boot\n"],
-		]));
+		file_io.seed_files(
+			new Map([
+				["/proc/4321/stat", `4321 (agent) ${stat_fields.join(" ")}\n`],
+				["/proc/sys/kernel/random/boot_id", "current-boot\n"],
+			]),
+		);
 		file_io.create_directory(lock_path);
 		file_io.file(join(lock_path, "owner")).write_text("999999999\nstale-owner\n");
 		file_io.create_directory(join(lock_path, "agents"));
@@ -144,14 +149,17 @@ describe("review run lock agent ownership", () => {
 		const file_io = new InMemoryFileIO();
 		const process_signal = new ReviewRunLockProcessSignalFixture(new Set(), new Set([4321]), false, new Set());
 		const process_crypto = new NodeCryptoAdapter();
-		const scenario = new ReviewRunLockAgentsScenario({
-			root,
+		const scenario = new ReviewRunLockAgentsScenario(
+			{
+				root,
+				file_io,
+				process_signal,
+				path_adapter: new NodePathAdapter(),
+				crypto_adapter: process_crypto,
+				unique_token_adapter: process_crypto,
+			},
 			file_io,
-			process_signal,
-			path_adapter: new NodePathAdapter(),
-			crypto_adapter: process_crypto,
-			unique_token_adapter: process_crypto,
-		}, file_io);
+		);
 		const lock_options = scenario.seed_agent_with_failed_termination();
 		const lock = new ReviewRunLock(lock_options);
 		lock.try_acquire();

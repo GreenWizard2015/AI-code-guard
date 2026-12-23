@@ -68,8 +68,8 @@ export class DynamicBindingNames implements DynamicBindingNamesContract, TypeScr
 							},
 							() => "",
 						),
-						() => "",
-					),
+					() => "",
+				),
 			() => "",
 		);
 	}

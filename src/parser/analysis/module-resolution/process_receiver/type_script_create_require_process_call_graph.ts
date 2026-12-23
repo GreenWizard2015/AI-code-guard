@@ -1,16 +1,16 @@
 import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptAstTraversalAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
 	CallableProcessArgumentClassifier,
 	HelperCallNameQuery,
 	HelperCallProcessSearchRequest,
 	HelperProcessQuery,
 } from "src/type_script_create_require_import_collector_types";
 import type { ProcessCallTraversalContext } from "src/type_script_create_require_import_collector_types";
-import type {
-	TypeScriptAstAdapterDependencies,
-	TypeScriptAstTraversalAdapterProtocol,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _helper alias discovery_, _process argument reachability_. **/

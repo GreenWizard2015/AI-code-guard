@@ -1,8 +1,18 @@
-import type { AstCallableReference, AstClassNode, AstReferenceAlias, AstTypeMemberRecord, NormalizedAstFile } from "src/types";
-import type { CallableReferencesByNameContract, MethodReferenceIndexView, SharedCallableKind } from "src/analysis/metrics/types";
+import type {
+	CallableReferencesByNameContract,
+	MethodReferenceIndexView,
+	SharedCallableKind,
+} from "src/analysis/metrics/types";
 import type { ParsedFile } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
 import type { SourceReferenceIndexContract } from "src/shared_services_protocols";
+import type {
+	AstCallableReference,
+	AstClassNode,
+	AstReferenceAlias,
+	AstTypeMemberRecord,
+	NormalizedAstFile,
+} from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _per-file reference groups_, _mutable file catalog_. **/
 export interface CallableReferencesByFileContract extends Map<string, CallableReferencesByNameContract> {}
@@ -100,4 +110,3 @@ export type CallableClassNamesByFile = ReadonlyMap<string, CallableClassNameSet>
 
 /** Responsibilities: _source reference aliases_. **/
 export type CallableReferenceAliases = AstReferenceAlias[];
-

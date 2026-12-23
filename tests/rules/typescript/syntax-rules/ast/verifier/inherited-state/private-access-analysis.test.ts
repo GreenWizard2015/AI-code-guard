@@ -1,7 +1,7 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { describe, expect, test } from "@jest/globals";
 import { TypeScriptFilePrivateMemberRules } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/type_script_file_private_member_rules";
 import { PrivateAccessAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_analysis";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 import { PrivateAccessAnalysisTestFixture } from "tests/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_analysis_test_fixture";
 
@@ -107,7 +107,10 @@ describe("private member access", () => {
 	});
 
 	test("activates only for files that can declare class private members", () => {
-		const fixture = new PrivateAccessAnalysisTestFixture("", new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly()));
+		const fixture = new PrivateAccessAnalysisTestFixture(
+			"",
+			new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly()),
+		);
 		const rule = new TypeScriptFilePrivateMemberRules(
 			fixture.registry_factory(),
 			fixture.ast_adapters(),

@@ -16,7 +16,11 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding lint project context source snapshots", () => {
 	test("registers prepared TypeScript files with the source resolver", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const path_adapter = new NodePathAdapter();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
@@ -34,21 +38,27 @@ describe("coding lint project context source snapshots", () => {
 			map_cache: new SourceFileMapCache(),
 			registry_constructor: TypeScriptAstNodeObserverRegistry,
 		});
-		const context = context_factory.lint_context(context_factory.snapshot({
-			repo_root: root,
-			project_files: [file],
-			ignore_files: [],
-			stage_timer: test_fixture.stage_timer(),
-			source_texts: new Map([[file, "export const value = 1;\n"]]),
-			in_memory: true,
-			configuration_snapshot_complete: false,
-		}));
+		const context = context_factory.lint_context(
+			context_factory.snapshot({
+				repo_root: root,
+				project_files: [file],
+				ignore_files: [],
+				stage_timer: test_fixture.stage_timer(),
+				source_texts: new Map([[file, "export const value = 1;\n"]]),
+				in_memory: true,
+				configuration_snapshot_complete: false,
+			}),
+		);
 
 		expect(context.source_record(file).source_resolver.contains_source_file(file)).toBe(true);
 	});
 
 	test("shares the prepared TypeScript source file with the AST record", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const path_adapter = new NodePathAdapter();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
@@ -66,22 +76,28 @@ describe("coding lint project context source snapshots", () => {
 			map_cache: new SourceFileMapCache(),
 			registry_constructor: TypeScriptAstNodeObserverRegistry,
 		});
-		const context = context_factory.lint_context(context_factory.snapshot({
-			repo_root: root,
-			project_files: [file],
-			ignore_files: [],
-			stage_timer: test_fixture.stage_timer(),
-			source_texts: new Map([[file, "export const value = 1;\n"]]),
-			in_memory: true,
-			configuration_snapshot_complete: false,
-		}));
+		const context = context_factory.lint_context(
+			context_factory.snapshot({
+				repo_root: root,
+				project_files: [file],
+				ignore_files: [],
+				stage_timer: test_fixture.stage_timer(),
+				source_texts: new Map([[file, "export const value = 1;\n"]]),
+				in_memory: true,
+				configuration_snapshot_complete: false,
+			}),
+		);
 		const record = context.source_record(file);
 
 		expect(record.source_resolver.source_file(file)).toBe(record.typescript_ast.source_file_node());
 	});
 
 	test("analyzes the supplied source snapshot without disk access", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const path_adapter = new NodePathAdapter();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
@@ -100,22 +116,28 @@ describe("coding lint project context source snapshots", () => {
 			map_cache: new SourceFileMapCache(),
 			registry_constructor: TypeScriptAstNodeObserverRegistry,
 		});
-		const context = context_factory.lint_context(context_factory.snapshot({
-			repo_root: root,
-			project_files: [file],
-			ignore_files: [],
-			stage_timer: test_fixture.stage_timer(),
-			source_texts: snapshot,
-			in_memory: true,
-			configuration_snapshot_complete: false,
-		}));
+		const context = context_factory.lint_context(
+			context_factory.snapshot({
+				repo_root: root,
+				project_files: [file],
+				ignore_files: [],
+				stage_timer: test_fixture.stage_timer(),
+				source_texts: snapshot,
+				in_memory: true,
+				configuration_snapshot_complete: false,
+			}),
+		);
 		const text = context.source_record(file).text;
 
 		expect(text).toBe("export const value = 1;\n");
 	});
 
 	test("keeps source record and source access aligned with the captured text", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const path_adapter = new NodePathAdapter();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
@@ -134,15 +156,17 @@ describe("coding lint project context source snapshots", () => {
 			map_cache: new SourceFileMapCache(),
 			registry_constructor: TypeScriptAstNodeObserverRegistry,
 		});
-		const context = context_factory.lint_context(context_factory.snapshot({
-			repo_root: root,
-			project_files: [file],
-			ignore_files: [],
-			stage_timer: test_fixture.stage_timer(),
-			source_texts: new Map(),
-			in_memory: false,
-			configuration_snapshot_complete: false,
-		}));
+		const context = context_factory.lint_context(
+			context_factory.snapshot({
+				repo_root: root,
+				project_files: [file],
+				ignore_files: [],
+				stage_timer: test_fixture.stage_timer(),
+				source_texts: new Map(),
+				in_memory: false,
+				configuration_snapshot_complete: false,
+			}),
+		);
 		live_texts.set(file, "export const value = 2;\n");
 
 		expect([context.source_record(file).text, context.source_io().source_text(file)]).toEqual([

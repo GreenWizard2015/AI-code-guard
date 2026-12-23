@@ -1,8 +1,7 @@
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ReportViolationOptions } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { GitIgnoreGlobMatcherContract } from "src/runtime_protocols";
@@ -10,6 +9,7 @@ import type { CallableOperation } from "src/runtime_types";
 import type { LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceScanContract, PythonImportFileIndexContract } from "src/source_protocols";
 import type { TestTargetLink } from "src/task_types";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _project symbol-name indexes_. **/
 export type ProjectNames = {

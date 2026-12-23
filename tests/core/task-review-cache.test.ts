@@ -108,5 +108,4 @@ describe("coding-lint cache and review reporting", () => {
 		expect(inputs.files).toHaveLength(1);
 		expect(counts).toEqual({ initial: 1, changed: 0 });
 	});
-
 });

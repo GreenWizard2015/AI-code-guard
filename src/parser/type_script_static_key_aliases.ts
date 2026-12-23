@@ -94,7 +94,12 @@ export class TypeScriptStaticKeyAliases implements TypeScriptStaticKeyAliasesCon
 		const values = new Map<string, string>();
 		let scope = value_scope_reference;
 		while (scope.kind !== ts.SyntaxKind.SourceFile) {
-			if (this._callable_declarations.function_like(scope).visit(() => true, () => false)) {
+			if (
+				this._callable_declarations.function_like(scope).visit(
+					() => true,
+					() => false,
+				)
+			) {
 				this.append_scope_values(scope, values);
 			}
 			scope = scope.parent;
@@ -108,7 +113,12 @@ export class TypeScriptStaticKeyAliases implements TypeScriptStaticKeyAliasesCon
 		const scopes: ts.Node[] = [];
 		let scope = lexical_scope_reference;
 		while (scope.kind !== ts.SyntaxKind.SourceFile) {
-			if (this._callable_declarations.function_like(scope).visit(() => true, () => false)) {
+			if (
+				this._callable_declarations.function_like(scope).visit(
+					() => true,
+					() => false,
+				)
+			) {
 				scopes.push(scope);
 			}
 			scope = scope.parent;
@@ -148,10 +158,7 @@ export class TypeScriptStaticKeyAliases implements TypeScriptStaticKeyAliasesCon
 		if (this._expression_adapters.shape.is_property_access(current)) {
 			return this.object_property_value(current.expression, current.name.text, scopes);
 		}
-		if (
-			!this._expression_adapters.shape.is_element_access(current) ||
-			current.argumentExpression === undefined
-		) {
+		if (!this._expression_adapters.shape.is_element_access(current) || current.argumentExpression === undefined) {
 			return "";
 		}
 		const property_name = this.value(current.argumentExpression, lookup_location);

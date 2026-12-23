@@ -1,12 +1,15 @@
 import { TypeScriptGlobalCollectionReference } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/type_script_global_collection_reference";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptModuleAdapterDependencies,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptVariableDeclarationIndexContract } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptGlobalCollectionReferenceContract,
 	TypeScriptGlobalCollectionRegistryContract,
 } from "src/typescript_analysis_types";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
-import type { TypeScriptAstAdapterDependencies, TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _module collection declarations_, _binding identity lookup_. **/
 export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalCollectionRegistryContract {
@@ -24,12 +27,15 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 		if (this._typescript.binding_analysis.collection_literal(node)) {
 			return true;
 		}
-		return this._typescript.binding_analysis.new_identifier_expression(node).visit((new_expression) => this._collection_types.has(new_expression.constructor_name().text), () => false);
+		return this._typescript.binding_analysis.new_identifier_expression(node).visit(
+			(new_expression) => this._collection_types.has(new_expression.constructor_name().text),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection alias resolution_. **/
-	private collection_name(name: string): string {
-		let current = name;
+	private collection_name(query_name: string): string {
+		let current = query_name;
 		const visited = new Set<string>();
 		while (!visited.has(current)) {
 			visited.add(current);
@@ -46,23 +52,39 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 	}
 
 	/** Responsibilities: _collection declaration indexing_. **/
-	private append_declaration(declaration: ts.VariableDeclaration, position: number): void {
-		if (declaration.initializer === undefined) {
+	private append_declaration(variable_declaration: ts.VariableDeclaration, position: number): void {
+		if (variable_declaration.initializer === undefined) {
 			return;
 		}
-		const name = this._typescript.syntax.identifier(declaration.name).visit((identifier) => identifier.text, () => "");
+		const name = this.declaration_name(variable_declaration);
 		if (name.length === 0) {
 			return;
 		}
-		if (this.collection_initializer(declaration.initializer)) {
+		if (this.collection_initializer(variable_declaration.initializer)) {
 			this._collections.set(name, position);
-			this._collection_bindings.set(name, declaration);
+			this._collection_bindings.set(name, variable_declaration);
 			return;
 		}
-		this._typescript.binding_analysis.const_identifier_alias(declaration).visit((alias) => {
-				this._collection_aliases.set(name, alias.initializer().text);
-				this._collection_bindings.set(name, declaration);
-			}, () => undefined);
+		this.append_alias_declaration(variable_declaration, name);
+	}
+
+	/** Responsibilities: _collection declaration name_. **/
+	private declaration_name(binding_declaration: ts.VariableDeclaration): string {
+		return this._typescript.syntax.identifier(binding_declaration.name).visit(
+			(identifier) => identifier.text,
+			() => "",
+		);
+	}
+
+	/** Responsibilities: _collection alias declaration indexing_. **/
+	private append_alias_declaration(alias_declaration: ts.VariableDeclaration, alias_name: string): void {
+		this._typescript.binding_analysis.const_identifier_alias(alias_declaration).visit(
+			(alias) => {
+				this._collection_aliases.set(alias_name, alias.initializer().text);
+				this._collection_bindings.set(alias_name, alias_declaration);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _declaration binding verification_. **/
@@ -112,8 +134,8 @@ export class TypeScriptGlobalCollectionRegistry implements TypeScriptGlobalColle
 	}
 
 	/** Responsibilities: _collection reporting line_. **/
-	public reported_line(name: string, source_file: ts.SourceFile): number {
-		const position = this._collections.get(name);
+	public reported_line(collection_name: string, source_file: ts.SourceFile): number {
+		const position = this._collections.get(collection_name);
 		if (position === undefined) {
 			return 0;
 		}

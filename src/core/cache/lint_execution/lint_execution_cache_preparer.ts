@@ -3,11 +3,11 @@ import { LintExecutionCacheContext } from "src/core/cache/lint_execution/lint_ex
 import { LintExecutionCacheLookup } from "src/core/cache/lint_execution/lint_execution_cache_lookup";
 import { ProjectSourceSnapshot } from "src/core/cache/lint_execution/snapshots/project_source_snapshot";
 import type { CompleteCachePreparation, LintExecutionCachePreparerOptions } from "src/core/cache/types";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { CACHE_INPUT_CONFIRMATION_STAGE, EMPTY_SOURCE_TEXTS, INPUT_TOPOLOGY_CHANGED_MESSAGE } from "src/core/constants";
 import { CACHE_INPUT_STABILITY_ATTEMPTS } from "src/core/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";

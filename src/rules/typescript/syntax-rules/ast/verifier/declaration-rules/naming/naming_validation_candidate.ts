@@ -1,9 +1,9 @@
 import { MODULE_TYPE_KIND, TYPE_ALIAS_KIND, TYPE_FIELD_SYMBOL_KIND } from "src/constants";
 import { RULE_IDS } from "src/linting/constants";
 import type { ViolationContent } from "src/model_types";
+import { RuleParameters } from "src/rule_parameters";
 import type { NamingValidationCandidateContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _naming kind semantics_, _violation metadata_. **/
 export class NamingValidationCandidate implements NamingValidationCandidateContract {

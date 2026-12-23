@@ -1,11 +1,11 @@
-import { TypeScriptIntegrationBindingUsage } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_integration_binding_usage";
 import { PYTHON_RESOLVED_STATUS, PYTHON_UNRESOLVED_STATUS } from "src/constants";
+import { TypeScriptModuleApiImports } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_module_api_imports";
+import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
+import type { TypeScriptModuleNameResolution } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
+import { TypeScriptIntegrationBindingUsage } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_integration_binding_usage";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
-import { TypeScriptModuleApiImports } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_module_api_imports";
-import type { TypeScriptModuleNameResolution } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _module API calls_, _binding usage tracking_, _source import state cache_. **/
 export class TypeScriptModuleApiCallAnalysis {
@@ -26,10 +26,7 @@ export class TypeScriptModuleApiCallAnalysis {
 	}
 
 	/** Responsibilities: _module binding resolution_. **/
-	private module_for_binding(
-		binding: ts.Identifier,
-		state: ModuleApiImportsState,
-	): TypeScriptModuleNameResolution {
+	private module_for_binding(binding: ts.Identifier, state: ModuleApiImportsState): TypeScriptModuleNameResolution {
 		const module_name = state.module_names.get(binding.text);
 		if (module_name === undefined) {
 			return { kind: PYTHON_UNRESOLVED_STATUS, module_name: "" };
@@ -72,7 +69,7 @@ export class TypeScriptModuleApiCallAnalysis {
 		const expression = call.expression;
 		if (this._shape.is_identifier(expression)) {
 			if (!state.namespaces.has(expression.text) && !state.functions.has(expression.text)) {
-			return { kind: PYTHON_UNRESOLVED_STATUS, module_name: "" };
+				return { kind: PYTHON_UNRESOLVED_STATUS, module_name: "" };
 			}
 			return this.module_for_binding(expression, state);
 		}

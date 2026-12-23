@@ -7,7 +7,11 @@ import { TypeScriptTypeAliases } from "src/parser/typescript-aliases/type_script
 import type { ViolationContract } from "src/reporting_protocols";
 import type { AnyTypesContract, CallableNamingRulesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleCallableDeclarationAdapterProtocol, TypeScriptModuleDeclarationStructureAdapterProtocol, TypeScriptModuleMemberDeclarationAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type {
+	TypeScriptModuleCallableDeclarationAdapterProtocol,
+	TypeScriptModuleDeclarationStructureAdapterProtocol,
+	TypeScriptModuleMemberDeclarationAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type { AstClassNode } from "src/types";
 import type { AstCallableNode } from "src/types";
 import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
@@ -31,14 +35,20 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 			source: { source_file, normalized_ast },
 		} = context.state();
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line;
-		const name = this._class_declarations.class_like(node).visit((class_declaration) => {
+		const name = this._class_declarations.class_like(node).visit(
+			(class_declaration) => {
 				const declaration_name = class_declaration.name;
 				if (declaration_name === undefined) {
 					return "";
 				}
 				return declaration_name.text;
-			}, () =>
-				this._callable_declarations.interface_declaration(node).visit((interface_declaration) => interface_declaration.name.text, () => ""));
+			},
+			() =>
+				this._callable_declarations.interface_declaration(node).visit(
+					(interface_declaration) => interface_declaration.name.text,
+					() => "",
+				),
+		);
 		this.append_class_candidate(line, name, normalized_ast.source.classes, context);
 	}
 
@@ -68,14 +78,20 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 			source: { source_file, normalized_ast },
 		} = context.state();
 		const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line;
-		const name = this._callable_declarations.function_declaration(node).visit((function_declaration) => {
+		const name = this._callable_declarations.function_declaration(node).visit(
+			(function_declaration) => {
 				const declaration_name = function_declaration.name;
 				if (declaration_name === undefined) {
 					return "";
 				}
 				return declaration_name.text;
-			}, () =>
-				this._member_declarations.variable_declaration(node).visit((variable_declaration) => variable_declaration.name.getText(source_file), () => ""));
+			},
+			() =>
+				this._member_declarations.variable_declaration(node).visit(
+					(variable_declaration) => variable_declaration.name.getText(source_file),
+					() => "",
+				),
+		);
 		this.append_function_candidate(line, name, normalized_ast.source.functions, context);
 	}
 
@@ -173,6 +189,22 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 		}
 	}
 
+	/** Responsibilities: _class declaration candidate recognition_. **/
+	private class_declaration(node: ts.Node): boolean {
+		return this._class_declarations.class_like(node).visit(
+			() => true,
+			() => this._callable_declarations.interface_declaration(node).visit(() => true, () => false),
+		);
+	}
+
+	/** Responsibilities: _function declaration candidate recognition_. **/
+	private function_declaration(node: ts.Node): boolean {
+		return this._callable_declarations.function_declaration(node).visit(
+			() => true,
+			() => this._member_declarations.variable_declaration(node).visit(() => true, () => false),
+		);
+	}
+
 	/** Responsibilities: _callable verifier initialization_. **/
 	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._ast_adapters = ast_adapters;
@@ -192,15 +224,11 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	/** Responsibilities: _callable AST node dispatch_. **/
 	public verify(request: TypeScriptNodeVerificationRequest): void {
 		const { node } = request;
-		const class_declaration = this._class_declarations.class_like(node).visit(() => true, () =>
-				this._callable_declarations.interface_declaration(node).visit(() => true, () => false));
-		if (class_declaration) {
+		if (this.class_declaration(node)) {
 			this.append_class_summary(request);
 			return;
 		}
-		const callable_declaration = this._callable_declarations.function_declaration(node).visit(() => true, () =>
-				this._member_declarations.variable_declaration(node).visit(() => true, () => false));
-		if (callable_declaration) {
+		if (this.function_declaration(node)) {
 			this.append_function_summary(request);
 		}
 	}

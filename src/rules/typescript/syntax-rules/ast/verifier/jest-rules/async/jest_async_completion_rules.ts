@@ -1,18 +1,21 @@
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type { JestTestShapeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
-import type { TypeScriptAstControlStatementAdapterProtocol, TypeScriptAstLoopStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { JestAsyncResultObservation } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_async_result_observation";
 import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
+import type { JestAsyncCallbackContext } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
+import type { JestTestShapeAstAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/types";
 import type {
 	JestAsyncCompletionRulesContract,
 	JestBindingIndexContract,
 	JestSuiteCollectorContract,
 } from "src/testing_protocols";
-import type { JestAsyncCallbackContext } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptAstControlStatementAdapterProtocol,
+	TypeScriptAstLoopStatementAdapterProtocol,
+} from "src/type_script_ast_statement_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _async callback diagnostics_, _completion violation reporting_. **/
@@ -27,10 +30,7 @@ export class JestAsyncCompletionRules implements JestAsyncCompletionRulesContrac
 	private readonly _declaration_members: TypeScriptAstMemberDeclarationAdapterProtocol;
 
 	/** Responsibilities: _discarded async result detection_. **/
-	private discarded_call(
-		node: ts.Node,
-		callback_context: JestAsyncCallbackContext,
-	): boolean {
+	private discarded_call(node: ts.Node, callback_context: JestAsyncCallbackContext): boolean {
 		if (!this._expression_shape.is_call_expression(node) || !callback_context.bindings.async_call(node)) {
 			return false;
 		}
@@ -38,10 +38,7 @@ export class JestAsyncCompletionRules implements JestAsyncCompletionRulesContrac
 		if (this._statement_control.is_expression_statement(parent)) {
 			return parent.expression === node;
 		}
-		if (
-			!this._declaration_members.is_variable_declaration(parent) ||
-			parent.initializer !== node
-		) {
+		if (!this._declaration_members.is_variable_declaration(parent) || parent.initializer !== node) {
 			return false;
 		}
 		return this.discarded_variable_result(parent, callback_context);
@@ -59,13 +56,7 @@ export class JestAsyncCompletionRules implements JestAsyncCompletionRulesContrac
 		if (!this._statement_loops.is_block(callback.body)) {
 			return false;
 		}
-		const observation = new JestAsyncResultObservation(
-			declaration,
-			callback.body,
-			callback,
-			bindings,
-			this._ast,
-		);
+		const observation = new JestAsyncResultObservation(declaration, callback.body, callback, bindings, this._ast);
 		return !observation.completed();
 	}
 
@@ -80,13 +71,17 @@ export class JestAsyncCompletionRules implements JestAsyncCompletionRulesContrac
 		if (callback.body === undefined) {
 			return;
 		}
-		const region = new JestExecutionRegion(callback.body, (node) => {
-			if (!this.discarded_call(node, callback_context)) {
-				return;
-			}
-			const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
-			violations.push(this._rule.violation(file, line));
-		}, this._ast);
+		const region = new JestExecutionRegion(
+			callback.body,
+			(node) => {
+				if (!this.discarded_call(node, callback_context)) {
+					return;
+				}
+				const line = source_file.getLineAndCharacterOfPosition(node.getStart(source_file)).line + 1;
+				violations.push(this._rule.violation(file, line));
+			},
+			this._ast,
+		);
 		region.visit();
 	}
 

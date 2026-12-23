@@ -1,5 +1,4 @@
 import { REVIEW_STAGES } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_FINDING_DOCUMENT,
@@ -17,6 +16,7 @@ import type {
 	ReviewAgentContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewAgentExecutionResult,
 	ReviewAgentPromptRequest,

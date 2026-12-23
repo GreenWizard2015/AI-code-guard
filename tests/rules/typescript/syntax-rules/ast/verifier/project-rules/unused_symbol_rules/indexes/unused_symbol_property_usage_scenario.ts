@@ -5,13 +5,13 @@ import { UnusedSymbolAliasIndex } from "src/rules/typescript/syntax-rules/ast/ve
 import { UnusedSymbolPropertyUsageIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_property_usage_index";
 import { UnusedSymbolReceiver } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_receiver";
 import { UnusedSymbolReferenceIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_symbol_reference_index";
+import type { LintSourceRecordData } from "src/source_types";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstExpressionAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { LintSourceRecordData } from "src/source_types";
-import { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
-import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
+import type { UnusedSymbolReferenceScenario } from "tests/linting/orchestration/runtime/global-analysis/unused-symbol-reference-scenario";
+import type { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 /** Responsibilities: _contract field usage_, _index scan observation_. **/
 export class UnusedSymbolPropertyUsageScenario {
@@ -81,8 +81,8 @@ export class UnusedSymbolPropertyUsageScenario {
 		scenario: UnusedSymbolReferenceScenario,
 		ast_adapters: TypeScriptAstAdapterDependencies,
 		ast_file_fixture: TypeScriptAstFileFixture,
-		class_count: number = 96,
-		contract_count: number = 80,
+		class_count = 96,
+		contract_count = 80,
 	) {
 		this._scenario = scenario;
 		this._ast_adapters = ast_adapters;

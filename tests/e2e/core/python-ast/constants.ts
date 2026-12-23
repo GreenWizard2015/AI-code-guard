@@ -25,4 +25,3 @@ export const PYTHON_WORKER_LIFECYCLE_SCRIPT = `
 		process.exitCode = 1;
 	});
 `;
-

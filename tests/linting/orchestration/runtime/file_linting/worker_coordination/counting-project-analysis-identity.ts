@@ -43,7 +43,11 @@ export class CountingProjectAnalysisIdentity implements ProjectAnalysisIdentityC
 	}
 
 	/** Responsibilities: _selection identity delegation_. **/
-	public selection(files: ReadonlySet<string>, ignored_files: ReadonlySet<string>, entry_files: ReadonlySet<string>): string {
+	public selection(
+		files: ReadonlySet<string>,
+		ignored_files: ReadonlySet<string>,
+		entry_files: ReadonlySet<string>,
+	): string {
 		return this._identity.selection(files, ignored_files, entry_files);
 	}
 

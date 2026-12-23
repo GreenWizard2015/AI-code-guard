@@ -2,12 +2,12 @@ import { describe, expect, test } from "@jest/globals";
 import { RULE_DOCUMENT_PATHS_BY_ID, RULE_LANGUAGE_BY_ID } from "constants/constants";
 import { PYTHON_LANGUAGE, TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { RuleContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import { NonEnglishSourceTextRules } from "src/rules/support/non_english_source_text_rules";
 import { TypeScriptSourceTextScanner } from "src/rules/support/type_script_source_text_scanner";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import type { RuleContract } from "src/reporting_protocols";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 import { UnicodeSourceSamples } from "tests/model/unicode-source-samples";
 
 describe("diagnostic rule metadata and non-English source text", () => {
@@ -266,10 +266,7 @@ describe("diagnostic rule metadata and non-English source text", () => {
 		const source = 'const first = "a";\r\n/* first line\nsecond line */\r\nconst last = "b";';
 		const adapter_factory = new TypeScriptAstAdapters();
 		const ast_adapters = adapter_factory.dependencies();
-		const scanner = new TypeScriptSourceTextScanner(
-			source,
-			ast_adapters.source_inspection.source_text_scanner,
-		);
+		const scanner = new TypeScriptSourceTextScanner(source, ast_adapters.source_inspection.source_text_scanner);
 		const occurrences = scanner.scan();
 
 		expect({

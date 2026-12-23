@@ -1,7 +1,5 @@
 import type { TypeScriptExpressionOperatorContainmentContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
-import type {
-	TypeScriptModuleAdapterDependencies,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptExpressionContainersContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -14,18 +12,38 @@ export class TypeScriptExpressionContainers implements TypeScriptExpressionConta
 
 	/** Responsibilities: _collection member membership_. **/
 	private collection_literal(collection: ts.Node, collection_member: ts.Node): boolean {
-		return this._typescript.expression_shape.object_literal_expression(collection).visit((literal) => literal.properties.some((property) => property === collection_member), () =>
-				this._typescript.expression_construction.array_literal_expression(collection).visit((literal) => literal.elements.some((element) => element === collection_member), () =>
-						this._typescript.expression_construction.spread_element(collection).visit((spread) => spread.expression === collection_member, () =>
-								this._typescript.expression_shape.spread_assignment(collection).visit((spread) => spread.expression === collection_member, () => false))));
+		return this._typescript.expression_shape.object_literal_expression(collection).visit(
+			(literal) => literal.properties.some((property) => property === collection_member),
+			() =>
+				this._typescript.expression_construction.array_literal_expression(collection).visit(
+					(literal) => literal.elements.some((element) => element === collection_member),
+					() =>
+						this._typescript.expression_construction.spread_element(collection).visit(
+							(spread) => spread.expression === collection_member,
+							() =>
+								this._typescript.expression_shape.spread_assignment(collection).visit(
+									(spread) => spread.expression === collection_member,
+									() => false,
+								),
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _template expression containment_. **/
 	private template(template_node: ts.Node, embedded_expression: ts.Node): boolean {
-		return this._typescript.syntax.template_span(template_node).visit((span) => span.expression === embedded_expression, () =>
-				this._typescript.syntax.template_expression(template_node).visit((expression) => expression.templateSpans.some((span) => span === embedded_expression), () =>
-						this._typescript.syntax.tagged_template_expression(template_node).visit((expression) =>
-								expression.tag === embedded_expression || expression.template === embedded_expression, () => false)));
+		return this._typescript.syntax.template_span(template_node).visit(
+			(span) => span.expression === embedded_expression,
+			() =>
+				this._typescript.syntax.template_expression(template_node).visit(
+					(expression) => expression.templateSpans.some((span) => span === embedded_expression),
+					() =>
+						this._typescript.syntax.tagged_template_expression(template_node).visit(
+							(expression) => expression.tag === embedded_expression || expression.template === embedded_expression,
+							() => false,
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _literal expression membership_. **/
@@ -91,7 +109,10 @@ export class TypeScriptExpressionContainers implements TypeScriptExpressionConta
 		if (!this.nested(parent_container)) {
 			return false;
 		}
-		const parenthesized = this._typescript.expression_shape.parenthesized_expression(parent_container).visit(() => true, () => false);
+		const parenthesized = this._typescript.expression_shape.parenthesized_expression(parent_container).visit(
+			() => true,
+			() => false,
+		);
 		if (parenthesized) {
 			return true;
 		}

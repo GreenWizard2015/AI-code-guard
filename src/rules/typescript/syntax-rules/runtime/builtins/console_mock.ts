@@ -1,12 +1,12 @@
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type {
 	TypeScriptConsoleAliasResolverContract,
 	TypeScriptMemberAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _console mock identification_, _mock alias scope tracking_. **/

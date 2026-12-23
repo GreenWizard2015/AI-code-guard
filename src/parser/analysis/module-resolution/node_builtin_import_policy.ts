@@ -1,13 +1,18 @@
 import { GET_BUILTIN_MODULE_NAME } from "src/constants";
-import type {
-	BuiltinArgumentQuery, CallableProcessReceiver, ChainedBuiltinArgumentsQuery, ChainedBuiltinCallQuery, DirectBuiltinCallQuery, } from "src/type_script_create_require_import_collector_types";
-import type { LoaderBindings } from "src/worker_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type {
+	BuiltinArgumentQuery,
+	CallableProcessReceiver,
+	ChainedBuiltinArgumentsQuery,
+	ChainedBuiltinCallQuery,
+	DirectBuiltinCallQuery,
+} from "src/type_script_create_require_import_collector_types";
+import type { LoaderBindings } from "src/worker_types";
+import type ts from "typescript";
 
 /** Responsibilities: _Node builtin call forms_, _builtin specifier extraction_. **/
 export class NodeBuiltinImportPolicy {

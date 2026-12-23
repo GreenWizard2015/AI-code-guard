@@ -1,15 +1,15 @@
-import type { CallableSourceImportScopeContract } from "src/analysis_protocols";
 import { CallableSourceAnalysis } from "src/analysis/callable_usage/callable_source_analysis";
 import { CallableUsageStateCollection } from "src/analysis/callable_usage/callable_usage_state_collection";
 import type { CallableUsageSourceGroups } from "src/analysis/callable_usage/types";
+import type { CallableDefinition, ParsedFile } from "src/analysis/metrics/types";
+import type { CallableSourceImportScopeContract } from "src/analysis_protocols";
 import { CODING_LINT_PATH_PREFIX } from "src/constants";
 import { TEST_PATH_SUFFIXES } from "src/constants";
 import type { PythonCallableReferenceTargetMapperContract } from "src/contracts/protocols/lint_runtime_protocols";
 import type { CallableUsageAnalysisOptions, CallableUsageCollectorState } from "src/contracts/types/composition_types";
+import { CallableViolationCollector } from "src/linting/orchestration/runtime/global-analysis/callable-usage/callable_violation_collector";
 import { CallableSourceImportScope } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_source_import_scope";
 import { PythonCallableReferenceTargetMapper } from "src/linting/orchestration/runtime/global-analysis/callable-usage/reference-matching/python_callable_reference_target_mapper";
-import { CallableViolationCollector } from "src/linting/orchestration/runtime/global-analysis/callable-usage/callable_violation_collector";
-import type { CallableDefinition, ParsedFile } from "src/analysis/metrics/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { TestPathSyntaxContract } from "src/shared_services_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";

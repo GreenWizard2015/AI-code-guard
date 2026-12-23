@@ -1,18 +1,18 @@
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
-import { TypeScriptCollaboratorTypeIndex } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_collaborator_type_index";
+import type { RuleContextContract } from "src/linting/types";
 import { ConcreteCollaboratorCreationAnalysis } from "src/rules/typescript/syntax-rules/types/collaborators/concrete_collaborator_creation_analysis";
+import { TypeScriptCollaboratorTypeIndex } from "src/rules/typescript/syntax-rules/types/collaborators/type_script_collaborator_type_index";
 import type {
 	ConcreteCollaboratorCreationAnalysisContract,
 	TypeScriptCollaboratorTypeIndexContract,
 	TypeScriptNameMap,
 } from "src/rules/typescript/syntax-rules/types/types";
-import type { RuleContextContract } from "src/linting/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
+import type ts from "typescript";
 
 /** Responsibilities: _concrete collaborator detection_, _analysis cache lifecycle_. **/
 export class ConcreteCollaboratorCreation implements ASTSourceRuleContract {

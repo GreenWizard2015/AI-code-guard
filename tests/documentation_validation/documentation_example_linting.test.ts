@@ -29,16 +29,14 @@ describe("documentation example linting with real analyzers", () => {
 		const configuration = test_fixture.lint_configuration();
 		const lint_runner = new DocumentationValidationSession(configuration, configuration, new NodePathAdapter());
 		const rule_ids = [...RULE_DATA_BY_ID.keys()];
-		const validator = new CliDocumentationValidation(
-			{
-				root: project._root,
-				rule_ids,
-				lint_runner,
-				executor,
-				source_io: project._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validator = new CliDocumentationValidation({
+			root: project._root,
+			rule_ids,
+			lint_runner,
+			executor,
+			source_io: project._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = await lint_runner.with_worker(async () => validator.validate(["empty-error-handler"]));
 		const good_results = validation.results
 			.filter(({ example }) => example.kind === ExampleKind.GOOD)

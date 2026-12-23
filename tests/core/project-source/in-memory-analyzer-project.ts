@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _analyzer source inventory_, _analysis identity seed_. **/
 export class InMemoryAnalyzerProject {

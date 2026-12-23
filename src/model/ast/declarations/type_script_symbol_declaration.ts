@@ -1,11 +1,11 @@
-import { NamedSymbol, NamedSymbolKind } from "src/types";
 import { MODULE_CONSTANT_KIND, MODULE_VARIABLE_KIND } from "src/constants";
-import { NamedSymbolMetadata } from "src/model/ast/declarations/named_symbol_metadata";
 import { DeclarationMemberSymbols } from "src/model/ast/declarations/declaration_member_symbols";
+import { NamedSymbolMetadata } from "src/model/ast/declarations/named_symbol_metadata";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstDeclarationAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { NamedSymbol, NamedSymbolKind } from "src/types";
 import ts from "typescript";
 
 /** Responsibilities: _declaration symbol collection_, _variable scope classification_. **/

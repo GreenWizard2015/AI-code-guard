@@ -1,5 +1,5 @@
-import type { TaskViolationSuppression } from "src/model_types";
 import type { RuleScopeCategory } from "src/model/types";
+import type { TaskViolationSuppression } from "src/model_types";
 import type { TaskViolationPathContract, ViolationContract } from "src/reporting_protocols";
 
 export type TaskScopedViolationPath = {
@@ -13,7 +13,7 @@ export type TaskViolationVisibilityQuery = {
 	placement_paths: readonly TaskScopedViolationPath[];
 };
 
-export const TASK_FILE_PLAN_SCOPE_UNAVAILABLE: "unavailable" = "unavailable";
+export const TASK_FILE_PLAN_SCOPE_UNAVAILABLE = "unavailable" as const;
 
 export type TaskFilePlanScopeCategory = {
 	readonly value: string;

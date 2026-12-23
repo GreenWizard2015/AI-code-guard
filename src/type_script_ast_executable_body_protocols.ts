@@ -21,8 +21,5 @@ export interface ExecutableFunctionBodyStateContract {
 	present(): boolean;
 	candidate_node(): ts.Node;
 	matches_body(candidate: ts.ConciseBody): boolean;
-	evaluate<T>(
-		missing: CallableMissingExecutableFunctionBody<T>,
-		found: CallableFoundExecutableFunctionBody<T>,
-	): T;
+	evaluate<T>(missing: CallableMissingExecutableFunctionBody<T>, found: CallableFoundExecutableFunctionBody<T>): T;
 }

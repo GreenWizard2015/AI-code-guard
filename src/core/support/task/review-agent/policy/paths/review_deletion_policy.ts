@@ -1,5 +1,4 @@
 import { REVIEW_DELETION_DENIAL_REASON } from "src/core/support/task/review-agent/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ReviewFilePolicy } from "src/core/support/task/review-agent/policy/paths/review_file_policy";
 import type {
 	ReviewDeletionPolicyContract,
@@ -9,6 +8,7 @@ import type {
 import type { IOContract } from "src/io/protocols";
 import type { HookDecision } from "src/model_types";
 import type { HookPayload } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review artifact access policy_, _review deletion authorization_. **/
 export class ReviewDeletionPolicy implements ReviewDeletionPolicyContract {

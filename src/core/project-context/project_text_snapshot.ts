@@ -1,6 +1,6 @@
 import { PYTHON_PROJECT_CONFIGURATION_FILE } from "src/constants";
-import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
 import type { ProjectTextSnapshotOptions } from "src/core/project-context/types";
+import { ProjectRuntimeSourcePaths } from "src/core/project-source/project_runtime_source_paths";
 import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 
 /** Responsibilities: _complete project text snapshot_, _runtime source path discovery_. **/

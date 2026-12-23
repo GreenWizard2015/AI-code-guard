@@ -13,26 +13,31 @@ export class TypeScriptMutableCollectionOwnership {
 	private readonly _expressions: TypeScriptAstExpressionAdapterDependencies;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
+	/** Responsibilities: _mutable collection type recognition_. **/
+	private mutable_collection_type(type_node: ts.TypeNode): boolean {
+		return this._typescript.syntax.type_reference_node(type_node).visit(
+			(type_reference) => {
+				if (!this._expressions.shape.is_identifier(type_reference.typeName)) {
+					return false;
+				}
+				return type_reference.typeName.text === "Map" || type_reference.typeName.text === "Set";
+			},
+			() => false,
+		);
+	}
+
 	/** Responsibilities: _mutable collection field classification_. **/
 	private mutable_collection_field(member: ts.Node): boolean {
 		if (!this._declarations.members.is_property_declaration(member)) {
 			return false;
 		}
-		if (!this._expressions.shape.is_identifier(member.name)) {
-			return false;
-		}
-		if (!this._readonly_fields.has(member.name.text)) {
+		if (!this._expressions.shape.is_identifier(member.name) || !this._readonly_fields.has(member.name.text)) {
 			return false;
 		}
 		if (member.type === undefined) {
 			return false;
 		}
-		return this._typescript.syntax.type_reference_node(member.type).visit((type_reference) => {
-				if (!this._expressions.shape.is_identifier(type_reference.typeName)) {
-					return false;
-				}
-				return type_reference.typeName.text === "Map" || type_reference.typeName.text === "Set";
-			}, () => false);
+		return this.mutable_collection_type(member.type);
 	}
 
 	/** Responsibilities: _mutable collection field index_. **/

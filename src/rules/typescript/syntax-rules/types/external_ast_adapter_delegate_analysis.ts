@@ -1,9 +1,13 @@
 import { EXTERNAL_ADAPTER_PROTOCOL_NAMES } from "src/constants";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleDeclarationStructureAdapterProtocol, TypeScriptModuleExpressionShapeAdapterProtocol, TypeScriptModuleSyntaxAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
+import type {
+	TypeScriptModuleDeclarationStructureAdapterProtocol,
+	TypeScriptModuleExpressionShapeAdapterProtocol,
+	TypeScriptModuleSyntaxAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _API adapter delegation_, _AST guard analysis_. **/
@@ -14,10 +18,40 @@ export class ExternalAstAdapterDelegateAnalysis {
 	private readonly _callables: TypeScriptAstCallableDeclarationAdapterProtocol;
 	private readonly _return_statements: TypeScriptAstControlStatementAdapterProtocol;
 	private readonly _expression_shapes: TypeScriptAstExpressionShapeAdapterProtocol;
+	/** Responsibilities: _guard return type validation_. **/
+	private guard_return_types(return_type: string): boolean {
+		for (const type of return_type.split("|")) {
+			if (!/^ts\.[A-Za-z_$][\w$]*$/u.test(type.trim())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Responsibilities: _guard predicate matching_. **/
+	private matches_guard_predicate(parameter: ts.ParameterDeclaration, type_text: string): boolean {
+		const guard = /^([A-Za-z_$][\w$]*)\s+is\s+(.+)$/u.exec(type_text);
+		if (guard === null) {
+			return false;
+		}
+		const parameter_name = guard[1];
+		const return_type = guard[2];
+		if (parameter_name === undefined || return_type === undefined) {
+			return false;
+		}
+		if (!this.guard_return_types(return_type)) {
+			return false;
+		}
+		return this._syntax.identifier(parameter.name).visit(
+			(parameter_identifier) => parameter_name === parameter_identifier.text,
+			() => false,
+		);
+	}
 
 	/** Responsibilities: _adapter class protocol_. **/
 	private implements_external_adapter(adapter_class: ts.Node): boolean {
-		return this._class_declarations.class_like(adapter_class).visit((declaration) => {
+		return this._class_declarations.class_like(adapter_class).visit(
+			(declaration) => {
 				if (declaration.heritageClauses === undefined) {
 					return false;
 				}
@@ -32,7 +66,9 @@ export class ExternalAstAdapterDelegateAnalysis {
 					}
 				}
 				return false;
-			}, () => false,);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _forwarded API call_. **/
@@ -57,10 +93,11 @@ export class ExternalAstAdapterDelegateAnalysis {
 	/** Responsibilities: _forwarded parameter name match_. **/
 	private parameter_matches(parameter: ts.ParameterDeclaration, argument: ts.Expression): boolean {
 		return this._syntax.identifier(parameter.name).visit(
-			(parameter_name) => this._syntax.identifier(argument).visit(
-				(argument_name) => argument_name.text === parameter_name.text,
-				() => false,
-			),
+			(parameter_name) =>
+				this._syntax.identifier(argument).visit(
+					(argument_name) => argument_name.text === parameter_name.text,
+					() => false,
+				),
 			() => false,
 		);
 	}
@@ -87,34 +124,26 @@ export class ExternalAstAdapterDelegateAnalysis {
 
 	/** Responsibilities: _TypeScript API method match_. **/
 	private api_method_matches(call: ts.CallExpression, adapter_method: ts.MethodDeclaration): boolean {
-		return this._typescript_expression_shapes.property_access_expression(call.expression).visit((callee) =>
-				this._syntax.identifier(callee.expression).visit((receiver) => {
+		return this._typescript_expression_shapes.property_access_expression(call.expression).visit(
+			(callee) =>
+				this._syntax.identifier(callee.expression).visit(
+					(receiver) => {
 						if (receiver.text !== "ts") {
 							return false;
 						}
-						return this._syntax.identifier(callee.name).visit((callee_name) =>
-								this._syntax.identifier(adapter_method.name).visit((method_name) => callee_name.text === method_name.text, () => false,), () => false,);
-					}, () => false,), () => false,);
-	}
-
-	/** Responsibilities: _AST type guard signature_. **/
-	private node_guard_signature(guard_method: ts.MethodDeclaration): boolean {
-		const parameter = guard_method.parameters[0];
-		if (parameter === undefined || parameter.type === undefined || guard_method.type === undefined) {
-			return false;
-		}
-		if (parameter.type.getText() !== "ts.Node") {
-			return false;
-		}
-		const guard = /^([A-Za-z_$][\w$]*)\s+is\s+(.+)$/u.exec(guard_method.type.getText());
-		if (guard === null || guard[2] === undefined) {
-			return false;
-		}
-		const valid_return_type = guard[2].split("|").every((type) => /^ts\.[A-Za-z_$][\w$]*$/u.test(type.trim()));
-		if (!valid_return_type) {
-			return false;
-		}
-		return this._syntax.identifier(parameter.name).visit((parameter_name) => guard[1] === parameter_name.text, () => false,);
+						return this._syntax.identifier(callee.name).visit(
+							(callee_name) =>
+								this._syntax.identifier(adapter_method.name).visit(
+									(method_name) => callee_name.text === method_name.text,
+									() => false,
+								),
+							() => false,
+						);
+					},
+					() => false,
+				),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _adapter analysis dependencies_. **/
@@ -136,8 +165,10 @@ export class ExternalAstAdapterDelegateAnalysis {
 		if (!source_uses_typescript) {
 			return false;
 		}
-		return this._syntax.identifier(adapter_method.name).visit(() =>
-				this.implements_external_adapter(adapter_method.parent) && this.forwards_api_call(adapter_method), () => false,);
+		return this._syntax.identifier(adapter_method.name).visit(
+			() => this.implements_external_adapter(adapter_method.parent) && this.forwards_api_call(adapter_method),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _AST guard delegate_. **/
@@ -149,6 +180,13 @@ export class ExternalAstAdapterDelegateAnalysis {
 		if (!this.external_api_delegate(guard_method, source_uses_typescript)) {
 			return false;
 		}
-		return this.node_guard_signature(guard_method);
+		const parameter = guard_method.parameters[0];
+		if (parameter === undefined || parameter.type === undefined || parameter.type.getText() !== "ts.Node") {
+			return false;
+		}
+		if (guard_method.type === undefined) {
+			return false;
+		}
+		return this.matches_guard_predicate(parameter, guard_method.type.getText());
 	}
 }

@@ -14,7 +14,9 @@ import type {
 } from "src/core/support/task/reporting/workspace/task_selection/types";
 
 /** Responsibilities: _journal JSON adaptation_, _journal field validation_. **/
-export class AgentTaskPackagePublicationJournalDecoderAdapter implements AgentTaskPackagePublicationJournalDecoderAdapterProtocol {
+export class AgentTaskPackagePublicationJournalDecoderAdapter
+	implements AgentTaskPackagePublicationJournalDecoderAdapterProtocol
+{
 	private readonly _json_api: JSON;
 
 	/** Responsibilities: _journal task file validation_. **/
@@ -42,9 +44,9 @@ export class AgentTaskPackagePublicationJournalDecoderAdapter implements AgentTa
 		const destination = Object.getOwnPropertyDescriptor(parsed, PUBLICATION_JOURNAL_DESTINATION_FIELD);
 		const had_destination = Object.getOwnPropertyDescriptor(parsed, PUBLICATION_JOURNAL_HAD_DESTINATION_FIELD);
 		const task_files = Object.getOwnPropertyDescriptor(parsed, PUBLICATION_JOURNAL_TASK_FILES_FIELD);
-		if (destination === undefined) { throw new TypeError(AGENT_TASK_PACKAGE_INVALID_JOURNAL_STRUCTURE_MESSAGE); }
-		if (had_destination === undefined) { throw new TypeError(AGENT_TASK_PACKAGE_INVALID_JOURNAL_STRUCTURE_MESSAGE); }
-		if (task_files === undefined) { throw new TypeError(AGENT_TASK_PACKAGE_INVALID_JOURNAL_STRUCTURE_MESSAGE); }
+		if (destination === undefined || had_destination === undefined || task_files === undefined) {
+			throw new TypeError(AGENT_TASK_PACKAGE_INVALID_JOURNAL_STRUCTURE_MESSAGE);
+		}
 		return { destination, had_destination, task_files };
 	}
 

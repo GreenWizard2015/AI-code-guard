@@ -15,7 +15,8 @@ from implementation.ast.callables.symbol_collection.python_ast_symbol_nodes_opti
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.ast.type_declarations.python_type_declaration_collector import (
@@ -26,6 +27,8 @@ from implementation.python_json_adapter import PythonJsonAdapter
 from tests.python.constants import CLASS_SOURCE
 
 
+
+
 class PythonBridgeClassSymbolTest(unittest.TestCase):
     """Responsibilities: _class node contract checks_, _instance ownership checks_."""
 
@@ -33,7 +36,12 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_named_bases(self) -> None:
         """Responsibilities: _class base names_."""
-        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        class_tree = python_ast_test_helper.python_ast_tree(
+            CLASS_SOURCE,
+            ast.parse(CLASS_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
         self.assertEqual(
@@ -43,7 +51,12 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
 
     def test_method_visibility(self) -> None:
         """Responsibilities: _method visibility_."""
-        class_tree = PythonAstTree(CLASS_SOURCE, ast.parse(CLASS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        class_tree = python_ast_test_helper.python_ast_tree(
+            CLASS_SOURCE,
+            ast.parse(CLASS_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
         json_reader = PythonJsonAdapter()

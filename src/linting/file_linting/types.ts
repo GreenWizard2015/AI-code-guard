@@ -1,15 +1,23 @@
 import type { FileAnalysisCacheContract } from "src/cache_protocols";
 import type { FileLintRunOptions } from "src/core/lint-analysis/types";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { TypeScriptAstAdapterDependencies, TypeScriptSourceFileAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { IOContract } from "src/io/protocols";
-import type { TestFileViolationCollectorContract } from "src/testing_protocols";
-import type { CodeCategoryIndexContract } from "src/rules/support/protocols";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { PythonProjectNames } from "src/model_types";
-import type { CodingRuleLinterContract, FileViolationCollectorContract, LintProjectContextContract, LintStageTimerContract } from "src/shared_services_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import type { CodeCategoryIndexContract } from "src/rules/support/protocols";
+import type {
+	CodingRuleLinterContract,
+	FileViolationCollectorContract,
+	LintProjectContextContract,
+	LintStageTimerContract,
+} from "src/shared_services_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TestFileViolationCollectorContract } from "src/testing_protocols";
+import type {
+	TypeScriptAstAdapterDependencies,
+	TypeScriptSourceFileAdapterProtocol,
+} from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 export type CachedFileOptions = {
 	file: string;

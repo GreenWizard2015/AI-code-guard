@@ -1,12 +1,12 @@
 import type { ExpressionNamesContract, ProxyCallContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	TypeScriptAstControlStatementAdapterProtocol,
 	TypeScriptAstLoopStatementAdapterProtocol,
 } from "src/type_script_ast_statement_adapter_protocols";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _forwarding callable detection_, _target expression support_. **/

@@ -31,3 +31,8 @@ export interface ImportedHelperFactoryAnalysisContract {
 		request: ImportedHelperFactoryLookupRequest,
 	): ProcessAnalysisResultContract<ImportedHelperProcessSource>;
 }
+
+/** Responsibilities: _module specifier extraction contract_. **/
+export interface TypeScriptModuleSpecifierCollectorContract {
+	specifier(syntax_node: ts.Node): string;
+}

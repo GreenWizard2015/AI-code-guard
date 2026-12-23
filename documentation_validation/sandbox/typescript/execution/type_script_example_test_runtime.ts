@@ -10,9 +10,9 @@ import {
 	TYPESCRIPT_TEST_KEY,
 } from "documentation_validation/constants";
 import type {
+	DocumentationAssertAdapterProtocol,
 	DocumentationExampleConsoleContract,
 	DocumentationJestRuntimeContract,
-	DocumentationAssertAdapterProtocol,
 	TypeScriptExampleModuleRuntimeContract,
 	TypeScriptExampleTestRuntimeContract,
 } from "documentation_validation/protocols";

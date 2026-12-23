@@ -1,7 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TypeScriptExpressionIdentity } from "src/model/typescript/type_script_expression_identity";
 import { JestTestCallbackIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_callback_index";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import ts from "typescript";
 
 describe("Jest expression token identity", () => {

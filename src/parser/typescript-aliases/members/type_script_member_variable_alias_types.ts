@@ -1,4 +1,3 @@
-import type { VariableAliasContext } from "src/typescript_analysis_protocols";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type {
 	CallableExpressionUnwrapper,
@@ -6,6 +5,7 @@ import type {
 	CallableMemberValueAppender,
 } from "src/runtime_types";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { VariableAliasContext } from "src/typescript_analysis_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 

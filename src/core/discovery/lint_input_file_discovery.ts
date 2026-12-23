@@ -1,9 +1,9 @@
 import type { LintFileDiscoveryContract } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import { LintFileDiscovery } from "src/core/discovery/lint_file_discovery";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectPathRelation } from "src/core/project-source/project_path_relation";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	LintInputCandidateState,
 	LintInputSelection,

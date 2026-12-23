@@ -15,8 +15,8 @@ import type {
 	RunDocuments,
 	WorkerRunObservation,
 } from "tests/bridge/ts/core/cli_application_worker_scenario_types";
-import type { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
 import { PROJECT_ROOT } from "tests/core/constants";
+import type { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
 
 /** Responsibilities: _Python worker lease scope_, _CLI report comparison_. **/
 export class CliWorkerLifecycleScenario {
@@ -113,14 +113,12 @@ export class CliWorkerLifecycleScenario {
 	}
 
 	/** Responsibilities: _worker scenario initialization_. **/
-	public constructor(
-		dependencies: {
-			process_launcher: PythonAstProcessLauncherContract;
-			path_adapter: NodePathAdapterProtocol;
-			crypto_adapter: NodeCryptoAdapterProtocol;
-			unique_token_adapter: NodeUniqueTokenAdapterProtocol;
-		},
-	) {
+	public constructor(dependencies: {
+		process_launcher: PythonAstProcessLauncherContract;
+		path_adapter: NodePathAdapterProtocol;
+		crypto_adapter: NodeCryptoAdapterProtocol;
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	}) {
 		const { process_launcher, path_adapter, crypto_adapter, unique_token_adapter } = dependencies;
 		this._previous_environment = new Map<string, string>();
 		this._workers = [];

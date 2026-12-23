@@ -1,5 +1,5 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 
 describe("TypeScriptAstFile references", () => {
@@ -103,9 +103,9 @@ describe("TypeScriptAstFile references", () => {
 		].join("\n");
 		const fixture = new TypeScriptAstFileFixture(new ProjectContextAdapterAssembly());
 		const parsed = new TypeScriptAstFile(file, source, fixture.options(file, source));
-		const scan_references = parsed.normalized().references.call_references.filter(
-			(reference) => reference.name === "scan",
-		);
+		const scan_references = parsed
+			.normalized()
+			.references.call_references.filter((reference) => reference.name === "scan");
 
 		expect(scan_references).toEqual([
 			expect.objectContaining({ owner: "Scanner", target_file: file }),

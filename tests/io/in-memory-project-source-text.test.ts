@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("in-memory project source text", () => {
 	test("preserves exact line endings for each source path", () => {

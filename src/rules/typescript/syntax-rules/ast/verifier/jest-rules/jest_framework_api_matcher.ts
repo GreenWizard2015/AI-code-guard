@@ -51,7 +51,10 @@ export class JestFrameworkApiMatcher {
 		}
 		const string_like = this._expression_literals.string_like({ node: argument });
 		const name_set = new Set(names);
-		const matched_name = string_like.map((node) => node.text, () => undefined);
+		const matched_name = string_like.map(
+			(node) => node.text,
+			() => undefined,
+		);
 		if (matched_name === undefined || !name_set.has(matched_name)) {
 			return false;
 		}

@@ -53,10 +53,11 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 	): ProcessAnalysisResultContract<ts.FunctionLikeDeclaration> {
 		return this._typescript.statement.block(scope).visit(
 			(block) => this.identity_declaration(block.statements, query),
-			() => this._typescript.syntax.source_file(scope).visit(
-				(source_file) => this.identity_declaration(source_file.statements, query),
-				() => new MissingProcessAnalysisResult<ts.FunctionLikeDeclaration>(),
-			),
+			() =>
+				this._typescript.syntax.source_file(scope).visit(
+					(source_file) => this.identity_declaration(source_file.statements, query),
+					() => new MissingProcessAnalysisResult<ts.FunctionLikeDeclaration>(),
+				),
 		);
 	}
 
@@ -66,16 +67,13 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 	): ProcessAnalysisResultContract<ts.FunctionLikeDeclaration> {
 		let scope = scope_query.location.parent;
 		while (scope !== undefined) {
-			const local_declaration = this.scope_identity_declaration(scope, scope_query);
-			const found_declaration = local_declaration.visit(
-				() => false,
-				() => true,
-			);
-			if (found_declaration) {
-				return local_declaration;
+			const declaration = this.scope_identity_declaration(scope, scope_query);
+			const found = declaration.visit(() => false, () => true);
+			if (found) {
+				return declaration;
 			}
-			const source_file = this._typescript.syntax.source_file(scope).visit(() => true, () => false);
-			if (source_file) {
+			const is_source_file = this._typescript.syntax.source_file(scope).visit(() => true, () => false);
+			if (is_source_file) {
 				break;
 			}
 			scope = scope.parent;
@@ -93,11 +91,11 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 			(expression) => {
 				return this._typescript.expression_construction.arrow_function(expression).visit(
 					(arrow_function) => new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(arrow_function),
-					() => this._typescript.callable_declaration.function_expression(expression).visit(
-						(function_expression) =>
-							new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(function_expression),
-						() => new MissingProcessAnalysisResult<ts.FunctionLikeDeclaration>(),
-					),
+					() =>
+						this._typescript.callable_declaration.function_expression(expression).visit(
+							(function_expression) => new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(function_expression),
+							() => new MissingProcessAnalysisResult<ts.FunctionLikeDeclaration>(),
+						),
 				);
 			},
 		);
@@ -156,7 +154,10 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 		if (is_nested_function) {
 			return;
 		}
-		this.identifier_return(node).visit(() => undefined, (identifier) => names.add(identifier.text));
+		this.identifier_return(node).visit(
+			() => undefined,
+			(identifier) => names.add(identifier.text),
+		);
 		this._typescript.traversal.for_each_child(node, (child) => this.append_returned_identifiers(child, body, names));
 	}
 
@@ -204,12 +205,12 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 	private inline_callback(expression: ts.Expression): ProcessAnalysisResultContract<ts.FunctionLikeDeclaration> {
 		return this._typescript.expression_construction.arrow_function(expression).visit(
 			(arrow_function) => new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(arrow_function),
-			() => this._typescript.callable_declaration.function_expression(expression).visit(
-				(function_expression) =>
-					new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(function_expression),
+			() =>
+				this._typescript.callable_declaration.function_expression(expression).visit(
+					(function_expression) => new FoundProcessAnalysisResult<ts.FunctionLikeDeclaration>(function_expression),
 					() => new MissingProcessAnalysisResult<ts.FunctionLikeDeclaration>(),
 				),
-			);
+		);
 	}
 
 	/** Responsibilities: _identity analysis initialization_. **/
@@ -232,10 +233,11 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 					(callback_function) => this.callback_argument(call, callback_function),
 				);
 			},
-			() => this.inline_callback(expression).visit(
-				() => new MissingProcessAnalysisResult(),
-				(callback) => this.callback_argument(call, callback),
-			),
+			() =>
+				this.inline_callback(expression).visit(
+					() => new MissingProcessAnalysisResult(),
+					(callback) => this.callback_argument(call, callback),
+				),
 		);
 	}
 }

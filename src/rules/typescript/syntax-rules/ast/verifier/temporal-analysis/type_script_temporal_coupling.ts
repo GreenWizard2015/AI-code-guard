@@ -57,7 +57,11 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 		if (callable === undefined) {
 			return;
 		}
-		if (this._typescript.declaration_structure.constructor_declaration(callable.node)) {
+		const is_constructor = this._typescript.declaration_structure.constructor_declaration(callable.node).visit(
+			() => true,
+			() => false,
+		);
+		if (is_constructor) {
 			for (const field of callable.writes) {
 				initialized.add(field);
 			}
@@ -69,7 +73,11 @@ export class TypeScriptTemporalCoupling implements TypeScriptTemporalCouplingCon
 	/** Responsibilities: _constructor field initialization_. **/
 	private append_constructor_fields(callables: readonly TemporalCallableState[], initialized: Set<string>): void {
 		for (const callable of callables) {
-			if (!this._typescript.declaration_structure.constructor_declaration(callable.node)) {
+			const is_constructor = this._typescript.declaration_structure.constructor_declaration(callable.node).visit(
+				() => true,
+				() => false,
+			);
+			if (!is_constructor) {
 				continue;
 			}
 			for (const field of callable.writes) {

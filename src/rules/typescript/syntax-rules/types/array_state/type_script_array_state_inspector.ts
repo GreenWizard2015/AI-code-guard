@@ -24,11 +24,11 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 	private indexed_call_name(expression: ts.Expression, aliases: ReadonlyMap<string, string>): string {
 		const unwrapped_expression = this._expression_names.unwrap_transparent_expression(expression);
 		return this._typescript.expression_construction.call_expression(unwrapped_expression).visit(
-			 (call_expression) => this.invocation_name(call_expression, aliases),
-			 () =>
+			(call_expression) => this.invocation_name(call_expression, aliases),
+			() =>
 				this._typescript.syntax.identifier(unwrapped_expression).visit(
-					 (identifier) => aliases.get(identifier.text) ?? "",
-					 () => "",
+					(identifier) => aliases.get(identifier.text) ?? "",
+					() => "",
 				),
 		);
 	}
@@ -36,7 +36,7 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 	/** Responsibilities: _zero-index array access_. **/
 	private zero_index_access(array_access_call: ts.CallExpression): boolean {
 		return this._typescript.expression_shape.property_access_expression(array_access_call.expression).visit(
-			 (access) => {
+			(access) => {
 				if (access.name.text !== "at" || array_access_call.arguments.length !== 1) {
 					return false;
 				}
@@ -46,11 +46,11 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 				}
 				const argument = this._expression_names.unwrap_transparent_expression(argument_node);
 				return this._typescript.syntax.numeric_literal(argument).visit(
-					 (literal) => literal.text === "0",
-					 () => false,
+					(literal) => literal.text === "0",
+					() => false,
 				);
 			},
-			 () => false,
+			() => false,
 		);
 	}
 
@@ -60,8 +60,8 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 			return "";
 		}
 		return this._typescript.expression_shape.property_access_expression(array_access_call.expression).visit(
-			 (access) => this.indexed_call_name(access.expression, this._call_aliases.names(method_source)),
-			 () => "",
+			(access) => this.indexed_call_name(access.expression, this._call_aliases.names(method_source)),
+			() => "",
 		);
 	}
 
@@ -73,10 +73,11 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 		}
 		return this._typescript.syntax.omitted_expression(element).visit(
 			() => false,
-			() => this._typescript.declaration_structure.binding_element(element).visit(
-				(binding) => binding.dotDotDotToken === undefined,
-				() => false,
-			),
+			() =>
+				this._typescript.declaration_structure.binding_element(element).visit(
+					(binding) => binding.dotDotDotToken === undefined,
+					() => false,
+				),
 		);
 	}
 
@@ -84,17 +85,20 @@ export class TypeScriptArrayStateInspector implements ArrayStateInspectorContrac
 	private indexed_binding(binding: ts.ArrayBindingElement): boolean {
 		return !this._typescript.syntax.omitted_expression(binding).visit(
 			() => true,
-			() => this._typescript.declaration_structure.binding_element(binding).visit(
-				(candidate) => candidate.dotDotDotToken !== undefined,
-				() => true,
-			),
+			() =>
+				this._typescript.declaration_structure.binding_element(binding).visit(
+					(candidate) => candidate.dotDotDotToken !== undefined,
+					() => true,
+				),
 		);
 	}
 
 	/** Responsibilities: _array binding initializer analysis_. **/
 	private binding_initializer(initializer_pattern: ts.ArrayBindingPattern): boolean {
 		return this._typescript.member_declaration.variable_declaration(initializer_pattern.parent).visit(
-			(variable) => variable.initializer !== undefined && this.single_item_expression(variable.initializer, initializer_pattern.getSourceFile()),
+			(variable) =>
+				variable.initializer !== undefined &&
+				this.single_item_expression(variable.initializer, initializer_pattern.getSourceFile()),
 			() => false,
 		);
 	}

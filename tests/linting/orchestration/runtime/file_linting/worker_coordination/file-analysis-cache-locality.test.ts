@@ -27,7 +27,10 @@ describe("FileAnalysisCache locality", () => {
 		cache.write(input, [fixture._violation]);
 		const result = cache.cached_violations(input);
 
-		expect({ available: result.available, diagnostics: result.value.length }).toEqual({ available: true, diagnostics: 1 });
+		expect({ available: result.available, diagnostics: result.value.length }).toEqual({
+			available: true,
+			diagnostics: 1,
+		});
 	});
 
 	test("recomputes only the file whose source content changed", () => {

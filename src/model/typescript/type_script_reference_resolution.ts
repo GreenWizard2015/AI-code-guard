@@ -1,5 +1,5 @@
-import type { AstCallableReference, CallableReferenceIdentity, CallableReferenceKind } from "src/types";
 import type { TypeScriptReferenceResolutionContract } from "src/model/protocols";
+import type { AstCallableReference, CallableReferenceIdentity, CallableReferenceKind } from "src/types";
 
 /** Responsibilities: _reference ownership_, _callable identity_. **/
 export class TypeScriptReferenceResolution implements TypeScriptReferenceResolutionContract {

@@ -1,14 +1,18 @@
-import ts from "typescript";
+import type ts from "typescript";
 
 import { CallableBodyMetrics } from "src/model/ast/callables/callable_body_metrics";
 import { CallableParameterData } from "src/model/ast/callables/callable_parameter_data";
+import type { TypeScriptCallableDataOptions } from "src/model/ast/callables/types";
 import type {
 	CallableOptions,
 	CallableParameterDataContract,
 	TypeScriptCallableDataContract,
 } from "src/model/protocols";
 import type { CallableNodeMetrics, SourceLineRange } from "src/model/types";
+import type { CallableMetricComponents } from "src/model/types";
 import type { CallableBodyMetricsContract } from "src/runtime_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type {
 	AstCallableMetrics,
 	AstCallableNode,
@@ -17,12 +21,8 @@ import type {
 	AstVisibility,
 } from "src/types";
 import type { AstCallableIdentity } from "src/types";
-import type { CallableMetricComponents } from "src/model/types";
 import type { CallableNodeOptions } from "src/types";
 import type { CallableTypeScriptNodeVisitor } from "src/typescript_analysis_types";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptCallableDataOptions } from "src/model/ast/callables/types";
 
 /** Responsibilities: _callable identity normalization_, _callable metric extraction_. **/
 export class TypeScriptCallableData implements TypeScriptCallableDataContract {
@@ -196,7 +196,13 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 		this._callable_adapter = ast_adapters.declarations.callables;
 		this._expression_adapter = ast_adapters.expressions.shape;
 		this._body_metrics = new CallableBodyMetrics(source_file, statement_sloc, ast_adapters);
-		this._parameter_data = new CallableParameterData(source_file, source_resolver, module_resolver, syntax, ast_adapters);
+		this._parameter_data = new CallableParameterData(
+			source_file,
+			source_resolver,
+			module_resolver,
+			syntax,
+			ast_adapters,
+		);
 	}
 
 	/** Responsibilities: _calculation source line range_. **/

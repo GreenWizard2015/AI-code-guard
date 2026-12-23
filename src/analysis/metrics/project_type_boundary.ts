@@ -1,13 +1,17 @@
-import { AstClassField } from "src/types";
-import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import { ProjectBoundaryProjectTypes } from "src/analysis/metrics/project_boundary_project_types";
 import { ProjectBoundaryTypeMembership } from "src/analysis/metrics/project_boundary_type_membership";
-import { SharedParameterType } from "src/analysis/shared_parameter/shared_parameter_type";
 import type {
-	ProjectTypeBoundaryInput, ProjectTypeBoundarySource, SharedProjectTypeClassifierContract, StringNameMembershipContract, } from "src/analysis/metrics/types";
-import type { AstCallableNode } from "src/types";
+	ProjectTypeBoundaryInput,
+	ProjectTypeBoundarySource,
+	SharedProjectTypeClassifierContract,
+	StringNameMembershipContract,
+} from "src/analysis/metrics/types";
+import { SharedParameterType } from "src/analysis/shared_parameter/shared_parameter_type";
+import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
+import type { AstClassField } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _parameter boundary diagnostics_, _field boundary diagnostics_. **/
 export class ProjectTypeBoundary {

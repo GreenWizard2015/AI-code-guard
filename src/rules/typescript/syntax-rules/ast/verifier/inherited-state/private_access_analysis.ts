@@ -7,18 +7,18 @@ import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
+import type { RuleContract } from "src/reporting_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
+import { PrivateAccessReferenceSetup } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_reference_setup";
+import { PrivateMemberIndex } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_member_index";
+import type { PrivateMemberKeysContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import { PrivateMemberIndex } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_member_index";
-import { PrivateAccessReferenceSetup } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_access_reference_setup";
-import type { RuleContract } from "src/reporting_protocols";
-import type { ViolationContract } from "src/reporting_protocols";
-import type { PrivateMemberKeysContract } from "src/shared_services_protocols";
-import type { TypeScriptReferenceContextContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptReferenceContextContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _private access indexing_, _cross-owner reporting_, _reference context configuration_. **/
 export class PrivateAccessAnalysis implements PrivateAccessAnalysisContract {
@@ -115,10 +115,7 @@ export class PrivateAccessAnalysis implements PrivateAccessAnalysisContract {
 	/** Responsibilities: _private access node collection_. **/
 	public append_node(node: ts.Node): void {
 		this._member_index.append_class(node);
-		if (
-			this._shape.is_property_access(node) ||
-			this._shape.is_element_access(node)
-		) {
+		if (this._shape.is_property_access(node) || this._shape.is_element_access(node)) {
 			this._accesses.push(node);
 		}
 	}

@@ -4,7 +4,6 @@ import type {
 	UnusedSymbolPropertyOwnershipContract,
 } from "src/contracts/protocols/global_analysis_protocols";
 import type { UnusedSymbolReceiverContract } from "src/contracts/protocols/lint_runtime_protocols";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	UnusedFieldOwner,
 	UnusedParameterInterval,
@@ -14,10 +13,11 @@ import type {
 } from "src/core/unused_symbol_types";
 import { UnusedSymbolSourceOwnership } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/definitions/unused_symbol_source_ownership";
 import { UnusedFieldOwnershipIndex } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/unused_symbol_rules/indexes/unused_field_ownership_index";
+import type { UnusedSymbolOwnershipOptions } from "src/rules/unused_symbol_rule_types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
-import type { UnusedSymbolOwnershipOptions } from "src/rules/unused_symbol_rule_types";
 import ts from "typescript";
 
 /** Responsibilities: _field owner resolution_, _parameter shadow detection_, _parameter interval indexing_. **/
@@ -50,11 +50,7 @@ export class UnusedSymbolOwnership
 	}
 
 	/** Responsibilities: _parameter declaration interval insertion_. **/
-	private append_parameter_interval(
-		start: number,
-		end: number,
-		parameters: readonly ts.ParameterDeclaration[],
-	): void {
+	private append_parameter_interval(start: number, end: number, parameters: readonly ts.ParameterDeclaration[]): void {
 		const interval: UnusedParameterInterval = { start, end };
 		for (const parameter of parameters) {
 			if (parameter.name.kind !== ts.SyntaxKind.Identifier) {

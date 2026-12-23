@@ -1,21 +1,18 @@
-import type {
-	PrivateMemberKeysContract,
-	StaticExpressionOperationsContract,
-} from "src/shared_services_protocols";
-import type {
-	TypeScriptStaticArrayKeysContract,
-	TypeScriptStaticKeyAliasesContract,
-} from "src/typescript_runtime_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
-import type { ExpressionNamesContract } from "src/runtime_protocols";
 import { TypeScriptStaticExpressionOperations } from "src/parser/type_script_static_expression_operations";
+import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptStaticKeyAliases } from "src/parser/type_script_static_key_aliases";
 import { TypeScriptStaticArrayKeys } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_keys";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { PrivateMemberKeys } from "src/rules/typescript/syntax-rules/ast/verifier/inherited-state/private_member_keys";
-import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_static_expression_scope_index";
+import type { ExpressionNamesContract } from "src/runtime_protocols";
+import type { PrivateMemberKeysContract, StaticExpressionOperationsContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
+	TypeScriptStaticArrayKeysContract,
+	TypeScriptStaticKeyAliasesContract,
+} from "src/typescript_runtime_protocols";
 
 /** Responsibilities: _static expression operations_, _private member keys_. **/
 export class TypeScriptFilePrivateMemberDependencies {

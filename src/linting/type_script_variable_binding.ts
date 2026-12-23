@@ -1,13 +1,13 @@
 import type { PreferredVariableDeclaration } from "src/linting/types";
 import { TypeScriptTypeNode } from "src/model/typescript/type_script_type_node";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptTypeNodeContract,
 	TypeScriptVariableDeclarationIndexContract,
 } from "src/typescript_analysis_protocols";
 import type { TypeScriptVariableBindingContract } from "src/typescript_analysis_types";
 import type { VisibleVariableDeclarationQuery } from "src/typescript_analysis_types";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstMemberDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _lexical scope resolution_, _visible declaration lookup_. **/

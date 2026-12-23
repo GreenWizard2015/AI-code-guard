@@ -1,6 +1,6 @@
-import ts from "typescript";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { RuntimePatchAliasClosureContract } from "src/rules/typescript/syntax-rules/runtime/runtime-patching/types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _variable alias graph_, _transitive alias closure_. **/
 export class RuntimePatchAliasClosure implements RuntimePatchAliasClosureContract {

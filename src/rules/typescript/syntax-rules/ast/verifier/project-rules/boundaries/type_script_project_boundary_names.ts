@@ -1,11 +1,11 @@
-import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { ProjectTypeBoundaryNames, TypeScriptProjectBoundaryNamesContract } from "src/analysis/metrics/types";
-import type { AstReferenceAlias } from "src/types";
-import { TypeScriptProjectBoundaryImports } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/type_script_project_boundary_imports";
-import type { TypeScriptProjectBoundaryNameSetsContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
-import { TypeScriptBoundaryAliases } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundary-aliases/type_script_boundary_aliases";
+import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { RuleContextState } from "src/linting/types";
+import type { TypeScriptProjectBoundaryNameSetsContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/protocols";
+import { TypeScriptProjectBoundaryImports } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundaries/type_script_project_boundary_imports";
+import { TypeScriptBoundaryAliases } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/boundary-aliases/type_script_boundary_aliases";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { AstReferenceAlias } from "src/types";
 import type ts from "typescript";
 
 /** Responsibilities: _project boundary type names_, _source reference aliases_. **/
@@ -26,7 +26,7 @@ export class TypeScriptProjectBoundaryNames implements TypeScriptProjectBoundary
 			return cached;
 		}
 		const { module_resolver } = alias_state.analysis;
-			const alias_collector = new TypeScriptBoundaryAliases(module_resolver, this._ast_adapters);
+		const alias_collector = new TypeScriptBoundaryAliases(module_resolver, this._ast_adapters);
 		const aliases = alias_collector.collect(source_file, existing_aliases);
 		this._aliases.set(source_file, aliases);
 		return aliases;

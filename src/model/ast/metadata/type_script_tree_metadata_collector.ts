@@ -1,38 +1,38 @@
 import { TYPESCRIPT_TREE_METADATA_FLAGS } from "src/constants";
 import { TypeScriptImportIssues } from "src/model/ast/declarations/type_script_import_issues";
+import { TypeScriptSymbolDeclaration } from "src/model/ast/declarations/type_script_symbol_declaration";
 import {
 	TYPESCRIPT_CLASS_METADATA_NODE_KINDS,
 	TYPE_SCRIPT_METADATA_NODE_INDEX_CONFIGURATION,
 } from "src/model/ast/metadata/constants";
 import { TypeScriptDeclarationMetadata } from "src/model/ast/metadata/type_script_declaration_metadata";
-import { TypeScriptSymbolDeclaration } from "src/model/ast/declarations/type_script_symbol_declaration";
 import { TypeScriptLiteralMetadata } from "src/model/ast/metadata/type_script_literal_metadata";
-import type {
-	TreeMetadataState,
-	TypeScriptMetadataCollectionOptions,
-	TypeScriptMetadataSourceLocation,
-} from "src/model/types";
-import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
-import type { CallableSourceLineResolver } from "src/runtime_types";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
-import type { TypeScriptTreeMetadata } from "src/source_types";
-import type { AstLiteralReference, LineDepth } from "src/types";
-import type { CallableCallReferenceVisitor } from "src/typescript_analysis_types";
-import type { TypeScriptMetadataNodeIndexConfiguration } from "src/model/types";
-import type { AstLiteralConstant } from "src/types";
-import type {
-	TypeScriptClassMetadataCollection,
-	TypeScriptTreeMetadataCollectorContract,
-} from "src/typescript_analysis_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
-import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
-import type ts from "typescript";
 import type {
 	TypeScriptFlaggedMetadataNodeAppendRequest,
 	TypeScriptMetadataNodeAppendRequest,
 	TypeScriptTreeMetadataCollectorOptions,
 } from "src/model/ast/metadata/types";
+import type {
+	TreeMetadataState,
+	TypeScriptMetadataCollectionOptions,
+	TypeScriptMetadataSourceLocation,
+} from "src/model/types";
+import type { TypeScriptMetadataNodeIndexConfiguration } from "src/model/types";
+import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
+import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
+import type { CallableSourceLineResolver } from "src/runtime_types";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
+import type { TypeScriptTreeMetadata } from "src/source_types";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { AstLiteralReference, LineDepth } from "src/types";
+import type { AstLiteralConstant } from "src/types";
+import type {
+	TypeScriptClassMetadataCollection,
+	TypeScriptTreeMetadataCollectorContract,
+} from "src/typescript_analysis_protocols";
+import type { CallableCallReferenceVisitor } from "src/typescript_analysis_types";
+import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _TypeScript tree metadata traversal_, _AST metadata assembly_. **/
 export class TypeScriptTreeMetadataCollector implements TypeScriptTreeMetadataCollectorContract {
@@ -77,12 +77,7 @@ export class TypeScriptTreeMetadataCollector implements TypeScriptTreeMetadataCo
 	}
 
 	/** Responsibilities: _node metadata extraction_. **/
-	private append_symbol_metadata(
-		node: ts.Node,
-		flags: number,
-		line: number,
-		state: TreeMetadataState,
-	): void {
+	private append_symbol_metadata(node: ts.Node, flags: number, line: number, state: TreeMetadataState): void {
 		this._declaration_metadata.append_node_metadata(node, flags, line, state);
 		const is_import_symbol = (flags & TYPESCRIPT_TREE_METADATA_FLAGS.import_symbol) !== 0;
 		const is_named_symbol = (flags & TYPESCRIPT_TREE_METADATA_FLAGS.named_symbol) !== 0;
@@ -201,11 +196,11 @@ export class TypeScriptTreeMetadataCollector implements TypeScriptTreeMetadataCo
 		const literal_constants: AstLiteralConstant[] = [];
 		const options = { state, literal_references, literal_constants, line_for };
 		const dispatcher = new this._registry_constructor<void>();
-			dispatcher.register(
-				TypeScriptAstDispatchPhase.SourceMetadata,
-				this._metadata_node_index.node_kinds,
-				(traversal_node) => this.append_flagged_node({ traversal_node, on_reference, collection_options: options }),
-			);
+		dispatcher.register(
+			TypeScriptAstDispatchPhase.SourceMetadata,
+			this._metadata_node_index.node_kinds,
+			(traversal_node) => this.append_flagged_node({ traversal_node, on_reference, collection_options: options }),
+		);
 		dispatcher.register(TypeScriptAstDispatchPhase.SourceMetadata, TYPESCRIPT_CLASS_METADATA_NODE_KINDS, ({ node }) =>
 			stage_timer.measure("startup.project-context.source-records.record-construction.classes", () =>
 				class_metadata.node_factory.append_node(node, class_metadata.nodes),

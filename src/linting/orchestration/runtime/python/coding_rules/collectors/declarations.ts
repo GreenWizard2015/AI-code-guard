@@ -1,10 +1,10 @@
-import type { AstCallableNode, AstPythonImport } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { RuleContract } from "src/reporting_protocols";
+import type { AstCallableNode, AstPythonImport } from "src/types";
 
 import type { NamedDeclaration } from "src/model_types";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _import declaration grouping_, _class prefix diagnostics_. **/
 export class Declarations {

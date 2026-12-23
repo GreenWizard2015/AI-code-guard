@@ -1,9 +1,9 @@
-import type { AstClassNode, NamedLine } from "src/types";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import type { AstClassNode, NamedLine } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _test production behavior_, _production symbol usage_. **/
 export class PythonTestProductionUsage {

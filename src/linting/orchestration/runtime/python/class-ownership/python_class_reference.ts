@@ -1,9 +1,9 @@
-import type { NormalizedAstFile } from "src/types";
 import type { PythonExportedSymbolResolverContract } from "src/contracts/protocols/composition_protocols";
-import type { PythonClassOwnershipStateContract } from "src/python_protocols";
-import type { AstPythonImport } from "src/types";
 import type { ImportedSymbol } from "src/model_types";
+import type { PythonClassOwnershipStateContract } from "src/python_protocols";
 import type { PythonImportSessionContract } from "src/source_protocols";
+import type { NormalizedAstFile } from "src/types";
+import type { AstPythonImport } from "src/types";
 
 /** Responsibilities: _Python class references_, _Python protocol references_. **/
 export class PythonClassReference {

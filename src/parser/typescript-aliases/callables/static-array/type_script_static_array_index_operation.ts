@@ -1,4 +1,7 @@
-import type { CallableIndexOperationHandler, StaticArrayBinaryIndexOperation } from "src/parser/typescript-aliases/callables/static-array/types";
+import type {
+	CallableIndexOperationHandler,
+	StaticArrayBinaryIndexOperation,
+} from "src/parser/typescript-aliases/callables/static-array/types";
 import ts from "typescript";
 
 /** Responsibilities: _static binary index evaluation_, _operator category routing_. **/
@@ -46,7 +49,9 @@ export class TypeScriptStaticArrayIndexOperation {
 		if (handler === undefined) {
 			return -1;
 		}
-		if (category < 1 || category > 4) { return -1; }
+		if (category < 1 || category > 4) {
+			return -1;
+		}
 		const value = handler(operation);
 		if (!Number.isInteger(value) || value < 0) {
 			return -1;

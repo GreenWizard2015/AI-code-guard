@@ -2,19 +2,23 @@ import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import "src/core/project-context/lint_project_context_creator";
 import { describe, expect, test } from "@jest/globals";
 import { AstModel } from "src/core/ast_model";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonAstCacheConsumerFixture } from "tests/bridge/ts/core/python-ast-cache-consumer-fixture";
 import { PythonCacheWorker } from "tests/bridge/ts/core/python-cache-worker";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 
 describe("Python AST disk cache consumer", () => {
 	test("restores Python diagnostics from the disk cache consumer", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const adapters = project_context_adapters;
 		const fixture = new PythonAstCacheConsumerFixture(new InMemoryFileIO(), new LintStageTimer(), adapters);
@@ -48,7 +52,11 @@ describe("Python AST disk cache consumer", () => {
 	});
 
 	test("reuses the warm cache without invoking the worker", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const adapters = project_context_adapters;
 		const fixture = new PythonAstCacheConsumerFixture(new InMemoryFileIO(), new LintStageTimer(), adapters);
@@ -75,7 +83,13 @@ describe("Python AST disk cache consumer", () => {
 	});
 
 	test("returns both parsed source files", () => {
-		const project = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "python-ast-cache-single-file-change");
+		const project = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"python-ast-cache-single-file-change",
+		);
 		const first_file = project.path("first.py");
 		const second_file = project.path("second.py");
 		const first_text = "value = 1\n";
@@ -107,7 +121,13 @@ describe("Python AST disk cache consumer", () => {
 	});
 
 	test("reparses only the changed file", () => {
-		const project = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "python-ast-cache-single-file-change");
+		const project = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"python-ast-cache-single-file-change",
+		);
 		const first_file = project.path("first.py");
 		const second_file = project.path("second.py");
 		const first_text = "value = 1\n";
@@ -144,7 +164,13 @@ describe("Python AST disk cache consumer", () => {
 	});
 
 	test("returns results for both source files after one file changes", () => {
-		const project = new AstDiskCacheFixture(new InMemoryFileIO(), new NodeCryptoAdapter(), new NodePathAdapter(), new NodeCryptoAdapter(), "python-ast-cache-single-file-change");
+		const project = new AstDiskCacheFixture(
+			new InMemoryFileIO(),
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new NodeCryptoAdapter(),
+			"python-ast-cache-single-file-change",
+		);
 		const first_file = project.path("first.py");
 		const second_file = project.path("second.py");
 		const first_text = "value = 1\n";

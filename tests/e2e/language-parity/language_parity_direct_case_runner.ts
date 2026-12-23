@@ -1,9 +1,9 @@
-import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
+import type { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { LintStageTimer } from "src/lint_stage_timer";
-import type { CallableRulePair, DirectCase } from "tests/language-parity/protocols";
-import { LanguageParityDirectLinterFactory } from "tests/e2e/language-parity/language_parity_direct_linter_factory";
+import type { PythonAstParserEndToEndFixture } from "tests/e2e/core/python-ast/python_ast_parser_end_to_end_fixture";
+import type { LanguageParityDirectLinterFactory } from "tests/e2e/language-parity/language_parity_direct_linter_factory";
 import { LanguageParityDirectSourceFactory } from "tests/e2e/language-parity/language_parity_direct_source_factory";
-import { PythonAstParserEndToEndFixture } from "tests/e2e/core/python-ast/python_ast_parser_end_to_end_fixture";
+import type { CallableRulePair, DirectCase } from "tests/language-parity/protocols";
 
 /** Responsibilities: _direct parity fixture initialization_, _direct case execution_, _result aggregation_. **/
 export class LanguageParityDirectCaseRunner {

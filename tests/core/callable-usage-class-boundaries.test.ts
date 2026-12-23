@@ -1,37 +1,29 @@
 import "src/linting/composition/composition_model";
 import "src/analysis/callable_usage/callable_usage";
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { PROJECT_ROOT } from "tests/core/constants";
-import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
+import { describe, expect, test } from "@jest/globals";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { WorkerUrlPaths } from "src/core/worker_url_paths";
 import { NodeFileIO } from "src/io/node_file_io";
 import { SourceText } from "src/io/source_text";
 import { NodePathAdapter } from "src/node_path_adapter";
-import { describe, expect, test } from "@jest/globals";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
+import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { TestFixture } from "tests/core/test-fixture";
 
-	describe("coding-lint callable usage resolution - class boundaries", () => {
+describe("coding-lint callable usage resolution - class boundaries", () => {
 	test("counts a unique exact method target through a new receiver", () => {
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
 			fixture.lint_configuration(),
 			{
-				"assembly.ts": [
-					"export class Assembly {",
-					"  prepare_input(): string { return 'ready'; }",
-					"}",
-				].join("\n"),
-				"other.ts": [
-					"export class OtherAssembly {",
-					"  prepare_input(): string { return 'other'; }",
-					"}",
-				].join("\n"),
+				"assembly.ts": ["export class Assembly {", "  prepare_input(): string { return 'ready'; }", "}"].join("\n"),
+				"other.ts": ["export class OtherAssembly {", "  prepare_input(): string { return 'other'; }", "}"].join("\n"),
 				"caller.ts": [
 					"import { Assembly } from './assembly';",
 					"export function read_input(): string {",
@@ -46,8 +38,7 @@ import { TestFixture } from "tests/core/test-fixture";
 		expect(
 			violations.some(
 				(violation) =>
-					violation.rule_id() === "unused-callable" &&
-					violation.message().includes('method "Assembly.prepare_input"'),
+					violation.rule_id() === "unused-callable" && violation.message().includes('method "Assembly.prepare_input"'),
 			),
 		).toBe(false);
 		expect(
@@ -98,11 +89,23 @@ import { TestFixture } from "tests/core/test-fixture";
 		).toBe(true);
 	});
 	test("resolves methods shared by mixins through their concrete subclass", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"target.py": ["class TargetMixin:", "    def resolve_target(self):", "        return None"].join("\n"),
 				"caller.py": ["class CallMixin:", "    def call(self):", "        return self.resolve_target()"].join("\n"),

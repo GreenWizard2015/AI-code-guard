@@ -19,11 +19,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("coding-lint type boundary rules", () => {
 	test("keeps imported TypeScript interfaces out of the concrete project class boundary", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: PROJECT_ROOT }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: PROJECT_ROOT,
+			}),
 			{
 				"typescript_runtime_protocols.ts": [
 					"export interface TypeScriptTypeNameLookupContract {",
@@ -55,7 +67,9 @@ describe("coding-lint type boundary rules", () => {
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
-		expect(violations.map((item) => ({ rule_id: item.rule_id(), scope_category: item.scope_category() }))).toContainEqual({
+		expect(
+			violations.map((item) => ({ rule_id: item.rule_id(), scope_category: item.scope_category() })),
+		).toContainEqual({
 			rule_id: "composite-state-type",
 			scope_category: "project",
 		});
@@ -150,18 +164,24 @@ describe("coding-lint type boundary rules", () => {
 			return counts;
 		};
 		expect({
-			unbounded_source: location_counts(unbounded
-				.filter((item) => item.file().startsWith("unbounded."))
-				.map((item) => `${item.file()}:${item.line()}`)
-				.sort()),
-			markdown_typescript: location_counts(unbounded
-				.filter((item) => item.file() === "markdown-boundaries.ts")
-				.map((item) => `${item.file()}:${item.line()}`)
-				.sort()),
-			markdown_python: location_counts(unbounded
-				.filter((item) => item.file() === "markdown-boundaries.py")
-				.map((item) => `${item.file()}:${item.line()}`)
-				.sort()),
+			unbounded_source: location_counts(
+				unbounded
+					.filter((item) => item.file().startsWith("unbounded."))
+					.map((item) => `${item.file()}:${item.line()}`)
+					.sort(),
+			),
+			markdown_typescript: location_counts(
+				unbounded
+					.filter((item) => item.file() === "markdown-boundaries.ts")
+					.map((item) => `${item.file()}:${item.line()}`)
+					.sort(),
+			),
+			markdown_python: location_counts(
+				unbounded
+					.filter((item) => item.file() === "markdown-boundaries.py")
+					.map((item) => `${item.file()}:${item.line()}`)
+					.sort(),
+			),
 			local_unknown_allowed: unbounded.some(
 				(item) => item.file().startsWith("markdown-boundaries.") && item.line() === 6,
 			),
@@ -226,7 +246,6 @@ describe("coding-lint type boundary rules", () => {
 		}).toEqual({ optional_field_checks: 2, required_field_check: 1 });
 	});
 
-
 	test("allows type predicates at AdapterProtocol boundaries only", () => {
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
@@ -236,26 +255,26 @@ describe("coding-lint type boundary rules", () => {
 					'import ts from "typescript";',
 					"interface SyntaxNodeAdapterProtocol {",
 					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration;",
-				"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression;",
+					"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression;",
 					"  is_project_node(node: ts.Node): node is ts.ClassDeclaration;",
 					"}",
-				"class SyntaxNodeAdapter implements SyntaxNodeAdapterProtocol {",
-				"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration {",
-				"    return ts.isClassDeclaration(node);",
-				"  }",
-				"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression {",
-				"    const is_array = ts.isArrayLiteralExpression(node);",
-				"    return is_array;",
-				"  }",
-				"  is_project_node(node: ts.Node): node is ts.ClassDeclaration {",
-				"    const is_class = ts.isClassDeclaration(node);",
-				"    return is_class;",
-				"  }",
-				"}",
-				"function is_user_class(node: ts.Node): node is ts.ClassDeclaration {",
-				"  return ts.isClassDeclaration(node);",
-				"}",
-			].join("\n"),
+					"class SyntaxNodeAdapter implements SyntaxNodeAdapterProtocol {",
+					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration {",
+					"    return ts.isClassDeclaration(node);",
+					"  }",
+					"  is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression {",
+					"    const is_array = ts.isArrayLiteralExpression(node);",
+					"    return is_array;",
+					"  }",
+					"  is_project_node(node: ts.Node): node is ts.ClassDeclaration {",
+					"    const is_class = ts.isClassDeclaration(node);",
+					"    return is_class;",
+					"  }",
+					"}",
+					"function is_user_class(node: ts.Node): node is ts.ClassDeclaration {",
+					"  return ts.isClassDeclaration(node);",
+					"}",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
@@ -272,7 +291,6 @@ describe("coding-lint type boundary rules", () => {
 		});
 	});
 
-
 	test("exempts repeated AST node parameters only within AdapterProtocol methods", () => {
 		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = test_fixture.with_lint_request(
@@ -284,27 +302,25 @@ describe("coding-lint type boundary rules", () => {
 					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration;",
 					"  is_arrow_function(node: ts.Node): node is ts.ArrowFunction;",
 					"  is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration;",
-				"}",
-				"class NodePredicateAdapter implements NodePredicateAdapterProtocol {",
-				"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration { return ts.isClassDeclaration(node); }",
-				"  is_arrow_function(node: ts.Node): node is ts.ArrowFunction { return ts.isArrowFunction(node); }",
-				"  is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration { return ts.isFunctionDeclaration(node); }",
-				"}",
-				"class OrdinaryNodeReader {",
-				"  read_class(node: ts.Node): number { return node.kind; }",
-				"  read_arrow(node: ts.Node): number { return node.kind; }",
-				"  read_function(node: ts.Node): number { return node.kind; }",
-				"}",
-			].join("\n"),
+					"}",
+					"class NodePredicateAdapter implements NodePredicateAdapterProtocol {",
+					"  is_class_declaration(node: ts.Node): node is ts.ClassDeclaration { return ts.isClassDeclaration(node); }",
+					"  is_arrow_function(node: ts.Node): node is ts.ArrowFunction { return ts.isArrowFunction(node); }",
+					"  is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration { return ts.isFunctionDeclaration(node); }",
+					"}",
+					"class OrdinaryNodeReader {",
+					"  read_class(node: ts.Node): number { return node.kind; }",
+					"  read_arrow(node: ts.Node): number { return node.kind; }",
+					"  read_function(node: ts.Node): number { return node.kind; }",
+					"}",
+				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
 				production_lint_configuration.lint_report(options, mode).report.violations,
 		);
 
 		expect(
-			violations
-				.filter((item) => item.rule_id() === "shared-parameter")
-				.map((item) => `${item.file()}:${item.line()}`),
+			violations.filter((item) => item.rule_id() === "shared-parameter").map((item) => `${item.file()}:${item.line()}`),
 		).toEqual(["adapter-shared-parameters.ts:13"]);
 	});
 
@@ -332,5 +348,4 @@ describe("coding-lint type boundary rules", () => {
 
 		expect(violations.filter((item) => item.rule_id() === "typescript-type-guard")).toHaveLength(1);
 	});
-
 });

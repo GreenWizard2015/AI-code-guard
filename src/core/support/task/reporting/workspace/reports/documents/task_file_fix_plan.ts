@@ -1,20 +1,20 @@
-import { TASK_REPORT_DIRECTORY_SCOPE } from "src/rules/constants";
-import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	TaskFilePlanPath,
+	TaskFilePlanRowsContext,
 	TaskFilePlanScopeCategory,
 	TaskFilePlanScopeLabels,
-	TaskFilePlanRowsContext,
 } from "src/core/support/task/reporting/types";
 import { TASK_FILE_PLAN_SCOPE_UNAVAILABLE } from "src/core/support/task/reporting/types";
+import { TaskViolationGroups } from "src/core/support/task/reporting/workspace/task_violation_groups";
 import type {
 	TaskFileFixPlanRow,
 	TaskFileSelection,
 	TaskViolationSuppression,
 	TaskViolationVisibility,
 } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { TASK_REPORT_DIRECTORY_SCOPE } from "src/rules/constants";
 
 /** Responsibilities: _per-file scope plan_, _deferred diagnostic guidance_. **/
 export class TaskFileFixPlan {

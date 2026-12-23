@@ -13,10 +13,7 @@ import type { ViolationContract } from "src/reporting_protocols";
 import type { ArchitectureInput } from "src/rules/architecture/types";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { AstCacheEntryContract } from "src/source_protocols";
-import type {
-	ProjectSourcePythonContract,
-	PythonImportSessionContract,
-} from "src/source_protocols";
+import type { ProjectSourcePythonContract, PythonImportSessionContract } from "src/source_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { AstPythonImport, AstPythonImportName, ImportedFunction, NormalizedAstFile } from "src/types";
 import type { AstCallableNode } from "src/types";

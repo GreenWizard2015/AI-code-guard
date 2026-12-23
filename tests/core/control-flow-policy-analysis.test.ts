@@ -17,11 +17,23 @@ import { TestFixture } from "tests/core/test-fixture";
 
 describe("conditional execution and forwarding analysis", () => {
 	test("distinguishes primitive operators and enforces explicit conditional blocks", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				"primitive-conditions.ts": [
 					'const text = "a" || "b";',
@@ -62,11 +74,23 @@ describe("conditional execution and forwarding analysis", () => {
 	});
 
 	test("detects forwarding callables through direct, wrapped, awaited, and spread calls", () => {
-		const adapter_fixture_1 = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture_1 = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters_1 = adapter_fixture_1.adapters();
 		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
 		const violations = fixture.with_lint_request(
-			new LintRunConfiguration({ source_io: new SourceText(), file_io: new NodeFileIO(process.cwd()), ts_source_cache: new TypeScriptSourceFileCache(), python_import_index: new PythonImportFileIndex(new NodePathAdapter()), worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript), project_context_adapters: project_context_adapters_1, reporting_root: process.cwd() }),
+			new LintRunConfiguration({
+				source_io: new SourceText(),
+				file_io: new NodeFileIO(process.cwd()),
+				ts_source_cache: new TypeScriptSourceFileCache(),
+				python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+				worker_url_paths: new WorkerUrlPaths(project_context_adapters_1.typescript_ast_adapters.typescript),
+				project_context_adapters: project_context_adapters_1,
+				reporting_root: process.cwd(),
+			}),
 			{
 				...FORWARDING_FILES,
 				"parenthesized-proxy.ts": [
@@ -114,18 +138,18 @@ describe("conditional execution and forwarding analysis", () => {
 					"awaited-proxy.ts:1": 1,
 					"parenthesized-proxy.ts:2": 1,
 					"parenthesized-proxy.ts:5": 1,
-				"proxy.py:11": 1,
-				"proxy.py:2": 1,
-				"proxy.py:5": 1,
-				"proxy.py:8": 1,
-				"proxy.ts:12": 1,
-				"proxy.ts:16": 1,
-				"proxy.ts:19": 1,
-				"proxy.ts:22": 1,
-				"proxy.ts:25": 1,
-				"proxy.ts:6": 1,
-				"proxy.ts:9": 1,
-				"spread-proxy.ts:2": 1,
+					"proxy.py:11": 1,
+					"proxy.py:2": 1,
+					"proxy.py:5": 1,
+					"proxy.py:8": 1,
+					"proxy.ts:12": 1,
+					"proxy.ts:16": 1,
+					"proxy.ts:19": 1,
+					"proxy.ts:22": 1,
+					"proxy.ts:25": 1,
+					"proxy.ts:6": 1,
+					"proxy.ts:9": 1,
+					"spread-proxy.ts:2": 1,
 				}),
 			),
 			property_accessors: false,

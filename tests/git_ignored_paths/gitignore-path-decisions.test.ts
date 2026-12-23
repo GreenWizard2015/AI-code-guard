@@ -1,17 +1,14 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 
 describe("gitignore path decisions", () => {
 	test("preserves visible input order and duplicate paths", () => {
 		const root = "/virtual/gitignore-visible-order";
-		const io = new InMemoryProjectSourceIO(
-			new Map([[join(root, ".gitignore"), "*.log\n"]]),
-			new NodePathAdapter(),
-		);
+		const io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), "*.log\n"]]), new NodePathAdapter());
 		const main_file = join(root, "src/main.ts");
 		const ignored_paths = new GitIgnoredPaths(root, io, new NodePathAdapter(), new NodePlatformAdapter());
 		const visible_files = ignored_paths.filter([main_file, join(root, "debug.log"), main_file]);
@@ -21,10 +18,7 @@ describe("gitignore path decisions", () => {
 	test("returns the ignored decision for a repeated absolute path", () => {
 		const root = "/virtual/gitignore-path-decision-cache";
 		const candidate = join(root, "src/ignored.ts");
-		const io = new InMemoryProjectSourceIO(
-			new Map([[join(root, ".gitignore"), "src/*.ts\n"]]),
-			new NodePathAdapter(),
-		);
+		const io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), "src/*.ts\n"]]), new NodePathAdapter());
 		const ignored_paths = new GitIgnoredPaths(root, io, new NodePathAdapter(), new NodePlatformAdapter());
 		const first_filter = ignored_paths.filter([candidate]);
 		const repeated_filter = ignored_paths.filter([candidate]);

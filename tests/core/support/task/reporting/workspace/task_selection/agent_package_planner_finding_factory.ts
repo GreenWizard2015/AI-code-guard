@@ -15,7 +15,12 @@ export class AgentPackagePlannerFindingFactory {
 	}
 
 	/** Responsibilities: _indexed path violations_. **/
-	public indexed(file_template: string, count: number, start_line: number, scope_category: "file" | "folder" | "project"): ViolationValue[] {
+	public indexed(
+		file_template: string,
+		count: number,
+		start_line: number,
+		scope_category: "file" | "folder" | "project",
+	): ViolationValue[] {
 		const violations: ViolationValue[] = [];
 		for (let index = 0; index < count; index += 1) {
 			const line = start_line + index;

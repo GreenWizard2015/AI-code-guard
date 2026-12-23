@@ -2,8 +2,8 @@ import "src/core/project-context/lint_project_context_creator";
 import "src/lint_stage_timer";
 import { join } from "node:path";
 import { AstModel } from "src/core/ast_model";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
 import type { ViolationContract } from "src/reporting_protocols";
 import {
 	MODULE_CONSTANT_FILES,

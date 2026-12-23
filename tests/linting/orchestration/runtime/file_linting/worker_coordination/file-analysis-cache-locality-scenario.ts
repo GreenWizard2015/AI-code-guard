@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { FileAnalysisCache } from "src/linting/orchestration/runtime/file_linting/worker_coordination/file_analysis_cache";
-import { NodePathAdapter } from "src/node_path_adapter";
+import type { NodePathAdapter } from "src/node_path_adapter";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
-import { CacheFixtureBuilder } from "tests/bridge/ts/runner/orchestration/runtime/cache_fixture_builder";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { CacheFixtureBuilder } from "tests/bridge/ts/runner/orchestration/runtime/cache_fixture_builder";
 import type { FileAnalysisCacheWorkspace } from "tests/bridge/ts/runner/orchestration/runtime/file-analysis-cache-workspace";
 
 /** Responsibilities: _file cache locality_, _scenario fixture ownership_. **/
@@ -62,10 +62,9 @@ export class FileAnalysisCacheLocalityScenario {
 		this._fixture.write_source(second_file, second_text);
 		this.write_runtime();
 		const first_cache = this.file_cache(this.identity());
-		first_cache.write(
-			{ file: this._fixture._file, text: this._fixture._text, ignored: false },
-			[this._fixture._violation],
-		);
+		first_cache.write({ file: this._fixture._file, text: this._fixture._text, ignored: false }, [
+			this._fixture._violation,
+		]);
 		first_cache.write({ file: second_file, text: second_text, ignored: false }, [this._fixture._violation]);
 		this._fixture.write_source(join(other_directory, "unrelated.ts"), "export const unrelated = 1;\n");
 		const changed_text = "export const value = 2;\n";
@@ -77,7 +76,8 @@ export class FileAnalysisCacheLocalityScenario {
 				text: changed_text,
 				ignored: false,
 			}).available,
-			untouched_file_cached: updated_cache.cached_violations({ file: second_file, text: second_text, ignored: false }).available,
+			untouched_file_cached: updated_cache.cached_violations({ file: second_file, text: second_text, ignored: false })
+				.available,
 		};
 	}
 }

@@ -1,10 +1,7 @@
-import ts from "typescript";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
 import { TypeScriptModuleExports } from "src/parser/analysis/module-resolution/type_script_module_exports";
-import type {
-	ReferenceProjectRootTestDependencies,
-	ReferenceProjectRootTestRequest,
-} from "tests/io/types";
+import type { ReferenceProjectRootTestDependencies, ReferenceProjectRootTestRequest } from "tests/io/types";
+import ts from "typescript";
 
 /** Responsibilities: _source file mapping_, _module import resolution_. **/
 export class ReferenceProjectRootTestFixture {

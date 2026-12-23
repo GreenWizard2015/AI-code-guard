@@ -28,9 +28,27 @@ describe("AstDiskCache ownership", () => {
 				type_members: new Map([["Contract", new Map([["run", "method"]])]]),
 			},
 		};
-		const cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "typescript-project", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "typescript-project",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		cache.write(source_file, source_text, ast);
-		const restarted_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "typescript-project", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const restarted_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "typescript-project",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		const members = restarted_cache.content(source_file, source_text).value().references.type_members.get("Contract");
 
 		expect(new Map(members)).toEqual(new Map([["run", "method"]]));
@@ -49,9 +67,27 @@ describe("AstDiskCache ownership", () => {
 		const source_text = "export const value = 1;\n";
 		fixture.file_io.seed_files(new Map([[source_file, source_text]]));
 		const ast = fixture.model.empty_ast_file();
-		const first_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "project-a", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const first_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "project-a",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		first_cache.write(source_file, source_text, ast);
-		const changed_project_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "project-b", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const changed_project_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "project-b",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 
 		expect(changed_project_cache.content(source_file, source_text).present()).toBe(false);
 	});
@@ -68,8 +104,26 @@ describe("AstDiskCache ownership", () => {
 		const source_file = join(fixture.root, "module.py");
 		const source_text = "value = 1\n";
 		fixture.file_io.seed_files(new Map([[source_file, source_text]]));
-		const python_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "", analysis_identity: new StaticProjectIdentity(), cache_owner: "python", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
-		const typescript_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "typescript-project", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const python_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "python",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
+		const typescript_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "typescript-project",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		python_cache.write(source_file, source_text, fixture.model.empty_ast_file());
 		typescript_cache.clean_unused_records();
 		const python_entry = python_cache.content(source_file, source_text);
@@ -91,8 +145,26 @@ describe("AstDiskCache ownership", () => {
 		const source_file = join(fixture.root, "module.ts");
 		const source_text = "export const value = 1;\n";
 		fixture.file_io.seed_files(new Map([[source_file, source_text]]));
-		const typescript_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "typescript-project", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
-		const python_cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "", analysis_identity: new StaticProjectIdentity(), cache_owner: "python", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const typescript_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "typescript-project",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
+		const python_cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "python",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		typescript_cache.write(source_file, source_text, fixture.model.empty_ast_file());
 		python_cache.clean_unused_records();
 		const typescript_entry = typescript_cache.content(source_file, source_text);
@@ -114,7 +186,16 @@ describe("AstDiskCache ownership", () => {
 		const source_file = join(fixture.root, "module.ts");
 		const source_text = "export const value = 1;\n";
 		fixture.file_io.seed_files(new Map([[source_file, source_text]]));
-		const cache = new AstDiskCache({ repo_root: fixture.root, project_identity: "project-a", analysis_identity: new StaticProjectIdentity(), cache_owner: "typescript", file_io: fixture.file_io, path_adapter: fixture.path_adapter, crypto_adapter: fixture.crypto_adapter, unique_token_adapter: fixture.unique_token_adapter });
+		const cache = new AstDiskCache({
+			repo_root: fixture.root,
+			project_identity: "project-a",
+			analysis_identity: new StaticProjectIdentity(),
+			cache_owner: "typescript",
+			file_io: fixture.file_io,
+			path_adapter: fixture.path_adapter,
+			crypto_adapter: fixture.crypto_adapter,
+			unique_token_adapter: fixture.unique_token_adapter,
+		});
 		cache.write(source_file, source_text, fixture.model.empty_ast_file());
 		const cache_directory = join(fixture.root, ".ai-code-guard", "cache", "ast", "typescript");
 		fixture.file_io.file(source_file).remove_file();

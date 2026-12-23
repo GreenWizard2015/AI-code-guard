@@ -1,13 +1,13 @@
 import { dirname, join } from "node:path";
+import type { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule_documentation";
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { ViolationValue } from "src/model/violation_value";
-import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 /** Responsibilities: _virtual issue-report state_, _source-backed violation creation_. **/
 export class TaskIssueDocumentFixture {

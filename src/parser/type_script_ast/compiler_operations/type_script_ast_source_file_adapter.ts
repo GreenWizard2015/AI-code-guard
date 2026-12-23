@@ -1,10 +1,10 @@
-import ts from "typescript";
 import { TYPESCRIPT_JSX_SOURCE_KIND } from "src/constants";
 import type {
 	TypeScriptSourceKind,
 	TypeScriptWorkerSourceFileAdapterProtocol,
 	TypeScriptWorkerSourceFileResult,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _source file parsing_, _worker failure classification_. **/
 export class TypeScriptAstSourceFileAdapter implements TypeScriptWorkerSourceFileAdapterProtocol {
@@ -46,10 +46,9 @@ export class TypeScriptAstSourceFileAdapter implements TypeScriptWorkerSourceFil
 	public worker_source_file(
 		worker_file_name: string,
 		worker_source_text: string,
-		set_parent_nodes: boolean,
+		_: boolean,
 		kind: TypeScriptSourceKind,
 	): TypeScriptWorkerSourceFileResult {
-		void set_parent_nodes;
 		const transpilation = this.worker_transpilation(worker_source_text, worker_file_name, kind);
 		for (const parse_diagnostic of transpilation.diagnostics ?? []) {
 			if (parse_diagnostic.category !== ts.DiagnosticCategory.Error) {

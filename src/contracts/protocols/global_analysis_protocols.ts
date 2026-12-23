@@ -1,3 +1,4 @@
+import type { MethodReferencesByName } from "src/analysis/metrics/types";
 import type {
 	UnusedFieldOwnershipIndexContract,
 	UnusedSymbolReceiverContract,
@@ -13,7 +14,6 @@ import type {
 import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import type { UnusedFieldOwner } from "src/core/unused_symbol_types";
 import type { UnusedSourceImportCache } from "src/core/unused_symbol_types";
-import type { MethodReferencesByName } from "src/analysis/metrics/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 import type { LintSourceRecordData, PendingUnusedSymbolReference } from "src/source_types";

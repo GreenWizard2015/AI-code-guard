@@ -1,17 +1,15 @@
-
-
-import { NodePathAdapter } from "src/node_path_adapter";
 import { describe, expect, test } from "@jest/globals";
 import { ProjectLintExecution } from "src/core/lint-run/project_lint_execution";
-import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
-import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { ProjectSourceFilterCheck } from "src/core/lint-run/project_source_filter_check";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { PythonImportFileIndex } from "src/core/python_import_file_index";
+import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
-import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
+import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { CompleteCacheCliFixture } from "tests/bridge/ts/core/complete-cache-cli-fixture";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 
 describe("source filter diagnostic check", () => {
@@ -32,10 +30,22 @@ describe("source filter diagnostic check", () => {
 	});
 
 	test("completes with no differences for mixed source files", () => {
-		const check = new ProjectSourceFilterCheck(true, [], [], ["src/example.py", "src/file.tsx", "src/file.mts"], new NodePathAdapter());
+		const check = new ProjectSourceFilterCheck(
+			true,
+			[],
+			[],
+			["src/example.py", "src/file.tsx", "src/file.mts"],
+			new NodePathAdapter(),
+		);
 		const value = check.value();
-		expect({ kind: value.kind, difference_count: value.differences.length, files_checked: value.files_checked }).toEqual({
-			kind: "completed", difference_count: 0, files_checked: 2,
+		expect({
+			kind: value.kind,
+			difference_count: value.differences.length,
+			files_checked: value.files_checked,
+		}).toEqual({
+			kind: "completed",
+			difference_count: 0,
+			files_checked: 2,
 		});
 	});
 
@@ -44,8 +54,14 @@ describe("source filter diagnostic check", () => {
 		const violation = rule.violation("src/example.ts", 4);
 		const check = new ProjectSourceFilterCheck(false, [], [violation], ["src/example.ts"], new NodePathAdapter());
 		const value = check.value();
-		expect({ kind: value.kind, difference_count: value.differences.length, files_checked: value.files_checked }).toEqual({
-			kind: "skipped", difference_count: 0, files_checked: 0,
+		expect({
+			kind: value.kind,
+			difference_count: value.differences.length,
+			files_checked: value.files_checked,
+		}).toEqual({
+			kind: "skipped",
+			difference_count: 0,
+			files_checked: 0,
 		});
 	});
 
@@ -55,8 +71,13 @@ describe("source filter diagnostic check", () => {
 		expect(value.files_checked).toBe(0);
 	});
 
-	test("completes source filter comparison during project execution", async () => {;
-		const scenario = new CompleteCacheCliFixture(new InMemoryFileIO(), new TypeScriptSourceFileCache(), new PythonImportFileIndex(new NodePathAdapter()), new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()));
+	test("completes source filter comparison during project execution", async () => {
+		const scenario = new CompleteCacheCliFixture(
+			new InMemoryFileIO(),
+			new TypeScriptSourceFileCache(),
+			new PythonImportFileIndex(new NodePathAdapter()),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		let check_completed = false;
 		try {
 			const options = scenario.execution_options(new LintStageTimer());
@@ -72,8 +93,13 @@ describe("source filter diagnostic check", () => {
 		expect(check_completed).toBe(true);
 	});
 
-	test("counts TypeScript files during project source filter execution", async () => {;
-		const scenario = new CompleteCacheCliFixture(new InMemoryFileIO(), new TypeScriptSourceFileCache(), new PythonImportFileIndex(new NodePathAdapter()), new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()));
+	test("counts TypeScript files during project source filter execution", async () => {
+		const scenario = new CompleteCacheCliFixture(
+			new InMemoryFileIO(),
+			new TypeScriptSourceFileCache(),
+			new PythonImportFileIndex(new NodePathAdapter()),
+			new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters()),
+		);
 		let files_checked = 0;
 		try {
 			const options = scenario.execution_options(new LintStageTimer());

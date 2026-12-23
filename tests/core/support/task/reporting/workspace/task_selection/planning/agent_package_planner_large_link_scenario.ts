@@ -1,6 +1,6 @@
-import type { TestTargetLink } from "src/task_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import { AgentPackagePlannerFindingFactory } from "tests/core/support/task/reporting/workspace/task_selection/agent_package_planner_finding_factory";
+import type { TestTargetLink } from "src/task_types";
+import type { AgentPackagePlannerFindingFactory } from "tests/core/support/task/reporting/workspace/task_selection/agent_package_planner_finding_factory";
 
 /** Responsibilities: _large-link planner fixture data_, _transitive link construction_. **/
 export class AgentPackagePlannerLargeLinkScenario {

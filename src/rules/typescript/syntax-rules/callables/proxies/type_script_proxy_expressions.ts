@@ -1,11 +1,11 @@
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
-import type { TypeScriptProxyExpressionsContract } from "src/typescript_analysis_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptAstExpressionWrapperAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleExpressionConstructionAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type { TypeScriptProxyExpressionsContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _property chain extraction_, _transparent expression unwrapping_. **/
@@ -93,7 +93,10 @@ export class TypeScriptProxyExpressions implements TypeScriptProxyExpressionsCon
 		if (this._expressions.is_identifier(property_candidate)) {
 			return [property_candidate.text];
 		}
-		const element_chain = this._construction.element_access_expression(property_candidate).visit((element_access) => this.element_property_chain(element_access), () => []);
+		const element_chain = this._construction.element_access_expression(property_candidate).visit(
+			(element_access) => this.element_property_chain(element_access),
+			() => [],
+		);
 		if (element_chain.length > 0) {
 			return element_chain;
 		}

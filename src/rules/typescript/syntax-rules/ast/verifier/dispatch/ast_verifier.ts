@@ -10,13 +10,13 @@ import { EMPTY_AST_NODE_VERIFIERS } from "src/constants";
 import type { RuleContextContract } from "src/linting/types";
 import type { TypeScriptAstNodeObserverRegistryContract } from "src/parser/analysis/protocols";
 import { TypeScriptAstDispatchPhase } from "src/parser/analysis/protocols";
+import { TypeScriptNodeVerificationRequestPool } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_verification_request_pool";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptNodeVerificationRequest,
 	TypeScriptSourceVerificationRequest,
 } from "src/typescript_analysis_types";
 import type { CallableTypeScriptAstNodeObserver } from "src/typescript_runtime_types";
-import { TypeScriptNodeVerificationRequestPool } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/type_script_node_verification_request_pool";
 import type ts from "typescript";
 
 /** Responsibilities: _AST verifier dispatch_, _applicable verifier selection_. **/
@@ -98,7 +98,7 @@ export class ASTVerifier implements ASTVerifierContract {
 	public verify(node: ts.Node, context: RuleContextContract): void {
 		const candidates = this._verifiers[node.kind];
 		if (candidates !== undefined) {
-		let request_pool = this._request_pools.get(context);
+			let request_pool = this._request_pools.get(context);
 			if (request_pool === undefined) {
 				request_pool = new TypeScriptNodeVerificationRequestPool(node, context);
 				this._request_pools.set(context, request_pool);

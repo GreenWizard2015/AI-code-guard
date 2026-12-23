@@ -1,9 +1,9 @@
-import { AstClassNode } from "src/types";
 import { PYTHON_CALLABLE_TYPE_PREFIX } from "src/constants";
 import type { PythonRuleInput } from "src/linting/types";
-import type { AstCallableNode } from "src/types";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract } from "src/reporting_protocols";
+import type { AstClassNode } from "src/types";
+import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _callable annotation checks_, _field annotation checks_. **/
 export class PythonNestedGenericTypeRules {

@@ -1,3 +1,4 @@
+import { ImportedFactoryAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/imported_factory_analysis";
 import type {
 	ImportedHelperFactoryLookupRequest,
 	ImportedHelperLookupRequest,
@@ -9,9 +10,8 @@ import type {
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import { FoundCallbackValue as FoundProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import { FoundCallbackValue as MissingProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
-import { ImportedFactoryAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/imported_factory_analysis";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _imported helper factory lookup_, _factory instance recognition_. **/
 export class ImportedHelperFactoryAnalysis {
@@ -47,6 +47,31 @@ export class ImportedHelperFactoryAnalysis {
 		);
 	}
 
+	/** Responsibilities: _helper initializer alias traversal_. **/
+	private follow_helper_initializer(
+		initializer_lookup: ImportedHelperLookupRequest,
+		value: ts.Expression,
+	): ProcessAnalysisResultContract<ImportedHelperProcessSource> {
+		return this._typescript.syntax.identifier(value).visit(
+			(identifier) => this.follow_helper_alias(initializer_lookup, identifier.text),
+			() => new MissingProcessAnalysisResult(),
+		);
+	}
+
+	/** Responsibilities: _helper alias tracking_. **/
+	private follow_helper_alias(
+		alias_lookup: ImportedHelperLookupRequest,
+		alias_name: string,
+	): ProcessAnalysisResultContract<ImportedHelperProcessSource> {
+		const next_visited = new Set(alias_lookup.visited);
+		next_visited.add(alias_lookup.name);
+		return this.helper_source_for({
+			name: alias_name,
+			location: alias_lookup.location,
+			visited: next_visited,
+		});
+	}
+
 	/** Responsibilities: _factory analysis initialization_. **/
 	public constructor(
 		binding_lookup: ProcessValueAnalysisHostContract,
@@ -61,28 +86,19 @@ export class ImportedHelperFactoryAnalysis {
 
 	/** Responsibilities: _helper source lookup_. **/
 	public helper_source_for(
-		request: ImportedHelperLookupRequest,
+		lookup: ImportedHelperLookupRequest,
 	): ProcessAnalysisResultContract<ImportedHelperProcessSource> {
-		if (request.visited.has(request.name)) {
+		if (lookup.visited.has(lookup.name)) {
 			return new MissingProcessAnalysisResult();
 		}
-		const source = this._process_sources.get(request.name);
+		const source = this._process_sources.get(lookup.name);
 		if (source !== undefined) {
 			return new FoundProcessAnalysisResult(source);
 		}
-		const initializer = this._binding_lookup.variable_initializer(request.name, request.location, new Set());
+		const initializer = this._binding_lookup.variable_initializer(lookup.name, lookup.location, new Set());
 		return initializer.visit(
 			() => new MissingProcessAnalysisResult(),
-			(value) =>
-				this._typescript.syntax.identifier(value).visit((identifier) => {
-						const next_visited = new Set(request.visited);
-						next_visited.add(request.name);
-						return this.helper_source_for({
-							name: identifier.text,
-							location: request.location,
-							visited: next_visited,
-						});
-					}, () => new MissingProcessAnalysisResult()),
+			(value) => this.follow_helper_initializer(lookup, value),
 		);
 	}
 
@@ -91,7 +107,13 @@ export class ImportedHelperFactoryAnalysis {
 		request: ImportedHelperFactoryLookupRequest,
 	): ProcessAnalysisResultContract<ImportedHelperProcessSource> {
 		const factory_call = request.call.expression;
-		return this._typescript.expression_shape.property_access_expression(factory_call).visit((property_access) =>
-				this._typescript.syntax.identifier(property_access.expression).visit((owner) => this.factory_owner_source(request, property_access, owner), () => new MissingProcessAnalysisResult()), () => new MissingProcessAnalysisResult());
+		return this._typescript.expression_shape.property_access_expression(factory_call).visit(
+			(property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit(
+					(owner) => this.factory_owner_source(request, property_access, owner),
+					() => new MissingProcessAnalysisResult(),
+				),
+			() => new MissingProcessAnalysisResult(),
+		);
 	}
 }

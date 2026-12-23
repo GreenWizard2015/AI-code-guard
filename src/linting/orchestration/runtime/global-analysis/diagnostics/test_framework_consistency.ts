@@ -3,9 +3,9 @@ import { PythonTestFileDeclarations } from "src/linting/orchestration/runtime/gl
 import type { PythonTestFramework, TestFrameworkFile } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
+import { RuleParameters } from "src/rule_parameters";
 import type { LintProjectContextContract } from "src/shared_services_protocols";
 import { RuleParameterName } from "src/types";
-import { RuleParameters } from "src/rule_parameters";
 
 /** Responsibilities: _Python test frameworks classification_, _report framework inconsistencies_. **/
 export class TestFrameworkConsistency {

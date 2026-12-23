@@ -7,10 +7,10 @@ import type {
 } from "src/linting/orchestration/runtime/typescript/type_script_scanner_project_name_types";
 import type { TypeScriptScannerOptions } from "src/model_types";
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
-import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
 import type { ProjectNameMembershipContract, ProjectNameSetContract } from "src/source_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptModuleResolverContract } from "src/type_script_module_protocols";
 import type { NormalizedAstFile } from "src/types";
 import type { AstClassNode } from "src/types";
 import type { TypeScriptAstFileContract } from "src/typescript_runtime_protocols";

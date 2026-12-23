@@ -4,8 +4,6 @@ import type {
 	ProcessSignalContract,
 	SystemFailureClassificationContract,
 } from "src/analysis_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewAbandonedAgentCleanupContract,
 	ReviewAgentCatalogContract,
@@ -16,8 +14,10 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentProcessExecution } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { HookDecision, HookPayload } from "src/model_types";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentName } from "src/task_review_types";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import type { ReviewAgentExecutionResult } from "src/task_review_types";

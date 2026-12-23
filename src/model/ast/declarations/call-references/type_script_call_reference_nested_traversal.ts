@@ -2,10 +2,10 @@ import type {
 	TypeScriptCallReferenceExpressionAppenderContract,
 	TypeScriptCallReferenceNestedTraversalContract,
 } from "src/parser/types";
-import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptCallExpressionInspectorContract } from "src/typescript_analysis_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _nested expression traversal_, _invocation argument expansion_. **/
 export class TypeScriptCallReferenceNestedTraversal implements TypeScriptCallReferenceNestedTraversalContract {

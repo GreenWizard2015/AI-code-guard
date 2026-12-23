@@ -1,5 +1,3 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { describe, expect, jest, test } from "@jest/globals";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
 import { DocumentationExampleOutput } from "documentation_validation/sandbox/documentation_example_output";
@@ -10,7 +8,9 @@ import type {
 	DocumentationExampleExecutorContract,
 	DocumentationExampleLintContract,
 } from "documentation_validation/types";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { NodePathAdapter } from "src/node_path_adapter";
+import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter_fixture";
 import { PYTHON_SANDBOX_EXAMPLE } from "tests/documentation_validation/constants";
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
@@ -18,7 +18,11 @@ import { DocumentationExampleSandboxFixture } from "tests/documentation_validati
 
 describe("Python example import policy", () => {
 	test("validates the expanded Python documentation example", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -54,25 +58,19 @@ describe("Python example import policy", () => {
 			status: 0,
 			signal: null,
 		}));
-		const sandbox = sandbox_fixture.create(
-			python_runner,
-			new DocumentationExampleOutput(),
-			project_context_adapters,
-		);
+		const sandbox = sandbox_fixture.create(python_runner, new DocumentationExampleOutput(), project_context_adapters);
 		const lint_runner: DocumentationExampleLintContract = {
 			lint: () => [],
 			with_worker: async (operation) => await operation(),
 		};
-		const validation_runner = new CliDocumentationValidation(
-			{
-				root: fixture._root,
-				rule_ids: ["empty-error-handler"],
-				lint_runner,
-				executor: sandbox,
-				source_io: fixture._source_io,
-				path_adapter: new NodePathAdapter(),
-			},
-		);
+		const validation_runner = new CliDocumentationValidation({
+			root: fixture._root,
+			rule_ids: ["empty-error-handler"],
+			lint_runner,
+			executor: sandbox,
+			source_io: fixture._source_io,
+			path_adapter: new NodePathAdapter(),
+		});
 		const validation = validation_runner.validate([]);
 		const good_results = validation.results.filter(({ example }) => example.kind === "Good");
 		const python_input = python_runner.mock.calls.map((invocation) => String(invocation[2].input)).join("\n");
@@ -149,7 +147,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects Python network access before invoking the runtime", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -176,7 +178,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("allows unittest contracts without enabling discovery APIs", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -225,7 +231,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects submodule access through an allowed Python standard module", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -251,7 +261,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects literal Python dynamic imports outside example modules", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -279,7 +293,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("rejects Python file access before invoking the runtime", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),
@@ -305,7 +323,11 @@ describe("Python example import policy", () => {
 	});
 
 	test("allows normal Python dunder methods", () => {
-		const adapter_fixture = new ProjectContextAdapterFixture(new NodeCryptoAdapter(), new NodePathAdapter(), new TypeScriptAstAdapters());
+		const adapter_fixture = new ProjectContextAdapterFixture(
+			new NodeCryptoAdapter(),
+			new NodePathAdapter(),
+			new TypeScriptAstAdapters(),
+		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const sandbox_fixture = new DocumentationExampleSandboxFixture(
 			new TypeScriptExampleVmAdapter(),

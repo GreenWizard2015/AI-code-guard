@@ -13,9 +13,9 @@ import type {
 	ReviewAgentProcessContract,
 	ReviewAgentProcessExecution,
 	ReviewAgentProcessLifecycleContract,
+	ReviewAgentProcessOptions,
 	ReviewAgentProcessRegistrationContract,
 	ReviewAgentProcessRequest,
-	ReviewAgentProcessOptions,
 	ReviewAgentProcessSpawnerAdapterProtocol,
 	ReviewAgentProcessTerminatorContract,
 } from "src/core/support/task/review-agent/protocols";

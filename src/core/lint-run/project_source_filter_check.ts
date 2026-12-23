@@ -8,8 +8,8 @@ import type {
 	FilterCheckStateValue,
 	SourceFilterDiagnosticDifference,
 } from "src/lint_execution_types";
-import type { ViolationContract } from "src/reporting_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { ViolationContract } from "src/reporting_protocols";
 
 /** Responsibilities: _diagnostic difference analysis_, _source check state_. **/
 export class ProjectSourceFilterCheck implements FilterCheckStateContract {
@@ -66,14 +66,18 @@ export class ProjectSourceFilterCheck implements FilterCheckStateContract {
 
 	/** Responsibilities: _diagnostic comparison_. **/
 	private differences(): SourceFilterDiagnosticDifference[] {
-		const filtered_only = this.unmatched_diagnostics(this._filtered_violations, this._unfiltered_violations).map((violation) => ({
-			kind: FILTERED_ONLY_DIFFERENCE_KIND,
-			violation,
-		}));
-		const unfiltered_only = this.unmatched_diagnostics(this._unfiltered_violations, this._filtered_violations).map((violation) => ({
-			kind: UNFILTERED_ONLY_DIFFERENCE_KIND,
-			violation,
-		}));
+		const filtered_only = this.unmatched_diagnostics(this._filtered_violations, this._unfiltered_violations).map(
+			(violation) => ({
+				kind: FILTERED_ONLY_DIFFERENCE_KIND,
+				violation,
+			}),
+		);
+		const unfiltered_only = this.unmatched_diagnostics(this._unfiltered_violations, this._filtered_violations).map(
+			(violation) => ({
+				kind: UNFILTERED_ONLY_DIFFERENCE_KIND,
+				violation,
+			}),
+		);
 		return [...filtered_only, ...unfiltered_only];
 	}
 

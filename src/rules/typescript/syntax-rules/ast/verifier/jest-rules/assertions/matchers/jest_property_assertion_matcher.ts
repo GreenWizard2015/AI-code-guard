@@ -1,8 +1,8 @@
 import { JEST_DEFINED, JEST_PROPERTY } from "src/constants";
-import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { JestExpressionMatch } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/jest_expression_match";
 import type { JestExpressionMatchContract, JestMatcherAccessContract } from "src/testing_protocols";
+import type { TypeScriptAstExpressionAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 

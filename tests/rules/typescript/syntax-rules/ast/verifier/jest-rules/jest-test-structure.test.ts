@@ -1,9 +1,9 @@
 import { describe, expect, test } from "@jest/globals";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import type { ViolationContract } from "src/reporting_protocols";
 import { JestBindingIndex } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_binding_index";
 import { JestTestRules } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition";
-import { TypeScriptExpressionNames } from "src/parser/type_script_expression_names";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import { TestModuleResolver } from "tests/rules/typescript/syntax-rules/test-module-resolver";
 import ts from "typescript";

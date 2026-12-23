@@ -1,11 +1,14 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { FunctionPlacementRulesContract } from "src/contracts/protocols/lint_runtime_protocols";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
-import type {
-	FunctionPlacementRuleName, ModulePlacementContext, PlacementFunctionNode, } from "src/rules/architecture/types";
-import { RuleParameterName } from "src/types";
 import { RuleParameters } from "src/rule_parameters";
+import type {
+	FunctionPlacementRuleName,
+	ModulePlacementContext,
+	PlacementFunctionNode,
+} from "src/rules/architecture/types";
+import { RuleParameterName } from "src/types";
 
 /** Responsibilities: _free function placement_, _domain class placement_, _entry point function count_. **/
 export class FunctionPlacementRules implements FunctionPlacementRulesContract {
@@ -29,7 +32,9 @@ export class FunctionPlacementRules implements FunctionPlacementRulesContract {
 					file,
 					node.identity.start + 1,
 					new RuleParameters(
-						new Map<RuleParameterName, string>([[RuleParameterName.Extension, this._path_adapter.extname(file).slice(1)]]),
+						new Map<RuleParameterName, string>([
+							[RuleParameterName.Extension, this._path_adapter.extname(file).slice(1)],
+						]),
 					),
 				),
 			);

@@ -2,11 +2,10 @@ import { TypeScriptCreateRequireFactoryAliases } from "src/parser/analysis/modul
 import { TypeScriptCreateRequireLoaderAliasIndex } from "src/parser/analysis/module-resolution/require_aliases/type_script_create_require_loader_alias_index";
 import { TypeScriptCreateRequireImportCollector } from "src/parser/analysis/module-resolution/type_script_create_require_import_collector";
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
+import { TypeScriptIntegrationBindingPatternIndexer } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_binding_pattern_indexer";
+import { TypeScriptIntegrationImportDeclarationBindings } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_declaration_bindings";
 import type {
-	IntegrationBindingNamesRequest,
 	IntegrationImportBindings,
-	IntegrationImportClauseRequest,
-	IntegrationNamedBindingsRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type {
@@ -22,6 +21,7 @@ export class TypeScriptIntegrationImportBindings {
 	private readonly _source_file: ts.SourceFile;
 	private readonly _path_syntax: TestIntegrationPathSyntaxContract;
 	private readonly _specifier_collector: TypeScriptImportSpecifierCollector;
+	private readonly _import_declarations: TypeScriptIntegrationImportDeclarationBindings;
 	private readonly _factory_bindings: LoaderBindings;
 	private readonly _ast_adapters: TypeScriptAstAdapterDependencies;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
@@ -29,84 +29,24 @@ export class TypeScriptIntegrationImportBindings {
 	private readonly _specifier_sources: Map<string, CreateRequireSpecifierContract>;
 	private readonly _names: Map<string, string>;
 	private readonly _side_effects: string[];
-
-	/** Responsibilities: _ES import clause bindings_. **/
-	private append_import_clause(request: IntegrationImportClauseRequest): void {
-		const { clause, specifier } = request;
-		if (clause.isTypeOnly) {
-			return;
-		}
-		if (clause.name !== undefined) {
-			this._names.set(clause.name.text, specifier);
-		}
-		const named_bindings = clause.namedBindings;
-		if (named_bindings !== undefined) {
-			this.append_named_bindings({ bindings: named_bindings, specifier });
-		}
-	}
-
-	/** Responsibilities: _named import bindings_. **/
-	private append_named_bindings(request: IntegrationNamedBindingsRequest): void {
-		const { bindings, specifier } = request;
-		this._typescript.module_import.namespace_import(bindings).visit((namespace_import) => {
-				this._names.set(namespace_import.name.text, specifier);
-			}, () => this._typescript.module_import.named_imports(bindings).visit((named_imports) => {
-					for (const element of named_imports.elements) {
-						if (!element.isTypeOnly) {
-							this._names.set(element.name.text, specifier);
-						}
-					}
-				}, () => undefined));
-	}
-
-	/** Responsibilities: _object integration binding indexing_. **/
-	private object_binding_names(pattern: ts.ObjectBindingPattern, specifier: string): void {
-		for (const element of pattern.elements) {
-			this._typescript.declaration_structure.binding_element(element).visit(
-				(binding_element) => this.append_binding_names({ name: binding_element.name, specifier }),
-				() => undefined,
-			);
-		}
-	}
-
-	/** Responsibilities: _array integration binding indexing_. **/
-	private array_binding_names(pattern: ts.ArrayBindingPattern, specifier: string): void {
-		for (const element of pattern.elements) {
-			this._typescript.declaration_structure.binding_element(element).visit(
-				(binding_element) => this.append_binding_names({ name: binding_element.name, specifier }),
-				() => undefined,
-			);
-		}
-	}
-
-	/** Responsibilities: _nested integration binding indexing_. **/
-	private append_binding_names(request: IntegrationBindingNamesRequest): void {
-		const { name, specifier } = request;
-		this._typescript.syntax.identifier(name).visit(
-			(identifier) => {
-				this._names.set(identifier.text, specifier);
-			},
-			() =>
-				this._typescript.declaration_structure.object_binding_pattern(name).visit(
-				(pattern) => this.object_binding_names(pattern, specifier),
-					() =>
-						this._typescript.declaration_structure.array_binding_pattern(name).visit(
-							(pattern) => this.array_binding_names(pattern, specifier),
-							() => undefined,
-						),
-				),
-		);
-	}
+	private readonly _binding_patterns: TypeScriptIntegrationBindingPatternIndexer;
 
 	/** Responsibilities: _CommonJS initializer module resolution_. **/
 	private variable_specifier(initializer: ts.Expression): string {
-		return this._typescript.syntax.identifier(initializer).visit((identifier) => this._names.get(identifier.text) ?? "", () => this._typescript.expression_construction.call_expression(initializer).visit((call) => {
-					const create_require_specifier = this.create_require_collector().specifier(call);
-					if (create_require_specifier.length > 0) {
-						return create_require_specifier;
-					}
-					return this._specifier_collector.specifier(call);
-				}, () => ""));
+		return this._typescript.syntax.identifier(initializer).visit(
+			(identifier) => this._names.get(identifier.text) ?? "",
+			() =>
+				this._typescript.expression_construction.call_expression(initializer).visit(
+					(call) => {
+						const create_require_specifier = this.create_require_collector().specifier(call);
+						if (create_require_specifier.length > 0) {
+							return create_require_specifier;
+						}
+						return this._specifier_collector.specifier(call);
+					},
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _variable integration binding names_. **/
@@ -119,7 +59,7 @@ export class TypeScriptIntegrationImportBindings {
 		if (!this._path_syntax.integration_import_present([specifier])) {
 			return;
 		}
-		this.append_binding_names({ name: declaration.name, specifier });
+		this._binding_patterns.append({ name: declaration.name, specifier });
 	}
 
 	/** Responsibilities: _CommonJS import bindings_. **/
@@ -129,50 +69,18 @@ export class TypeScriptIntegrationImportBindings {
 		}
 	}
 
-	/** Responsibilities: _TypeScript import-equals binding_. **/
-	private append_import_equals(statement: ts.ImportEqualsDeclaration): void {
-		if (statement.isTypeOnly) {
-			return;
-		}
-		const specifier = this._specifier_collector.specifier(statement);
-		if (this._path_syntax.integration_import_present([specifier])) {
-			this._names.set(statement.name.text, specifier);
-		}
-	}
-
-	/** Responsibilities: _ES import binding_. **/
-	private append_es_import(statement: ts.ImportDeclaration): void {
-		this._typescript.syntax.string_literal(statement.moduleSpecifier).visit((module_specifier) => {
-				const specifier = module_specifier.text;
-				if (!this._path_syntax.integration_import_present([specifier])) {
-					return;
-				}
-				const clause = statement.importClause;
-				if (clause === undefined) {
-					this._side_effects.push(specifier);
-					return;
-				}
-				this.append_import_clause({ clause, specifier });
-			}, () => undefined);
-	}
-
 	/** Responsibilities: _integration import statement routing_. **/
 	private append_statement(statement: ts.Statement): void {
-		const is_import_equals = this._typescript.module_import.import_equals_declaration(statement).visit((import_equals) => {
-				this.append_import_equals(import_equals);
-				return true;
-			}, () => false);
-		if (is_import_equals) {
-			return;
-		}
-		const is_variable_statement = this._typescript.member_declaration.variable_statement(statement).visit((variable_statement) => {
-				this.append_variable_bindings(variable_statement);
-				return true;
-			}, () => false);
-		if (is_variable_statement) {
-			return;
-		}
-		this._typescript.module_import.import_declaration(statement).visit((import_declaration) => this.append_es_import(import_declaration), () => undefined);
+		this._typescript.module_import.import_equals_declaration(statement).visit(
+			(import_equals) => this._import_declarations.append_import_equals(import_equals),
+			() => this._typescript.member_declaration.variable_statement(statement).visit(
+				(variable_statement) => this.append_variable_bindings(variable_statement),
+				() => this._typescript.module_import.import_declaration(statement).visit(
+					(import_declaration) => this._import_declarations.append_es_import(import_declaration),
+					() => undefined,
+				),
+			),
+		);
 	}
 
 	/** Responsibilities: _initial binding collection_. **/
@@ -188,7 +96,10 @@ export class TypeScriptIntegrationImportBindings {
 		while (previous_size !== this._names.size) {
 			previous_size = this._names.size;
 			for (const statement of this._source_file.statements) {
-				this._typescript.member_declaration.variable_statement(statement).visit((variable_statement) => this.append_variable_bindings(variable_statement), () => undefined);
+				this._typescript.member_declaration.variable_statement(statement).visit(
+					(variable_statement) => this.append_variable_bindings(variable_statement),
+					() => undefined,
+				);
 			}
 		}
 	}
@@ -236,6 +147,14 @@ export class TypeScriptIntegrationImportBindings {
 		);
 		this._names = new Map<string, string>();
 		this._side_effects = [];
+		this._binding_patterns = new TypeScriptIntegrationBindingPatternIndexer(this._names, this._typescript);
+		this._import_declarations = new TypeScriptIntegrationImportDeclarationBindings(
+			path_syntax,
+			this._specifier_collector,
+			this._typescript,
+			this._names,
+			this._side_effects,
+		);
 	}
 
 	/** Responsibilities: _integration binding index_. **/

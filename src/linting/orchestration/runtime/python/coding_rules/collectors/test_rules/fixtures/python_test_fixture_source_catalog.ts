@@ -1,7 +1,10 @@
-import { NormalizedAstFile } from "src/types";
 import { PYTHON_CONFTEST_FILE_NAME } from "src/constants";
 import type {
-	PythonTestFixtureDecoratorMetadataContract, PythonTestFixtureScope, PythonTestFixtureScopesRequest, } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
+	PythonTestFixtureDecoratorMetadataContract,
+	PythonTestFixtureScope,
+	PythonTestFixtureScopesRequest,
+} from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_scope_types";
+import type { NormalizedAstFile } from "src/types";
 import type { AstCallableNode } from "src/types";
 
 /** Responsibilities: _fixture source lookup_, _fixture name indexing_. **/

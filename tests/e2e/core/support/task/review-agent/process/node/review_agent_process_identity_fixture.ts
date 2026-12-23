@@ -10,7 +10,7 @@ import {
 	REVIEW_RUN_LOCK_DIRECTORY,
 } from "src/core/support/task/review-agent/constants";
 import type { ReviewAgentProcessExecution } from "src/core/support/task/review-agent/protocols";
-import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
 import { ReviewAgentProcessTestDriver } from "tests/e2e/core/review-agent/review-agent-process-test-driver";
 

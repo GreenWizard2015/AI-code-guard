@@ -1,9 +1,9 @@
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
-import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
 import { TaskWorkspace } from "src/core/task_workspace";
+import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { TaskPublicationFaultIO } from "tests/bridge/ts/core/support/task-publication-fault-io";
 import { TaskPublicationFaultScenario } from "tests/bridge/ts/core/support/task-publication-fault-scenario";

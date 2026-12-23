@@ -1,10 +1,10 @@
-import { NormalizedAstFile } from "src/types";
 import { dirname, join, resolve } from "node:path";
 import { AstDiskCache } from "src/core/cache/ast-disk-cache/ast_disk_cache";
-import type { AstLanguage } from "src/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
+import type { NormalizedAstFile } from "src/types";
+import type { AstLanguage } from "src/types";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ANALYZER_FILES_V1 } from "tests/bridge/ts/core/constants";
 
@@ -28,7 +28,13 @@ export class AstDiskCacheFixture {
 	}
 
 	/** Responsibilities: _virtual analyzer project construction_. **/
-	public constructor(file_io: InMemoryFileIO, crypto_adapter: NodeCryptoAdapterProtocol, path_adapter: NodePathAdapterProtocol, unique_token_adapter: NodeUniqueTokenAdapterProtocol, project_name = "ast-cache") {
+	public constructor(
+		file_io: InMemoryFileIO,
+		crypto_adapter: NodeCryptoAdapterProtocol,
+		path_adapter: NodePathAdapterProtocol,
+		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+		project_name = "ast-cache",
+	) {
 		const root = resolve("/virtual", project_name);
 		this._root = root;
 		this._analyzer_root = join(root, "analyzer");

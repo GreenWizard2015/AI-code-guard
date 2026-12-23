@@ -22,7 +22,10 @@ describe("GlobalAnalysisCache temporary cleanup", () => {
 		fixture._file_io.file(abandoned_temporary).write_text("abandoned temporary record");
 
 		const result = cache.cached_violations();
-		expect({ available: result.available, abandoned_exists: fixture._file_io.file(abandoned_temporary).path_exists() }).toEqual({
+		expect({
+			available: result.available,
+			abandoned_exists: fixture._file_io.file(abandoned_temporary).path_exists(),
+		}).toEqual({
 			available: false,
 			abandoned_exists: false,
 		});

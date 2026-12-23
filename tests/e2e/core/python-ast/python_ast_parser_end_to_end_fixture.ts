@@ -1,12 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
-import { PythonAstData } from "src/core/python-ast/python_ast_data";
-import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
+import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
+import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import type { PythonAstBridgeOptions, PythonBatchAstOptions } from "src/core/python-ast/types";
-import type { NormalizedAstFile } from "src/types";
 import { LintStageTimer } from "src/lint_stage_timer";
+import { NodePathAdapter } from "src/node_path_adapter";
+import type { NormalizedAstFile } from "src/types";
 import { PROJECT_ROOT } from "tests/core/constants";
 
 /** Responsibilities: _Python parser process integration_, _Python AST test context_. **/

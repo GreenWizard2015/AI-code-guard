@@ -71,10 +71,7 @@ describe("cached Python class metadata", () => {
 			path_adapter: scanner_path_adapter,
 		});
 		scanner.lint_python_file(input, new LintStageTimer());
-		scanner.lint_python_file(
-			{ ...input, project_protocol_names: new Set<string>() },
-			new LintStageTimer(),
-		);
+		scanner.lint_python_file({ ...input, project_protocol_names: new Set<string>() }, new LintStageTimer());
 
 		expect(cached_ast.source.classes.map(({ structure }) => structure.interfaces)).toEqual([[]]);
 	});

@@ -4,10 +4,10 @@ import { TypeScriptExpressionOperators } from "src/rules/typescript/syntax-rules
 import type { TypeScriptExpressionTypeRegistrationsContract } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/protocols";
 import { TypeScriptOverloadRules } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_overload_rules";
 import { TypeScriptBooleanIdentityAnalysis } from "src/rules/typescript/syntax-rules/expressions/boolean/type_script_boolean_identity_analysis";
-import { TypeScriptOperatorPrecedence } from "src/rules/typescript/syntax-rules/expressions/type_script_operator_precedence";
 import { TypeScriptExpressionContainers } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_containers";
 import { TypeScriptExpressionDeclarationRules } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_declaration_rules";
 import { TypeScriptExpressionOperatorContainment } from "src/rules/typescript/syntax-rules/expressions/type_script_expression_operator_containment";
+import { TypeScriptOperatorPrecedence } from "src/rules/typescript/syntax-rules/expressions/type_script_operator_precedence";
 import { TypeScriptTypeRules } from "src/rules/typescript/syntax-rules/types/type_script_type_rules";
 import type {
 	TypeScriptTypeRuleAliasOptions,
@@ -140,4 +140,3 @@ export class TypeScriptExpressionTypeRegistrations implements TypeScriptExpressi
 		this.register_expression_types(type_rules);
 	}
 }
-	

@@ -1,5 +1,5 @@
-import type { FiniteVariantMembers } from "src/rules/typescript/syntax-rules/types/types";
 import type { FiniteVariantFallbackOptions } from "src/rules/typescript/syntax-rules/types/finite_variants/types";
+import type { FiniteVariantMembers } from "src/rules/typescript/syntax-rules/types/types";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
@@ -16,18 +16,29 @@ export class FiniteVariantSwitchFallbackAnalysis {
 
 	/** Responsibilities: _tagged target classification_. **/
 	private tagged_target(target_expression: ts.Expression): boolean {
-		return this._typescript.expression_shape.object_literal_expression(target_expression).visit((object_literal) => {
+		return this._typescript.expression_shape.object_literal_expression(target_expression).visit(
+			(object_literal) => {
 				for (const property of object_literal.properties) {
-					const matches_discriminant = this._typescript.expression_shape.property_assignment(property).visit((assignment) =>
-							assignment.name.getText().replaceAll(/["']/gu, "") === this._discriminant, () => false,);
+					const matches_discriminant = this._typescript.expression_shape.property_assignment(property).visit(
+						(assignment) => assignment.name.getText().replaceAll(/["']/gu, "") === this._discriminant,
+						() => false,
+					);
 					if (!matches_discriminant) {
 						continue;
 					}
-					return this._typescript.expression_shape.property_assignment(property).visit((assignment) =>
-							this._typescript.syntax.string_literal(assignment.initializer).visit((string_literal) => this._target_members.has(string_literal.text), () => false,), () => false,);
+					return this._typescript.expression_shape.property_assignment(property).visit(
+						(assignment) =>
+							this._typescript.syntax.string_literal(assignment.initializer).visit(
+								(string_literal) => this._target_members.has(string_literal.text),
+								() => false,
+							),
+						() => false,
+					);
 				}
 				return false;
-			}, () => false,);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _fallback return expression classification_. **/
@@ -35,16 +46,20 @@ export class FiniteVariantSwitchFallbackAnalysis {
 		if (this._discriminant.length > 0) {
 			return this.tagged_target(fallback_value);
 		}
-		return this._typescript.syntax.string_literal(fallback_value).visit((literal) => this._target_members.has(literal.text), () => this.target_member_access(fallback_value),);
+		return this._typescript.syntax.string_literal(fallback_value).visit(
+			(literal) => this._target_members.has(literal.text),
+			() => this.target_member_access(fallback_value),
+		);
 	}
 
 	/** Responsibilities: _target member access classification_. **/
 	private target_member_access(member_access: ts.Expression): boolean {
-		return this._typescript.expression_shape.property_access_expression(member_access).visit((property_access) =>
-			this._typescript.syntax.identifier(property_access.expression).visit(
-				(identifier) => identifier.text === this._target_name && this._target_members.has(property_access.name.text),
-				() => false,
-			),
+		return this._typescript.expression_shape.property_access_expression(member_access).visit(
+			(property_access) =>
+				this._typescript.syntax.identifier(property_access.expression).visit(
+					(identifier) => identifier.text === this._target_name && this._target_members.has(property_access.name.text),
+					() => false,
+				),
 			() => false,
 		);
 	}
@@ -55,10 +70,13 @@ export class FiniteVariantSwitchFallbackAnalysis {
 			return false;
 		}
 		for (const statement of node.statements) {
-			return this._typescript.statement.return_statement(statement).visit((return_statement) => {
-				const value = return_statement.expression;
-				return value !== undefined && this.target_variant(value);
-			}, () => false);
+			return this._typescript.statement.return_statement(statement).visit(
+				(return_statement) => {
+					const value = return_statement.expression;
+					return value !== undefined && this.target_variant(value);
+				},
+				() => false,
+			);
 		}
 		return false;
 	}
@@ -69,39 +87,57 @@ export class FiniteVariantSwitchFallbackAnalysis {
 			return false;
 		}
 		for (const statement of node.statements) {
-			return this._typescript.statement.return_statement(statement).visit((return_statement) => {
-				const value = return_statement.expression;
-				if (value === undefined) {
-					return false;
-				}
-				return this._typescript.syntax.identifier(value).visit((identifier) => identifier.text === this._source_name, () => false);
-			}, () => false);
+			return this._typescript.statement.return_statement(statement).visit(
+				(return_statement) => {
+					const value = return_statement.expression;
+					if (value === undefined) {
+						return false;
+					}
+					return this._typescript.syntax.identifier(value).visit(
+						(identifier) => identifier.text === this._source_name,
+						() => false,
+					);
+				},
+				() => false,
+			);
 		}
 		return false;
 	}
 
 	/** Responsibilities: _switch case variant identity_. **/
 	private case_member(node: ts.CaseClause): string {
-		return this._typescript.syntax.string_literal(node.expression).visit((literal) => literal.text, () =>
-				this._typescript.expression_shape.property_access_expression(node.expression).visit((property_access) =>
-						this._typescript.syntax.identifier(property_access.expression).visit((identifier) => {
+		return this._typescript.syntax.string_literal(node.expression).visit(
+			(literal) => literal.text,
+			() =>
+				this._typescript.expression_shape.property_access_expression(node.expression).visit(
+					(property_access) =>
+						this._typescript.syntax.identifier(property_access.expression).visit(
+							(identifier) => {
 								if (identifier.text === this._source_type) {
 									return property_access.name.text;
 								}
 								return "";
-							}, () => ""), () => ""),);
+							},
+							() => "",
+						),
+					() => "",
+				),
+		);
 	}
 
 	/** Responsibilities: _unhandled source variant lookup_. **/
 	private mapped_source_variants(): FiniteVariantMembers {
 		const mapped: FiniteVariantMembers = new Set();
 		for (const clause of this._node.caseBlock.clauses) {
-			this._typescript.statement.case_clause(clause).visit((case_clause) => {
+			this._typescript.statement.case_clause(clause).visit(
+				(case_clause) => {
 					const member = this.case_member(case_clause);
 					if (this._source_members.has(member)) {
 						mapped.add(member);
 					}
-				}, () => undefined,);
+				},
+				() => undefined,
+			);
 		}
 		return mapped;
 	}
@@ -142,12 +178,15 @@ export class FiniteVariantSwitchFallbackAnalysis {
 	/** Responsibilities: _lossy fallback selection_. **/
 	public fallback_maps_variant(): boolean {
 		for (const clause of this._node.caseBlock.clauses) {
-			const fallback_matches = this._typescript.statement.default_clause(clause).visit((default_clause) => {
+			const fallback_matches = this._typescript.statement.default_clause(clause).visit(
+				(default_clause) => {
 					if (this.preserves_source(default_clause)) {
 						return false;
 					}
 					return this.fallback_targets_variant(default_clause);
-				}, () => undefined,);
+				},
+				() => undefined,
+			);
 			if (fallback_matches !== undefined) {
 				return fallback_matches;
 			}

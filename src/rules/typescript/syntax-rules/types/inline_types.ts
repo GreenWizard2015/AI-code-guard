@@ -36,8 +36,14 @@ export class InlineTypes implements ASTSourceRuleContract {
 
 	/** Responsibilities: _inline type field count_. **/
 	private field_count(declaration: ts.Node): number {
-		const interface_declaration = this._typescript.callable_declaration.interface_declaration(declaration).visit(() => true, () => false);
-		const type_alias = this._typescript.member_declaration.type_alias_declaration(declaration).visit(() => true, () => false);
+		const interface_declaration = this._typescript.callable_declaration.interface_declaration(declaration).visit(
+			() => true,
+			() => false,
+		);
+		const type_alias = this._typescript.member_declaration.type_alias_declaration(declaration).visit(
+			() => true,
+			() => false,
+		);
 		if (!interface_declaration && !type_alias) {
 			return 0;
 		}
@@ -45,22 +51,27 @@ export class InlineTypes implements ASTSourceRuleContract {
 			return 0;
 		}
 		return this._shape_classifier.type_members(declaration).filter((member) =>
-			this._typescript.member_declaration.property_signature(member).visit(() => true, () => false),
+			this._typescript.member_declaration.property_signature(member).visit(
+				() => true,
+				() => false,
+			),
 		).length;
 	}
 
 	/** Responsibilities: _inline violation classification_. **/
 	private violation_flags(source_node: ts.Node, stage_timer: LintStageTimerContract): InlineViolationFlags {
 		const object = stage_timer.measure(`rule.${this._object_rule_id}`, () => this.object_violation(source_node));
-		const union = stage_timer.measure(
-			`rule.${this._union_rule_id}`,
-			() =>
-				this._typescript.syntax.union_type_node(source_node).visit((union_node) => this._shape_classifier.inline_union(union_node), () => false),
+		const union = stage_timer.measure(`rule.${this._union_rule_id}`, () =>
+			this._typescript.syntax.union_type_node(source_node).visit(
+				(union_node) => this._shape_classifier.inline_union(union_node),
+				() => false,
+			),
 		);
-		const generic = stage_timer.measure(
-			`rule.${this._generic_rule_id}`,
-			() =>
-				this._typescript.syntax.type_literal_node(source_node).visit((type_literal) => this._shape_classifier.generic_type_node(type_literal), () => false),
+		const generic = stage_timer.measure(`rule.${this._generic_rule_id}`, () =>
+			this._typescript.syntax.type_literal_node(source_node).visit(
+				(type_literal) => this._shape_classifier.generic_type_node(type_literal),
+				() => false,
+			),
 		);
 		const field_count = stage_timer.measure(`rule.${this._field_count_id}`, () => this.field_count(source_node));
 		return {

@@ -23,7 +23,8 @@ describe("coding-lint TypeScript type guard rules", () => {
 		const violations = test_fixture.with_lint_request(
 			lint_configuration,
 			files,
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode).report.violations,
+			(production_lint_configuration, options, mode) =>
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 
 		expect({
@@ -56,23 +57,23 @@ describe("coding-lint TypeScript type guard rules", () => {
 					"interface TypeScriptModuleAdapterProtocol {",
 					"  isCallExpression(node: ts.Node): node is ts.CallExpression;",
 					"}",
-				"class TypeScriptModuleAdapter implements TypeScriptModuleAdapterProtocol {",
-				"  public isCallExpression(node: ts.Node): node is ts.CallExpression {",
-				"    return ts.isCallExpression(node);",
-				"  }",
-				"}",
+					"class TypeScriptModuleAdapter implements TypeScriptModuleAdapterProtocol {",
+					"  public isCallExpression(node: ts.Node): node is ts.CallExpression {",
+					"    return ts.isCallExpression(node);",
+					"  }",
+					"}",
 				].join("\n"),
 				"grouped-module-adapter.ts": [
 					'import type ts from "typescript";',
 					"interface TypeScriptModuleExpressionShapeAdapterProtocol {",
 					"  isIdentifier(node: ts.Node): node is ts.Identifier;",
-				"}",
+					"}",
 				].join("\n"),
 				"grouped-ast-adapter.ts": [
 					'import type ts from "typescript";',
 					"interface TypeScriptAstTypeNodeAdapterProtocol {",
 					"  is_type_node(node: ts.Node): node is ts.TypeNode;",
-				"}",
+					"}",
 				].join("\n"),
 				"module-binding-adapter.ts": [
 					'import type ts from "typescript";',
@@ -93,7 +94,7 @@ describe("coding-lint TypeScript type guard rules", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				production_lint_configuration.lint_report(options, mode).report.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		const adapter_guards = violations.filter(
 			(violation) => violation.file() === "typescript-adapter.ts" && violation.rule_id() === "typescript-type-guard",
@@ -102,9 +103,11 @@ describe("coding-lint TypeScript type guard rules", () => {
 			(violation) =>
 				violation.file() === "typescript-adapter-implementation.ts" && violation.rule_id() === "typescript-type-guard",
 		).length;
-		const grouped_adapter_guards = violations.filter((violation) =>
-			["grouped-module-adapter.ts", "grouped-ast-adapter.ts", "module-binding-adapter.ts"].includes(violation.file()) &&
-			violation.rule_id() === "typescript-type-guard",
+		const grouped_adapter_guards = violations.filter(
+			(violation) =>
+				["grouped-module-adapter.ts", "grouped-ast-adapter.ts", "module-binding-adapter.ts"].includes(
+					violation.file(),
+				) && violation.rule_id() === "typescript-type-guard",
 		).length;
 		const project_guards = violations.filter(
 			(violation) => violation.file() === "project-adapter.ts" && violation.rule_id() === "typescript-type-guard",
@@ -113,7 +116,8 @@ describe("coding-lint TypeScript type guard rules", () => {
 			(violation) => violation.file() === "lookalike.ts" && violation.rule_id() === "typescript-type-guard",
 		).length;
 		const same_name_wrong_target_guards = violations.filter(
-			(violation) => violation.file() === "same-name-wrong-target.ts" && violation.rule_id() === "typescript-type-guard",
+			(violation) =>
+				violation.file() === "same-name-wrong-target.ts" && violation.rule_id() === "typescript-type-guard",
 		).length;
 		expect({
 			adapter_guards,
@@ -136,8 +140,16 @@ describe("coding-lint TypeScript type guard rules", () => {
 		{ method_name: "is_array_literal", api_name: "isArrayLiteralExpression", type_name: "ArrayLiteralExpression" },
 		{ method_name: "is_element_access", api_name: "isElementAccessExpression", type_name: "ElementAccessExpression" },
 		{ method_name: "is_object_literal", api_name: "isObjectLiteralExpression", type_name: "ObjectLiteralExpression" },
-		{ method_name: "is_property_access", api_name: "isPropertyAccessExpression", type_name: "PropertyAccessExpression" },
-		{ method_name: "is_shorthand_assignment", api_name: "isShorthandPropertyAssignment", type_name: "ShorthandPropertyAssignment" },
+		{
+			method_name: "is_property_access",
+			api_name: "isPropertyAccessExpression",
+			type_name: "PropertyAccessExpression",
+		},
+		{
+			method_name: "is_shorthand_assignment",
+			api_name: "isShorthandPropertyAssignment",
+			type_name: "ShorthandPropertyAssignment",
+		},
 		{ method_name: "is_non_null", api_name: "isNonNullExpression", type_name: "NonNullExpression" },
 		{ method_name: "is_postfix_unary", api_name: "isPostfixUnaryExpression", type_name: "PostfixUnaryExpression" },
 		{ method_name: "is_prefix_unary", api_name: "isPrefixUnaryExpression", type_name: "PrefixUnaryExpression" },
@@ -145,20 +157,25 @@ describe("coding-lint TypeScript type guard rules", () => {
 		{ method_name: "is_type_of", api_name: "isTypeOfExpression", type_name: "TypeOfExpression" },
 		{ method_name: "is_for_in", api_name: "isForInStatement", type_name: "ForInStatement" },
 		{ method_name: "is_for_of", api_name: "isForOfStatement", type_name: "ForOfStatement" },
-	])("keeps project protocol guards visible for direct adapter delegate aliases $method_name", ({ method_name, api_name, type_name }) => {
-		const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
-		const lint_configuration: LintRunConfiguration = test_fixture.lint_configuration();
-		const source = [
-			'import ts from "typescript";',
-			`interface SyntaxNodeAdapterProtocol { ${method_name}(node: ts.Node): node is ts.${type_name}; }`,
-			`class SyntaxNodeAdapter implements SyntaxNodeAdapterProtocol { ${method_name}(node: ts.Node): node is ts.${type_name} { return ts.${api_name}(node); } }`,
-		].join("\n");
-		const violations = test_fixture.with_lint_request(
-			lint_configuration,
-			{ "adapter.ts": source },
-			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode).report.violations,
-		);
+	])(
+		"keeps project protocol guards visible for direct adapter delegate aliases $method_name",
+		({ method_name, api_name, type_name }) => {
+			const test_fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+			const lint_configuration: LintRunConfiguration = test_fixture.lint_configuration();
+			const source = [
+				'import ts from "typescript";',
+				`interface SyntaxNodeAdapterProtocol { ${method_name}(node: ts.Node): node is ts.${type_name}; }`,
+				`class SyntaxNodeAdapter implements SyntaxNodeAdapterProtocol { ${method_name}(node: ts.Node): node is ts.${type_name} { return ts.${api_name}(node); } }`,
+			].join("\n");
+			const violations = test_fixture.with_lint_request(
+				lint_configuration,
+				{ "adapter.ts": source },
+				(production_lint_configuration, options, mode) =>
+					LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report
+						.violations,
+			);
 
-		expect(violations.filter((item) => item.rule_id() === "typescript-type-guard")).toHaveLength(1);
-	});
+			expect(violations.filter((item) => item.rule_id() === "typescript-type-guard")).toHaveLength(1);
+		},
+	);
 });

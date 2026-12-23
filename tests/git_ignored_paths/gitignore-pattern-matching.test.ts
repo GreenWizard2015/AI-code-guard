@@ -1,9 +1,9 @@
 import { join, relative } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { GitIgnoredPaths } from "src/git_ignored_paths";
-import { NodePlatformAdapter } from "src/node_platform_adapter";
-import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
+import { NodePathAdapter } from "src/node_path_adapter";
+import { NodePlatformAdapter } from "src/node_platform_adapter";
 
 describe("gitignore parser", () => {
 	test("supports globs, directory patterns, and negations", () => {
@@ -81,10 +81,7 @@ describe("gitignore parser", () => {
 
 	test("treats a slashless root-anchored pattern as a directory exclusion", () => {
 		const root = "/virtual/gitignore-anchored-slashless";
-		const io = new InMemoryProjectSourceIO(
-			new Map([[join(root, ".gitignore"), "/build\n"]]),
-			new NodePathAdapter(),
-		);
+		const io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), "/build\n"]]), new NodePathAdapter());
 		const candidate = join(root, "build/generated.ts");
 		const ignored_paths = new GitIgnoredPaths(root, io, new NodePathAdapter(), new NodePlatformAdapter());
 		const visible_files = ignored_paths.filter([candidate]);
@@ -107,10 +104,7 @@ describe("gitignore parser", () => {
 
 	test("treats dot-prefixed names beginning with two dots as project paths", () => {
 		const root = "/virtual/gitignore-dot-prefix";
-		const io = new InMemoryProjectSourceIO(
-			new Map([[join(root, ".gitignore"), "*.ts\n"]]),
-			new NodePathAdapter(),
-		);
+		const io = new InMemoryProjectSourceIO(new Map([[join(root, ".gitignore"), "*.ts\n"]]), new NodePathAdapter());
 		const candidate = join(root, "..generated.ts");
 		const ignored_paths = new GitIgnoredPaths(root, io, new NodePathAdapter(), new NodePlatformAdapter());
 		const visible_files = ignored_paths.filter([candidate]);

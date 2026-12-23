@@ -1,6 +1,6 @@
 import { ERROR_CLASS_NAMES } from "src/constants";
-import type { AstClassNode } from "src/types";
 import type { ClassNodeContract } from "src/runtime_protocols";
+import type { AstClassNode } from "src/types";
 
 /** Responsibilities: _class inheritance classification_, _class metric normalization_. **/
 export class ClassNode implements ClassNodeContract {

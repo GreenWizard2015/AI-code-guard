@@ -5,6 +5,7 @@ import type {
 	TypeScriptFactoryObjectBindingResolutionOptions,
 	TypeScriptFactoryObjectBindingSourcesContract,
 } from "src/contracts/protocols/lint_runtime_protocols";
+import type { FactoryBindingSource } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
@@ -23,23 +24,34 @@ export class TypeScriptFactoryObjectBindingResolution implements TypeScriptFacto
 	/** Responsibilities: _direct binding source_. **/
 	private direct_binding_source(): string {
 		for (const element of this._binding.elements) {
-			const is_binding_element = this._typescript.declaration_structure.binding_element(element).visit(() => true, () => false);
-			if (!is_binding_element) {
-				continue;
+			const resolution = this.direct_element_source(element);
+			if (resolution.matched) {
+				return resolution.source;
 			}
-			const name_match = this._typescript.syntax.identifier(element.name).visit(
-				(name) => ({ matched: true, source_name: name.text }),
-				() => ({ matched: false, source_name: "" }),
-			);
-			if (!name_match.matched || name_match.source_name !== this._name) {
-				continue;
-			}
-			return this._object_binding_sources.property_source({
-				initializer: this._initializer,
-				property_name: this._expression_names.static_binding_name(element),
-			});
 		}
 		return "";
+	}
+
+	/** Responsibilities: _direct binding element source_. **/
+	private direct_element_source(element: ts.Node): FactoryBindingSource {
+		return this._typescript.declaration_structure.binding_element(element).visit(
+			(binding) =>
+				this._typescript.syntax.identifier(binding.name).visit(
+					(name) => {
+						if (name.text !== this._name) {
+							return { matched: false, source: "" };
+						}
+						const property_name = this._expression_names.static_binding_name(binding);
+						const source = this._object_binding_sources.property_source({
+							initializer: this._initializer,
+							property_name,
+						});
+						return { matched: true, source };
+					},
+					() => ({ matched: false, source: "" }),
+				),
+			() => ({ matched: false, source: "" }),
+		);
 	}
 
 	/** Responsibilities: _nested object binding source_. **/
@@ -58,6 +70,22 @@ export class TypeScriptFactoryObjectBindingResolution implements TypeScriptFacto
 			});
 			result = resolution.resolve();
 		});
+		return result;
+	}
+
+	/** Responsibilities: _nested binding element source_. **/
+	private nested_element_source(element: ts.Node): FactoryBindingSource {
+		let result: FactoryBindingSource = { matched: false, source: "" };
+		this._typescript.declaration_structure.binding_element(element).visit(
+			(binding) =>
+				this._typescript.syntax.identifier(binding.name).visit(
+					() => undefined,
+					() => {
+						result = { matched: true, source: this.nested_binding_source(binding) };
+					},
+				),
+			() => undefined,
+		);
 		return result;
 	}
 
@@ -82,12 +110,13 @@ export class TypeScriptFactoryObjectBindingResolution implements TypeScriptFacto
 				(binding) => {
 					result = this.nested_object_source(value, binding);
 				},
-				() => this._typescript.declaration_structure.array_binding_pattern(element.name).visit(
-					(binding) => {
-						result = this._array_source(binding, value, this._name);
-					},
-					() => undefined,
-				),
+				() =>
+					this._typescript.declaration_structure.array_binding_pattern(element.name).visit(
+						(binding) => {
+							result = this._array_source(binding, value, this._name);
+						},
+						() => undefined,
+					),
 			);
 		});
 		return result;
@@ -100,15 +129,10 @@ export class TypeScriptFactoryObjectBindingResolution implements TypeScriptFacto
 			return direct;
 		}
 		for (const element of this._binding.elements) {
-			const is_binding_element = this._typescript.declaration_structure.binding_element(element).visit(() => true, () => false);
-			if (!is_binding_element) {
-				continue;
+			const resolution = this.nested_element_source(element);
+			if (resolution.matched) {
+				return resolution.source;
 			}
-			const is_identifier = this._typescript.syntax.identifier(element.name).visit(() => true, () => false);
-			if (is_identifier) {
-				continue;
-			}
-			return this.nested_binding_source(element);
 		}
 		return "";
 	}

@@ -1,9 +1,7 @@
-import type {
-	TypeScriptAstDeclarationAdapterDependencies,
-} from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptModuleDeclarationStatement } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
 import { FoundCallbackValue } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import type { CallbackValueStateContract } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_test_callback_types";
-import type { TypeScriptModuleDeclarationStatement } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
+import type { TypeScriptAstDeclarationAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _variable declaration statement lookup_, _module scope classification_. **/

@@ -68,10 +68,10 @@ export class TypeScriptArithmeticPrecedence {
 				if (!is_arithmetic) {
 					return false;
 				}
-			if (this.parent_group(binary)) {
-				return false;
-			}
-			return this.arithmetic_operators(binary).size > 1;
+				if (this.parent_group(binary)) {
+					return false;
+				}
+				return this.arithmetic_operators(binary).size > 1;
 			},
 			() => false,
 		);

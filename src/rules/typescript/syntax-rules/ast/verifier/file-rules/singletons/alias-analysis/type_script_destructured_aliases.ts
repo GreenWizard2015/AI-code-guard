@@ -58,13 +58,16 @@ export class TypeScriptDestructuredAliases implements TypeScriptDestructuredAlia
 
 	/** Responsibilities: _assigned object property target_. **/
 	private assigned_target(property: ts.ObjectLiteralElementLike): string {
-		return this._typescript.expression_shape.property_assignment(property).visit((assignment) => {
-			const value = this._expression_names.unwrap_transparent_expression(assignment.initializer);
-			return this._typescript.syntax.identifier(value).visit(
-				(identifier) => identifier.text,
-				() => this._namespace_aliases.target(value),
-			);
-		}, () => "");
+		return this._typescript.expression_shape.property_assignment(property).visit(
+			(assignment) => {
+				const value = this._expression_names.unwrap_transparent_expression(assignment.initializer);
+				return this._typescript.syntax.identifier(value).visit(
+					(identifier) => identifier.text,
+					() => this._namespace_aliases.target(value),
+				);
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _resolution object property target_. **/
@@ -84,7 +87,8 @@ export class TypeScriptDestructuredAliases implements TypeScriptDestructuredAlia
 
 	/** Responsibilities: _collection object alias binding_. **/
 	private append_object_alias(element: ts.BindingElement, target: string): boolean {
-		return this._typescript.syntax.identifier(element.name).visit((name) => {
+		return this._typescript.syntax.identifier(element.name).visit(
+			(name) => {
 				let resolved_target = target;
 				if (resolved_target === "" && element.initializer !== undefined) {
 					const value = this._expression_names.unwrap_transparent_expression(element.initializer);
@@ -94,7 +98,9 @@ export class TypeScriptDestructuredAliases implements TypeScriptDestructuredAlia
 					);
 				}
 				return this.append_name_alias(name.text, resolved_target);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _collection object binding aliases_. **/
@@ -122,34 +128,47 @@ export class TypeScriptDestructuredAliases implements TypeScriptDestructuredAlia
 	/** Responsibilities: _collection object source aliases_. **/
 	private append_object_source(initializer: ts.Expression, elements: readonly ts.BindingElement[]): boolean {
 		const source_expression = this._expression_names.unwrap_transparent_expression(initializer);
-		return this._typescript.syntax.identifier(source_expression).visit((identifier) => {
+		return this._typescript.syntax.identifier(source_expression).visit(
+			(identifier) => {
 				const source = this._object_sources.get(identifier.text);
 				if (source === undefined) {
 					return false;
 				}
 				return this.append_object_elements(source, elements);
-			}, () =>
-				this._typescript.expression_shape.object_literal_expression(source_expression).visit((object_literal) => this.append_object_elements(object_literal, elements), () => false));
+			},
+			() =>
+				this._typescript.expression_shape.object_literal_expression(source_expression).visit(
+					(object_literal) => this.append_object_elements(object_literal, elements),
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _collection object source registration_. **/
 	private register_object_source(declaration: ts.VariableDeclaration): void {
-		this._typescript.syntax.identifier(declaration.name).visit((name) => {
-			if (declaration.initializer === undefined) {
-				return;
-			}
-			const source_expression = this._expression_names.unwrap_transparent_expression(declaration.initializer);
-			this._typescript.syntax.identifier(source_expression).visit((identifier) => {
-				const source = this._object_sources.get(identifier.text);
-				if (source === undefined) {
-					return undefined;
+		this._typescript.syntax.identifier(declaration.name).visit(
+			(name) => {
+				if (declaration.initializer === undefined) {
+					return;
 				}
-				return this._object_sources.set(name.text, source);
-			}, () => this._typescript.expression_shape.object_literal_expression(source_expression).visit(
-				(object_literal) => this._object_sources.set(name.text, object_literal),
-				() => undefined,
-			));
-		}, () => undefined);
+				const source_expression = this._expression_names.unwrap_transparent_expression(declaration.initializer);
+				this._typescript.syntax.identifier(source_expression).visit(
+					(identifier) => {
+						const source = this._object_sources.get(identifier.text);
+						if (source === undefined) {
+							return undefined;
+						}
+						return this._object_sources.set(name.text, source);
+					},
+					() =>
+						this._typescript.expression_shape.object_literal_expression(source_expression).visit(
+							(object_literal) => this._object_sources.set(name.text, object_literal),
+							() => undefined,
+						),
+				);
+			},
+			() => undefined,
+		);
 	}
 
 	/** Responsibilities: _initialization destructured alias names_. **/
@@ -175,11 +194,14 @@ export class TypeScriptDestructuredAliases implements TypeScriptDestructuredAlia
 
 	/** Responsibilities: _collection object destructured aliases_. **/
 	public object_aliases(declaration: ts.VariableDeclaration): boolean {
-		return this._typescript.declaration_structure.object_binding_pattern(declaration.name).visit((pattern) => {
+		return this._typescript.declaration_structure.object_binding_pattern(declaration.name).visit(
+			(pattern) => {
 				if (declaration.initializer === undefined) {
 					return false;
 				}
 				return this.append_object_source(declaration.initializer, pattern.elements);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 }

@@ -3,16 +3,16 @@ import type { CallOwnerResolverContract, TypeScriptPropertyContext } from "src/m
 import { TypeScriptReferenceQueryKind } from "src/model/types";
 import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
 import type {
+	TypeScriptPropertyNodeCollectorContract,
+	TypeScriptPropertyNodeCollectorOptions,
+} from "src/parser/references/identity/properties/protocols";
+import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type {
 	TypeScriptAstCallableDeclarationAdapterProtocol,
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstModifierAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type {
-	TypeScriptPropertyNodeCollectorContract,
-	TypeScriptPropertyNodeCollectorOptions,
-} from "src/parser/references/identity/properties/protocols";
 import type { TypeScriptReferenceBindingContract } from "src/typescript_analysis_protocols";
 import ts from "typescript";
 
@@ -133,10 +133,7 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 	}
 
 	/** Responsibilities: _property-side context creation_. **/
-	private property_context(
-		node: ts.Node,
-		base: TypeScriptPropertyContext,
-	): TypeScriptPropertyContext {
+	private property_context(node: ts.Node, base: TypeScriptPropertyContext): TypeScriptPropertyContext {
 		const is_static = this._modifiers.static_modifier_present(node);
 		let side = INSTANCE_PROPERTY_SIDE;
 		if (is_static) {
@@ -163,19 +160,13 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _property owner context_. **/
 	public owner_context(owner_node: ts.Node, inherited_context: TypeScriptPropertyContext): TypeScriptPropertyContext {
-		if (
-			this._callables.is_class_declaration(owner_node) ||
-			this._callables.is_class_expression(owner_node)
-		) {
+		if (this._callables.is_class_declaration(owner_node) || this._callables.is_class_expression(owner_node)) {
 			if (owner_node.name !== undefined) {
 				return { owner: owner_node.name.text, side: inherited_context.side };
 			}
 			return inherited_context;
 		}
-		if (
-			this._named.is_interface_declaration(owner_node) ||
-			this._named.is_type_alias(owner_node)
-		) {
+		if (this._named.is_interface_declaration(owner_node) || this._named.is_type_alias(owner_node)) {
 			return { owner: owner_node.name.text, side: inherited_context.side };
 		}
 		return inherited_context;

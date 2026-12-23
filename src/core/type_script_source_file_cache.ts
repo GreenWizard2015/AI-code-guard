@@ -57,13 +57,7 @@ export class TypeScriptSourceFileCache implements TypeScriptSourceFileCacheAdapt
 
 	/** Responsibilities: _source file caching_. **/
 	private cache_source_file(request: TypeScriptSourceFileRequest): ts.SourceFile {
-		const parsed = ts.createSourceFile(
-			request.file,
-			request.text,
-			ts.ScriptTarget.Latest,
-			true,
-			request.script_kind,
-		);
+		const parsed = ts.createSourceFile(request.file, request.text, ts.ScriptTarget.Latest, true, request.script_kind);
 		this._state.parsed_file_total += 1;
 		this.remove(request.file);
 		if (this.cache_admission_rejected(request.text)) {
@@ -78,10 +72,7 @@ export class TypeScriptSourceFileCache implements TypeScriptSourceFileCacheAdapt
 	}
 
 	/** Responsibilities: _cache initialization_. **/
-	public constructor(
-		maximum_source_characters = 8_000_000,
-		maximum_source_files = 16_000,
-	) {
+	public constructor(maximum_source_characters = 8_000_000, maximum_source_files = 16_000) {
 		this._maximum_source_characters = Math.max(0, maximum_source_characters);
 		this._maximum_source_files = Math.max(0, maximum_source_files);
 		this._state = {

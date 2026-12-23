@@ -1,13 +1,13 @@
-import { PYTHON_LANGUAGE, TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
+import { PYTHON_LANGUAGE, TYPESCRIPT_CACHE_OWNER } from "src/constants";
 import {
 	PYTHON_RESTRICTIONS_DOCUMENT_NAME,
 	RESTRICTIONS_SOURCE_DOCUMENT_NAME,
 	TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
 } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
-import type { TaskRuleDocumentationContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { TaskRuleDocumentationContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 
 /** Responsibilities: _rule document validation_, _rule document publication_. **/
 export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
@@ -48,10 +48,7 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 			if (language.length === 0 || path.includes(`/${language}/`)) {
 				return this._path_adapter.join(this._documentation_root, path);
 			}
-			if (
-				!path.includes(`/${TYPESCRIPT_CACHE_OWNER}/`) &&
-				!path.includes(`/${PYTHON_LANGUAGE}/`)
-			) {
+			if (!path.includes(`/${TYPESCRIPT_CACHE_OWNER}/`) && !path.includes(`/${PYTHON_LANGUAGE}/`)) {
 				shared_path = path;
 			}
 		}
@@ -62,8 +59,8 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 	}
 
 	/** Responsibilities: _agent language restriction documents_. **/
-	private copy_restriction_documents(staging_directory: string): void {
-		const restrictions = [
+	private restriction_document_sources(): { source: string; name: string }[] {
+		return [
 			{
 				source: this._path_adapter.join(
 					this._documentation_root,
@@ -75,10 +72,21 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 				name: TYPESCRIPT_RESTRICTIONS_DOCUMENT_NAME,
 			},
 			{
-				source: this._path_adapter.join(this._documentation_root, "docs", "agent", PYTHON_LANGUAGE, RESTRICTIONS_SOURCE_DOCUMENT_NAME),
+				source: this._path_adapter.join(
+					this._documentation_root,
+					"docs",
+					"agent",
+					PYTHON_LANGUAGE,
+					RESTRICTIONS_SOURCE_DOCUMENT_NAME,
+				),
 				name: PYTHON_RESTRICTIONS_DOCUMENT_NAME,
 			},
 		];
+	}
+
+	/** Responsibilities: _agent language restriction documents_. **/
+	private copy_restriction_documents(staging_directory: string): void {
+		const restrictions = this.restriction_document_sources();
 		for (const restriction of restrictions) {
 			const destination = this._file_io.file(this._path_adapter.join(staging_directory, restriction.name));
 			this._file_io.file(restriction.source).copy_to(destination);
@@ -149,7 +157,14 @@ export class TaskRuleDocumentation implements TaskRuleDocumentationContract {
 			const source = this.source_path(rule_label);
 			this._file_io
 				.file(source)
-				.copy_to(this._file_io.file(this._path_adapter.join(staging_directory, this._path_adapter.basename(documents.rule_document_path(rule_label)))));
+				.copy_to(
+					this._file_io.file(
+						this._path_adapter.join(
+							staging_directory,
+							this._path_adapter.basename(documents.rule_document_path(rule_label)),
+						),
+					),
+				);
 		}
 		if (rule_ids.length > 0) {
 			this.copy_restriction_documents(staging_directory);

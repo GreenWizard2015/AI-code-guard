@@ -7,6 +7,7 @@ import type { TypeScriptSyntaxNodeVerifierOptions } from "src/rules/typescript/s
 import { TypeScriptSyntaxNodeGuard } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_syntax_node_guard";
 import type { TypeScriptApiAliasesAdapterProtocol } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
 import type {
+	RuleContextNodeRequest,
 	SemanticDiagnosticRequest,
 	TestNodeRuleRequest,
 	UndefinedCheckConstructionRequest,
@@ -57,32 +58,48 @@ export class TypeScriptSyntaxNodeVerifier implements ASTSourceRuleContract {
 		});
 	}
 
+	/** Responsibilities: _namespace construction diagnostics_. **/
+	private append_namespace_diagnostic(request: RuleContextNodeRequest<ts.NewExpression>): void {
+		const { node, context } = request;
+		const stage_timer = context.state().analysis.stage_timer;
+		stage_timer.measure("rule.typescript-module-namespace-dependency", () => {
+			const imports = this._runtime_rules.platform_api.module_namespace_imports();
+			if (imports.dependency(node)) {
+				context.for_node(node).append_rule(RULE_IDS.module_namespace_dependency);
+			}
+		});
+	}
+
+	/** Responsibilities: _bind call diagnostics_. **/
+	private append_bind_diagnostic(request: RuleContextNodeRequest<ts.CallExpression>): void {
+		const { node, context } = request;
+		const stage_timer = context.state().analysis.stage_timer;
+		stage_timer.measure(`rule.${RULE_IDS.typescript_bind}`, () => {
+			if (this._call_expression_inspector.bind_call(node)) {
+				context.for_node(node).append_diagnostic_rule(this._bind_rule);
+			}
+		});
+	}
+
 	/** Responsibilities: _runtime syntax diagnostics_. **/
 	private append_semantic_diagnostics(request: SemanticDiagnosticRequest): void {
-		const { semantic_node: node, semantic_context: context } = request;
+		const node = request.semantic_node;
+		const context = request.semantic_context;
 		const stage_timer = context.state().analysis.stage_timer;
-		if (node.kind === ts.SyntaxKind.NewExpression) {
-			this._typescript_adapters.expression_construction.new_expression(node).visit((new_expression) =>
-				stage_timer.measure("rule.typescript-module-namespace-dependency", () => {
-					const imports = this._runtime_rules.platform_api.module_namespace_imports();
-					if (imports.dependency(new_expression)) {
-						context.for_node(new_expression).append_rule(RULE_IDS.module_namespace_dependency);
-					}
-				}), () => undefined);
-		}
-		if (node.kind === ts.SyntaxKind.CallExpression) {
-			this._typescript_adapters.expression_construction.call_expression(node).visit((call_expression) =>
-				stage_timer.measure(`rule.${RULE_IDS.typescript_bind}`, () => {
-					if (this._call_expression_inspector.bind_call(call_expression)) {
-						context.for_node(call_expression).append_diagnostic_rule(this._bind_rule);
-					}
-				}), () => undefined);
-		}
-		this.append_type_guard(node, context, stage_timer);
+		this._typescript_adapters.expression_construction.new_expression(node).visit(
+			(new_expression) => this.append_namespace_diagnostic({ node: new_expression, context }),
+			() => undefined,
+		);
+		this._typescript_adapters.expression_construction.call_expression(node).visit(
+			(call_expression) => this.append_bind_diagnostic({ node: call_expression, context }),
+			() => undefined,
+		);
+		this.append_type_guard({ node, context }, stage_timer);
 	}
 
 	/** Responsibilities: _type guard diagnostics_. **/
-	private append_type_guard(node: ts.Node, context: RuleContextContract, stage_timer: LintStageTimerContract): void {
+	private append_type_guard(request: RuleContextNodeRequest<ts.Node>, stage_timer: LintStageTimerContract): void {
+		const { node, context } = request;
 		if (!this._node_guard.candidate(node)) {
 			return;
 		}

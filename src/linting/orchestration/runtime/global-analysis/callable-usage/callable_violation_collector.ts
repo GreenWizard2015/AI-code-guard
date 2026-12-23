@@ -1,8 +1,13 @@
+import type {
+	CallableDefinition,
+	CallableDefinitionUsageProject,
+	CallableDefinitionUsageReferences,
+	CallableDefinitionUsageSubject,
+	ParsedFile,
+} from "src/analysis/metrics/types";
 import { PYTHON_LANGUAGE, TEST_PATH_SUFFIXES, TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { CallableUsageCollectorState } from "src/contracts/types/composition_types";
 import { CallableDefinitionUsage } from "src/linting/orchestration/runtime/global-analysis/callable-usage/callable_definition_usage";
-import type {
-	CallableDefinition, CallableDefinitionUsageProject, CallableDefinitionUsageReferences, CallableDefinitionUsageSubject, ParsedFile, } from "src/analysis/metrics/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { TestPathSyntax } from "src/test_path_syntax";
 import { TestPathKind } from "src/types";

@@ -13,49 +13,74 @@ export class TypeScriptStaticExpressionScopeIndex implements TypeScriptStaticExp
 	private readonly _scope_binding_names: TypeScriptStaticExpressionBindingNameCache;
 	private readonly _typescript: TypeScriptModuleAdapterDependencies;
 
+	/** Responsibilities: _binding identifier registration_. **/
+	private append_identifier_name(identifier_candidate: ts.Node, binding_names: Set<string>): boolean {
+		return this._typescript.syntax.identifier(identifier_candidate).visit(
+			(identifier) => {
+				binding_names.add(identifier.text);
+				return true;
+			},
+			() => false,
+		);
+	}
+
 	/** Responsibilities: _binding declaration name collection_. **/
-	private append_binding_name(names: Set<string>, node: ts.Node): boolean {
-		const variable = this._typescript.member_declaration.variable_declaration(node).visit((declaration) => {
-				this._typescript.syntax.identifier(declaration.name).visit((name) => { names.add(name.text); return true; }, () => false);
+	private append_binding_name(binding_candidate: ts.Node, binding_names: Set<string>): boolean {
+		return this._typescript.member_declaration.variable_declaration(binding_candidate).visit(
+			(declaration) => {
+				this.append_identifier_name(declaration.name, binding_names);
 				return true;
-			}, () => false);
-		if (variable) {
-			return true;
-		}
-		return this._typescript.callable_declaration.parameter(node).visit((parameter) => {
-				this._typescript.syntax.identifier(parameter.name).visit((name) => { names.add(name.text); return true; }, () => false);
-				return true;
-			}, () => false);
+			},
+			() =>
+				this._typescript.callable_declaration.parameter(binding_candidate).visit(
+					(parameter) => {
+						this.append_identifier_name(parameter.name, binding_names);
+						return true;
+					},
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _named scope binding collection_. **/
-	private append_scope_bindings(names: Set<string>, node: ts.Node): void {
-		const function_declaration = this._typescript.callable_declaration.function_declaration(node).visit((declaration) => {
+	private append_scope_bindings(scope_candidate: ts.Node, scope_names: Set<string>): void {
+		const function_declaration = this._typescript.callable_declaration.function_declaration(scope_candidate).visit(
+			(declaration) => {
 				if (declaration.name !== undefined) {
-					names.add(declaration.name.text);
+					scope_names.add(declaration.name.text);
 				}
 				return true;
-			}, () => false);
+			},
+			() => false,
+		);
 		if (function_declaration) {
 			return;
 		}
-		this._typescript.declaration_structure.class_declaration(node).visit((declaration) => {
+		this._typescript.declaration_structure.class_declaration(scope_candidate).visit(
+			(declaration) => {
 				if (declaration.name !== undefined) {
-					names.add(declaration.name.text);
+					scope_names.add(declaration.name.text);
 				}
 				return true;
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _binding name traversal_. **/
 	private append_binding_names(context: TypeScriptStaticExpressionBindingNameTraversal): void {
 		const { names, node, root } = context;
-		if (this.append_binding_name(names, node)) {
+		if (this.append_binding_name(node, names)) {
 			return;
 		}
-		this.append_scope_bindings(names, node);
+		this.append_scope_bindings(node, names);
 		if (node !== root) {
-			if (this._typescript.callable_declaration.function_like(node).visit(() => true, () => false)) {
+			if (
+				this._typescript.callable_declaration.function_like(node).visit(
+					() => true,
+					() => false,
+				)
+			) {
 				return;
 			}
 		}
@@ -67,14 +92,46 @@ export class TypeScriptStaticExpressionScopeIndex implements TypeScriptStaticExp
 		const { node } = source;
 		let current = node;
 		while (
-			this._typescript.syntax.source_file(current).visit(() => false, () => true)
+			this._typescript.syntax.source_file(current).visit(
+				() => false,
+				() => true,
+			)
 		) {
-			if (this._typescript.callable_declaration.function_like(current).visit(() => true, () => false)) {
+			if (
+				this._typescript.callable_declaration.function_like(current).visit(
+					() => true,
+					() => false,
+				)
+			) {
 				return current;
 			}
 			current = current.parent;
 		}
 		return current;
+	}
+
+	/** Responsibilities: _scope path collection_. **/
+	private scope_path(owner: ts.Node): TypeScriptStaticExpressionScopePath {
+		const scopes: ts.Node[] = [];
+		let current = owner;
+		while (
+			this._typescript.syntax.source_file(current).visit(
+				() => false,
+				() => true,
+			)
+		) {
+			if (
+				this._typescript.callable_declaration.function_like(current).visit(
+					() => true,
+					() => false,
+				)
+			) {
+				scopes.push(current);
+			}
+			current = current.parent;
+		}
+		scopes.push(current);
+		return { owner, scopes };
 	}
 
 	/** Responsibilities: _scope index initialization_. **/
@@ -85,19 +142,7 @@ export class TypeScriptStaticExpressionScopeIndex implements TypeScriptStaticExp
 
 	/** Responsibilities: _expression scope path lookup_. **/
 	public resolve(source: TypeScriptStaticExpressionNodeQuery): TypeScriptStaticExpressionScopePath {
-		const scopes: ts.Node[] = [];
-		const owner = this.scope_owner(source);
-		let current = owner;
-		while (
-			this._typescript.syntax.source_file(current).visit(() => false, () => true)
-		) {
-			if (this._typescript.callable_declaration.function_like(current).visit(() => true, () => false)) {
-				scopes.push(current);
-			}
-			current = current.parent;
-		}
-		scopes.push(current);
-		return { owner, scopes };
+		return this.scope_path(this.scope_owner(source));
 	}
 
 	/** Responsibilities: _scope binding-name cache_. **/

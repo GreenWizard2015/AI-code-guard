@@ -26,7 +26,7 @@ describe("factory alias architecture rules", () => {
 			adapter_factory.dependencies(),
 		);
 		const violations = singleton_collector.collect();
-	
+
 		expect(violations.filter((item) => item.rule_id() === "singleton")).toHaveLength(1);
 	});
 
@@ -52,7 +52,7 @@ describe("factory alias architecture rules", () => {
 			adapter_factory.dependencies(),
 		);
 		const violations = singleton_collector.collect();
-	
+
 		expect(violations.filter((item) => item.rule_id() === "singleton")).toHaveLength(1);
 	});
 
@@ -77,7 +77,7 @@ describe("factory alias architecture rules", () => {
 			adapter_factory.dependencies(),
 		);
 		const violations = singleton_collector.collect();
-	
+
 		expect(violations.filter((item) => item.rule_id() === "singleton")).toHaveLength(1);
 	});
 
@@ -97,7 +97,7 @@ describe("factory alias architecture rules", () => {
 			adapter_factory.dependencies(),
 		);
 		const violations = singleton_collector.collect();
-	
+
 		expect(violations.filter((item) => item.rule_id() === "singleton")).toHaveLength(1);
 	});
 
@@ -122,7 +122,7 @@ describe("factory alias architecture rules", () => {
 			adapter_factory.dependencies(),
 		);
 		const violations = singleton_collector.collect();
-	
+
 		expect(violations.filter((item) => item.rule_id() === "singleton")).toHaveLength(1);
 	});
 });

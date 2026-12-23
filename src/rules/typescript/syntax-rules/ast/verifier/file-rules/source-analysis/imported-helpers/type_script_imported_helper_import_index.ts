@@ -10,7 +10,7 @@ import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptModuleAdapterDependencies,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _import binding analysis_, _helper source tracking_. **/
 export class TypeScriptImportedHelperImportIndex {

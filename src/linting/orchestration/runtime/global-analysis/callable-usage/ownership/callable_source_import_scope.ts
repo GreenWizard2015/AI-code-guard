@@ -1,6 +1,6 @@
+import type { ParsedFile } from "src/analysis/metrics/types";
 import type { CallableSourceImportScopeContract } from "src/analysis_protocols";
 import type { StringReadonlySetMap } from "src/analysis_types";
-import type { ParsedFile } from "src/analysis/metrics/types";
 import type { ProjectSourceScanContract } from "src/source_protocols";
 
 /** Responsibilities: _callable source imports_, _source declaration scope_. **/

@@ -10,7 +10,12 @@ import { PROJECT_ROOT } from "tests/core/constants";
 
 describe("repository quality checks", () => {
 	test("uses the project root for the lint command", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const lint = definitions.repository_checks().find((check) => check.label === "Coding lint");
 		assert.ok(lint);
 		expect(lint.args.slice(0, 2)).toEqual(["--dir", PROJECT_ROOT]);
@@ -26,7 +31,12 @@ describe("repository quality checks", () => {
 	});
 
 	test("validates rule documentation immediately after coding lint", () => {
-		const definitions = new QualityCheckDefinitions(PROJECT_ROOT, new SourceText(), new NodePathAdapter(), new NodePlatformAdapter());
+		const definitions = new QualityCheckDefinitions(
+			PROJECT_ROOT,
+			new SourceText(),
+			new NodePathAdapter(),
+			new NodePlatformAdapter(),
+		);
 		const checks = definitions.repository_checks();
 		const lint_index = checks.findIndex((check) => check.label === "Coding lint");
 		const documentation_check = checks[lint_index + 1];

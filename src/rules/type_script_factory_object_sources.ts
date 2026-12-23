@@ -1,8 +1,8 @@
 import type { CallableObjectSourceVisitor } from "src/analysis_types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
-import type { TypeScriptFactoryObjectSourcesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import ts from "typescript";
+import type { TypeScriptFactoryObjectSourcesContract } from "src/typescript_runtime_protocols";
+import type ts from "typescript";
 
 /** Responsibilities: _object source registration_, _source alias traversal_. **/
 export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSourcesContract {
@@ -13,11 +13,17 @@ export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSo
 
 	/** Responsibilities: _module variable collection_. **/
 	private collection_boundary(boundary_node: ts.Node): boolean {
-		const is_function = this._typescript.callable_declaration.function_like(boundary_node).visit(() => true, () => false);
+		const is_function = this._typescript.callable_declaration.function_like(boundary_node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_function) {
 			return true;
 		}
-		return this._typescript.declaration_structure.class_like(boundary_node).visit(() => true, () => false);
+		return this._typescript.declaration_structure.class_like(boundary_node).visit(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _variable declaration collection_. **/
@@ -38,7 +44,9 @@ export class TypeScriptFactoryObjectSources implements TypeScriptFactoryObjectSo
 		if (this.collection_boundary(current_node) || this.append_variable_declaration(current_node, declarations)) {
 			return;
 		}
-		this._typescript.traversal.for_each_child(current_node, (child) => this.append_variable_declarations(child, declarations));
+		this._typescript.traversal.for_each_child(current_node, (child) =>
+			this.append_variable_declarations(child, declarations),
+		);
 	}
 
 	/** Responsibilities: _module variable collection_. **/

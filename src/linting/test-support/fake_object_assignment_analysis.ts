@@ -1,7 +1,7 @@
 import type { TypeScriptCallableDeclarationAdapters } from "src/linting/test-support/types";
-import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { ExternalImportedTypesContract } from "src/shared_services_protocols";
+import type { TypeScriptCompilerSemanticsAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import { SyntaxKind } from "typescript";
 import type ts from "typescript";
 
@@ -130,5 +130,4 @@ export class FakeObjectAssignmentAnalysis {
 		}
 		return arguments_list.includes(argument);
 	}
-
 }

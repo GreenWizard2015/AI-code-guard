@@ -25,7 +25,10 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 				return true;
 			}
 		}
-		const is_callable = this._typescript_adapters.callable_declaration.function_like(expression_node).visit(() => true, () => false);
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(expression_node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_callable) {
 			return false;
 		}
@@ -40,7 +43,8 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _error throw identity_. **/
 	private translation_key(throw_statement: ts.ThrowStatement): string {
-		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit((new_expression) => {
+		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit(
+			(new_expression) => {
 				const expression = new_expression.expression;
 				if (!this._expression_adapters.shape.is_identifier(expression)) {
 					return "";
@@ -50,7 +54,9 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 				}
 				const args = (new_expression.arguments ?? []).map((argument) => argument.getText());
 				return `${expression.text}(${args.join(",")})`;
-			}, () => "");
+			},
+			() => "",
+		);
 	}
 
 	/** Responsibilities: _translation key indexing_. **/
@@ -74,7 +80,10 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 		if (this._statement_adapters.control.is_catch_clause(translation_node)) {
 			return false;
 		}
-		const is_callable = this._typescript_adapters.callable_declaration.function_like(translation_node).visit(() => true, () => false);
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(translation_node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_callable) {
 			return false;
 		}
@@ -89,7 +98,8 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _caught error context omission_. **/
 	private omits_caught_name(throw_statement: ts.ThrowStatement, caught_identifier: string): boolean {
-		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit((new_expression) => {
+		return this._typescript_adapters.expression_construction.new_expression(throw_statement.expression).visit(
+			(new_expression) => {
 				const error_type = new_expression.expression;
 				if (!this._expression_adapters.shape.is_identifier(error_type)) {
 					return false;
@@ -98,7 +108,9 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 					return false;
 				}
 				return !this.contains_name(new_expression, caught_identifier);
-			}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _caught context name lookup_. **/
@@ -122,7 +134,10 @@ export class TypeScriptErrorRules implements ASTSourceRuleContract {
 		caught_identifier: string,
 		rule_context: RuleContextContract,
 	): void {
-		const is_callable = this._typescript_adapters.callable_declaration.function_like(context_node).visit(() => true, () => false);
+		const is_callable = this._typescript_adapters.callable_declaration.function_like(context_node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_callable) {
 			return;
 		}

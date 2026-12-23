@@ -77,11 +77,13 @@ export class TypeScriptStateRules implements ASTSourceRuleContract, TypeScriptSt
 
 	/** Responsibilities: _contract implementation field diagnostics_. **/
 	public class_declaration(class_node: ts.ClassDeclaration, class_context: RuleContextContract): void {
-		class_context.state().analysis.stage_timer.measure("rule.public-field-on-contract-implementation.typescript", () => {
-			for (const field of this._member_selector.implemented_class_fields(class_node)) {
-				class_context.for_node(field).append_diagnostic_rule(this._contract_field_rule);
-			}
-		});
+		class_context
+			.state()
+			.analysis.stage_timer.measure("rule.public-field-on-contract-implementation.typescript", () => {
+				for (const field of this._member_selector.implemented_class_fields(class_node)) {
+					class_context.for_node(field).append_diagnostic_rule(this._contract_field_rule);
+				}
+			});
 	}
 
 	/** Responsibilities: _contract accessor diagnostics_. **/

@@ -1,11 +1,11 @@
 import type {
 	ProjectLintExecutionOptions,
-	ProjectLintSnapshotExecutionOptions,
 	ProjectLintSnapshotExecutionContract,
+	ProjectLintSnapshotExecutionOptions,
 	ProjectLintSnapshotRequest,
 } from "src/core/lint-run/types";
-import type { LintExecutionReport } from "src/runtime_types";
 import { LintReportMode } from "src/lint_execution_types";
+import type { LintExecutionReport } from "src/runtime_types";
 
 /** Responsibilities: _snapshot lint execution_, _input consistency_. **/
 export class ProjectLintSnapshotExecution implements ProjectLintSnapshotExecutionContract {
@@ -42,10 +42,7 @@ export class ProjectLintSnapshotExecution implements ProjectLintSnapshotExecutio
 	private validate_source_count(report: LintExecutionReport): void {
 		const statistics = report.context.statistics();
 		const { inputs } = this._request;
-		const ignored_source_files = new Set(inputs.ignored_files);
-		const expected_source_count = inputs.project_files.filter(
-			(file) => !ignored_source_files.has(file),
-		).length;
+		const expected_source_count = inputs.project_files.length;
 		if (statistics.source_records !== expected_source_count) {
 			throw new Error(
 				`Lint context and project inputs contain different file counts (${statistics.source_records} and ${expected_source_count}).`,

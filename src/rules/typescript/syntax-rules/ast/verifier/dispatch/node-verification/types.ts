@@ -1,5 +1,11 @@
-import type ts from "typescript";
 import type { RuleContextContract } from "src/linting/types";
+import type ts from "typescript";
+
+/** Responsibilities: _rule-context node operation_. **/
+export type RuleContextNodeRequest<NodeType extends ts.Node> = {
+	readonly node: NodeType;
+	readonly context: RuleContextContract;
+};
 
 /** Responsibilities: _undefined check construction request_. **/
 export type UndefinedCheckConstructionRequest = {
@@ -44,7 +50,6 @@ export type TypeScriptModuleNameResolution = {
 	readonly kind: TypeScriptModuleNameResolutionKind;
 	readonly module_name: string;
 };
-
 
 /** Responsibilities: _module API import bindings_. **/
 export type ModuleApiImportsState = {

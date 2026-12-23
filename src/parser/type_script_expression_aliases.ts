@@ -41,7 +41,8 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 	/** Responsibilities: _expression member name lookup_. **/
 	private element_access_name(expression: ts.Expression): string {
 		const typescript = this._expression_adapters.typescript;
-		return typescript.expression_construction.element_access_expression(expression).visit((access) => {
+		return typescript.expression_construction.element_access_expression(expression).visit(
+			(access) => {
 				const argument = access.argumentExpression;
 				if (argument === undefined) {
 					return "";
@@ -49,26 +50,43 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 				const key = this.unwrapped(argument);
 				return typescript.syntax.string_literal(key).visit(
 					(literal) => literal.text,
-					() => typescript.syntax.plain_template_literal(key).visit((literal) => literal.text, () => ""),
+					() =>
+						typescript.syntax.plain_template_literal(key).visit(
+							(literal) => literal.text,
+							() => "",
+						),
 				);
-		}, () => "");
+			},
+			() => "",
+		);
+	}
+
+	/** Responsibilities: _enclosing scope traversal_. **/
+	private scope_chain(start: ts.Node): ts.Node[] {
+		const scopes: ts.Node[] = [];
+		let current = start;
+		while (!this._syntax.source_file(current).visit(() => true, () => false)) {
+			scopes.push(current);
+			current = current.parent;
+		}
+		scopes.push(current);
+		return scopes;
 	}
 
 	/** Responsibilities: _enclosing scope alias lookup_. **/
 	private scope_contains_alias(identifier: ts.Identifier, start: ts.Node): boolean {
-		let scope = start;
-		while (!this._syntax.source_file(scope).visit(() => true, () => false)) {
-			const is_function_like = this._callable_declarations.function_like(scope).visit(() => true, () => false);
-			let is_callable_alias = false;
-			if (is_function_like) {
-				is_callable_alias = this.cached_aliases(scope).has(identifier.text);
+		const scopes = this.scope_chain(start);
+		for (const scope of scopes) {
+			const function_like = this._callable_declarations.function_like(scope).visit(() => true, () => false);
+			if (!function_like) {
+				continue;
 			}
-			if (is_callable_alias) {
+			const aliases = this.cached_aliases(scope);
+			if (aliases.has(identifier.text)) {
 				return true;
 			}
-			scope = scope.parent;
 		}
-		return this.cached_aliases(scope).has(identifier.text);
+		return this.cached_aliases(scopes.at(-1) ?? start).has(identifier.text);
 	}
 
 	/** Responsibilities: _expression alias resolver initialization_. **/
@@ -85,16 +103,14 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 		this._syntax = expression_adapters.typescript.syntax;
 		this._callable_declarations = expression_adapters.typescript.callable_declaration;
 		this._target = new TypeScriptExpressionTarget(target_name, declaration_index, expression_adapters);
-		this._collector = new TypeScriptExpressionAliasCollector(
-			{
-				owner: this,
-				declaration_index,
-				member_declarations: declaration_index.member_declarations_adapter(),
-				expression_names,
-				expression_shape: expression_adapters.shape,
-				typescript: expression_adapters.typescript,
-			},
-		);
+		this._collector = new TypeScriptExpressionAliasCollector({
+			owner: this,
+			declaration_index,
+			member_declarations: declaration_index.member_declarations_adapter(),
+			expression_names,
+			expression_shape: expression_adapters.shape,
+			typescript: expression_adapters.typescript,
+		});
 	}
 
 	/** Responsibilities: _member name lookup_. **/
@@ -105,9 +121,10 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 		}
 		const typescript = this._expression_adapters.typescript;
 		let name = "";
-		name = typescript.expression_shape
-			.property_access_expression(query.expression)
-			.visit((access) => access.name.text, () => this.element_access_name(query.expression));
+		name = typescript.expression_shape.property_access_expression(query.expression).visit(
+			(access) => access.name.text,
+			() => this.element_access_name(query.expression),
+		);
 		this._member_names.set(query.expression, name);
 		return name;
 	}
@@ -140,17 +157,17 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 	/** Responsibilities: _expression alias names resolution_. **/
 	public names(node: ts.Node): ReadonlySet<string> {
 		const names = new Set<string>();
-		let current = node;
-		while (!this._syntax.source_file(current).visit(() => true, () => false)) {
-			const is_function_like = this._callable_declarations.function_like(current).visit(() => true, () => false);
-			if (is_function_like) {
-				for (const name of this.cached_aliases(current)) {
+		const scopes = this.scope_chain(node);
+		for (const scope of scopes) {
+			const function_like = this._callable_declarations.function_like(scope).visit(() => true, () => false);
+			if (function_like) {
+				for (const name of this.cached_aliases(scope)) {
 					names.add(name);
 				}
 			}
-			current = current.parent;
 		}
-		for (const name of this.cached_aliases(current)) {
+		const source = scopes.at(-1) ?? node;
+		for (const name of this.cached_aliases(source)) {
 			names.add(name);
 		}
 		return names;

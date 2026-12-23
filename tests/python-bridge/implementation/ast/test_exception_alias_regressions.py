@@ -5,7 +5,9 @@ from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from python_ast_adapter_test_helper import python_ast_tree as PythonAstTree
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
+
 
 
 class ExceptionAliasRegressionTest(unittest.TestCase):
@@ -21,7 +23,8 @@ class ExceptionAliasRegressionTest(unittest.TestCase):
             "    alias = cause\n"
             "    raise RuntimeError('invalid input') from alias\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "error-context-loss"],
             ["error-context-loss"],
@@ -37,7 +40,8 @@ class ExceptionAliasRegressionTest(unittest.TestCase):
             "    cause = error\n"
             "    raise RuntimeError('invalid input') from cause\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "error-context-loss"],
             [],
@@ -52,7 +56,8 @@ result = build("invoice", [])
 result_type: schema.Tuple[int]
 service.NamedTuple("invoice", [])
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("python-type-factory", issues)
@@ -69,7 +74,8 @@ def handle():
             raise billing.DomainError(code=1) from error
         raise shipping.DomainError(code=2) from error
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("duplicate-error-translation", issues)
@@ -85,7 +91,8 @@ def handle():
             raise DomainError(code=1) from error
         raise DomainError(code=1) from error
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("duplicate-error-translation", issues)
@@ -102,7 +109,8 @@ def handle():
         fallback_message = "record could not be loaded"
         raise RuntimeError(fallback_message)
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertIn("duplicate-error-translation", issues)
@@ -117,7 +125,8 @@ try:
 except Caught:
     recover()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertNotIn("broad-except", issues)
@@ -139,7 +148,8 @@ def narrow_handler():
     except Caught:
         recover()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(issues.count("broad-except"), 1)
@@ -158,7 +168,8 @@ try:
 except exceptions:
     recover()
 """
-        tree = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = [issue["kind"] for issue in tree.coding_issues()]
 
         self.assertEqual(issues.count("python-multi-except"), 1)
@@ -176,7 +187,8 @@ except exceptions:
             "    except alias:\n"
             "        pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         self.assertEqual(
             [issue["kind"] for issue in collector.coding_issues() if issue["kind"] == "broad-except"],
             ["broad-except"],
@@ -196,6 +208,7 @@ except exceptions:
             "except exception_type:\n"
             "    pass\n"
         )
-        collector = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        collector = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         broad_issues = [issue for issue in collector.coding_issues() if issue["kind"] == "broad-except"]
         self.assertEqual(len(broad_issues), 2)

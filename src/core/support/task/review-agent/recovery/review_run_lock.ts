@@ -1,7 +1,5 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_DIRECTORY,
@@ -14,11 +12,13 @@ import type {
 import { ReviewAbandonedAgentCleanup } from "src/core/support/task/review-agent/recovery/review_abandoned_agent_cleanup";
 import { ReviewRecoveryClaim } from "src/core/support/task/review-agent/recovery/review_recovery_claim";
 import { ReviewRunLockRecovery } from "src/core/support/task/review-agent/recovery/review_run_lock_recovery";
+import type { ReviewRunLockOptions } from "src/core/support/task/review-agent/types";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
-import type { ReviewRunLockOptions } from "src/core/support/task/review-agent/types";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review lock lifecycle_, _recovery claim coordination_. **/
 export class ReviewRunLock {
@@ -116,23 +116,30 @@ export class ReviewRunLock {
 	public constructor(options: ReviewRunLockOptions) {
 		this._path_adapter = options.path_adapter;
 		this._unique_token_adapter = options.unique_token_adapter;
-		this._path = options.path_adapter.join(options.path_adapter.resolve(options.root), AI_CODE_GUARD_DIRECTORY, REVIEW_DIRECTORY, REVIEW_RUN_LOCK_DIRECTORY);
+		this._path = options.path_adapter.join(
+			options.path_adapter.resolve(options.root),
+			AI_CODE_GUARD_DIRECTORY,
+			REVIEW_DIRECTORY,
+			REVIEW_RUN_LOCK_DIRECTORY,
+		);
 		this._owner_tokens = new Map<string, string>();
 		this._file_io = options.file_io;
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._recovery_path = `${this._path}.recovery`;
-		this._recovery_claim = new ReviewRecoveryClaim(
-			{
-				path: this._recovery_path,
-				file_io: options.file_io,
-				process_signal: options.process_signal,
-				failure_classification: this._boundary_failures,
-				path_adapter: options.path_adapter,
-				crypto_adapter: options.crypto_adapter,
-				unique_token_adapter: options.unique_token_adapter,
-			},
+		this._recovery_claim = new ReviewRecoveryClaim({
+			path: this._recovery_path,
+			file_io: options.file_io,
+			process_signal: options.process_signal,
+			failure_classification: this._boundary_failures,
+			path_adapter: options.path_adapter,
+			crypto_adapter: options.crypto_adapter,
+			unique_token_adapter: options.unique_token_adapter,
+		});
+		this._abandoned_agents = new ReviewAbandonedAgentCleanup(
+			options.file_io,
+			options.process_signal,
+			options.path_adapter,
 		);
-		this._abandoned_agents = new ReviewAbandonedAgentCleanup(options.file_io, options.process_signal, options.path_adapter);
 		this._recovery = new ReviewRunLockRecovery({
 			path: this._path,
 			file_io: options.file_io,

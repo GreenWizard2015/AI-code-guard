@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodePathAdapter } from "src/node_path_adapter";
-import type { AstClassNode } from "src/types";
 import type { ViolationContract } from "src/reporting_protocols";
 import {
 	MODULE_CONSTANT_FILES,
@@ -9,10 +8,11 @@ import {
 	MODULE_PROTOCOL_FILES,
 	MODULE_TYPE_FILES,
 } from "src/rules/constants";
-import { DirectoryStructureRules } from "src/rules/support/directory_structure/directory_structure_rules";
 import { DirectoryFacadeRules } from "src/rules/support/directory_structure/directory_facade_rules";
 import { DirectorySourceStructure } from "src/rules/support/directory_structure/directory_source_structure";
+import { DirectoryStructureRules } from "src/rules/support/directory_structure/directory_structure_rules";
 import { ModuleDeclarationsRule } from "src/rules/support/module_declarations_rule";
+import type { AstClassNode } from "src/types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 
 describe("directory implementation class limits", () => {

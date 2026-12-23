@@ -1,7 +1,10 @@
+import type {
+	ImportedHelperSource,
+	ProcessAnalysisResultContract,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import { FoundCallbackValue as FoundProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import { FoundCallbackValue as MissingProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
-import type { ImportedHelperSource, ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
-import ts from "typescript";
+import type ts from "typescript";
 
 /** Responsibilities: _helper source lookup_, _test helper source classification_. **/
 export class ImportedHelperSourceIndex {

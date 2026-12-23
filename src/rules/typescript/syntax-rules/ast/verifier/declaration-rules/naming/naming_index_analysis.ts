@@ -1,6 +1,6 @@
+import type { NamingIndexAnalysisContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
 import type { NamedLine, NamedSymbol, NormalizedAstFile } from "src/types";
 import type { NamingCandidates, NamingIndex, NamingMatches } from "src/typescript_analysis_types";
-import type { NamingIndexAnalysisContract } from "src/rules/typescript/syntax-rules/ast/verifier/declaration-rules/naming/types";
 import type ts from "typescript";
 
 /** Responsibilities: _per-file index caching_, _symbol and declaration matching_. **/

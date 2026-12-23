@@ -1,8 +1,8 @@
 import { PYTHON_LANGUAGE, TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { SourceFileResolverContract } from "src/core/project-source/types";
-import type { NormalizedAstFile } from "src/types";
 import type { SourceFileAstContract } from "src/source_protocols";
 import type { CodingRuleSourceData } from "src/source_types";
+import type { NormalizedAstFile } from "src/types";
 import type { ParseLanguage } from "src/types";
 import type { TypeScriptPrecomputedRuleResultsStateContract } from "src/typescript_analysis_protocols";
 import type { TypeScriptAstTraversalContract } from "src/typescript_runtime_protocols";

@@ -1,7 +1,7 @@
 import { TASK_PUBLICATION_TRANSACTION_PREFIX } from "src/core/support/task/constants";
+import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskPublicationTransactionPathContract } from "src/task_types";
-import type { IOContract } from "src/io/protocols";
 
 /** Responsibilities: _path normalization_, _path ownership validation_. **/
 export class TaskPublicationTransactionPath implements TaskPublicationTransactionPathContract {

@@ -150,8 +150,7 @@ export class TypeScriptCompositionModel {
 			},
 			() =>
 				this._typescript_adapters.module_import.namespace_import(named_bindings).visit(
-					(namespace_import) =>
-						imports.set(namespace_import.name.text, { file: imported_file, name: "" }),
+					(namespace_import) => imports.set(namespace_import.name.text, { file: imported_file, name: "" }),
 					() => undefined,
 				),
 		);
@@ -166,10 +165,7 @@ export class TypeScriptCompositionModel {
 		this._typescript_adapters = options.ast_adapters.typescript;
 		const name_collector = new TypeScriptCompositionNameCollector(this._source_file, this._ast_adapters);
 		const class_names = new Set([...name_collector.local_class_names(), ...name_collector.imported_names()]);
-		this._dependency_collector = new TypeScriptConstructorDependencies(
-			class_names,
-			this._ast_adapters,
-		);
+		this._dependency_collector = new TypeScriptConstructorDependencies(class_names, this._ast_adapters);
 	}
 
 	/** Responsibilities: _local imports collection_. **/

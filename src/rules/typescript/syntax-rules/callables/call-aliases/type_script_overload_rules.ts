@@ -1,8 +1,8 @@
 import { TypeScriptOverloadSiblingNames } from "src/rules/typescript/syntax-rules/callables/call-aliases/type_script_overload_sibling_names";
+import type { TypeScriptCallSignatureContainer } from "src/rules/typescript/syntax-rules/callables/call-aliases/types";
 import type { TypeScriptOverloadRulesContract } from "src/rules/typescript/syntax-rules/expressions/protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptOverloadSiblingNamesContract } from "src/typescript_analysis_protocols";
-import type { TypeScriptCallSignatureContainer } from "src/rules/typescript/syntax-rules/callables/call-aliases/types";
 import ts from "typescript";
 
 /** Responsibilities: _overload rules_, _signature checks_. **/
@@ -53,7 +53,9 @@ export class TypeScriptOverloadRules implements TypeScriptOverloadRulesContract 
 				() => {
 					count += 1;
 				},
-				() => {},
+				() => {
+					// No action is needed when a member is not a call signature.
+				},
 			);
 		}
 		return count > 1;

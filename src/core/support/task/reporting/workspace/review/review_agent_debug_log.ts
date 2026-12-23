@@ -1,7 +1,7 @@
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { REVIEW_STOP_LOG_FILE_NAME } from "src/core/support/task/review-agent/constants";
 import type { ReviewAgentDebugLogContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentExecutionResult, ReviewAgentRequest } from "src/task_review_types";
 
 /** Responsibilities: _agent diagnostics_, _debug artifact storage_. **/

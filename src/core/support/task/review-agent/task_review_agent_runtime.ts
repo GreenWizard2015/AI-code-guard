@@ -1,8 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import type { SpawnOptions, SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
 import { NODE_MODULES_DIRECTORY } from "src/constants";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { NodeProcessSignal } from "src/core/support/task/node_process_signal";
 import { ReviewAgentHooks } from "src/core/support/task/review-agent/hooks/review_agent_hooks";
 import { NodeReviewAgentChildProcess } from "src/core/support/task/review-agent/process/node/node_review_agent_child_process";
@@ -17,6 +16,7 @@ import { ClaudeReviewAgent } from "src/core/support/task/review-agent/providers/
 import { CodexReviewAgent } from "src/core/support/task/review-agent/providers/codex_review_agent";
 import { ReviewAgentCatalog } from "src/core/support/task/review-agent/providers/review_agent_catalog";
 import type { IOContract } from "src/io/protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review provider runtime_, _hook process ownership_. **/
 export class TaskReviewAgentRuntime implements ReviewAgentProcessSpawnerAdapterProtocol {

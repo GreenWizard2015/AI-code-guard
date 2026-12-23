@@ -2,10 +2,10 @@ import type { SystemFailureClassificationContract } from "src/analysis_protocols
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { MISSING_CACHE_VALUE } from "src/constants";
 import { CACHE_INPUT_STABILITY_ATTEMPTS } from "src/core/constants";
-import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
+import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { CacheState, LintFileFingerprint } from "src/project_analysis_types";
 
 /** Responsibilities: _cache input identity_, _file fingerprint stability_. **/

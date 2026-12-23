@@ -1,15 +1,19 @@
 import { GLOBAL_THIS_NAME } from "src/constants";
 import type { ProcessObjectLookupContract } from "src/parser/analysis/module-resolution/protocols";
-import type { CallableProcessReceiver } from "src/type_script_create_require_import_collector_types";
-import type {
-	GlobalProcessObjectQuery, ProcessElementPropertyQuery, ProcessElementQuery, ProcessPropertyQuery, } from "src/type_script_create_require_import_collector_types";
-import type { LoaderBindings } from "src/worker_types";
-import type ts from "typescript";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
+import type { CallableProcessReceiver } from "src/type_script_create_require_import_collector_types";
+import type {
+	GlobalProcessObjectQuery,
+	ProcessElementPropertyQuery,
+	ProcessElementQuery,
+	ProcessPropertyQuery,
+} from "src/type_script_create_require_import_collector_types";
+import type { LoaderBindings } from "src/worker_types";
+import type ts from "typescript";
 
 /** Responsibilities: _global process aliases_, _property process aliases_. **/
 export class ProcessReceiverObjectAliases {

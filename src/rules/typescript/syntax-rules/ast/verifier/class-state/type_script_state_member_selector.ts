@@ -89,10 +89,7 @@ export class TypeScriptStateMemberSelector {
 	}
 
 	/** Responsibilities: _accessor diagnostic selection_. **/
-	private accessor_rules(
-		accessor_candidate: ts.Node,
-		is_test_file: boolean,
-	): readonly DiagnosticRuleContract[] {
+	private accessor_rules(accessor_candidate: ts.Node, is_test_file: boolean): readonly DiagnosticRuleContract[] {
 		if (this._adapters.callables.is_set_accessor(accessor_candidate)) {
 			return [this._setter_rule];
 		}
@@ -106,10 +103,7 @@ export class TypeScriptStateMemberSelector {
 	}
 
 	/** Responsibilities: _collection field diagnostic selection_. **/
-	private collection_rules(
-		collection_candidate: ts.Node,
-		is_test_source: boolean,
-	): readonly DiagnosticRuleContract[] {
+	private collection_rules(collection_candidate: ts.Node, is_test_source: boolean): readonly DiagnosticRuleContract[] {
 		if (is_test_source || !this._adapters.members.is_property_declaration(collection_candidate)) {
 			return [];
 		}

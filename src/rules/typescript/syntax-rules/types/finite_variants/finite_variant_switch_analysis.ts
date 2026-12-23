@@ -52,16 +52,14 @@ export class FiniteVariantSwitchAnalysis {
 		if (target_members.size === 0) {
 			return false;
 		}
-		const analysis = new FiniteVariantSwitchFallbackAnalysis(
-			{
-				node,
-				source_analysis: this._source_analysis,
-				source_members,
-				target_members,
-				discriminants_by_type: this._discriminants_by_type,
-				typescript: this._typescript,
-			},
-		);
+		const analysis = new FiniteVariantSwitchFallbackAnalysis({
+			node,
+			source_analysis: this._source_analysis,
+			source_members,
+			target_members,
+			discriminants_by_type: this._discriminants_by_type,
+			typescript: this._typescript,
+		});
 		return analysis.incomplete();
 	}
 

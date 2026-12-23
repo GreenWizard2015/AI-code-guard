@@ -9,8 +9,7 @@ from implementation.ast.python_ast_document_schema import PythonAstDocumentSchem
 from implementation.ast.python_ast_document_schema_protocols import PythonAstBridgeAdapterSetContract
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstParserContract
 from implementation.ast.python_ast_tree import PythonAstTree as PythonAstTreeImplementation
 from python_perf_counter_adapter import PythonPerfCounterAdapter
 
@@ -38,7 +37,16 @@ class PythonAstAdapterTestHelper:
         """Responsibilities: _AST tree fixture creation_."""
         return PythonAstTreeImplementation(source, syntax_tree, node_index, self._ast_adapters)
 
-    def python_ast_bridge(self) -> PythonAstBridge:
+    def python_ast_bridge(
+        self,
+    ) -> PythonAstBridge:
         """Responsibilities: _AST bridge fixture creation_."""
+        return self.python_ast_bridge_with_parser(PythonAstTreeImplementation)
+
+    def python_ast_bridge_with_parser(
+        self,
+        parser_type: type[PythonAstParserContract],
+    ) -> PythonAstBridge:
+        """Responsibilities: _parser bridge fixture creation_."""
         document_schema = PythonAstDocumentSchema(PythonAstDeclarationSchema())
-        return PythonAstBridge(PythonAstTreeImplementation, self._ast_adapters, document_schema)
+        return PythonAstBridge(parser_type, self._ast_adapters, document_schema)

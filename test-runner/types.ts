@@ -1,9 +1,9 @@
 import type { SpawnSyncOptions, SpawnSyncReturns } from "node:child_process";
 import type { Writable } from "node:stream";
-import type { ReviewAgentSelection } from "src/task_review_types";
-import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
+import type { ProjectSourceIOContract } from "src/source_protocols";
+import type { ReviewAgentSelection } from "src/task_review_types";
 
 export type CommandResult = { status: number; error_message: string };
 export type CommandSpawnResult = SpawnSyncReturns<Buffer>;

@@ -76,17 +76,17 @@ export class TypeScriptConstructorAssignments implements TypeScriptConstructorAs
 			return true;
 		}
 		return this._typescript.expression_construction.new_expression(expression).visit(
-				() => true,
-				() =>
-					this._typescript.expression_construction.call_expression(expression).visit(
-						() => true,
-						() =>
-							this._typescript.expression_shape.object_literal_expression(expression).visit(
-								() => true,
-								() => false,
-							),
-					),
-			);
+			() => true,
+			() =>
+				this._typescript.expression_construction.call_expression(expression).visit(
+					() => true,
+					() =>
+						this._typescript.expression_shape.object_literal_expression(expression).visit(
+							() => true,
+							() => false,
+						),
+				),
+		);
 	}
 
 	/** Responsibilities: _parameter source recognition_. **/

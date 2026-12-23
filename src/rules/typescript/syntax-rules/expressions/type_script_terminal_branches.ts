@@ -50,9 +50,15 @@ export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesCon
 		if (this._terminal_statement_kinds.has(child.kind)) {
 			return true;
 		}
-		return this._typescript.statement.if_statement(child).visit((statement) => this.terminal_if(statement), () =>
+		return this._typescript.statement.if_statement(child).visit(
+			(statement) => this.terminal_if(statement),
+			() =>
 				this.terminal_loop_child(child) ||
-				this._typescript.statement.try_statement(child).visit((statement) => this.terminal_try(statement), () => false));
+				this._typescript.statement.try_statement(child).visit(
+					(statement) => this.terminal_try(statement),
+					() => false,
+				),
+		);
 	}
 
 	/** Responsibilities: _terminal block classification_. **/
@@ -86,7 +92,10 @@ export class TypeScriptTerminalBranches implements TypeScriptTerminalBranchesCon
 	}
 	/** Responsibilities: _public operation_. **/
 	public terminal_statement(statement: ts.Statement): boolean {
-		return this._typescript.statement.block(statement).visit((block) => this.terminal_block(block), () => false);
+		return this._typescript.statement.block(statement).visit(
+			(block) => this.terminal_block(block),
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _early exit branch_. **/

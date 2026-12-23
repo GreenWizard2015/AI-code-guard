@@ -28,10 +28,11 @@ export class TypeScriptFactoryInstances {
 	private factory_body(expression: ts.Node): boolean {
 		return this._typescript.expression_construction.arrow_function(expression).visit(
 			(arrow_function) => this.factory_body_result(arrow_function.body),
-			() => this._typescript.callable_declaration.function_expression(expression).visit(
-				(function_expression) => this.factory_body_result(function_expression.body),
-				() => false,
-			),
+			() =>
+				this._typescript.callable_declaration.function_expression(expression).visit(
+					(function_expression) => this.factory_body_result(function_expression.body),
+					() => false,
+				),
 		);
 	}
 
@@ -46,7 +47,7 @@ export class TypeScriptFactoryInstances {
 						declarations.push(declaration);
 					}
 				},
-				() => {},
+				() => undefined,
 			);
 			this._typescript.traversal.for_each_child(node, visit);
 		};
@@ -116,11 +117,12 @@ export class TypeScriptFactoryInstances {
 
 	/** Responsibilities: _class instance expression identification_. **/
 	private new_instance_result(expression: ts.NewExpression): boolean {
-		const constructor = this._expression_names.unwrap_transparent_expression(expression.expression);
-		return this._typescript.declaration_structure.class_expression(constructor).visit(
+		const constructor_expression = this._expression_names.unwrap_transparent_expression(expression.expression);
+		return this._typescript.declaration_structure.class_expression(constructor_expression).visit(
 			() => true,
-			() => this._typescript.syntax.identifier(constructor).visit(
-				(identifier) => {
+			() =>
+				this._typescript.syntax.identifier(constructor_expression).visit(
+					(identifier) => {
 						if (BUILTIN_CONSTRUCTORS.has(identifier.text)) {
 							return false;
 						}
@@ -143,10 +145,11 @@ export class TypeScriptFactoryInstances {
 	private instance_result(node: ts.Node): boolean {
 		return this._typescript.expression_construction.new_expression(node).visit(
 			(new_expression) => this.new_instance_result(new_expression),
-			() => this._typescript.expression_construction.call_expression(node).visit(
-				(call_expression) => this.factory_call_result(call_expression.expression),
-				() => false,
-			),
+			() =>
+				this._typescript.expression_construction.call_expression(node).visit(
+					(call_expression) => this.factory_call_result(call_expression.expression),
+					() => false,
+				),
 		);
 	}
 
@@ -174,8 +177,9 @@ export class TypeScriptFactoryInstances {
 	/** Responsibilities: _local factory result_. **/
 	public local_factory(initializer: ts.Expression): boolean {
 		return this._typescript.expression_construction.call_expression(initializer).visit(
-			(call) => this._typescript.syntax.identifier(call.expression).visit(
-				(identifier) => {
+			(call) =>
+				this._typescript.syntax.identifier(call.expression).visit(
+					(identifier) => {
 						this.reset();
 						return this.returns_class_instance(identifier.text);
 					},
@@ -187,7 +191,7 @@ export class TypeScriptFactoryInstances {
 						}
 						return this.factory_body(call.expression);
 					},
-			),
+				),
 			() => false,
 		);
 	}

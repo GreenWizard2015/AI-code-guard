@@ -1,14 +1,14 @@
 import type { NodeReadonlyStringSetCache } from "src/cache_types";
 import { TypeScriptCallableAliasCollector } from "src/linting/test-support/type_script_callable_alias_collector";
 import type {
-	TypeScriptCallableAliasesContract,
-	TypeScriptExpressionAliasesContract,
-} from "src/typescript_runtime_protocols";
-import type {
 	TypeScriptCallableAliasAstAdapters as CallableAliasAdapters,
 	TypeScriptCallableDeclarationAdapters,
 } from "src/linting/test-support/types";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type {
+	TypeScriptCallableAliasesContract,
+	TypeScriptExpressionAliasesContract,
+} from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _callable alias collection_, _lexical alias lookup_. **/
@@ -47,10 +47,7 @@ export class TypeScriptCallableAliases implements TypeScriptCallableAliasesContr
 	}
 
 	/** Responsibilities: _field initialization_. **/
-	public constructor(
-		expression_aliases: TypeScriptExpressionAliasesContract,
-		ast_adapters: CallableAliasAdapters,
-	) {
+	public constructor(expression_aliases: TypeScriptExpressionAliasesContract, ast_adapters: CallableAliasAdapters) {
 		this._expression_aliases = expression_aliases;
 		this._declarations = ast_adapters.declarations;
 		this._expression_shape = ast_adapters.expressions.shape;

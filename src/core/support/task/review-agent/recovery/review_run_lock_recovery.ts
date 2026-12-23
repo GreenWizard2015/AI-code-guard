@@ -1,13 +1,13 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ReviewAbandonedAgentCleanupContract,
 	ReviewRecoveryClaimContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewRunLockRecoveryOptions } from "src/core/support/task/review-agent/types";
 import type { IOContract } from "src/io/protocols";
+import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _stale review lock recovery_, _abandoned agent cleanup_. **/
 export class ReviewRunLockRecovery {

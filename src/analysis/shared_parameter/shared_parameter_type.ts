@@ -1,10 +1,19 @@
-import { AstTypedArgument } from "src/types";
+import type {
+	AnalyzedParameter,
+	ProjectTypeNameMembershipContract,
+	SharedParameterKind,
+	SharedParameterLanguage,
+	SharedParameterTypeContract,
+	SharedParameterTypeIdentityContract,
+	StringNameMembershipContract,
+	TypeSyntaxSegment,
+	TypeSyntaxSegmentKind,
+} from "src/analysis/metrics/types";
+import type { ParameterKindResult } from "src/analysis/metrics/types";
+import { SharedParameterTypeIdentity } from "src/analysis/shared_parameter/shared_parameter_type_identity";
 import { SHARED_PARAMETER_REFERENCE_KIND, TYPE_SEPARATORS } from "src/constants";
 import { READONLY_BUILTIN_TYPES, UNDEFINED_TYPE_NAME } from "src/constants";
-import { SharedParameterTypeIdentity } from "src/analysis/shared_parameter/shared_parameter_type_identity";
-import type {
-	AnalyzedParameter, ProjectTypeNameMembershipContract, SharedParameterKind, SharedParameterLanguage, SharedParameterTypeContract, SharedParameterTypeIdentityContract, StringNameMembershipContract, TypeSyntaxSegment, TypeSyntaxSegmentKind, } from "src/analysis/metrics/types";
-import type { ParameterKindResult } from "src/analysis/metrics/types";
+import type { AstTypedArgument } from "src/types";
 import type { AstReferenceAlias } from "src/types";
 
 /** Responsibilities: _parameter type classification_, _project type canonicalization_. **/

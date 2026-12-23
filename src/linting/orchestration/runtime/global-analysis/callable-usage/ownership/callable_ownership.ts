@@ -1,11 +1,16 @@
-import type { NormalizedAstFile } from "src/types";
+import type {
+	CallableClassIndex,
+	CallableDefinition,
+	CallableProjectIndex,
+	ParsedFile,
+} from "src/analysis/metrics/types";
 import type { CallableOwnershipIndexes } from "src/contracts/types/composition_types";
 import { CallableConcreteDescendantIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/callable_concrete_descendant_index";
 import { CallableOwnershipGraph } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_ownership_graph";
 import { CallableSourceIdentityGraph } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_source_identity_graph";
 import { CallableSymbolIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_symbol_index";
 import type { CallableOwnershipGraphState } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/types";
-import type { CallableClassIndex, CallableDefinition, CallableProjectIndex, ParsedFile } from "src/analysis/metrics/types";
+import type { NormalizedAstFile } from "src/types";
 import type { AstClassNode } from "src/types";
 import type { CallableOwnershipRequest, CallableOwnershipResolver } from "src/types";
 
@@ -142,7 +147,10 @@ export class CallableOwnership {
 	}
 
 	/** Responsibilities: _callable ownership graph state_. **/
-	private graph_state(project_types: CallableProjectIndex, class_nodes: CallableClassIndex): CallableOwnershipGraphState {
+	private graph_state(
+		project_types: CallableProjectIndex,
+		class_nodes: CallableClassIndex,
+	): CallableOwnershipGraphState {
 		const files_by_path = new Map<string, ParsedFile>();
 		for (const file of this._parsed_files) {
 			files_by_path.set(file.file, file);

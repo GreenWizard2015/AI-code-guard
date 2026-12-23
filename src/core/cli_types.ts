@@ -1,15 +1,19 @@
-import type { IOContract } from "src/io/protocols";
 import type { TypeScriptSourceFileCacheAdapterProtocol } from "src/core/context/type_script_source_file_cache_types";
 import type { ProjectContextAdapters } from "src/core/context/types";
 import type { ProjectLintExecutionResult } from "src/core/lint-run/types";
 import type { WorkerUrlPathsContract } from "src/core/project-source/types";
+import type { IOContract } from "src/io/protocols";
 import type { FilterCheckStateContract } from "src/lint_execution_types";
+import type {
+	NodeCryptoAdapterProtocol,
+	NodePathAdapterProtocol,
+	NodeUniqueTokenAdapterProtocol,
+} from "src/node_adapter_protocols";
 import type { LintRunResult } from "src/project_analysis_types";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { PythonImportFileIndexContract } from "src/source_protocols";
 import type { TaskReportingContract } from "src/task_protocols";
-import type { NodeCryptoAdapterProtocol, NodePathAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { CliOptions, LintExitStatus, TestTargetLink } from "src/task_types";
 
 /** Responsibilities: _review publisher construction dependencies_. **/

@@ -202,10 +202,13 @@ describe("shared parameter analyzer - reference intersections", () => {
 			]),
 		);
 		const below_threshold = new SharedParameterAnalyzer(callables, new SharedParameterNeighborIndex());
-		const at_threshold = new SharedParameterAnalyzer([
-			...callables,
-			test_data_factory.analyzed_callable("read2", 3, [test_data_factory.reference_parameter("RecordData")]),
-		], new SharedParameterNeighborIndex());
+		const at_threshold = new SharedParameterAnalyzer(
+			[
+				...callables,
+				test_data_factory.analyzed_callable("read2", 3, [test_data_factory.reference_parameter("RecordData")]),
+			],
+			new SharedParameterNeighborIndex(),
+		);
 
 		expect(below_threshold.collect_candidates()).toEqual([]);
 		expect(at_threshold.collect_candidates()).toEqual([expect.objectContaining({ support: 3 })]);

@@ -22,21 +22,21 @@ export class TypeScriptAssertionListSize implements ASTSourceRuleContract {
 		if (cached !== undefined) {
 			return cached;
 		}
-		const is_assertion = this._typescript_adapters.expression_construction
-			.call_expression(call_expression)
-			.visit(
-				(call) => this._typescript_adapters.syntax.identifier(call.expression).visit(
+		const is_assertion = this._typescript_adapters.expression_construction.call_expression(call_expression).visit(
+			(call) =>
+				this._typescript_adapters.syntax.identifier(call.expression).visit(
 					(identifier) => identifier.text === "assert",
-					() => this._typescript_adapters.expression_shape.property_access_expression(call.expression).visit(
-						(property) => {
-							const method = property.name.text;
-							return this._matchers.has(method) || method.startsWith("to") || method.startsWith("assert");
-						},
-						() => false,
-					),
+					() =>
+						this._typescript_adapters.expression_shape.property_access_expression(call.expression).visit(
+							(property) => {
+								const method = property.name.text;
+								return this._matchers.has(method) || method.startsWith("to") || method.startsWith("assert");
+							},
+							() => false,
+						),
 				),
-				() => false,
-			);
+			() => false,
+		);
 		this._assertion_calls.set(call_expression, is_assertion);
 		return is_assertion;
 	}
@@ -55,18 +55,24 @@ export class TypeScriptAssertionListSize implements ASTSourceRuleContract {
 
 	/** Responsibilities: _qualifying assertion arrays_. **/
 	private reportable_list(array_literal: ts.Node, request: TypeScriptNodeVerificationRequest): boolean {
-		return this._typescript_adapters.expression_construction.array_literal_expression(array_literal).visit((array) => {
+		return this._typescript_adapters.expression_construction.array_literal_expression(array_literal).visit(
+			(array) => {
 				if (array.elements.length <= 2) {
 					return false;
 				}
-				const hardcoded_items = array.elements.filter(
-					(element) => this._typescript_adapters.expression_construction.spread_element(element).visit(() => false, () => true),
+				const hardcoded_items = array.elements.filter((element) =>
+					this._typescript_adapters.expression_construction.spread_element(element).visit(
+						() => false,
+						() => true,
+					),
 				).length;
 				if (hardcoded_items <= 2 || !request.context.state().source.test_file) {
 					return false;
 				}
 				return this.inside_assertion(array);
-		}, () => false);
+			},
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _matcher name classification_. **/

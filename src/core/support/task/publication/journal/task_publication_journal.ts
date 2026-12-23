@@ -1,4 +1,8 @@
-import type { TaskPublicationJournalContract, TaskPublicationJournalState, TaskWorkspaceDocument } from "src/task_types";
+import type {
+	TaskPublicationJournalContract,
+	TaskPublicationJournalState,
+	TaskWorkspaceDocument,
+} from "src/task_types";
 
 /** Responsibilities: _published rules restoration state_, _report document restoration state_. **/
 export class TaskPublicationJournal implements TaskPublicationJournalContract {

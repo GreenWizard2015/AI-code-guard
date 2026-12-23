@@ -1,6 +1,5 @@
 import ts from "typescript";
 
-import type { AstCallableNode, AstClassNodeIdentity } from "src/types";
 import type {
 	SourceLineRange,
 	TypeScriptClassAstSections,
@@ -9,6 +8,7 @@ import type {
 	TypeScriptClassMemberMetrics,
 	TypeScriptClassNodeFeatures,
 } from "src/model/types";
+import type { AstCallableNode, AstClassNodeIdentity } from "src/types";
 import type {
 	TypeScriptClassFieldMetadataContract,
 	TypeScriptClassMembersContract,

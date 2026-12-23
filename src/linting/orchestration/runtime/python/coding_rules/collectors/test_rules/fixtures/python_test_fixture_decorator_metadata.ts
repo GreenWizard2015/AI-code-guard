@@ -1,9 +1,4 @@
-import {
-	AUTOUSE_OPTION,
-	PYTHON_FOUND_STATUS,
-	PYTHON_MISSING_STATUS,
-	PYTHON_RESOLVED_STATUS,
-} from "src/constants";
+import { AUTOUSE_OPTION, PYTHON_FOUND_STATUS, PYTHON_MISSING_STATUS, PYTHON_RESOLVED_STATUS } from "src/constants";
 import type { PythonDecoratorScanState } from "src/linting/orchestration/runtime/python/coding_rules/collectors/test_rules/python_test_fixture_metadata_types";
 import type {
 	PythonDecoratorBlockQuery,
@@ -119,7 +114,11 @@ export class PythonTestFixtureDecoratorMetadata {
 		if (direct_value === undefined) {
 			return false;
 		}
-		const resolved = this._values.boolean_value({ value: direct_value, source_text: query.source_text, visited: new Set() });
+		const resolved = this._values.boolean_value({
+			value: direct_value,
+			source_text: query.source_text,
+			visited: new Set(),
+		});
 		if (resolved.status === PYTHON_RESOLVED_STATUS) {
 			return resolved.value;
 		}
@@ -127,7 +126,10 @@ export class PythonTestFixtureDecoratorMetadata {
 	}
 
 	/** Responsibilities: _pytest fixture registration metadata_. **/
-	private fixture_registration(candidate: PythonTestFixtureScope, fixture_names: Set<string>): PythonTestFixtureRegistration {
+	private fixture_registration(
+		candidate: PythonTestFixtureScope,
+		fixture_names: Set<string>,
+	): PythonTestFixtureRegistration {
 		const names = new Set([candidate.callable.identity.name]);
 		const decorators = candidate.callable.declaration.decorators;
 		if (!decorators.some((decorator) => fixture_names.has(decorator))) {

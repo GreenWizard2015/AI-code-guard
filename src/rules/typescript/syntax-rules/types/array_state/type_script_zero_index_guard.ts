@@ -33,7 +33,7 @@ export class TypeScriptZeroIndexGuard {
 										),
 								),
 						),
-			),
+				),
 		);
 	}
 
@@ -54,34 +54,34 @@ export class TypeScriptZeroIndexGuard {
 	/** Responsibilities: _zero-index variable assignment_. **/
 	private zero_index_name(declaration: ts.VariableDeclaration): string {
 		return this._typescript.syntax.identifier(declaration.name).visit(
-			 (identifier) => {
+			(identifier) => {
 				if (declaration.initializer === undefined) {
 					return "";
 				}
 				const expression = this._numeric_evaluator.unwrap(declaration.initializer);
 				return this._typescript.expression_construction.element_access_expression(expression).visit(
-					 (element_access) => {
+					(element_access) => {
 						const index = element_access.argumentExpression;
 						if (index !== undefined && this._numeric_evaluator.value(index) === 0) {
 							return identifier.text;
 						}
 						return "";
 					},
-					 () => "",
+					() => "",
 				);
 			},
-			 () => "",
+			() => "",
 		);
 	}
 
 	/** Responsibilities: _zero-index declarations in statement_. **/
 	private zero_index_names(candidate_statement: ts.Statement): readonly string[] {
 		return this._typescript.member_declaration.variable_statement(candidate_statement).visit(
-			 (variable_statement) =>
+			(variable_statement) =>
 				variable_statement.declarationList.declarations
 					.map((declaration) => this.zero_index_name(declaration))
 					.filter((name) => name.length > 0),
-			 () => [],
+			() => [],
 		);
 	}
 
@@ -107,7 +107,7 @@ export class TypeScriptZeroIndexGuard {
 				}
 				return "";
 			},
-			 () => "",
+			() => "",
 		);
 	}
 
@@ -126,8 +126,8 @@ export class TypeScriptZeroIndexGuard {
 	/** Responsibilities: _guard expression name resolution_. **/
 	private guarded_identifier(expression: ts.Expression): string {
 		return this._typescript.expression_construction.binary_expression(expression).visit(
-			 (binary) => this.strict_guard_name(binary),
-			 () => "",
+			(binary) => this.strict_guard_name(binary),
+			() => "",
 		);
 	}
 

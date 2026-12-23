@@ -1,11 +1,16 @@
-import type { CallableConcreteDescendantIndexContract, CallableOwnershipMatchGraphContract, CallableSourceIdentityGraphContract, CallableSymbolIndexContract, } from "src/analysis_protocols";
+import type { CallableClassIndex, ParsedFile } from "src/analysis/metrics/types";
+import type {
+	CallableConcreteDescendantIndexContract,
+	CallableOwnershipMatchGraphContract,
+	CallableSourceIdentityGraphContract,
+	CallableSymbolIndexContract,
+} from "src/analysis_protocols";
 import type { StringReadonlySetMap, StringSetMap } from "src/analysis_types";
 import { CallableOwnershipMatch } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/callable_ownership_match";
 import type {
 	CallableOwnershipGraphState,
 	CallableOwnershipMatchOptions,
 } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/types";
-import type { CallableClassIndex, ParsedFile } from "src/analysis/metrics/types";
 import type { CallableOwnershipRequest } from "src/types";
 
 /** Responsibilities: _callable graph indexes_, _callable ownership resolution_. **/
@@ -34,7 +39,10 @@ export class CallableOwnershipGraph implements CallableOwnershipMatchGraphContra
 
 	/** Responsibilities: _candidate class identity lookup_. **/
 	private candidate_class_identities(candidate_request: CallableOwnershipRequest): readonly string[] {
-		const visible_identities = this._identities.class_identities(candidate_request.owner, candidate_request.source_file);
+		const visible_identities = this._identities.class_identities(
+			candidate_request.owner,
+			candidate_request.source_file,
+		);
 		const definition_identity = `${candidate_request.definition_file}::${candidate_request.class_node.identity.name}`;
 		if (visible_identities.length === 0) {
 			if (candidate_request.owner === candidate_request.class_node.identity.name) {
@@ -95,10 +103,7 @@ export class CallableOwnershipGraph implements CallableOwnershipMatchGraphContra
 	}
 
 	/** Responsibilities: _request graph initialization_. **/
-	public constructor(
-		class_nodes: CallableClassIndex,
-		state: CallableOwnershipGraphState,
-	) {
+	public constructor(class_nodes: CallableClassIndex, state: CallableOwnershipGraphState) {
 		this._files_by_path = state.files_by_path;
 		this._type_names_cache = state.type_names_cache;
 		this._type_members_cache = state.type_members_cache;

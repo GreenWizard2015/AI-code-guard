@@ -2,10 +2,10 @@ import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { RULE_IDS } from "src/linting/constants";
 import type { RuleContextContract } from "src/linting/types";
 import type { ProjectClassBindingsContract } from "src/rules/typescript/syntax-rules/types/collaborators/types";
-import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptNodeVerificationRequest } from "src/typescript_analysis_types";
 import type ts from "typescript";
 
 /** Responsibilities: _project class construction rule_, _constructor scope violations_. **/
@@ -47,10 +47,7 @@ export class HiddenConstructorDependency implements ASTSourceRuleContract {
 	}
 
 	/** Responsibilities: _project class dependency_. **/
-	public constructor(
-		project_classes: ProjectClassBindingsContract,
-		ast_adapters: TypeScriptAstAdapterDependencies,
-	) {
+	public constructor(project_classes: ProjectClassBindingsContract, ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._project_classes = project_classes;
 		this._callables = ast_adapters.declarations.callables;
 		this._expression_shape = ast_adapters.expressions.shape;

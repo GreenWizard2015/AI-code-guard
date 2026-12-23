@@ -1,5 +1,5 @@
-import ts from "typescript";
 import type { TypeScriptAstMetadataAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import ts from "typescript";
 
 /** Responsibilities: _diagnostic message normalization_, _declaration documentation_. **/
 export class TypeScriptAstMetadataAdapter implements TypeScriptAstMetadataAdapterProtocol {

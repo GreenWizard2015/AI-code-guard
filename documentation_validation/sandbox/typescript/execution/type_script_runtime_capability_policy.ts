@@ -9,11 +9,11 @@ import {
 import type { TypeScriptRuntimeCapabilityPolicyContract } from "documentation_validation/protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 } from "src/type_script_ast_expression_adapter_protocols";
-import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _runtime capability allowlist_, _source output boundary_. **/
@@ -60,7 +60,10 @@ export class TypeScriptRuntimeCapabilityPolicy implements TypeScriptRuntimeCapab
 		if (numeric_key) {
 			return true;
 		}
-		return this._expression_literals.static_template({ node: key }).map(() => true, () => false);
+		return this._expression_literals.static_template({ node: key }).map(
+			() => true,
+			() => false,
+		);
 	}
 
 	/** Responsibilities: _host property loader recognition_. **/

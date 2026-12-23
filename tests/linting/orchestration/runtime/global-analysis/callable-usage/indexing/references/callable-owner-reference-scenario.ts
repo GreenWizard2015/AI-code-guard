@@ -1,10 +1,10 @@
-import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { SourceReferenceIndex } from "src/core/source_reference_index";
+import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import type { CallableUsageReferences } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
 import { CallableUsageReferences as CallableUsageReferencesValue } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/callable_usage_references";
-import { MethodFileIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/indexing/method_file_index";
 import { OwnerReferenceIndex } from "src/linting/orchestration/runtime/global-analysis/callable-usage/ownership/owner_reference_index";
 import { TypeScriptAstFile } from "src/model/ast/type_script_ast_file";
+import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { CallableOwnerReferenceState } from "tests/linting/orchestration/runtime/global-analysis/callable-usage/indexing/references/types";
 import { TypeScriptAstFileFixture } from "tests/model/type_script_ast_file_fixture";
 

@@ -31,8 +31,10 @@ export class MatchedTypeScriptNode<T extends ts.Node> implements TypeScriptNodeM
 	}
 
 	/** Responsibilities: _matched node result mapping_. **/
-	public map<Result>(matched: CallableMatchedNodeMapper<T, Result>, unmatched: CallableUnmatchedNodeMapper<Result>): Result {
-		void unmatched;
+	public map<Result>(
+		matched: CallableMatchedNodeMapper<T, Result>,
+		_: CallableUnmatchedNodeMapper<Result>,
+	): Result {
 		return matched(this._node);
 	}
 }
