@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { LintExecutionCacheRecordSnapshot } from "src/core/cache/lint_execution/snapshots/lint_execution_cache_record_snapshot";
+import { PROJECT_ROOT } from "tests/core/constants";
 import { CliCacheCommandScenario } from "tests/e2e/core/cache/lint_execution/snapshots/cli_cache_command_scenario";
 import { CliCacheE2eFixture } from "tests/e2e/core/cache/lint_execution/snapshots/cli_cache_fixture";
 import type { CliCacheCommandOutcome } from "tests/e2e/core/cache/lint_execution/snapshots/types";
@@ -10,13 +12,20 @@ describe("complete cache CLI process", () => {
 	test("builds the CLI bundle", () => {
 		const fixture = new CliCacheE2eFixture("ai-code-guard-bundle-");
 		const scenario = new CliCacheCommandScenario(fixture);
+		const launcher_path = join(PROJECT_ROOT, "bin", "ai-code-guard.mjs");
 		let build_process: CliCacheCommandOutcome["process"];
+		let launcher_exists = false;
 		try {
+			rmSync(launcher_path, { force: true });
 			build_process = scenario.build_cli({ encoding: "utf8" }).process;
+			launcher_exists = existsSync(launcher_path);
 		} finally {
 			fixture.cleanup();
 		}
-		expect(build_process).toEqual({ kind: "exit", status: 0 });
+		expect({ build_process, launcher_exists }).toEqual({
+			build_process: { kind: "exit", status: 0 },
+			launcher_exists: true,
+		});
 	}, 30000);
 
 	test("preserves source diagnostics in a bundled CLI outside its installation", () => {
