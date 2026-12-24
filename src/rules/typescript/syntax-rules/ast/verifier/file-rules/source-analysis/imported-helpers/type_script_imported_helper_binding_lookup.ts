@@ -1,10 +1,13 @@
-import { GLOBAL_THIS_IDENTIFIER, PROCESS_GLOBAL_IDENTIFIER } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/constants";
+import {
+	GLOBAL_THIS_IDENTIFIER,
+	PROCESS_GLOBAL_IDENTIFIER,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/constants";
 import { TypeScriptImportedHelperScopeLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_helper_scope_lookup";
-import { TypeScriptImportedPropertySyntaxLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_property_syntax_lookup";
 import type {
 	ImportedHelperLookupRequest,
 	ImportedHelperPropertyRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_helper_usage_types";
+import { TypeScriptImportedPropertySyntaxLookup } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_property_syntax_lookup";
 import type {
 	CallableProcessPropertyKeyResolver,
 	ProcessAnalysisResultContract,
@@ -28,32 +31,48 @@ export class TypeScriptImportedHelperBindingLookup implements ProcessValueAnalys
 
 	/** Responsibilities: _identifier property lookup_. **/
 	private identifier_property(
-		expression: ts.Identifier,
+		identifier: ts.Identifier,
 		identifier_request: ImportedHelperPropertyRequest,
 	): ProcessAnalysisResultContract<ts.Expression> {
-		const global_this_identifier = expression.text === GLOBAL_THIS_IDENTIFIER;
-		const process_global_identifier = identifier_request.property_name === PROCESS_GLOBAL_IDENTIFIER;
-		if (global_this_identifier && process_global_identifier) {
-			const property = this._factories.property_access_expression(expression, identifier_request.property_name);
+		if (this.is_process_global(identifier, identifier_request)) {
+			const property = this._factories.property_access_expression(identifier, identifier_request.property_name);
 			return new FoundProcessAnalysisResult(property);
 		}
-		if (identifier_request.visited.has(expression.text)) {
+		if (identifier_request.visited.has(identifier.text)) {
 			return new MissingProcessAnalysisResult();
 		}
-		const initializer = this.variable_initializer(expression.text, identifier_request.location, identifier_request.visited);
+		return this.identifier_alias_value(identifier, identifier_request);
+	}
+
+	/** Responsibilities: _global process identifier_. **/
+	private is_process_global(global_candidate: ts.Identifier, request: ImportedHelperPropertyRequest): boolean {
+		const is_global_this = global_candidate.text === GLOBAL_THIS_IDENTIFIER;
+		const is_process_name = request.property_name === PROCESS_GLOBAL_IDENTIFIER;
+		return is_global_this && is_process_name;
+	}
+
+	/** Responsibilities: _identifier alias resolution_. **/
+	private identifier_alias_value(
+		alias_identifier: ts.Identifier,
+		alias_request: ImportedHelperPropertyRequest,
+	): ProcessAnalysisResultContract<ts.Expression> {
+		const initializer = this.variable_initializer(alias_identifier.text, alias_request.location, alias_request.visited);
 		return initializer.flat_map((value) => {
-			const next_visited = new Set(identifier_request.visited);
-			next_visited.add(expression.text);
+			const next_visited = new Set(alias_request.visited);
+			next_visited.add(alias_identifier.text);
 			return this.property_value(value, {
-				property_name: identifier_request.property_name,
-				location: identifier_request.location,
+				property_name: alias_request.property_name,
+				location: alias_request.location,
 				visited: next_visited,
 			});
 		});
 	}
 
 	/** Responsibilities: _object property matching_. **/
-	private assigned_property(property: ts.PropertyAssignment, assignment_request: ImportedHelperPropertyRequest): ProcessAnalysisResultContract<ts.Expression> {
+	private assigned_property(
+		property: ts.PropertyAssignment,
+		assignment_request: ImportedHelperPropertyRequest,
+	): ProcessAnalysisResultContract<ts.Expression> {
 		const matches = this._property_syntax.property_name(property.name, assignment_request.location).visit(
 			() => false,
 			(value) => value === assignment_request.property_name,
@@ -71,18 +90,20 @@ export class TypeScriptImportedHelperBindingLookup implements ProcessValueAnalys
 	): ProcessAnalysisResultContract<ts.Expression> {
 		return this._typescript.expression_shape.property_assignment(property).visit(
 			(assignment) => this.assigned_property(assignment, member_request),
-			() => this._typescript.expression_shape.shorthand_property_assignment(property).visit(
-				(shorthand) => {
-					if (shorthand.name.text === member_request.property_name) {
-						return new FoundProcessAnalysisResult(shorthand.name);
-					}
-					return new MissingProcessAnalysisResult();
-				},
-				() => this._typescript.expression_shape.spread_assignment(property).visit(
-					(spread) => this.property_value(spread.expression, member_request),
-					() => new MissingProcessAnalysisResult(),
+			() =>
+				this._typescript.expression_shape.shorthand_property_assignment(property).visit(
+					(shorthand) => {
+						if (shorthand.name.text === member_request.property_name) {
+							return new FoundProcessAnalysisResult(shorthand.name);
+						}
+						return new MissingProcessAnalysisResult();
+					},
+					() =>
+						this._typescript.expression_shape.spread_assignment(property).visit(
+							(spread) => this.property_value(spread.expression, member_request),
+							() => new MissingProcessAnalysisResult(),
+						),
 				),
-			),
 		);
 	}
 
@@ -93,7 +114,10 @@ export class TypeScriptImportedHelperBindingLookup implements ProcessValueAnalys
 	): ProcessAnalysisResultContract<ts.Expression> {
 		for (const property of expression.properties) {
 			const member_value = this.object_member_value(property, literal_request);
-			const member_matched = member_value.visit(() => false, () => true);
+			const member_matched = member_value.visit(
+				() => false,
+				() => true,
+			);
 			if (member_matched) {
 				return member_value;
 			}
@@ -108,13 +132,15 @@ export class TypeScriptImportedHelperBindingLookup implements ProcessValueAnalys
 	): ProcessAnalysisResultContract<ts.Expression> {
 		return this._typescript.syntax.identifier(value_expression).visit(
 			(identifier) => this.identifier_property(identifier, value_request),
-			() => this._typescript.expression_shape.object_literal_expression(value_expression).visit(
-				(object_literal) => this.object_literal_property(object_literal, value_request),
-				() => this._typescript.expression_construction.array_literal_expression(value_expression).visit(
-					(array_literal) => this._property_syntax.array_property(array_literal, value_request.property_name),
-					() => new MissingProcessAnalysisResult(),
+			() =>
+				this._typescript.expression_shape.object_literal_expression(value_expression).visit(
+					(object_literal) => this.object_literal_property(object_literal, value_request),
+					() =>
+						this._typescript.expression_construction.array_literal_expression(value_expression).visit(
+							(array_literal) => this._property_syntax.array_property(array_literal, value_request.property_name),
+							() => new MissingProcessAnalysisResult(),
+						),
 				),
-			),
 		);
 	}
 
@@ -124,14 +150,15 @@ export class TypeScriptImportedHelperBindingLookup implements ProcessValueAnalys
 			(namespace_import) => {
 				names.add(namespace_import.name.text);
 			},
-			() => this._typescript.module_import.named_imports(bindings).visit(
-				(named_imports) => {
-					for (const element of named_imports.elements) {
-						names.add(element.name.text);
-					}
-				},
-				() => undefined,
-			),
+			() =>
+				this._typescript.module_import.named_imports(bindings).visit(
+					(named_imports) => {
+						for (const element of named_imports.elements) {
+							names.add(element.name.text);
+						}
+					},
+					() => undefined,
+				),
 		);
 	}
 

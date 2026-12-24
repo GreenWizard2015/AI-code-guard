@@ -1,11 +1,7 @@
 import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import type { LintReportMode, LintReportOptions } from "src/lint_execution_types";
-import type {
-	GitIgnoreGlobMatchResult,
-	LintAnalysisStage,
-	LintRunResult,
-} from "src/project_analysis_types";
+import type { GitIgnoreGlobMatchResult, LintAnalysisStage, LintRunResult } from "src/project_analysis_types";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type {
 	PythonAstDataContract,

@@ -1,4 +1,5 @@
 import ast
+import json
 import unittest
 
 from implementation.ast.callables.module_instances.python_module_instance_collector import (
@@ -15,18 +16,14 @@ from implementation.ast.callables.symbol_collection.python_ast_symbol_nodes_opti
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
 from implementation.ast.type_declarations.python_type_declaration_collector import (
     PythonTypeDeclarationCollector,
 )
-from implementation.python_json_adapter import PythonJsonAdapter
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 from tests.python.constants import CLASS_SOURCE
-
-
 
 
 class PythonBridgeClassSymbolTest(unittest.TestCase):
@@ -44,10 +41,8 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
         )
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
-        self.assertEqual(
-            (class_node["name"], class_node["base_class_names"]),
-            ("Service", ["Record"]),
-        )
+        self.assertEqual(class_node["name"], "Service")
+        self.assertEqual(class_node["base_class_names"], ["Record"])
 
     def test_method_visibility(self) -> None:
         """Responsibilities: _method visibility_."""
@@ -59,14 +54,23 @@ class PythonBridgeClassSymbolTest(unittest.TestCase):
         )
         class_nodes = class_tree.class_nodes()
         class_node = next(node for node in class_nodes if node["name"] == "Service")
-        json_reader = PythonJsonAdapter()
-        json_reader.read(class_node["methods"])
-        methods = json_reader.array()
-        first_method_value = methods[0]
-        json_reader.read(first_method_value)
-        first_method = json_reader.object()
-        self.assertEqual(first_method["visibility"], "private")
-        self.assertNotIn("base_class_name", class_node)
+        method_details = json.dumps(class_node["methods"], sort_keys=True)
+        self.assertEqual(
+            {
+                "private_name": '"name": "_hidden"' in method_details,
+                "private_visibility": '"visibility": "private"' in method_details,
+                "public_name": '"name": "forward"' in method_details,
+                "public_visibility": '"visibility": "public"' in method_details,
+                "base_class_name": "base_class_name" in class_node,
+            },
+            {
+                "private_name": True,
+                "private_visibility": True,
+                "public_name": True,
+                "public_visibility": True,
+                "base_class_name": False,
+            },
+        )
 
     def test_module_instances_resolve_local_constructor(self) -> None:
         """Responsibilities: _local constructor resolution_."""

@@ -138,7 +138,7 @@ export class UnionTypeInheritanceAnalysis {
 		let current_type = candidate_type;
 		let has_parentheses = true;
 		while (has_parentheses) {
-			has_parentheses = this._typescript.syntax.parenthesized_type_node(current_type).visit(
+			has_parentheses = this._typescript.type_syntax.parenthesized_type_node(current_type).visit(
 				(parenthesized_type) => {
 					current_type = parenthesized_type.type;
 					return true;
@@ -151,7 +151,7 @@ export class UnionTypeInheritanceAnalysis {
 
 	/** Responsibilities: _type reference text_. **/
 	private reference_text(type_node: ts.Node, source_file: ts.SourceFile): string {
-		return this._typescript.syntax.type_reference_node(type_node).visit(
+		return this._typescript.type_syntax.type_reference_node(type_node).visit(
 			(type_reference) => type_reference.typeName.getText(source_file),
 			() =>
 				this._typescript.syntax.expression_type_arguments(type_node).visit(

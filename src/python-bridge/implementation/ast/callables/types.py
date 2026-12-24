@@ -3,10 +3,9 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 
-from protocols import PythonAstAdapterSetContract, PythonRuleStageEntryContract
 from implementation.ast.protocols import (
-    PythonAstNodeIndexContract,
     PythonAstNodeFactoryAdapterProtocol,
+    PythonAstNodeIndexContract,
     PythonAstSourceAdapterProtocol,
     PythonAstTraversalAdapterProtocol,
     PythonSourceSegmentsContract,
@@ -19,6 +18,7 @@ from implementation.references.protocols import (
 )
 from implementation.references.reference_alias_protocols import PythonReferenceAliasesContract
 from implementation.types import JsonObject
+from protocols import PythonAstAdapterSetContract, PythonRuleStageEntryContract
 
 
 @dataclass(frozen=True)

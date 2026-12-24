@@ -169,6 +169,7 @@ export class LintProjectContextCreator {
 	/** Responsibilities: _Python AST data ownership_, _project source identity_. **/
 	public constructor(options: LintProjectContextCreatorOptions) {
 		this._source_record_factory = new ContextSourceRecordSet({
+			node_runtime_adapter: options.node_runtime_adapter,
 			analysis_identity: options.analysis_identity,
 			project_context_adapters: options.project_context_adapters,
 			type_node_adapter: options.type_node_adapter,

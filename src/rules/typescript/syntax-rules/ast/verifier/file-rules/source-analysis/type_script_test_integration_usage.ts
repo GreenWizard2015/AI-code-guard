@@ -1,3 +1,5 @@
+import { TypeScriptIntegrationImportBindings } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_bindings";
+import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_scanner";
 import { ImportedHelperModuleMarkerIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/imported_helper_module_marker_index";
 import type {
 	CallableImportedHelperBindingsLookup,
@@ -5,8 +7,6 @@ import type {
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/protocols";
 import { TypeScriptImportedHelperImportIndex } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_helper_import_index";
 import { TypeScriptImportedHelperIntegrationScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/type_script_imported_helper_integration_scanner";
-import { TypeScriptIntegrationImportBindings } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_bindings";
-import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_scanner";
 import { TypeScriptStringLiteralAliasResolution } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/type_script_string_literal_alias_resolution";
 import { TypeScriptTestHelperScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/type_script_test_helper_scanner";
 import type {

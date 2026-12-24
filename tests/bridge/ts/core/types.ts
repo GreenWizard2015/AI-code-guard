@@ -62,6 +62,16 @@ export type PythonAstWorkerLeaseFixtureState = {
 	readonly registry_entries: Map<string, PythonAstWorkerRegistryEntry>;
 };
 
+export type PythonAstWorkerDeferredShutdown = {
+	close_error: string;
+	settled_before_exit: boolean;
+};
+
+export type PythonAstWorkerShutdownContinuation = {
+	shutdown_error: string;
+	later_worker_closed: boolean;
+};
+
 /** Responsibilities: _complete-cache comparison result_. **/
 export type WarmCliCacheResult = {
 	readonly cold_exit_is_failure: boolean;

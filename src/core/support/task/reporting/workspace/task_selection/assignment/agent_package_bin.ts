@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import type {
 	AgentFindingUnit,
 	AgentPackageBinChange,
@@ -12,11 +13,12 @@ export class AgentPackageBin implements AgentPackageBinContract {
 	private readonly _units: AgentFindingUnit[];
 	/** Responsibilities: _package file distribution_. **/
 	private file_balance_score(package_number: number, target_count: number, additional_count: number): number {
+		const math_adapter = new MathAdapter();
 		let next_count = this.file_count();
 		if (package_number === this._number) {
 			next_count += additional_count;
 		}
-		return ((next_count - target_count) / Math.max(1, target_count)) ** 2;
+		return ((next_count - target_count) / math_adapter.max(1, target_count)) ** 2;
 	}
 
 	/** Responsibilities: _new package files_. **/

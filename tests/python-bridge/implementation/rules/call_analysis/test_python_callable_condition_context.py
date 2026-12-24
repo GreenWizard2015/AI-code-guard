@@ -1,10 +1,8 @@
 import ast
 import unittest
 
-from python_perf_counter_adapter import PythonPerfCounterAdapter
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.data_models import PythonAstAdapterSet
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.aliases.python_callable_condition_context import (
@@ -20,7 +18,9 @@ from implementation.rules.python_syntax.python_primary_call_assembly import (
     PythonPrimaryCallAssembly,
 )
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 from python_reference_test_support import PythonReferenceTestSupport
+
 
 class PythonCallableConditionContextTest(unittest.TestCase):
     """Responsibilities: _live condition aliases_, _enclosing test classification_."""

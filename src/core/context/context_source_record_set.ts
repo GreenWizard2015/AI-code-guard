@@ -196,12 +196,14 @@ export class ContextSourceRecordSet implements ContextSourceRecordSetContract {
 
 	/** Responsibilities: _project cache identity ownership_. **/
 	public constructor(options: ContextSourceRecordSetOptions) {
+		const node_process_adapter = options.node_runtime_adapter;
 		this._options = options;
+		const environment = node_process_adapter.environment();
 		this._cache_policy = new ContextSourceRecordCachePolicy(
 			options.analysis_identity,
 			options.file_io,
 			[".ts", ".tsx", ".mts", ".cts"],
-			process.env[NODE_ENV_VARIABLE] !== "test",
+			environment[NODE_ENV_VARIABLE] !== "test",
 			options.project_context_adapters,
 		);
 		this._map_cache = options.map_cache;

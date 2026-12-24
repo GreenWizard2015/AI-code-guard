@@ -8,6 +8,7 @@ import type {
 	CliProjectRunContext,
 	CliProjectRunnerContract,
 } from "src/core/cli_types";
+import { PATH_ENV_VARIABLE } from "src/core/constants";
 import { ProjectLintExecution } from "src/core/lint-run/project_lint_execution";
 import type { ProjectLintExecutionContract } from "src/core/lint-run/types";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
@@ -68,6 +69,7 @@ export class CliApplication implements CliProjectRunnerContract {
 			reporting_root: this._dependencies.reporting_root,
 			crypto_adapter: this._dependencies.project_context_adapters.node_crypto_adapter,
 			unique_token_adapter: this._dependencies.project_context_adapters.unique_token_adapter,
+			node_runtime_adapter: this._dependencies.node_runtime_adapter,
 		});
 		return this.project_result_status(result_context, (context) =>
 			review_publisher.publish(context, (report_context) => this.report_project_outputs(report_context)),
@@ -82,20 +84,27 @@ export class CliApplication implements CliProjectRunnerContract {
 	) {
 		this._file_io = file_io;
 		this._source_io = source_io;
+		const process_environment = dependencies.node_runtime_adapter.environment();
+		const runtime_search_path = process_environment[PATH_ENV_VARIABLE] ?? "";
+		const project_context_adapters = {
+			...dependencies.project_context_adapters,
+			node_runtime_adapter: dependencies.node_runtime_adapter,
+		};
 		this._analysis_identity = new ProjectAnalysisIdentity(
 			file_io,
-			dependencies.project_context_adapters.node_crypto_adapter,
-			dependencies.project_context_adapters.node_path_adapter,
+			project_context_adapters.node_crypto_adapter,
+			project_context_adapters.node_path_adapter,
 			dependencies.reporting_root,
+			runtime_search_path,
 		);
-		this._dependencies = dependencies;
+		this._dependencies = { ...dependencies, project_context_adapters };
 		const lint_run_configuration = new LintRunConfiguration({
 			source_io,
 			file_io,
 			ts_source_cache: dependencies.ts_source_cache,
 			python_import_index: dependencies.python_import_index,
 			worker_url_paths: dependencies.worker_url_paths,
-			project_context_adapters: dependencies.project_context_adapters,
+			project_context_adapters,
 			reporting_root: dependencies.reporting_root,
 		});
 		lint_run_configuration.configure_process_launcher(dependencies.python_process_launcher);

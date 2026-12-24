@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { StoredAliasMemberExpression, TypeScriptStoredAliasDeclarationAdapters } from "src/model/types";
 import type { StoredAliasDeclarationIndexContract, StoredAliasNames } from "src/parser/analysis/protocols";
 import type { SourceAliasLookupCache } from "src/parser/types";
@@ -45,27 +46,31 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 	}
 
 	/** Responsibilities: _variable alias declaration match_. **/
-	private variable_alias(variable_candidate: ts.Node, names: StoredAliasNames): boolean {
+	private variable_alias(variable_candidate: ts.Node, variable_alias_names: StoredAliasNames): boolean {
 		if (!this._declarations.members.is_variable_declaration(variable_candidate)) {
 			return false;
 		}
 		if (!this._expressions.shape.is_identifier(variable_candidate.name)) {
 			return false;
 		}
-		if (variable_candidate.name.text !== names.expression_name || variable_candidate.initializer === undefined) {
+		const expression_name_matches = variable_candidate.name.text === variable_alias_names.expression_name;
+		const has_initializer = variable_candidate.initializer !== undefined;
+		if (!expression_name_matches || !has_initializer) {
 			return false;
 		}
-		return this.static_member_name({ expression: variable_candidate.initializer }) === names.property_name;
+		return (
+			this.static_member_name({ expression: variable_candidate.initializer }) === variable_alias_names.property_name
+		);
 	}
 
 	/** Responsibilities: _source tree alias lookup_. **/
-	private alias_declaration(candidate_node: ts.Node, names: StoredAliasNames): boolean {
-		if (this.variable_alias(candidate_node, names)) {
+	private alias_declaration(candidate_node: ts.Node, declaration_alias_names: StoredAliasNames): boolean {
+		if (this.variable_alias(candidate_node, declaration_alias_names)) {
 			return true;
 		}
 		let found = false;
 		this._traversal.for_each_child(candidate_node, (child) => {
-			if (!found && this.alias_declaration(child, names)) {
+			if (!found && this.alias_declaration(child, declaration_alias_names)) {
 				found = true;
 			}
 		});
@@ -73,14 +78,14 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 	}
 
 	/** Responsibilities: _alias result cache update_. **/
-	private cache_alias(source_file: ts.SourceFile, key: string, result: boolean): void {
+	private cache_alias(owner_file: ts.SourceFile, lookup_key: string, result: boolean): void {
 		const cache = this.alias_cache(result);
-		let names = cache.get(source_file);
+		let names = cache.get(owner_file);
 		if (names === undefined) {
 			names = new Set();
-			cache.set(source_file, names);
+			cache.set(owner_file, names);
 		}
-		names.add(key);
+		names.add(lookup_key);
 	}
 
 	/** Responsibilities: _alias cache choice_. **/
@@ -89,6 +94,26 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 			return this._present_aliases;
 		}
 		return this._absent_aliases;
+	}
+
+	/** Responsibilities: _cached source alias lookup_. **/
+	private cache_contains(cache: SourceAliasLookupCache, indexed_file: ts.SourceFile, cached_key: string): boolean {
+		const names = cache.get(indexed_file);
+		if (names === undefined) {
+			return false;
+		}
+		return names.has(cached_key);
+	}
+
+	/** Responsibilities: _source alias cache lookup_. **/
+	private lookup_alias(
+		alias_source_file: ts.SourceFile,
+		cache_key: string,
+		requested_alias: StoredAliasNames,
+	): boolean {
+		const result = this.alias_declaration(alias_source_file, requested_alias);
+		this.cache_alias(alias_source_file, cache_key, result);
+		return result;
 	}
 
 	/** Responsibilities: _source alias cache initialization_. **/
@@ -118,21 +143,14 @@ export class TypeScriptStoredAliasDeclarationIndex implements StoredAliasDeclara
 
 	/** Responsibilities: _source alias lookup_. **/
 	public source_has_alias(source_file: ts.SourceFile, expression_name: string, property_name: string): boolean {
-		const key = JSON.stringify([expression_name, property_name]);
-		const present = this._present_aliases.get(source_file);
-		if (present !== undefined) {
-			if (present.has(key)) {
-				return true;
-			}
+		const json_adapter = new NodeRuntimeAdapter();
+		const key = json_adapter.encode([expression_name, property_name]);
+		if (this.cache_contains(this._present_aliases, source_file, key)) {
+			return true;
 		}
-		const absent = this._absent_aliases.get(source_file);
-		if (absent !== undefined) {
-			if (absent.has(key)) {
-				return false;
-			}
+		if (this.cache_contains(this._absent_aliases, source_file, key)) {
+			return false;
 		}
-		const result = this.alias_declaration(source_file, { expression_name, property_name });
-		this.cache_alias(source_file, key, result);
-		return result;
+		return this.lookup_alias(source_file, key, { expression_name, property_name });
 	}
 }

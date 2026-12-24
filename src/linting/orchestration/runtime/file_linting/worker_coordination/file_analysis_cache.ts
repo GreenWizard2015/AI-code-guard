@@ -8,6 +8,7 @@ import type {
 } from "src/cache_protocols";
 import type { FileAnalysisCacheOptions } from "src/cache_types";
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -32,8 +33,10 @@ export class FileAnalysisCache implements FileAnalysisCacheContract {
 
 	/** Responsibilities: _atomic cache persistence_. **/
 	private persist(target_file: string, payload: FileAnalysisCacheRecord): void {
-		const temporary = `${target_file}.${process.pid}.tmp`;
-		this._file_io.file(temporary).write_text(JSON.stringify(payload));
+		const node_process_adapter = new NodeRuntimeAdapter();
+		const json_adapter = new NodeRuntimeAdapter();
+		const temporary = `${target_file}.${node_process_adapter.id()}.tmp`;
+		this._file_io.file(temporary).write_text(json_adapter.encode(payload));
 		this._file_io.file(temporary).move_to(this._file_io.file(target_file));
 	}
 
@@ -88,8 +91,9 @@ export class FileAnalysisCache implements FileAnalysisCacheContract {
 
 	/** Responsibilities: _stale cache record detection_. **/
 	private stale_record(cache_file: string, current: ReadonlyMap<string, string>): boolean {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
-			const record: FileAnalysisCacheRecord = JSON.parse(this._file_io.file(cache_file).file_text());
+			const record: FileAnalysisCacheRecord = json_adapter.decode(this._file_io.file(cache_file).file_text());
 			return this.stale_candidate({ cache_file, record, current });
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.CacheRead)) {
@@ -126,10 +130,11 @@ export class FileAnalysisCache implements FileAnalysisCacheContract {
 
 	/** Responsibilities: _cached file violations retrieval_. **/
 	public cached_violations(input: FileAnalysisCacheInput): CacheState<ViolationContract[]> {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
 			const { file, text, ignored } = input;
 			const entry = this.cache_entry(file, text, ignored);
-			const record: FileAnalysisCacheRecord = JSON.parse(this._file_io.file(entry.path()).file_text());
+			const record: FileAnalysisCacheRecord = json_adapter.decode(this._file_io.file(entry.path()).file_text());
 			return entry.cached_violations(record, entry.path());
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.CacheRead)) {

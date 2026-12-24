@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from coding_issue_types import CallablePythonDispatchedNodeAnalysis, PythonRuleNodeDispatchIndex
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.types import CallablePythonAstIssueAnalysis, JsonObject
 
 

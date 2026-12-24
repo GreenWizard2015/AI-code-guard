@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import { ClassNode } from "src/core/support/class_node";
 import type { LintFileNameContract } from "src/project_protocols";
 import type { RuleContract } from "src/reporting_protocols";
@@ -50,6 +51,7 @@ export class MixCollection {
 
 	/** Responsibilities: _mixed module diagnostics_. **/
 	public append_mix_violations(violations: ViolationContract[]): void {
+		const math_adapter = new MathAdapter();
 		if (!this.mixed_module()) {
 			return;
 		}
@@ -58,7 +60,7 @@ export class MixCollection {
 		if (class_node === undefined || function_node === undefined) {
 			return;
 		}
-		const line = Math.min(class_node.identity.start, function_node.identity.start) + 1;
+		const line = math_adapter.min(class_node.identity.start, function_node.identity.start) + 1;
 		violations.push(this._mixed_rule.violation(this._file_name.value(), line));
 	}
 }

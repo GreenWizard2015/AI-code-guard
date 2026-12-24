@@ -1,4 +1,4 @@
-import { PYTHON_FRAME_ATTRIBUTE_PATTERN, PYTHON_REFLECTIVE_ATTRIBUTE_NAMES } from "documentation_validation/constants";
+import { PYTHON_REFLECTIVE_ATTRIBUTE_NAMES } from "documentation_validation/constants";
 import type { PythonCapabilityPolicyContract } from "documentation_validation/protocols";
 
 /** Responsibilities: _Python operation restrictions_, _Python reflection restrictions_. **/
@@ -33,6 +33,6 @@ export class PythonCapabilityPolicy implements PythonCapabilityPolicyContract {
 				return true;
 			}
 		}
-		return PYTHON_FRAME_ATTRIBUTE_PATTERN.test(source);
+		return /\b(?:f_back|f_code|f_globals|f_locals|tb_frame|tb_next)\b/u.test(source);
 	}
 }

@@ -36,6 +36,15 @@ describe("agent package command line options", () => {
 		});
 	});
 
+	test("rejects the removed --files option", () => {
+		const parser = new CommandLineOptions(["node", "cli", "--files", "selected.ts"], new NodePathAdapter());
+		const result = parser.validated_options();
+		expect({ valid: result.valid(), error_message: result.error_message() }).toEqual({
+			valid: false,
+			error_message: "Unknown CLI option: --files",
+		});
+	});
+
 	test("enforces the hidden minimum batch size with default and explicit package modes", () => {
 		const agent_parser = new CommandLineOptions(
 			["node", "cli", "--agents", "2", "--batch-size", "9"],

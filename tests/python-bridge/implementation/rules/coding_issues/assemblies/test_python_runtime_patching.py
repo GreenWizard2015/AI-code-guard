@@ -3,10 +3,10 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.rules.coding_issues.assemblies.python_patch_alias_index import PythonPatchAliasIndex
 from implementation.rules.coding_issues.assemblies.python_runtime_patching import (
     PythonRuntimePatching,
 )
-from implementation.rules.coding_issues.assemblies.python_patch_alias_index import PythonPatchAliasIndex
 
 
 class PythonRuntimePatchingTest(unittest.TestCase):

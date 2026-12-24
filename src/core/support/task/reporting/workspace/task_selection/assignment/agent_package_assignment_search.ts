@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import { EMPTY_ASSIGNMENT_MESSAGE } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type {
 	AgentFindingUnit,
@@ -16,10 +17,11 @@ export class AgentPackageAssignmentSearch {
 
 	/** Responsibilities: _minimum package capacity requirement_. **/
 	private minimum_capacity_needed(): number {
+		const math_adapter = new MathAdapter();
 		let minimum_needed = 0;
 		for (const bin of this._context.bins) {
 			const deficit = this._context.min_package_files - bin.file_count();
-			minimum_needed += Math.max(0, deficit);
+			minimum_needed += math_adapter.max(0, deficit);
 		}
 		return minimum_needed;
 	}

@@ -3,6 +3,7 @@ import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { AstCacheMiss } from "src/core/cache/ast-disk-cache/ast_cache_miss";
 import { AstCacheRecordState } from "src/core/cache/ast-disk-cache/records/ast_cache_record_state";
 import type { AstCacheSourceIdentity, AstDiskCacheRecordCleanupOptions } from "src/core/cache/ast-disk-cache/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
@@ -22,8 +23,9 @@ export class AstDiskCacheRecordCleanup {
 
 	/** Responsibilities: _cache record validation_. **/
 	private validated_record(file: string): AstCacheEntryContract {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
-			const record: AstCacheRecord = JSON.parse(this._file_io.file(file).file_text());
+			const record: AstCacheRecord = json_adapter.decode(this._file_io.file(file).file_text());
 			const state = new AstCacheRecordState({
 				cache_directory: this._cache_directory,
 				cache_file: file,
@@ -70,8 +72,9 @@ export class AstDiskCacheRecordCleanup {
 
 	/** Responsibilities: _cache record lookup_. **/
 	public cache_entry(path: string, source_file: string, source_hash: string): AstCacheEntryContract {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
-			const record: AstCacheRecord = JSON.parse(this._file_io.file(path).file_text());
+			const record: AstCacheRecord = json_adapter.decode(this._file_io.file(path).file_text());
 			const state = new AstCacheRecordState({
 				cache_directory: this._cache_directory,
 				cache_file: path,

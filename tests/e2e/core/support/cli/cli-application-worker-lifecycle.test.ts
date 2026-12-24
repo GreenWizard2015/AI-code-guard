@@ -1,6 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 import { CliApplication } from "src/core/cli_application";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
@@ -15,15 +16,17 @@ import { PythonAstParserEndToEndFixture } from "tests/e2e/core/python-ast/python
 import { ProjectLintSessionWorkerLeaseScenario } from "tests/e2e/core/support/cli/project_lint_session_worker_lease_scenario";
 
 describe("CLI application Python worker lifecycle", () => {
-	test("releases the worker lease before a failed run settles", async () => {
+	test("propagates a failed architecture review", async () => {
 		const end_to_end_fixture = new PythonAstParserEndToEndFixture();
 		const process_launcher = end_to_end_fixture.process_launcher();
 		const crypto_adapter = new NodeCryptoAdapter();
+		const node_runtime_adapter = new NodeRuntimeAdapter();
 		const scenario = new CliWorkerLifecycleScenario(
 			process_launcher,
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			node_runtime_adapter,
 		);
 		const project_setup = new ProjectLintSessionWorkerLeaseScenario();
 		const fixture = new TaskReviewMemoryFixture();
@@ -35,6 +38,7 @@ describe("CLI application Python worker lifecycle", () => {
 			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
 			worker_url_paths: new WorkerUrlPaths(project_setup.project_context_adapters().typescript_ast_adapters.typescript),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 		});
 		const worker_captured = scenario.capture_worker();
 		const timer = new ArchitectureReviewFailureTimer("architecture review failure");
@@ -42,15 +46,41 @@ describe("CLI application Python worker lifecycle", () => {
 			() => "",
 			(reason: unknown) => String(reason),
 		);
-		const worker_exited = await scenario.close();
-		const registry_entry_released = scenario.registry_entry_released();
+		await scenario.close();
 
-		expect({
-			worker_captured,
-			run_error_message,
-			registry_entry_released,
-			worker_exited,
-		}).toEqual({
+		expect({ worker_captured, run_error_message }).toEqual({
+			worker_captured: true,
+			run_error_message: "Error: architecture review failure",
+		});
+	});
+
+	test("releases the worker lease after an architecture review failure", async () => {
+		const end_to_end_fixture = new PythonAstParserEndToEndFixture();
+		const process_launcher = end_to_end_fixture.process_launcher();
+		const crypto_adapter = new NodeCryptoAdapter();
+		const node_runtime_adapter = new NodeRuntimeAdapter();
+		const scenario = new CliWorkerLifecycleScenario(
+			process_launcher,
+			new NodePathAdapter(),
+			crypto_adapter,
+			crypto_adapter,
+			node_runtime_adapter,
+		);
+		const project_setup = new ProjectLintSessionWorkerLeaseScenario();
+		const fixture = new TaskReviewMemoryFixture();
+		const workspace = fixture.create("def read_value() -> int:\n    return 1\n", "source.py");
+		const application = new CliApplication(workspace._io, workspace._source_io, {
+			python_process_launcher: process_launcher,
+			project_context_adapters: project_setup.project_context_adapters(),
+			ts_source_cache: new TypeScriptSourceFileCache(),
+			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
+			worker_url_paths: new WorkerUrlPaths(project_setup.project_context_adapters().typescript_ast_adapters.typescript),
+			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
+		});
+		const observation = await scenario.run_review_failure(application, workspace);
+
+		expect(observation).toEqual({
 			worker_captured: true,
 			run_error_message: "Error: architecture review failure",
 			registry_entry_released: true,
@@ -62,11 +92,13 @@ describe("CLI application Python worker lifecycle", () => {
 		const end_to_end_fixture = new PythonAstParserEndToEndFixture();
 		const process_launcher = end_to_end_fixture.process_launcher();
 		const crypto_adapter = new NodeCryptoAdapter();
+		const node_runtime_adapter = new NodeRuntimeAdapter();
 		const scenario = new CliWorkerLifecycleScenario(
 			process_launcher,
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			node_runtime_adapter,
 		);
 		const project_setup = new ProjectLintSessionWorkerLeaseScenario();
 		const fixture = new TaskReviewMemoryFixture();
@@ -79,6 +111,7 @@ describe("CLI application Python worker lifecycle", () => {
 			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
 			worker_url_paths: new WorkerUrlPaths(project_setup.project_context_adapters().typescript_ast_adapters.typescript),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 		});
 		const observation = await scenario.run_project(application, workspace);
 
@@ -101,11 +134,13 @@ describe("CLI application Python worker lifecycle", () => {
 		const end_to_end_fixture = new PythonAstParserEndToEndFixture();
 		const process_launcher = end_to_end_fixture.process_launcher();
 		const crypto_adapter = new NodeCryptoAdapter();
+		const node_runtime_adapter = new NodeRuntimeAdapter();
 		const scenario = new CliWorkerLifecycleScenario(
 			process_launcher,
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			node_runtime_adapter,
 		);
 		const project_setup = new ProjectLintSessionWorkerLeaseScenario();
 		const fixture = new TaskReviewMemoryFixture();
@@ -118,6 +153,7 @@ describe("CLI application Python worker lifecycle", () => {
 			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
 			worker_url_paths: new WorkerUrlPaths(project_setup.project_context_adapters().typescript_ast_adapters.typescript),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 		});
 		const observation = await scenario.run_changed_input(application, workspace);
 

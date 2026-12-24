@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from implementation.ast.callables.coding_issue_aliases import PythonCodingIssueContainerAliases
-from protocols import PythonCodingIssueContainerAliasesContract
 from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import PythonContainerAliasState
@@ -10,6 +9,7 @@ from implementation.references.aliases.python_container_items import PythonConta
 from implementation.references.aliases.python_container_keys import PythonContainerKeys
 from implementation.references.aliases.python_container_values import PythonContainerValues
 from implementation.references.protocols import PythonContainerAliasesContract
+from protocols import PythonCodingIssueContainerAliasesContract
 
 
 class PythonCodingIssueContainerAliasGroups:

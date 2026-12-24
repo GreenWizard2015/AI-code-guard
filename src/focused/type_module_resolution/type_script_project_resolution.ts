@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PackageImportMappings } from "src/focused/module-resolution/project-resolution/package_import_mappings";
 import { ProjectResolutionConfiguration } from "src/focused/module-resolution/project-resolution/project_resolution_configuration";
 import { TypeScriptModuleResolutionConfig } from "src/focused/type_module_resolution/type_script_module_resolution_config";
@@ -50,7 +51,8 @@ export class TypeScriptProjectResolution {
 
 	/** Responsibilities: _options cache key_. **/
 	public cache_identity(options: TypeScriptModuleResolutionOptions): string {
-		return JSON.stringify(options);
+		const json_adapter = new NodeRuntimeAdapter();
+		return json_adapter.encode(options);
 	}
 
 	/** Responsibilities: _project options cache key_. **/

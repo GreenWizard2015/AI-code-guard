@@ -6,8 +6,8 @@ from implementation.protocols import (
     PythonFiniteVariantIndexContract,
 )
 from implementation.rules.finite_variants.python_finite_variant_mapping_protocols import (
-    PythonMatchCaseContract,
     PythonFallbackExpression,
+    PythonMatchCaseContract,
 )
 
 

@@ -37,12 +37,10 @@ export class TypeScriptClassAliasDeclarationCollector {
 
 	/** Responsibilities: _class alias target resolution_. **/
 	private alias_target(initializer: ts.Expression): string {
-		return this._typescript.syntax
-			.identifier(this._expression_names.unwrap_transparent_expression(initializer))
-			.visit(
-				(identifier) => identifier.text,
-				() => this._namespace_aliases.target(this._expression_names.unwrap_transparent_expression(initializer)),
-			);
+		return this._typescript.syntax.identifier(this._expression_names.unwrap_transparent_expression(initializer)).visit(
+			(identifier) => identifier.text,
+			() => this._namespace_aliases.target(this._expression_names.unwrap_transparent_expression(initializer)),
+		);
 	}
 
 	/** Responsibilities: _class alias name registration_. **/
@@ -51,12 +49,12 @@ export class TypeScriptClassAliasDeclarationCollector {
 		if (target.length === 0 || this._names.has(name)) {
 			return false;
 		}
-		const initializer_is_identifier = this._typescript.syntax.identifier(
-			this._expression_names.unwrap_transparent_expression(initializer),
-		).visit(
-			() => true,
-			() => false,
-		);
+		const initializer_is_identifier = this._typescript.syntax
+			.identifier(this._expression_names.unwrap_transparent_expression(initializer))
+			.visit(
+				() => true,
+				() => false,
+			);
 		if (!initializer_is_identifier) {
 			this._names.add(target);
 		}

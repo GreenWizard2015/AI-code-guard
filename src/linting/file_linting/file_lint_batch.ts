@@ -1,4 +1,5 @@
 import type { FileCacheLookupTotals } from "src/cache_protocols";
+import { MathAdapter } from "src/core/math_adapter";
 import type { FileLintExecution, FileLinterWorkerContract } from "src/linting/file_linting/types";
 import type { ViolationContract } from "src/reporting_protocols";
 
@@ -32,12 +33,13 @@ export class FileLintBatch {
 
 	/** Responsibilities: _cache miss percentage_. **/
 	private cache_miss_percentage(): number {
+		const math_adapter = new MathAdapter();
 		const { hits, misses } = this.cache_lookup_totals();
 		const lookups = hits + misses;
 		if (lookups === 0) {
 			return 0;
 		}
-		return Math.ceil((misses * 100) / lookups);
+		return math_adapter.ceil((misses * 100) / lookups);
 	}
 
 	/** Responsibilities: _cache miss policy validation_. **/

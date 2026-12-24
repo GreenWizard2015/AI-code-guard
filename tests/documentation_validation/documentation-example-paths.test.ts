@@ -72,6 +72,37 @@ describe("documentation example paths", () => {
 		expect(issues).toEqual([[], []]);
 	});
 
+	test("does not require a CLI for inline examples without file declarations", () => {
+		const example: DocumentationExample = {
+			rule_id: "inline-rule",
+			language: DocumentationLanguage.TYPESCRIPT,
+			kind: ExampleKind.GOOD,
+			index: 0,
+			text: "expect(value).toBe(true);",
+			source_files: [],
+		};
+		const validation = new DocumentationExamplePathValidation(example, new NodePathAdapter());
+
+		expect(validation.cli_order_issues()).toEqual([]);
+	});
+
+	test("allows implementation files alongside an explicit test entry", () => {
+		const example: DocumentationExample = {
+			rule_id: "adapter-rule",
+			language: DocumentationLanguage.TYPESCRIPT,
+			kind: ExampleKind.GOOD,
+			index: 0,
+			text: "test('uses an adapter', () => {});",
+			source_files: [
+				{ path: "src/adapter.ts", text: "export class Adapter {}" },
+				{ path: "tests/adapter.test.ts", text: "test('uses an adapter', () => {});" },
+			],
+		};
+		const validation = new DocumentationExamplePathValidation(example, new NodePathAdapter());
+
+		expect(validation.cli_order_issues()).toEqual([]);
+	});
+
 	test("places recognizable test examples under the tests directory", () => {
 		const typescript_example = {
 			rule_id: "typescript-example",

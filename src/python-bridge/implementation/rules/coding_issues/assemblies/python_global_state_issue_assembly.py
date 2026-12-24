@@ -12,9 +12,9 @@ from implementation.rules.call_analysis.testing.python_unasserted_async_completi
 from implementation.rules.coding_issues.assemblies.python_duplicate_error_translation import (
     PythonDuplicateErrorTranslation,
 )
+from implementation.rules.constants import PYTHON_MODULE_TREE_REQUIRED_MESSAGE
 from implementation.rules.control_flow.python_retry_without_ownership import PythonRetryWithoutOwnership
 from implementation.rules.control_flow.python_temporal_coupling import PythonTemporalCoupling
-from implementation.rules.constants import PYTHON_MODULE_TREE_REQUIRED_MESSAGE
 from implementation.rules.protocols import (
     PythonCodingIssueComponentContextContract,
     PythonModuleIssueRuleContract,

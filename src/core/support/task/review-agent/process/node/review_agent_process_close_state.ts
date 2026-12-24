@@ -7,6 +7,7 @@ import type {
 } from "src/core/support/task/review-agent/process/types";
 import type { ReviewAgentProcessCloseStateCell } from "src/core/support/task/review-agent/process/types";
 import type { ReviewAgentAsyncOutput } from "src/core/support/task/review-agent/protocols";
+import type { CallableReviewAgentTimerCancellation } from "src/core/support/task/review-agent/protocols";
 
 /** Responsibilities: _process exit transitions_, _timeout settlement_. **/
 export class ReviewAgentProcessCloseState implements ReviewAgentProcessCloseStateContract {
@@ -78,7 +79,7 @@ export class ReviewAgentProcessCloseState implements ReviewAgentProcessCloseStat
 	}
 
 	/** Responsibilities: _escalation timer tracking_. **/
-	public track_escalation(timer: ReturnType<typeof setTimeout>): ReviewAgentProcessCloseStateContract {
+	public track_escalation(timer: CallableReviewAgentTimerCancellation): ReviewAgentProcessCloseStateContract {
 		const context = this._state.value.context;
 		this._state.value.context = { ...context, state: context.state.escalation_state(timer) };
 		return this;

@@ -6,8 +6,7 @@ from contextlib import contextmanager
 
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
-from implementation.ast.protocols import PythonAstParentMapIndexContract
-from implementation.ast.protocols import PythonTestOrderDependencyContract
+from implementation.ast.protocols import PythonAstParentMapIndexContract, PythonTestOrderDependencyContract
 from implementation.ast.python_export_declaration_rules import PythonExportDeclarationRules
 from implementation.rules.coding_issues.assemblies.python_global_collection_issue_assembly import (
     PythonGlobalCollectionIssueAssembly,
@@ -15,9 +14,9 @@ from implementation.rules.coding_issues.assemblies.python_global_collection_issu
 from implementation.rules.coding_issues.assemblies.python_global_state_issue_assembly import (
     PythonGlobalStateIssueAssembly,
 )
-from implementation.rules.coding_issues.python_default_parameter_issues import PythonDefaultParameterIssues
 from implementation.rules.coding_issues.primary_rule_protocols import PythonPrimaryRulesContract
 from implementation.rules.coding_issues.protocols import PythonGlobalCodingIssueOptionsContract
+from implementation.rules.coding_issues.python_default_parameter_issues import PythonDefaultParameterIssues
 from implementation.rules.constants import GLOBAL_ISSUES_PREFIX
 from implementation.rules.protocols import (
     PythonCodingIssueComponentContextContract,

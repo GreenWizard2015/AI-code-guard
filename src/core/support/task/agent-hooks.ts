@@ -2,6 +2,7 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { REPORTING_MODULE_URL } from "src/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { NodeAgentHookRuntimeAdapter } from "src/core/support/task/node_agent_hook_runtime_adapter";
 import { REVIEW_PREFIX_ARGUMENT, REVIEW_STARTED_AT_ARGUMENT } from "src/core/support/task/review-agent/constants";
 import { AgentHookApplication } from "src/core/support/task/review-agent/hooks/agent_hook_application";
@@ -13,11 +14,14 @@ import { NodePathAdapter } from "src/node_path_adapter";
 import { NodePlatformAdapter } from "src/node_platform_adapter";
 
 (() => {
+	const node_process_adapter = new NodeRuntimeAdapter();
+	const json_adapter = new NodeRuntimeAdapter();
 	const path_adapter = new NodePathAdapter();
 	const node_platform_adapter = new NodePlatformAdapter();
 	const runtime_adapter = new NodeAgentHookRuntimeAdapter(node_platform_adapter);
 	const reporting_root = node_platform_adapter.resolve_file_path(REPORTING_MODULE_URL, "..");
-	const script = process.argv[1];
+	const process_arguments = node_process_adapter.arguments();
+	const script = process_arguments[1];
 	if (script === undefined) {
 		return;
 	}
@@ -27,7 +31,7 @@ import { NodePlatformAdapter } from "src/node_platform_adapter";
 		return;
 	}
 	const application = new AgentHookApplication(
-		new NodeFileIO(process.cwd()),
+		new NodeFileIO(node_process_adapter.working_directory()),
 		reporting_root,
 		path_adapter,
 		new NodeCryptoAdapter(),
@@ -39,17 +43,17 @@ import { NodePlatformAdapter } from "src/node_platform_adapter";
 		if (typeof raw_payload.review_prefix === "string") {
 			review_prefix = raw_payload.review_prefix;
 		}
-		const prefix_index = process.argv.indexOf(REVIEW_PREFIX_ARGUMENT);
+		const prefix_index = process_arguments.indexOf(REVIEW_PREFIX_ARGUMENT);
 		if (prefix_index >= 0) {
-			const argument = process.argv[prefix_index + 1];
+			const argument = process_arguments[prefix_index + 1];
 			if (argument !== undefined) {
 				review_prefix = argument;
 			}
 		}
 		let review_start_ms = Number.POSITIVE_INFINITY;
-		const timestamp_index = process.argv.indexOf(REVIEW_STARTED_AT_ARGUMENT);
+		const timestamp_index = process_arguments.indexOf(REVIEW_STARTED_AT_ARGUMENT);
 		if (timestamp_index >= 0) {
-			const argument = process.argv[timestamp_index + 1];
+			const argument = process_arguments[timestamp_index + 1];
 			if (argument !== undefined && Number.isFinite(Number(argument))) {
 				review_start_ms = Number(argument);
 			}
@@ -59,17 +63,17 @@ import { NodePlatformAdapter } from "src/node_platform_adapter";
 		const decision = application.decision(normalized_payload);
 		const output = application.response({ payload: normalized_payload, decision });
 		if (output !== "") {
-			process.stdout.write(output);
+			node_process_adapter.stdout_write(output);
 			return;
 		}
-		process.stdout.write(JSON.stringify(decision));
+		node_process_adapter.stdout_write(json_adapter.encode(decision));
 	} catch (error) {
 		const failure = String(error);
 		const expected_failure = boundary_failures.check(failure, BoundaryFailureCategory.CacheRead);
 		if (!expected_failure) {
 			throw error;
 		}
-		process.stderr.write(`Review hook failed: ${failure}\n`);
-		process.exit(2);
+		node_process_adapter.stderr_write(`Review hook failed: ${failure}\n`);
+		node_process_adapter.terminate(2);
 	}
 })();

@@ -3,12 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from implementation.ast.protocols import (
+    PythonAstSourceAdapterProtocol,
+    PythonAstTraversalAdapterProtocol,
     PythonCallableArgumentsContract,
     PythonCallableMetricsContract,
     PythonCallableSourceSpanAnalysisContract,
     PythonCallableStatementsContract,
-    PythonAstSourceAdapterProtocol,
-    PythonAstTraversalAdapterProtocol,
     PythonFunctionSelectorContract,
     PythonSourceSegmentsContract,
     PythonTestAssertionDataContract,

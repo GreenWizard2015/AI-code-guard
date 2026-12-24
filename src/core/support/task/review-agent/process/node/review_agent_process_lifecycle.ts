@@ -16,6 +16,7 @@ import type {
 	ReviewAgentProcessLifecycleContract,
 	ReviewAgentProcessRegistrationContract,
 	ReviewAgentProcessTerminatorContract,
+	ReviewAgentRuntimeAdapterProtocol,
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentProcessCleanupRequest } from "src/core/support/task/review-agent/types";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
@@ -27,6 +28,7 @@ export class ReviewAgentProcessLifecycle implements ReviewAgentProcessLifecycleC
 	private readonly _terminator: ReviewAgentProcessTerminatorContract;
 	private readonly _cleanup: ReviewAgentProcessCleanupContract;
 	private readonly _registration: ReviewAgentProcessRegistrationContract;
+	private readonly _runtime_adapter: ReviewAgentRuntimeAdapterProtocol;
 
 	/** Responsibilities: _cleanup failure result construction_. **/
 	private cleanup_failure(result: ReviewAgentProcessResult, error: string): ReviewAgentProcessResult {
@@ -89,7 +91,7 @@ export class ReviewAgentProcessLifecycle implements ReviewAgentProcessLifecycleC
 	private timeout_child(close_state: ReviewAgentProcessCloseStateContract): void {
 		close_state.begin_timeout();
 		close_state.terminate_for_timeout();
-		const escalation_timer = setTimeout(() => close_state.finish_escalation(), 1000);
+		const escalation_timer = this._runtime_adapter.schedule(() => close_state.finish_escalation(), 1000);
 		close_state.track_escalation(escalation_timer);
 	}
 
@@ -100,7 +102,7 @@ export class ReviewAgentProcessLifecycle implements ReviewAgentProcessLifecycleC
 		read_output: CallableReviewAgentOutputSnapshotReader,
 	): void {
 		const close_state = new ReviewAgentProcessCloseState({
-			timer: setTimeout(() => this.timeout_child(close_state), this._process_timeout_ms),
+			timer: this._runtime_adapter.schedule(() => this.timeout_child(close_state), this._process_timeout_ms),
 			child,
 			terminator: this._terminator,
 			settle_result,
@@ -121,6 +123,7 @@ export class ReviewAgentProcessLifecycle implements ReviewAgentProcessLifecycleC
 		this._terminator = context.terminator;
 		this._cleanup = context.cleanup;
 		this._registration = context.registration;
+		this._runtime_adapter = context.runtime_adapter;
 	}
 
 	/** Responsibilities: _child process setup_. **/

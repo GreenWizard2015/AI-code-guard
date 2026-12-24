@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_WORKER_INACTIVE_LEASE_MESSAGE } from "src/core/python-ast/constants";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
@@ -7,10 +8,11 @@ import { PythonAstWorkerLeaseFixture } from "tests/bridge/ts/core/python_ast_wor
 
 describe("Python worker batch leases", () => {
 	test("keeps a peer batch usable after owner release", async () => {
-		const fixture = new PythonAstWorkerLeaseFixture("pending-peer");
+		const process_adapter = new NodeRuntimeAdapter();
+		const fixture = new PythonAstWorkerLeaseFixture("pending-peer", process_adapter);
 		const state = fixture.state();
 		const registry = new PythonAstWorkerRegistry(
-			process,
+			process_adapter,
 			new DisabledPythonAstProcessLauncher(),
 			new NodeCryptoAdapter(),
 		);
@@ -28,10 +30,11 @@ describe("Python worker batch leases", () => {
 	});
 
 	test("closes the worker after its final lease ends", async () => {
-		const fixture = new PythonAstWorkerLeaseFixture("final-release");
+		const process_adapter = new NodeRuntimeAdapter();
+		const fixture = new PythonAstWorkerLeaseFixture("final-release", process_adapter);
 		const state = fixture.state();
 		const registry = new PythonAstWorkerRegistry(
-			process,
+			process_adapter,
 			new DisabledPythonAstProcessLauncher(),
 			new NodeCryptoAdapter(),
 		);
@@ -50,10 +53,11 @@ describe("Python worker batch leases", () => {
 	});
 
 	test("rejects a batch after its lease ends", async () => {
-		const fixture = new PythonAstWorkerLeaseFixture("owned-release");
+		const process_adapter = new NodeRuntimeAdapter();
+		const fixture = new PythonAstWorkerLeaseFixture("owned-release", process_adapter);
 		const state = fixture.state();
 		const registry = new PythonAstWorkerRegistry(
-			process,
+			process_adapter,
 			new DisabledPythonAstProcessLauncher(),
 			new NodeCryptoAdapter(),
 		);
@@ -70,10 +74,11 @@ describe("Python worker batch leases", () => {
 	});
 
 	test("completes a peer batch after another lease ends", async () => {
-		const fixture = new PythonAstWorkerLeaseFixture("peer-completion");
+		const process_adapter = new NodeRuntimeAdapter();
+		const fixture = new PythonAstWorkerLeaseFixture("peer-completion", process_adapter);
 		const state = fixture.state();
 		const registry = new PythonAstWorkerRegistry(
-			process,
+			process_adapter,
 			new DisabledPythonAstProcessLauncher(),
 			new NodeCryptoAdapter(),
 		);

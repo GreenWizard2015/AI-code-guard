@@ -6,6 +6,7 @@ import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ClassFieldFiles, ImportedFunction, NormalizedAstFile } from "src/types";
 
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { RULE_IDS } from "src/linting/constants";
@@ -103,6 +104,7 @@ export class PythonFields {
 		const python_ast_bridge = new PythonAstBridge({
 			process_launcher,
 			reporting_root: this._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: this._path_adapter,
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,

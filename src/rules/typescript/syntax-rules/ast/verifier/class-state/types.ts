@@ -10,7 +10,10 @@ import type {
 	TypeScriptAstMemberDeclarationAdapterProtocol,
 	TypeScriptAstNamedDeclarationAdapterProtocol,
 } from "src/type_script_ast_declaration_adapter_protocols";
-import type { TypeScriptModuleSyntaxAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type {
+	TypeScriptModuleSyntaxAdapterProtocol,
+	TypeScriptTypeSyntaxClassifierAdapterProtocol,
+} from "src/type_script_module_match_adapter_protocols";
 import type {
 	TypeScriptBuiltinMutationContract,
 	TypeScriptClassDeclarationPredicatesContract,
@@ -45,6 +48,7 @@ export type TypeScriptStateRuleAdapters = {
 	readonly type_nodes: TypeScriptAstTypeNodeAdapterProtocol;
 	readonly modifiers: TypeScriptAstModifierAdapterProtocol;
 	readonly syntax: TypeScriptModuleSyntaxAdapterProtocol;
+	readonly type_syntax: TypeScriptTypeSyntaxClassifierAdapterProtocol;
 };
 
 /** Responsibilities: _state node classification results_. **/

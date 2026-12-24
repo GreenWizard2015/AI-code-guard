@@ -1,5 +1,5 @@
-import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import { JestAsyncObservationFlow } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_async_observation_flow";
+import { JestExecutionRegion } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/jest_execution_region";
 import type { JestAsyncAdapters } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/async/types";
 import type { JestBindingIndexContract } from "src/testing_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";

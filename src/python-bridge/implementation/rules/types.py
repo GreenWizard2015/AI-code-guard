@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
 from typing import TypeAlias
 
 from implementation.types import JsonObject, PythonASTLocatedNode, PythonCallableAstNode
@@ -12,5 +11,3 @@ PythonScopeAliasHistoryData: TypeAlias = dict[str, PythonAliasTimeline]
 PythonScopeAliasHistories: TypeAlias = dict[ast.AST, PythonScopeAliasHistoryData]
 PythonAstLocatedNodeListIndex: TypeAlias = dict[ast.AST, list[PythonASTLocatedNode]]
 PythonTemporalReaderIndex: TypeAlias = dict[str, set[PythonCallableAstNode]]
-
-

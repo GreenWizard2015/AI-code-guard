@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import PythonContainerAliasState
 from implementation.references.aliases.python_container_aliases import PythonContainerAliases

@@ -9,7 +9,7 @@ export class TypeScriptTypeShapeCollector {
 
 	/** Responsibilities: _declaration members_. **/
 	private members(declaration: ts.TypeAliasDeclaration): readonly ts.TypeElement[] {
-		return this._typescript.syntax.type_literal_node(declaration.type).visit<readonly ts.TypeElement[]>(
+		return this._typescript.type_syntax.type_literal_node(declaration.type).visit<readonly ts.TypeElement[]>(
 			(type_literal) => type_literal.members,
 			() => [],
 		);
@@ -61,12 +61,14 @@ export class TypeScriptTypeShapeCollector {
 			return [];
 		}
 		const line = this._source_file.getLineAndCharacterOfPosition(declaration.getStart(this._source_file)).line + 1;
-		return [{
-			name: declaration.name.text,
-			line,
-			fields: this.fields(declaration.members),
-			base_names: this.base_names(declaration),
-		}];
+		return [
+			{
+				name: declaration.name.text,
+				line,
+				fields: this.fields(declaration.members),
+				base_names: this.base_names(declaration),
+			},
+		];
 	}
 
 	/** Responsibilities: _type alias structure_. **/

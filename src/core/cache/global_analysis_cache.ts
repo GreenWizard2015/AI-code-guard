@@ -7,6 +7,7 @@ import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
 import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { ViolationCache } from "src/core/cache/violation_cache";
 import { GLOBAL_ANALYSIS_CACHE_VERSION } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TypeScriptProjectResolution } from "src/focused/type_module_resolution/type_script_project_resolution";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -73,9 +74,10 @@ export class GlobalAnalysisCache implements GlobalAnalysisCacheContract {
 
 	/** Responsibilities: _cached violation decoding_. **/
 	private decode_violations(record_text: string): CacheState<ViolationContract[]> {
+		const json_adapter = new NodeRuntimeAdapter();
 		let record: GlobalAnalysisCacheRecord;
 		try {
-			record = JSON.parse(record_text);
+			record = json_adapter.decode(record_text);
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.CacheRead)) {
 				throw error;
@@ -153,12 +155,13 @@ export class GlobalAnalysisCache implements GlobalAnalysisCacheContract {
 
 	/** Responsibilities: _global violations persistence_. **/
 	public write(violations: readonly ViolationContract[]): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const record: GlobalAnalysisCacheRecord = {
 			cache_version: GLOBAL_ANALYSIS_CACHE_VERSION,
 			context_hash: this._context_hash,
 			selection_hash: this._selection_hash,
 			violations: this.violation_options(violations),
 		};
-		this._lifecycle.publish(this._cache_file, JSON.stringify(record));
+		this._lifecycle.publish(this._cache_file, json_adapter.encode(record));
 	}
 }

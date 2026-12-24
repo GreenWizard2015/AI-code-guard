@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { REVIEW_ADD_DIRECTORY_ARGUMENT } from "src/core/support/task/review-agent/constants";
 import { ReviewAgentHookCommand } from "src/core/support/task/review-agent/hooks/review_agent_hook_command";
 import type {
@@ -14,13 +15,14 @@ export class CodexReviewAgent implements ReviewAgentContract {
 
 	/** Responsibilities: _Codex hook configuration_. **/
 	private hooks_config(request: ReviewAgentRequest): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const hook_command = new ReviewAgentHookCommand(
 			request.hook.hook_command,
 			request.hook.hook_file,
 			request.hook.review_prefix,
 			request.hook.review_start_ms,
 		);
-		const handler = `{type="command",command=${JSON.stringify(hook_command.command())}}`;
+		const handler = `{type="command",command=${json_adapter.encode(hook_command.command())}}`;
 		return `hooks={SessionStart=[{hooks=[${handler}]}],PreToolUse=[{matcher=".*",hooks=[${handler}]}],PostToolUse=[{matcher=".*",hooks=[${handler}]}],Stop=[{hooks=[${handler}]}]}`;
 	}
 

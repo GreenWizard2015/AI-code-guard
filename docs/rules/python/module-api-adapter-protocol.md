@@ -17,26 +17,41 @@ class TypeScriptParser:
 ## Good
 
 ```python
-import posixpath
+# File: src/path_adapters_protocols.py
 from typing import Protocol
 
 class FileNameAdapterProtocol(Protocol):
-    def get_file_name(self, pathname: str) -> str: ...
+    def file_name(self, pathname: str) -> str: ...
 
 class DirectoryNameAdapterProtocol(Protocol):
-    def get_directory_name(self, pathname: str) -> str: ...
+    def directory_name(self, pathname: str) -> str: ...
+
+# File: src/file_name_adapter.py
+import posixpath
+from src.path_adapters_protocols import FileNameAdapterProtocol
 
 class FileNameAdapter(FileNameAdapterProtocol):
-    def get_file_name(self, pathname: str) -> str:
+    def file_name(self, pathname: str) -> str:
         return posixpath.basename(pathname)
 
+# File: src/directory_name_adapter.py
+import posixpath
+from src.path_adapters_protocols import DirectoryNameAdapterProtocol
+
 class DirectoryNameAdapter(DirectoryNameAdapterProtocol):
-    def get_directory_name(self, pathname: str) -> str:
+    def directory_name(self, pathname: str) -> str:
         return posixpath.dirname(pathname)
+
+# File: tests/test_path_adapters.py
+from src.directory_name_adapter import DirectoryNameAdapter
+from src.file_name_adapter import FileNameAdapter
+
+def test_path_adapters_use_the_protocols() -> None:
+    file_name_adapter = FileNameAdapter()
+    directory_name_adapter = DirectoryNameAdapter()
+
+    assert file_name_adapter.file_name("/workspace/source.py") == "source.py"
+    assert directory_name_adapter.directory_name("/workspace/source.py") == "/workspace"
 ```
 
-One imported module can have several narrow `AdapterProtocol` interfaces for
-separate responsibilities. Here, callers can receive distinct adapters for
-file paths and directory paths. The linter still groups usage by the imported
-module and reports its call sites together. The example uses `posixpath` for
-path calculations; it does not read or write files.
+One imported module can have several narrow `AdapterProtocol` interfaces for separate responsibilities. The linter groups usage by imported module; each adapter implementation owns its direct `posixpath` access.

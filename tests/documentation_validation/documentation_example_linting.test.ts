@@ -1,9 +1,12 @@
 import { describe, expect, test } from "@jest/globals";
 import { RULE_DATA_BY_ID } from "constants/constants";
 import { CliDocumentationValidation } from "documentation_validation/cli_documentation_validation";
-import { ExampleKind } from "documentation_validation/types";
+import { DocumentationExampleOutcome } from "documentation_validation/examples/documentation_example_outcome";
+import { DocumentationLanguage, ExampleKind } from "documentation_validation/types";
+import type { DocumentationExample } from "documentation_validation/types";
 import { DocumentationValidationSession } from "src/core/support/documentation_validation_session";
 import { NodePathAdapter } from "src/node_path_adapter";
+import type { ViolationContract } from "src/reporting_protocols";
 import { FixtureAstMapper } from "tests/core/fixture_ast_mapper";
 import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapter_assembly";
 import { TestFixture } from "tests/core/test-fixture";
@@ -12,6 +15,28 @@ import { DocumentationExampleExecutorProbe } from "tests/documentation_validatio
 import { DocumentationProjectFixture } from "tests/documentation_validation/documentation_project_fixture";
 
 describe("documentation example linting with real analyzers", () => {
+	test("ignores diagnostics unrelated to the documented rule", () => {
+		const example: DocumentationExample = {
+			rule_id: "class-min-size",
+			kind: ExampleKind.GOOD,
+			language: DocumentationLanguage.TYPESCRIPT,
+			index: 1,
+			text: "",
+			source_files: [],
+		};
+		const violation: ViolationContract = {
+			file: () => "src/example.ts",
+			line: () => 2,
+			message: () => "unrelated project-wide API usage",
+			hint: () => "",
+			rule_id: () => "module-api-adapter-protocol",
+			scope_category: () => "project",
+		};
+		const outcome = new DocumentationExampleOutcome(example, [violation], []);
+
+		expect({ passed: outcome.passes(), violations: outcome.violations() }).toEqual({ passed: true, violations: [] });
+	});
+
 	test("validates target diagnostics and clean examples once for both languages", async () => {
 		const fixture = new DocumentationProjectFixture();
 		const project = fixture.create(

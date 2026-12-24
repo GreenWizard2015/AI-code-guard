@@ -4,6 +4,7 @@ import ast
 
 from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 
+
 class PythonNameAccess:
     """Responsibilities: _name access modes_, _expression context matching_."""
 

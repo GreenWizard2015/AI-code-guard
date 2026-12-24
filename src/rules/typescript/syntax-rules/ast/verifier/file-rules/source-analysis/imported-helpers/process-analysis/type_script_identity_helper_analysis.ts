@@ -61,6 +61,14 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 		);
 	}
 
+	/** Responsibilities: _lexical identity search boundary_. **/
+	private is_root_scope(scope: ts.Node): boolean {
+		return this._typescript.syntax.source_file(scope).visit(
+			() => true,
+			() => false,
+		);
+	}
+
 	/** Responsibilities: _lexical identity function lookup_. **/
 	private local_identity_function(
 		scope_query: IdentityFunctionQuery,
@@ -68,12 +76,14 @@ export class TypeScriptIdentityHelperAnalysis implements GlobalProcessIdentityLo
 		let scope = scope_query.location.parent;
 		while (scope !== undefined) {
 			const declaration = this.scope_identity_declaration(scope, scope_query);
-			const found = declaration.visit(() => false, () => true);
+			const found = declaration.visit(
+				() => false,
+				() => true,
+			);
 			if (found) {
 				return declaration;
 			}
-			const is_source_file = this._typescript.syntax.source_file(scope).visit(() => true, () => false);
-			if (is_source_file) {
+			if (this.is_root_scope(scope)) {
 				break;
 			}
 			scope = scope.parent;

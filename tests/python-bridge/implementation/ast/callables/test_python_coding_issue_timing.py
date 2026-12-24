@@ -6,13 +6,13 @@ from unittest.mock import Mock
 
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.python_coding_issue_node import PythonCodingIssueNode
-from python_perf_counter_adapter import PythonPerfCounterAdapter
 from implementation.ast.callables.python_coding_issue_timing import PythonCodingIssueTiming
 from implementation.ast.callables.types import PythonRuleNodeDispatch
 from implementation.data_models import PythonRuleStageEntry
 from implementation.rules.constants import PYTHON_NODE_RULE_ANALYSIS_STAGE
 from implementation.rules.protocols import PythonCodingIssueComponentsContract
 from implementation.types import JsonObject
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 
 
 class PythonCodingIssueTimingTest(unittest.TestCase):
@@ -88,18 +88,14 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
     def test_first_duration_initializes_the_stage_total(self) -> None:
         """Responsibilities: _initial stage duration_."""
-        timing = PythonCodingIssueTiming(
-            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
-        )
+        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter())
         timing.add_duration("rule.sample", 1.25)
 
         self.assertEqual(timing.durations(), {"rule.sample": 1.25})
 
     def test_repeated_durations_accumulate_for_the_same_stage(self) -> None:
         """Responsibilities: _repeated stage duration totals_."""
-        timing = PythonCodingIssueTiming(
-            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
-        )
+        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter())
         timing.add_duration("rule.sample", 1.25)
         timing.add_duration("rule.sample", 2.75)
 
@@ -107,9 +103,7 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
 
     def test_duration_totals_remain_separate_by_stage(self) -> None:
         """Responsibilities: _stage duration ownership_."""
-        timing = PythonCodingIssueTiming(
-            lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter()
-        )
+        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {}, PythonPerfCounterAdapter())
         timing.add_duration("rule.sample", 1.25)
         timing.add_duration("rule.other", 4.0)
 
@@ -126,7 +120,10 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
         )
         collect_node = Mock(return_value=[])
         timing = PythonCodingIssueTiming(
-            lambda _node: [], collect_node, {ast.Name: dispatch}, PythonPerfCounterAdapter()
+            lambda _node: [],
+            collect_node,
+            {ast.Name: dispatch},
+            PythonPerfCounterAdapter(),
         )
         name = ast.Name(id="value", ctx=ast.Load())
         constant = ast.Constant(value=1)
@@ -178,9 +175,7 @@ class PythonCodingIssueTimingTest(unittest.TestCase):
     def test_empty_rule_results_skip_diagnostic_timing_but_keep_stage_duration(self) -> None:
         """Responsibilities: _empty stage duration preservation_."""
         performance_counter = PythonPerfCounterAdapter()
-        timing = PythonCodingIssueTiming(
-            lambda _node: [], lambda _node, _dispatch: [], {}, performance_counter
-        )
+        timing = PythonCodingIssueTiming(lambda _node: [], lambda _node, _dispatch: [], {}, performance_counter)
         components = Mock(spec=PythonCodingIssueComponentsContract)
         coding_issue_node = PythonCodingIssueNode(components, timing, performance_counter)
         empty_stage = Mock(return_value=[])

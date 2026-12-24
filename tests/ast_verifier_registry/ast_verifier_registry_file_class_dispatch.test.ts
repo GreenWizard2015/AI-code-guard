@@ -109,6 +109,7 @@ describe("ast verifier registry file class dispatch", () => {
 			responsibilities: 4,
 			"typescript-getter": 1,
 			"field-in-constructor": 1,
+			"module-api-adapter-protocol": 2,
 		});
 	});
 

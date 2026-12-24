@@ -8,7 +8,9 @@ import ts from "typescript";
 /** Responsibilities: _TypeScript type classification_, _match result construction_. **/
 export class TypeScriptTypeSyntaxClassifier implements TypeScriptTypeSyntaxClassifierAdapterProtocol {
 	/** Responsibilities: _literal type classification_. **/
-	public literal_type_node(literal_type_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode> {
+	public literal_type_node(
+		literal_type_candidate: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode> {
 		const matched_values = new Map<boolean, ts.LiteralTypeNode>();
 		if (ts.isLiteralTypeNode(literal_type_candidate)) {
 			matched_values.set(true, literal_type_candidate);
@@ -17,7 +19,9 @@ export class TypeScriptTypeSyntaxClassifier implements TypeScriptTypeSyntaxClass
 	}
 
 	/** Responsibilities: _parenthesized type classification_. **/
-	public parenthesized_type_node(parenthesized_type_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedTypeNode> {
+	public parenthesized_type_node(
+		parenthesized_type_candidate: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedTypeNode> {
 		const matched_values = new Map<boolean, ts.ParenthesizedTypeNode>();
 		if (ts.isParenthesizedTypeNode(parenthesized_type_candidate)) {
 			matched_values.set(true, parenthesized_type_candidate);
@@ -26,7 +30,9 @@ export class TypeScriptTypeSyntaxClassifier implements TypeScriptTypeSyntaxClass
 	}
 
 	/** Responsibilities: _type literal classification_. **/
-	public type_literal_node(type_literal_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeLiteralNode> {
+	public type_literal_node(
+		type_literal_candidate: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeLiteralNode> {
 		const matched_values = new Map<boolean, ts.TypeLiteralNode>();
 		if (ts.isTypeLiteralNode(type_literal_candidate)) {
 			matched_values.set(true, type_literal_candidate);
@@ -35,7 +41,9 @@ export class TypeScriptTypeSyntaxClassifier implements TypeScriptTypeSyntaxClass
 	}
 
 	/** Responsibilities: _intersection type classification_. **/
-	public intersection_type_node(intersection_type_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.IntersectionTypeNode> {
+	public intersection_type_node(
+		intersection_type_candidate: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.IntersectionTypeNode> {
 		const matched_values = new Map<boolean, ts.IntersectionTypeNode>();
 		if (ts.isIntersectionTypeNode(intersection_type_candidate)) {
 			matched_values.set(true, intersection_type_candidate);
@@ -44,7 +52,9 @@ export class TypeScriptTypeSyntaxClassifier implements TypeScriptTypeSyntaxClass
 	}
 
 	/** Responsibilities: _type reference classification_. **/
-	public type_reference_node(type_reference_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeReferenceNode> {
+	public type_reference_node(
+		type_reference_candidate: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeReferenceNode> {
 		const matched_values = new Map<boolean, ts.TypeReferenceNode>();
 		if (ts.isTypeReferenceNode(type_reference_candidate)) {
 			matched_values.set(true, type_reference_candidate);

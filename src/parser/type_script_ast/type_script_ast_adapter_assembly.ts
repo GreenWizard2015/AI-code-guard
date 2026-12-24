@@ -14,6 +14,7 @@ import { TypeScriptAstTraversalAdapter } from "src/parser/type_script_ast/compil
 import { TypeScriptBindingAnalysisAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_binding_analysis_adapter";
 import { TypeScriptCompilerSemanticsAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_compiler_semantics_adapter";
 import { TypeScriptModuleAnalysisAdapter } from "src/parser/type_script_ast/type_script_module_analysis_adapter";
+import { TypeScriptNamedNodeAdapter } from "src/parser/type_script_ast/type_script_named_node_adapter";
 import type {
 	TypeScriptAstCompilerDependencies,
 	TypeScriptAstDeclarationAdapterDependencies,
@@ -29,14 +30,15 @@ export class TypeScriptAstAdapterAssembly {
 
 	/** Responsibilities: _module adapter dependency graph_. **/
 	private create_module_dependencies(): TypeScriptModuleAdapterDependencies {
-		const module_analysis = new TypeScriptModuleAnalysisAdapter();
+		const module_analysis = new TypeScriptModuleAnalysisAdapter(new TypeScriptNamedNodeAdapter());
 		const module_import = new TypeScriptModuleImportAdapter();
 		const member_declaration = new TypeScriptModuleMemberDeclarationAdapter();
-		const module_syntax = new TypeScriptModuleSyntaxAdapter(new TypeScriptTypeSyntaxClassifier());
+		const module_syntax = new TypeScriptModuleSyntaxAdapter();
 		return {
 			json_configuration: new TypeScriptModuleJsonConfigurationAdapter(),
 			source_files: this._source_file_adapter,
 			traversal: module_syntax,
+			type_syntax: new TypeScriptTypeSyntaxClassifier(),
 			expression_construction: new TypeScriptModuleExpressionConstructionAdapter(),
 			expression_shape: new TypeScriptModuleExpressionShapeAdapter(),
 			declaration_structure: new TypeScriptModuleDeclarationStructureAdapter(),

@@ -1,4 +1,4 @@
-import type { ExecutableFunctionBodyStateContract } from "src/type_script_ast_executable_body_protocols";
+import type { ExecutableFunctionBodyStateAdapterProtocol } from "src/type_script_ast_executable_body_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _matched TypeScript type parameter handling_. **/
@@ -17,7 +17,7 @@ export interface TypeScriptAstCallableDeclarationAdapterProtocol {
 	is_function_declaration(node: ts.Node): node is ts.FunctionDeclaration;
 	is_function_expression(node: ts.Node): node is ts.FunctionExpression;
 	is_function_like(node: ts.Node): node is ts.SignatureDeclaration;
-	executable_function_like(node: ts.Node): ExecutableFunctionBodyStateContract;
+	executable_function_like(node: ts.Node): ExecutableFunctionBodyStateAdapterProtocol;
 	is_get_accessor(node: ts.Node): node is ts.GetAccessorDeclaration;
 	is_method_declaration(node: ts.Node): node is ts.MethodDeclaration;
 	is_set_accessor(node: ts.Node): node is ts.SetAccessorDeclaration;

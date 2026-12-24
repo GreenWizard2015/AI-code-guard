@@ -15,7 +15,7 @@ import type {
 } from "src/typescript_runtime_protocols";
 import type ts from "typescript";
 
-	/** Responsibilities: _constructor values_, _factory results_, _nested instance discovery_. **/
+/** Responsibilities: _constructor values_, _factory results_, _nested instance discovery_. **/
 export class TypeScriptSingletonExpressions implements TypeScriptSingletonExpressionsContract {
 	private readonly _expression_names: ExpressionNamesContract;
 	private readonly _imported_names: ImportedNamesContract;

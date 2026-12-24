@@ -2,6 +2,7 @@ import "src/core/project-context/lint_project_context_creator";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { CliArchitectureReview } from "src/core/support/cli/cli_architecture_review";
 import { CommandLineOptions } from "src/core/support/cli/command_line_options";
 import { TaskReportingReviewState } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting_review_state";
@@ -20,6 +21,7 @@ describe("CLI task and review process status", () => {
 		const review_state = new TaskReportingReviewState({
 			root: fixture._root,
 			reporting_root: PROJECT_ROOT,
+			runtime_adapter: new NodeRuntimeAdapter(),
 			file_io: fixture._file_io,
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,
@@ -40,6 +42,7 @@ describe("CLI task and review process status", () => {
 		const review_state = new TaskReportingReviewState({
 			root: fixture._root,
 			reporting_root: PROJECT_ROOT,
+			runtime_adapter: new NodeRuntimeAdapter(),
 			file_io: fixture._file_io,
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,
@@ -66,6 +69,7 @@ describe("CLI task and review process status", () => {
 		const review_state = new TaskReportingReviewState({
 			root: fixture._root,
 			reporting_root: PROJECT_ROOT,
+			runtime_adapter: new NodeRuntimeAdapter(),
 			file_io: fixture._file_io,
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,

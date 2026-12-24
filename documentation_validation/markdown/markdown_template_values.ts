@@ -1,6 +1,7 @@
 import { MARKDOWN_LOOP_OBJECT_ERROR, MARKDOWN_LOOP_VALUE_ERROR } from "documentation_validation/constants";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 /** Responsibilities: _Markdown loop value ownership_, _placeholder binding_. **/
 export class MarkdownTemplateValues {
@@ -8,11 +9,12 @@ export class MarkdownTemplateValues {
 	private readonly _variable: string;
 	private readonly _values_literal: string;
 
-	/** Responsibilities: _JSON loop value parsing_. **/
-	private parsed_values(): string[] {
+	/** Responsibilities: _JSON loop value encoding_. **/
+	private encoded_values(): string[] {
+		const json_adapter = new NodeRuntimeAdapter();
 		let parsed: unknown;
 		try {
-			parsed = JSON.parse(this._values_literal);
+			parsed = json_adapter.decode(this._values_literal);
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.JsonParse)) {
 				throw error;
@@ -22,17 +24,12 @@ export class MarkdownTemplateValues {
 		if (!Array.isArray(parsed)) {
 			throw new Error("Markdown loop values must be a JSON array.");
 		}
-		return parsed.map((item) => {
-			const item_json = JSON.stringify(item);
-			if (item_json === undefined) {
-				throw new Error(MARKDOWN_LOOP_VALUE_ERROR);
-			}
-			return item_json;
-		});
+		return parsed.map((item) => json_adapter.encode(item));
 	}
 
 	/** Responsibilities: _single loop item bindings_. **/
 	private item_bindings(item_json: string): ReadonlyMap<string, string> {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (item_json === "null") {
 			throw new Error(MARKDOWN_LOOP_VALUE_ERROR);
 		}
@@ -40,20 +37,21 @@ export class MarkdownTemplateValues {
 			throw new Error(MARKDOWN_LOOP_VALUE_ERROR);
 		}
 		if (!item_json.startsWith("{")) {
-			return new Map([[this._variable, String(JSON.parse(item_json))]]);
+			return new Map([[this._variable, String(json_adapter.decode(item_json))]]);
 		}
 		return this.object_bindings(item_json);
 	}
 
 	/** Responsibilities: _object loop property bindings_. **/
 	private object_bindings(item_json: string): ReadonlyMap<string, string> {
-		const item = JSON.parse(item_json);
+		const json_adapter = new NodeRuntimeAdapter();
+		const item = json_adapter.decode(item_json);
+		if (item === null || typeof item !== "object" || Array.isArray(item)) {
+			throw new Error(MARKDOWN_LOOP_OBJECT_ERROR);
+		}
 		const bindings = new Map<string, string>([[this._variable, item_json]]);
 		for (const [name, property] of Object.entries(item)) {
-			const property_json = JSON.stringify(property);
-			if (property_json === undefined) {
-				throw new Error(MARKDOWN_LOOP_OBJECT_ERROR);
-			}
+			const property_json = json_adapter.encode(property);
 			this.append_property_binding(bindings, name, property_json);
 		}
 		return bindings;
@@ -61,6 +59,7 @@ export class MarkdownTemplateValues {
 
 	/** Responsibilities: _object property map update_. **/
 	private append_property_binding(bindings: Map<string, string>, name: string, property_json: string): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name)) {
 			throw new Error(MARKDOWN_LOOP_OBJECT_ERROR);
 		}
@@ -70,7 +69,7 @@ export class MarkdownTemplateValues {
 		if (property_json.startsWith("[") || property_json.startsWith("{")) {
 			throw new Error(MARKDOWN_LOOP_OBJECT_ERROR);
 		}
-		bindings.set(`${this._variable}.${name}`, String(JSON.parse(property_json)));
+		bindings.set(`${this._variable}.${name}`, String(json_adapter.decode(property_json)));
 	}
 
 	/** Responsibilities: _single loop iteration substitution_. **/
@@ -93,7 +92,7 @@ export class MarkdownTemplateValues {
 
 	/** Responsibilities: _loop iteration bindings_. **/
 	public bindings(): readonly ReadonlyMap<string, string>[] {
-		return this.parsed_values().map((item) => this.item_bindings(item));
+		return this.encoded_values().map((item) => this.item_bindings(item));
 	}
 
 	/** Responsibilities: _rendered loop iterations_. **/

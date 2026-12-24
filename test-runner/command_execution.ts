@@ -1,3 +1,4 @@
+import type process_api from "node:process";
 import type { CallableCommandSpawn, CommandResult, CommandRunnerContract, CommandSpawnResult } from "test-runner/types";
 
 /** Responsibilities: _external command execution_, _child-process result normalization_. **/
@@ -26,7 +27,7 @@ export class CommandExecution implements CommandRunnerContract {
 	}
 
 	/** Responsibilities: _synchronous child-process invocation_. **/
-	public run(command: string, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string): CommandResult {
+	public run(command: string, args: readonly string[], env: typeof process_api.env, cwd: string): CommandResult {
 		const arguments_list = [...args];
 		const process_options = { env, stdio: "inherit" as const, shell: false, cwd };
 		const process_result = this._spawn(command, arguments_list, process_options);

@@ -7,6 +7,7 @@ import type {
 	ProjectLintExecutionOptions,
 	ProjectLintExecutionResult,
 } from "src/core/lint-run/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import type { FilterCheckStateContract } from "src/lint_execution_types";
@@ -111,9 +112,11 @@ export class ProjectLintExecution implements ProjectLintExecutionContract {
 
 	/** Responsibilities: _cache-aware project analysis_. **/
 	public run(): ProjectLintExecutionResult {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const { options } = this._options;
 		const review_requested = options.review.review_agent !== "none";
-		const test_run = process.env[NODE_ENV_VARIABLE] === "test";
+		const process_environment = node_process_adapter.environment();
+		const test_run = process_environment[NODE_ENV_VARIABLE] === "test";
 		const should_run_directly = review_requested || test_run || options.source_filter.check_source_filters;
 		if (should_run_directly) {
 			const allowed_misses = options.task.cache_miss_usage;

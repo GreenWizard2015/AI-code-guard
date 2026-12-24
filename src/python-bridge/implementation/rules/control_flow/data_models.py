@@ -7,8 +7,11 @@ from typing import TYPE_CHECKING
 from implementation.ast.protocols import PythonAstNodeIndexContract, PythonSourceSegmentsContract
 from implementation.references.decorator_protocols import PythonPropertyDecoratorContract
 from implementation.references.protocols import PythonContainerKeysContract
-from implementation.rules.protocols import PythonTerminalBranchContract
-from implementation.rules.protocols import PythonMethodRecordContract, PythonTemporalFieldStateContract
+from implementation.rules.protocols import (
+    PythonMethodRecordContract,
+    PythonTemporalFieldStateContract,
+    PythonTerminalBranchContract,
+)
 from implementation.rules.types import PythonTemporalReaderIndex
 
 if TYPE_CHECKING:

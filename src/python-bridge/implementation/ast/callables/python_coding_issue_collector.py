@@ -3,9 +3,8 @@ from __future__ import annotations
 import ast
 from functools import cached_property
 
-from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from coding_issue_types import PythonRuleNodeDispatchIndex
-from protocols import PythonCodingIssueNodeContract, PythonRuleNodeDispatchContract
+from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.constants import PYTHON_RULE_STAGE_NAMES
 from implementation.ast.callables.python_coding_issue_node import PythonCodingIssueNode
 from implementation.ast.callables.python_coding_issue_timing import PythonCodingIssueTiming
@@ -24,6 +23,7 @@ from implementation.types import (
     CallablePythonRuleStage,
     JsonObject,
 )
+from protocols import PythonCodingIssueNodeContract, PythonRuleNodeDispatchContract
 
 
 class PythonCodingIssueCollector:

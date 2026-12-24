@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { CliApplication } from "src/core/cli_application";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { CommandLineOptions } from "src/core/support/cli/command_line_options";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
@@ -46,6 +47,7 @@ export class CommandLineOptionsProjectCliRunner {
 			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
 			worker_url_paths: new WorkerUrlPaths(worker_url_paths_typescript_1),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const result = await application.run_project(arguments_parser.value(), new LintStageTimer());
 		const first_package_path = join(project.root, ".ai-code-guard", "agent-tasks", "agent-01.md");

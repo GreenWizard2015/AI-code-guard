@@ -15,6 +15,25 @@ import { ProjectContextAdapterFixture } from "tests/core/project_context_adapter
 import { TestFixture } from "tests/core/test-fixture";
 
 describe("module API adapter protocol", () => {
+	test("derives built-in type exclusions from TypeScript library AST declarations", () => {
+		const adapters = new TypeScriptAstAdapters();
+		const dependencies = adapters.dependencies();
+		const standard_type_names = dependencies.standard_type_names;
+		expect({
+			array_is_standard: standard_type_names.has("Array"),
+			map_is_standard: standard_type_names.has("Map"),
+			promise_is_standard: standard_type_names.has("Promise"),
+			error_is_standard: standard_type_names.has("Error"),
+			json_is_standard: standard_type_names.has("JSON"),
+		}).toEqual({
+			array_is_standard: true,
+			map_is_standard: true,
+			promise_is_standard: true,
+			error_is_standard: true,
+			json_is_standard: false,
+		});
+	});
+
 	test("reports module API calls outside adapters in TypeScript and Python", () => {
 		const adapter_fixture_1 = new ProjectContextAdapterFixture(
 			new NodeCryptoAdapter(),
@@ -140,6 +159,105 @@ describe("module API adapter protocol", () => {
 			default_import_listed: true,
 			named_import_listed: true,
 			namespace_import_listed: true,
+		});
+	});
+
+	test("reports ambient TypeScript APIs and types without imports", () => {
+		const fixture = new TestFixture(new FixtureAstMapper(), new ProjectContextAdapterAssembly());
+		const execution = fixture.with_lint_request(
+			fixture.lint_configuration(),
+			{
+				"browser-api.ts": [
+					"class BrowserView {",
+					"  public render(element: HTMLElement): string {",
+					"    const body: Node = document.body;",
+					"    return JSON.stringify(window.location.href) + element.tagName + body.nodeName;",
+					"  }",
+					"}",
+				].join("\n"),
+				"global-shadowed.ts": [
+					"function format(JSON: { stringify(value: unknown): string }, window: { location: { href: string } }): string {",
+					"  return JSON.stringify(window.location.href);",
+					"}",
+				].join("\n"),
+				"global-api-alias.ts": [
+					"class JsonAlias {",
+					"  public stringify(value: unknown): string {",
+					"    const global_json = JSON;",
+					"    return global_json.stringify(value);",
+					"  }",
+					"}",
+				].join("\n"),
+				"global-api-adapter.ts": [
+					"interface JsonAdapterProtocol { stringify(value: unknown): string; }",
+					"class NodeRuntimeAdapter implements JsonAdapterProtocol {",
+					"  public stringify(value: unknown): string { return JSON.stringify(value); }",
+					"}",
+				].join("\n"),
+				"unlisted-global-api.ts": [
+					"function read_unlisted_global(input: UnknownGlobalInput): string {",
+					"  return unknown_global_runtime.convert(input);",
+					"}",
+				].join("\n"),
+				"explicit-global-this-api.ts": "function parse_global(input: string) { return globalThis.JSON.parse(input); }",
+				"base-types.ts": [
+					"function base_types(values: Array<string>, lookup: Map<string, Promise<RegExp>>, error: TypeError, boxed_text: String, boxed_number: Number, boxed_boolean: Boolean, callback: Function, date: Date, values_set: Set<string>, weak_lookup: WeakMap<object, string>, bytes: Uint8Array): ReadonlyArray<string> {",
+					"  void undefined;",
+					"  return values.filter((value) => lookup.has(value) && error instanceof Error && boxed_text.length > boxed_number.valueOf() && boxed_boolean.valueOf() && callback instanceof Function && date instanceof Date && values_set.has(value) && weak_lookup.has({}) && bytes.length > 0);",
+					"}",
+				].join("\n"),
+			},
+			(production_lint_configuration, options, mode) => production_lint_configuration.lint_report(options, mode),
+		);
+		const global_api_violations = execution.report.violations.filter(
+			(item) => item.rule_id() === "module-api-adapter-protocol" && item.file() === "browser-api.ts",
+		);
+		const unlisted_global_violations = execution.report.violations.filter(
+			(item) => item.rule_id() === "module-api-adapter-protocol" && item.file() === "unlisted-global-api.ts",
+		);
+		const explicit_global_this_modules = execution.report.violations
+			.filter((item) => item.rule_id() === "module-api-adapter-protocol")
+			.map((item) => `${item.message()} ${item.hint()}`)
+			.join(" ");
+		const shadowed_global_api_reported = execution.report.violations.some(
+			(item) => item.rule_id() === "module-api-adapter-protocol" && item.file() === "global-shadowed.ts",
+		);
+		const base_type_reported = execution.report.violations.some(
+			(item) => item.rule_id() === "module-api-adapter-protocol" && item.file() === "base-types.ts",
+		);
+		const hints = global_api_violations.map((item) => item.hint()).join("\n");
+		const aliased_global_api_listed = hints.includes("global-api-alias.ts");
+		const global_api_adapter_reported = execution.report.violations.some(
+			(item) => item.rule_id() === "module-api-adapter-protocol" && item.file() === "global-api-adapter.ts",
+		);
+		expect({
+			reported_apis: global_api_violations.length,
+			shadowed_global_api_reported,
+			base_type_reported,
+			aliased_global_api_listed,
+			global_api_adapter_reported,
+			unlisted_global_api_count: unlisted_global_violations.length,
+			unlisted_global_apis_listed: unlisted_global_violations.map((item) => item.message()).join(" "),
+			explicit_global_this_module_is_precise: explicit_global_this_modules.includes('"globalThis.JSON"'),
+			explicit_global_this_location_is_grouped: explicit_global_this_modules.includes("explicit-global-this-api.ts:1"),
+			document_listed: hints.includes("document"),
+			json_listed: hints.includes("JSON"),
+			window_listed: hints.includes("window"),
+			dom_types_listed: hints.includes("HTMLElement") && hints.includes("Node"),
+		}).toEqual({
+			reported_apis: 5,
+			shadowed_global_api_reported: false,
+			base_type_reported: false,
+			aliased_global_api_listed: true,
+			global_api_adapter_reported: false,
+			unlisted_global_api_count: 2,
+			unlisted_global_apis_listed: expect.stringContaining("globalThis.UnknownGlobalInput"),
+			explicit_global_this_module_is_precise: true,
+			explicit_global_this_location_is_grouped: true,
+			document_listed: true,
+			json_listed: true,
+			window_listed: true,
+			dom_types_listed: true,
 		});
 	});
 

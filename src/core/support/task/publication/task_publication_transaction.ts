@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TASK_PUBLICATION_JOURNAL_COMMITTED, TASK_PUBLICATION_JOURNAL_PREPARED } from "src/core/support/task/constants";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
@@ -41,12 +42,13 @@ export class TaskPublicationTransaction implements TaskPublicationTransactionCon
 
 	/** Responsibilities: _publication transaction ownership_. **/
 	public begin(): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		this._path.validate();
 		const owner_path = this._path_adapter.join(this._lock_path, "owner");
 		const [, start_time = "", boot_id = ""] = this._process_identity.split("\n");
 		this.write_atomically(
 			owner_path,
-			`${process.pid}\n${this._path.value()}\n${this._owner_token}\n${start_time}\n${boot_id}\n`,
+			`${node_process_adapter.id()}\n${this._path.value()}\n${this._owner_token}\n${start_time}\n${boot_id}\n`,
 		);
 	}
 

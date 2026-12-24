@@ -1,6 +1,7 @@
 import { TypeScriptRuleScope } from "src/core/lint-analysis/type_script_rule_scope";
 import { FileLintWorkerModeKind } from "src/core/lint-analysis/types";
 import type { FileLintRunOptions, FileLintRuntimeOptions, FileLintWorkerMode } from "src/core/lint-analysis/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { DuplicateTypeShapes } from "src/duplicate_type_shapes";
 import { DEFAULT_CODING_RULE_LINTER_OPTIONS } from "src/linting/constants";
 import { CodingRuleLinter } from "src/linting/file_linting/coding_rule_linter";
@@ -24,13 +25,14 @@ export class FileLintRuntime {
 
 	/** Responsibilities: _ignore-file content_. **/
 	private ignore_file_content(): string[] {
+		const json_adapter = new NodeRuntimeAdapter();
 		const state = this._options.analysis.state();
 		const source_io = state.context.source_io();
 		const content: string[] = [];
 		for (const path of state.ignore_files) {
-			let identity = JSON.stringify([path, false, ""]);
+			let identity = json_adapter.encode([path, false, ""]);
 			if (source_io.source_available(path)) {
-				identity = JSON.stringify([path, true, source_io.source_text(path)]);
+				identity = json_adapter.encode([path, true, source_io.source_text(path)]);
 			}
 			content.push(identity);
 		}
@@ -40,11 +42,12 @@ export class FileLintRuntime {
 
 	/** Responsibilities: _file analysis identity inputs_. **/
 	private identity_content(context_identity: string): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const state = this._options.analysis.state();
 		const entry_files = [...state.inventory.entry_files];
 		entry_files.sort();
 		const ignore_content = this.ignore_file_content();
-		return JSON.stringify([context_identity, entry_files, ignore_content]);
+		return json_adapter.encode([context_identity, entry_files, ignore_content]);
 	}
 
 	/** Responsibilities: _test violation collection_. **/

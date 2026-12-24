@@ -2,13 +2,13 @@ import {
 	GET_BUILTIN_MODULE_METHOD,
 	PROJECT_MARKER_CACHES,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/constants";
+import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_scanner";
 import type {
 	ImportedHelperModuleMetadata,
 	ImportedHelperModuleMetadataRequest,
 	ImportedHelperProjectMarkerCache,
 	ImportedHelperSourceRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/process-analysis/types";
-import { TypeScriptIntegrationImportScanner } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_scanner";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,

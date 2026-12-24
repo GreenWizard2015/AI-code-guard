@@ -7,6 +7,7 @@ import type { FilterCheckStateContract } from "src/lint_execution_types";
 import type {
 	NodeCryptoAdapterProtocol,
 	NodePathAdapterProtocol,
+	NodeRuntimeAdapterProtocol,
 	NodeUniqueTokenAdapterProtocol,
 } from "src/node_adapter_protocols";
 import type { LintRunResult } from "src/project_analysis_types";
@@ -23,6 +24,7 @@ export type CliReviewPublisherDependencies = {
 	reporting_root: string;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 
 export type CliApplicationRuntimeDependencies = {
@@ -32,6 +34,7 @@ export type CliApplicationRuntimeDependencies = {
 	readonly python_import_index: PythonImportFileIndexContract;
 	readonly worker_url_paths: WorkerUrlPathsContract;
 	readonly reporting_root: string;
+	readonly node_runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 
 /** Responsibilities: _CLI project execution_. **/

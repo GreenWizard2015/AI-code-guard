@@ -5,6 +5,7 @@ import { TypeScriptStaticExpressionScopeIndex } from "src/parser/type_script_sta
 import { TypeScriptStaticExpressionValues } from "src/parser/type_script_static_expression_values";
 import { TypeScriptObjectAliasDeclarationIndex } from "src/parser/typescript-aliases/type_script_object_alias_declaration_index";
 import { JestSuiteCollector } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_suite_collector";
+import type { JestSuiteCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
 import type { JestSuiteAliases } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
@@ -13,7 +14,6 @@ import type {
 	TypeScriptExpressionAliasesContract,
 	TypeScriptObjectAliasDeclarationIndexContract,
 } from "src/typescript_runtime_protocols";
-import type { JestSuiteCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/jest_test_rule_composition_protocols";
 
 /** Responsibilities: _Jest alias setup_, _suite collector composition_. **/
 export class JestSuiteAliasComposition {

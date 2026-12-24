@@ -1,5 +1,5 @@
-import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { DuplicateTypeShapes } from "src/duplicate_type_shapes";
 import { SourceText } from "src/io/source_text";
@@ -216,6 +216,7 @@ describe("AST-detectable array constructor sources", () => {
 			{
 				process_launcher: new DisabledPythonAstProcessLauncher(),
 				reporting_root: PROJECT_ROOT,
+				node_runtime_adapter: new NodeRuntimeAdapter(),
 				path_adapter: new NodePathAdapter(),
 				crypto_adapter,
 				unique_token_adapter: crypto_adapter,

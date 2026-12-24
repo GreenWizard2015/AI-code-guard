@@ -1,3 +1,5 @@
+import type process_api from "node:process";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { QualityCheckRunnerContract } from "src/task_types";
 import { PACKAGE_MANAGER } from "test-runner/constants";
 import { QualityCheckProcess } from "test-runner/quality_check_process";
@@ -25,7 +27,7 @@ export class TestExecution {
 	private run_command(
 		command: string,
 		command_arguments: readonly string[],
-		command_environment: NodeJS.ProcessEnv,
+		command_environment: typeof process_api.env,
 	): number {
 		const result = this._command_runner.run(command, command_arguments, command_environment, this._project_root);
 		if (result.error_message.length > 0) {
@@ -37,11 +39,13 @@ export class TestExecution {
 
 	/** Responsibilities: _environment creation testing_. **/
 	private effective_headless(headless: boolean): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (headless) {
 			return true;
 		}
 		const ci_key = "CI";
-		const inherited_ci = process.env[ci_key];
+		const inherited_environment = node_process_adapter.environment();
+		const inherited_ci = inherited_environment[ci_key];
 		if (inherited_ci === "true") {
 			return true;
 		}
@@ -74,7 +78,7 @@ Examples:
 	}
 
 	/** Responsibilities: _dependencies installation_. **/
-	private install_dependencies(environment: NodeJS.ProcessEnv): number {
+	private install_dependencies(environment: typeof process_api.env): number {
 		const ci_key = "CI";
 		if (environment[ci_key] === "true") {
 			return 0;
@@ -83,7 +87,8 @@ Examples:
 	}
 
 	/** Responsibilities: _test execution preparation_. **/
-	private prepare_execution(environment: NodeJS.ProcessEnv): number {
+	private prepare_execution(execution: PreparedTestExecution): number {
+		const environment = execution.tests.environment;
 		const install_status = this.install_dependencies(environment);
 		if (install_status !== 0) {
 			return install_status;
@@ -132,17 +137,21 @@ Examples:
 		return this.execute_test_stage(execution.quality.skip_tests, execution.tests);
 	}
 
-	/** Responsibilities: _quality and test workflow_. **/
-	private execute_request(request: TestRunnerRequest): number {
-		const environment = {
-			...process.env,
-			CI: this.effective_headless(request.headless) ? "true" : "false",
+	/** Responsibilities: _test environment setup_. **/
+	private request_environment(headless: boolean): typeof process_api.env {
+		const node_process_adapter = new NodeRuntimeAdapter();
+		return {
+			...node_process_adapter.environment(),
+			CI: this.effective_headless(headless) ? "true" : "false",
 		};
-		const preparation_status = this.prepare_execution(environment);
-		if (preparation_status !== 0) {
-			return preparation_status;
-		}
-		return this.execute_prepared_stages({
+	}
+
+	/** Responsibilities: _test execution plan_. **/
+	private prepared_execution(
+		request: TestRunnerRequest,
+		test_environment: typeof process_api.env,
+	): PreparedTestExecution {
+		return {
 			quality: {
 				skip_quality: request.skip_quality,
 				skip_tests: request.skip_tests,
@@ -153,10 +162,21 @@ Examples:
 			},
 			tests: {
 				jest_arguments: request.args,
-				environment,
+				environment: test_environment,
 				dependencies_ready: true,
 			},
-		});
+		};
+	}
+
+	/** Responsibilities: _quality and test workflow_. **/
+	private execute_request(runner_request: TestRunnerRequest): number {
+		const environment = this.request_environment(runner_request.headless);
+		const execution = this.prepared_execution(runner_request, environment);
+		const preparation_status = this.prepare_execution(execution);
+		if (preparation_status !== 0) {
+			return preparation_status;
+		}
+		return this.execute_prepared_stages(execution);
 	}
 
 	/** Responsibilities: _runner state initialization_. **/

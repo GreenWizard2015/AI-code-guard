@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 from typing import Protocol
 
+from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.protocols import (
     PythonTupleTypeNamesContract,
     PythonTypeFactoryNamesContract,
@@ -27,6 +28,8 @@ class PythonPatchAliasContract(Protocol):
     def callable_replacement(self, replacement_expression: ast.AST) -> bool: ...
 
     def dynamic_replacement(self, call_expression: ast.AST) -> bool: ...
+
+    def collect(self, tree: ast.Module, node_index: PythonAstNodeIndexContract) -> None: ...
 
 
 class PythonPrimaryRulesContract(Protocol):

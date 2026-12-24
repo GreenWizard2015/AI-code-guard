@@ -11,7 +11,6 @@ from implementation.types import JsonObject
 if TYPE_CHECKING:
     from implementation.references.protocols import (
         PythonAnnotationResolverContract,
-        PythonReferenceCollectorOptionsContract,
         PythonCallReturnsContract,
         PythonCallReturnStateContract,
         PythonReferenceStateContract,
@@ -55,5 +54,3 @@ class PythonInstanceBindingSource:
     node: ast.AST
     owner: str
     annotation_resolver: PythonAnnotationResolverContract
-
-

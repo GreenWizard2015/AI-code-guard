@@ -1,5 +1,6 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_DIRECTORY,
@@ -35,7 +36,8 @@ export class ReviewRunLock {
 
 	/** Responsibilities: _staging lock publication_. **/
 	private publish_lock(): boolean {
-		const staging_path = `${this._path}.${process.pid}.${this._unique_token_adapter.unique_token()}`;
+		const node_process_adapter = new NodeRuntimeAdapter();
+		const staging_path = `${this._path}.${node_process_adapter.id()}.${this._unique_token_adapter.unique_token()}`;
 		const token = this._unique_token_adapter.unique_token();
 		this._file_io.create_directory_exclusive(staging_path);
 		try {
@@ -54,6 +56,7 @@ export class ReviewRunLock {
 
 	/** Responsibilities: _review lock owner publication_. **/
 	private write_lock_owner(staging_path: string, token: string): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const identity_reader = new ReviewAgentIdentity({
 			pid: 0,
 			start_time: "",
@@ -63,10 +66,10 @@ export class ReviewRunLock {
 			ownership_token: "",
 			path_adapter: this._path_adapter,
 		});
-		const process_identity = identity_reader.from_process({ value: process.pid }).serialized();
+		const process_identity = identity_reader.from_process({ value: node_process_adapter.id() }).serialized();
 		const [, start_time = "", boot_id = ""] = process_identity.split("\n");
 		const owner_path = this._path_adapter.join(staging_path, "owner");
-		const owner_text = `${process.pid}\n${token}\n${start_time}\n${boot_id}\n`;
+		const owner_text = `${node_process_adapter.id()}\n${token}\n${start_time}\n${boot_id}\n`;
 		this._file_io.file(owner_path).write_text(owner_text);
 	}
 

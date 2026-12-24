@@ -4,11 +4,15 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     import ast
-    from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
+
+    from implementation.ast.protocols import (
+        PythonAstNodeIndexContract,
+        PythonAstSourceAdapterProtocol,
+        PythonTestOrderDependencyContract,
+    )
     from implementation.rules.protocols import PythonNameBindingIndexContract
-    from implementation.types import PythonAstParentIndex
-    from implementation.ast.protocols import PythonTestOrderDependencyContract
     from implementation.rules.type_rule_protocols import PythonUnboundedTypeRulesContract
+    from implementation.types import PythonAstParentIndex
 
 
 class PythonConstructorCallScopeOptionsContract(Protocol):

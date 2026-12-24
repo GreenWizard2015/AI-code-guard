@@ -1,7 +1,7 @@
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import type { LintStageTimer } from "src/lint_stage_timer";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeProcessAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract, PythonAstWorkerSessionContract } from "src/python_protocols";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonAstCacheConsumerFixture } from "tests/bridge/ts/core/python-ast-cache-consumer-fixture";
@@ -19,6 +19,7 @@ export class PythonAstWorkerLifecycleFixture {
 	public constructor(
 		scenario_name: string,
 		adapter_assembly: ProjectContextAdapterAssemblyAdapterProtocol,
+		process_adapter: NodeProcessAdapterProtocol,
 		process_launcher: PythonAstProcessLauncherContract,
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
 		file_io: InMemoryFileIO,
@@ -26,9 +27,9 @@ export class PythonAstWorkerLifecycleFixture {
 		batch_stage_timer: LintStageTimer,
 	) {
 		const context_adapters = adapter_assembly.adapters();
-		this._fixture = new PythonAstWorkerLeaseFixture(scenario_name);
+		this._fixture = new PythonAstWorkerLeaseFixture(scenario_name, process_adapter);
 		const state = this._fixture.state();
-		const registry = new PythonAstWorkerRegistry(process, process_launcher, unique_token_adapter);
+		const registry = new PythonAstWorkerRegistry(process_adapter, process_launcher, unique_token_adapter);
 		this._session = registry.worker_session(state.arguments_list, state.options);
 		const cache = new PythonAstCacheConsumerFixture(file_io, default_stage_timer, context_adapters);
 		this._parser = new PythonAstData({

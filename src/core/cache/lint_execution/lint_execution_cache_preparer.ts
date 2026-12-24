@@ -5,6 +5,7 @@ import { ProjectSourceSnapshot } from "src/core/cache/lint_execution/snapshots/p
 import type { CompleteCachePreparation, LintExecutionCachePreparerOptions } from "src/core/cache/types";
 import { CACHE_INPUT_CONFIRMATION_STAGE, EMPTY_SOURCE_TEXTS, INPUT_TOPOLOGY_CHANGED_MESSAGE } from "src/core/constants";
 import { CACHE_INPUT_STABILITY_ATTEMPTS } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
@@ -36,19 +37,20 @@ export class LintExecutionCachePreparer implements LintExecutionCachePreparerCon
 
 	/** Responsibilities: _cache input selection equality_. **/
 	private same_inputs(left: LintInputFiles, right: LintInputFiles): boolean {
-		if (JSON.stringify(left.files) !== JSON.stringify(right.files)) {
+		const json_adapter = new NodeRuntimeAdapter();
+		if (json_adapter.encode(left.files) !== json_adapter.encode(right.files)) {
 			return false;
 		}
-		if (JSON.stringify(left.project_files) !== JSON.stringify(right.project_files)) {
+		if (json_adapter.encode(left.project_files) !== json_adapter.encode(right.project_files)) {
 			return false;
 		}
-		if (JSON.stringify(left.ignored_files) !== JSON.stringify(right.ignored_files)) {
+		if (json_adapter.encode(left.ignored_files) !== json_adapter.encode(right.ignored_files)) {
 			return false;
 		}
-		if (JSON.stringify(left.markdown_files) !== JSON.stringify(right.markdown_files)) {
+		if (json_adapter.encode(left.markdown_files) !== json_adapter.encode(right.markdown_files)) {
 			return false;
 		}
-		return JSON.stringify(left.ignore_files) === JSON.stringify(right.ignore_files);
+		return json_adapter.encode(left.ignore_files) === json_adapter.encode(right.ignore_files);
 	}
 
 	/** Responsibilities: _complete cache construction_. **/

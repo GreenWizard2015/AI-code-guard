@@ -16,14 +16,14 @@ from implementation.references.test_assertions.python_subtest_aliases import (
 from implementation.references.test_assertions.python_subtest_aliases_options import (
     PythonSubtestAliasesOptions,
 )
-from implementation.rules.control_flow.data_models import PythonCodingIssueStagesOptions
-from implementation.rules.control_flow.types import PythonTestIssueStagesContract
 from implementation.rules.call_analysis.testing.python_test_order_dependency import (
     PythonTestOrderDependency,
 )
+from implementation.rules.control_flow.data_models import PythonCodingIssueStagesOptions
 from implementation.rules.control_flow.python_coding_issue_stages import (
     PythonCodingIssueStages,
 )
+from implementation.rules.control_flow.types import PythonTestIssueStagesContract
 from implementation.rules.protocols import (
     PythonCodingIssueComponentContextContract,
     PythonCodingIssueStagesContract,

@@ -61,6 +61,7 @@ export class TypeScriptStateRules implements ASTSourceRuleContract, TypeScriptSt
 			type_nodes: module_analysis.type_nodes,
 			modifiers: compiler.modifiers,
 			syntax: typescript.syntax,
+			type_syntax: typescript.type_syntax,
 		};
 		const getter_rule = new DiagnosticRule(RULE_IDS.typescript_getter);
 		const setter_rule = new DiagnosticRule(RULE_IDS.typescript_setter);

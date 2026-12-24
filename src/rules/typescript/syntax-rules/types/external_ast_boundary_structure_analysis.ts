@@ -155,7 +155,8 @@ export class ExternalAstBoundaryStructureAnalysis {
 	/** Responsibilities: _protocol analysis initialization_. **/
 	public constructor(ast_adapters: TypeScriptAstAdapterDependencies) {
 		this._typescript_type = /^ts\.[A-Za-z_$][\w$]*$/u;
-		this._refinement_type = /^\{\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*(?:\s*;\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*)*\s*;?\s*\}$/u;
+		this._refinement_type =
+			/^\{\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*(?:\s*;\s*(?:readonly\s+)?[A-Za-z_$][\w$]*:\s*ts\.[A-Za-z_$][\w$]*)*\s*;?\s*\}$/u;
 		this._module_analysis = ast_adapters.typescript.module_analysis;
 		this._callables = ast_adapters.typescript.callable_declaration;
 		this._syntax = ast_adapters.typescript.syntax;

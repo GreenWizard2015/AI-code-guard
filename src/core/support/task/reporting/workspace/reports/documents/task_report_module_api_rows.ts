@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { RULE_IDS } from "src/linting/constants";
 import type { ViolationContract } from "src/reporting_protocols";
 
@@ -8,6 +9,7 @@ export class TaskReportModuleApiRows {
 
 	/** Responsibilities: _module name extraction_. **/
 	private module_name(message: string): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const match = this._module_pattern.exec(message);
 		if (match === null) {
 			return "";
@@ -16,7 +18,7 @@ export class TaskReportModuleApiRows {
 		if (encoded_name === undefined) {
 			return "";
 		}
-		const decoded_name: unknown = JSON.parse(encoded_name);
+		const decoded_name: unknown = json_adapter.decode(encoded_name);
 		if (typeof decoded_name !== "string") {
 			return "";
 		}
@@ -48,7 +50,7 @@ export class TaskReportModuleApiRows {
 
 	/** Responsibilities: _repair hint locations_. **/
 	private module_hint_locations(hint: string): string[] {
-		const details = /Replace direct module\/API calls at:\n((?:- .+\n?)+)/u.exec(hint);
+		const details = /Replace direct module\/API (?:calls|access) at:\n((?:- .+\n?)+)/u.exec(hint);
 		if (details === null) {
 			return [];
 		}
@@ -96,7 +98,8 @@ export class TaskReportModuleApiRows {
 	/** Responsibilities: _report violations ownership_. **/
 	public constructor(violations: readonly ViolationContract[]) {
 		this._violations = violations;
-		this._module_pattern = /^calls imported from module ("(?:[^"\\]|\\.)*") must go through/u;
+		this._module_pattern =
+			/^(?:calls imported from module|calls or references to API) ("(?:[^"\\]|\\.)*") must go through/u;
 	}
 
 	/** Responsibilities: _imported module names_. **/

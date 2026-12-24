@@ -6,6 +6,7 @@ import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PROJECT_ROOT } from "tests/core/constants";
@@ -29,8 +30,10 @@ export class TaskReportingMemoryWorkspace<FileIO extends IOContract = InMemoryFi
 		path_adapter: NodePathAdapterProtocol;
 		crypto_adapter: NodeCryptoAdapterProtocol;
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+		node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	}) {
-		const { root, file_io, documentation, path_adapter, crypto_adapter, unique_token_adapter } = options;
+		const { root, file_io, documentation, path_adapter, crypto_adapter, unique_token_adapter, node_runtime_adapter } =
+			options;
 		this._root = root;
 		this._reporting_root = PROJECT_ROOT;
 		this._file_io = file_io;
@@ -47,6 +50,7 @@ export class TaskReportingMemoryWorkspace<FileIO extends IOContract = InMemoryFi
 			path_adapter: this._path_adapter,
 			crypto_adapter: crypto_adapter,
 			unique_token_adapter,
+			node_runtime_adapter,
 		});
 	}
 

@@ -1,3 +1,4 @@
+import type { Buffer as NodeBuffer } from "node:buffer";
 import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
 import { PYTHON_PROCESS_COMMAND_REQUIRED_MESSAGE } from "src/core/python-ast/constants";
 import type { CallableSpawnProcess, CallableSpawnSynchronousProcess } from "src/core/python-ast/types";
@@ -24,7 +25,7 @@ export class NodePythonAstProcessLauncher implements PythonAstProcessLauncherCon
 	}
 
 	/** Responsibilities: _synchronous Python process launch_. **/
-	public spawn_sync(request: PythonAstSpawnSyncRequest): SpawnSyncReturns<Buffer> {
+	public spawn_sync(request: PythonAstSpawnSyncRequest): SpawnSyncReturns<NodeBuffer> {
 		if (request.command.trim().length === 0) {
 			throw new Error(PYTHON_PROCESS_COMMAND_REQUIRED_MESSAGE);
 		}

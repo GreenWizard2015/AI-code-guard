@@ -10,6 +10,7 @@ import type {
 	ReviewAgentDebugLogContract,
 	ReviewAgentFilesContract,
 	ReviewAgentHooksContract,
+	ReviewAgentRuntimeAdapterProtocol,
 	ReviewRecoveryClaimContract,
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentProcessExecution } from "src/core/support/task/review-agent/protocols";
@@ -18,6 +19,7 @@ import type { HookDecision, HookPayload } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { ReviewAgentName } from "src/task_review_types";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import type { ReviewAgentExecutionResult } from "src/task_review_types";
@@ -150,14 +152,22 @@ export type ReviewRunLockRecoveryOptions = {
 	path_adapter: NodePathAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 };
+export type TaskReviewAgentRuntimeOptions = {
+	adapter: ReviewAgentRuntimeAdapterProtocol;
+};
 export type TaskReviewAgentOptions = {
 	root: string;
 	reporting_root: string;
 	path_adapter: NodePathAdapterProtocol;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	agent_catalog: ReviewAgentCatalogContract;
 	hooks: ReviewAgentHooksContract;
 	hook_command: string;
 	hook_file: string;
+	identity: TaskReviewAgentIdentityOptions;
+	runtime: TaskReviewAgentRuntimeOptions;
+};
+export type TaskReviewAgentIdentityOptions = {
 	file_io: IOContract;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;

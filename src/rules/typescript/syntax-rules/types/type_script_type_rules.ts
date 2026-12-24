@@ -71,7 +71,7 @@ export class TypeScriptTypeRules implements ASTSourceRuleContract {
 
 	/** Responsibilities: _bare alias recognition_. **/
 	private bare_alias(statement: ts.TypeAliasDeclaration): boolean {
-		return this._typescript.syntax.type_reference_node(statement.type).visit(
+		return this._typescript.type_syntax.type_reference_node(statement.type).visit(
 			(type_reference) => {
 				if (type_reference.typeArguments !== undefined) {
 					return false;

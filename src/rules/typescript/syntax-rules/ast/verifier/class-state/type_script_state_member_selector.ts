@@ -18,7 +18,7 @@ export class TypeScriptStateMemberSelector {
 		if (this._adapters.type_nodes.is_array_type(type)) {
 			return true;
 		}
-		return this._adapters.syntax.type_reference_node(type).visit(
+		return this._adapters.type_syntax.type_reference_node(type).visit(
 			(reference) => {
 				const type_name = reference.typeName.getText(reference.getSourceFile());
 				return ["Array", "Map", "Set", "Record"].includes(type_name);

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.protocols import PythonAstParserContract
 from implementation.ast.python_ast_document_schema_protocols import (
     PythonAstBridgeAdapterSetContract,
     PythonAstDocumentSchemaContract,
 )
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_parsed_source import PythonAstParsedSource
 from implementation.ast.python_ast_syntax_error_source import PythonAstSyntaxErrorSource
 from implementation.ast.python_ast_timed_result import PythonAstTimedResult

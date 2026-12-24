@@ -63,7 +63,7 @@ export class AdapterDependencyFieldCountPolicy implements AdapterDependencyField
 				if (!/AdapterDependencies$/u.test(declaration.name.text)) {
 					return [];
 				}
-				return this._typescript.syntax.type_literal_node(declaration.type).visit(
+				return this._typescript.type_syntax.type_literal_node(declaration.type).visit(
 					(type_literal) => {
 						const members: ts.PropertySignature[] = [];
 						for (const member of type_literal.members) {
@@ -87,7 +87,7 @@ export class AdapterDependencyFieldCountPolicy implements AdapterDependencyField
 		if (type === undefined) {
 			return false;
 		}
-		return this._typescript.syntax.type_reference_node(type).visit(
+		return this._typescript.type_syntax.type_reference_node(type).visit(
 			(reference) =>
 				this._typescript.syntax.identifier(reference.typeName).visit(
 					(identifier) => /AdapterProtocol$/u.test(identifier.text) && declared_names.has(identifier.text),

@@ -25,7 +25,7 @@ export class CallableNamingCompoundRules {
 			normalized_name = normalized_name.slice(1);
 		}
 		if (normalized_name.includes("_")) {
-			return normalized_name.split("_").filter(Boolean).length;
+			return normalized_name.split("_").filter((word) => word.length > 0).length;
 		}
 		const tokens = normalized_name.match(/\p{Lu}+(?=\p{Lu}\p{Ll}|$)|\p{Lu}\p{Ll}*|\p{Ll}+|\d+/gu);
 		if (tokens === null) {

@@ -9,14 +9,13 @@ from implementation.ast.python_ast_declaration_schema import PythonAstDeclaratio
 from implementation.ast.python_ast_document_schema import PythonAstDocumentSchema
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_tree import PythonAstTree
 from implementation.python_json_adapter import PythonJsonAdapter
 from path_python_bridge_file_io import PathPythonBridgeFileIO
-from implementation.ast.python_ast_tree import PythonAstTree
-from python_bridge_input import PythonBridgeInput
 from python_bridge_entrypoint_options import PythonBridgeEntrypointOptions
+from python_bridge_input import PythonBridgeInput
 from python_bridge_transport_assembly import PythonBridgeTransportAssembly
 from python_perf_counter_adapter import PythonPerfCounterAdapter
-
 
 if __name__ == "__main__":
     traversal_adapter = PythonAstTraversalAdapter()

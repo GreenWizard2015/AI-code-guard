@@ -4,6 +4,7 @@ import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 
+
 class PythonReturnArrayAnalyzer:
     """Responsibilities: _collection output expressions_, _single-item arrays identification_."""
 

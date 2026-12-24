@@ -63,7 +63,10 @@ export class DocumentationExamplePathValidation {
 	/** Responsibilities: _CLI declaration ordering_. **/
 	public cli_order_issues(): readonly string[] {
 		const files = this._example.source_files;
-		if (files.length > 0 && files.every((file) => this.test_source_file(file.path))) {
+		if (files.length === 0) {
+			return [];
+		}
+		if (files.some((file) => this.test_source_file(file.path))) {
 			return [];
 		}
 		const last_file = files.at(-1);

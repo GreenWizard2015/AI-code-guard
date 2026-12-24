@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { SourceTextAnalysisOptions, SourceTextOccurrence } from "src/model_types";
 import type { RuleContract } from "src/reporting_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -65,12 +66,13 @@ export class NonEnglishSourceTextRules implements NonEnglishSourceTextRulesContr
 		spans: readonly AstSourceSpan[],
 		source_lines: readonly string[],
 	): boolean {
+		const buffer_adapter = new NodeRuntimeAdapter();
 		const line_index = occurrence.line - 1;
 		const source_line = source_lines[line_index];
 		if (source_line === undefined) {
 			return false;
 		}
-		const column = Buffer.byteLength(source_line.slice(0, occurrence.column), "utf8");
+		const column = buffer_adapter.byte_length(source_line.slice(0, occurrence.column), "utf8");
 		return spans.some((span) => this.span_contains_occurrence(span, line_index, column));
 	}
 

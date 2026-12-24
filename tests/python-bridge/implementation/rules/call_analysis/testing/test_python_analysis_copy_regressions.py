@@ -11,6 +11,9 @@ from implementation.ast.callable_nodes.python_function_selector import (
 )
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.rules.call_analysis.testing.python_async_module_name_state import (
+    PythonAsyncModuleNameState,
+)
 from implementation.rules.call_analysis.testing.python_test_callable_definition import (
     PythonTestCallableDefinition,
 )
@@ -19,9 +22,6 @@ from implementation.rules.call_analysis.testing.python_test_execution_region imp
 )
 from implementation.rules.call_analysis.testing.python_test_order_dependency import (
     PythonTestOrderDependency,
-)
-from implementation.rules.call_analysis.testing.python_async_module_name_state import (
-    PythonAsyncModuleNameState,
 )
 from implementation.rules.call_analysis.testing.python_unasserted_async_completion import (
     PythonUnassertedAsyncCompletion,

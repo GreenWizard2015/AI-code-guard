@@ -1,12 +1,12 @@
 import type {
 	CallableFoundExecutableFunctionBody,
 	CallableMissingExecutableFunctionBody,
-	ExecutableFunctionBodyStateContract,
+	ExecutableFunctionBodyStateAdapterProtocol,
 } from "src/type_script_ast_executable_body_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _missing executable body state_, _candidate node access_. **/
-export class ExecutableFunctionBodyMissingState implements ExecutableFunctionBodyStateContract {
+export class ExecutableFunctionBodyMissingState implements ExecutableFunctionBodyStateAdapterProtocol {
 	private readonly _candidate: ts.Node;
 
 	/** Responsibilities: _missing body candidate initialization_. **/
@@ -30,10 +30,7 @@ export class ExecutableFunctionBodyMissingState implements ExecutableFunctionBod
 	}
 
 	/** Responsibilities: _missing body visitor dispatch_. **/
-	public evaluate<T>(
-		missing: CallableMissingExecutableFunctionBody<T>,
-		_: CallableFoundExecutableFunctionBody<T>,
-	): T {
+	public evaluate<T>(missing: CallableMissingExecutableFunctionBody<T>, _: CallableFoundExecutableFunctionBody<T>): T {
 		return missing();
 	}
 }

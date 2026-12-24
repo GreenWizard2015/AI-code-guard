@@ -1,4 +1,5 @@
 import type { SpawnOptions } from "node:child_process";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	PYTHON_AST_PROMISE_REJECTED_STATUS,
 	PYTHON_AST_WORKER_IO_TIMEOUT_MS,
@@ -8,6 +9,7 @@ import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
 import { PythonAstWorkerSession } from "src/core/python-ast/python_ast_worker_session";
 import type { PythonAstWorkerRegistryEntry } from "src/core/python-ast/types";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeProcessAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type {
 	PythonAstWorkerContract,
@@ -18,19 +20,19 @@ import type {
 
 /** Responsibilities: _worker lease registration_, _process worker shutdown_. **/
 export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract, PythonAstWorkerLeaseOwnerContract {
-	private readonly _process_instance: NodeJS.Process;
+	private readonly _process_adapter: NodeProcessAdapterProtocol;
 	private readonly _process_launcher: PythonAstProcessLauncherContract;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 
 	/** Responsibilities: _process registry lookup_. **/
 	private registry_for(): Map<string, PythonAstWorkerRegistryEntry> {
-		let workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_instance);
+		let workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_adapter);
 		if (workers === undefined) {
 			workers = new Map<string, PythonAstWorkerRegistryEntry>();
-			PYTHON_AST_WORKER_REGISTRIES.set(this._process_instance, workers);
-			this._process_instance.once("exit", () => {
+			PYTHON_AST_WORKER_REGISTRIES.set(this._process_adapter, workers);
+			this._process_adapter.once_exit(() => {
 				this.close().then(undefined, (error) => {
-					this._process_instance.stderr.write(`Python AST worker shutdown failed: ${String(error)}\n`);
+					this._process_adapter.stderr_write(`Python AST worker shutdown failed: ${String(error)}\n`);
 				});
 			});
 		}
@@ -117,19 +119,20 @@ export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract,
 
 	/** Responsibilities: _worker registry initialization_. **/
 	public constructor(
-		process_instance: NodeJS.Process,
+		process_adapter: NodeProcessAdapterProtocol,
 		process_launcher: PythonAstProcessLauncherContract,
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
 	) {
-		this._process_instance = process_instance;
+		this._process_adapter = process_adapter;
 		this._process_launcher = process_launcher;
 		this._unique_token_adapter = unique_token_adapter;
 	}
 
 	/** Responsibilities: _Python worker session acquisition_. **/
 	public worker_session(worker_arguments: string[], worker_options: SpawnOptions): PythonAstWorkerSessionContract {
+		const json_adapter = new NodeRuntimeAdapter();
 		const workers = this.registry_for();
-		const key = JSON.stringify([worker_arguments, worker_options]);
+		const key = json_adapter.encode([worker_arguments, worker_options]);
 		const lease_id = this._unique_token_adapter.unique_token();
 		const worker_instance = this.acquire_worker(key, lease_id, worker_arguments, worker_options);
 		return new PythonAstWorkerSession({
@@ -143,7 +146,7 @@ export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract,
 
 	/** Responsibilities: _worker lease reclamation_. **/
 	public async release_lease(key: string, lease_id: string): Promise<void> {
-		const workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_instance);
+		const workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_adapter);
 		if (workers === undefined) {
 			return;
 		}
@@ -161,7 +164,7 @@ export class PythonAstWorkerRegistry implements PythonAstWorkerRegistryContract,
 
 	/** Responsibilities: _process worker shutdown_. **/
 	public async close(): Promise<void> {
-		const workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_instance);
+		const workers = PYTHON_AST_WORKER_REGISTRIES.get(this._process_adapter);
 		if (workers === undefined) {
 			return;
 		}

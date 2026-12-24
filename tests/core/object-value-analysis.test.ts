@@ -177,7 +177,8 @@ describe("object value analysis", () => {
 			.map((item) => item.line());
 		expect({
 			typescript_fake_object_count: violations.filter((item) => item.rule_id() === "typescript-fake-object").length,
-			object_literal_return_count: violations.filter((item) => item.rule_id() === "typescript-object-literal-return").length,
+			object_literal_return_count: violations.filter((item) => item.rule_id() === "typescript-object-literal-return")
+				.length,
 			fake_object_line_22_reported: factory_fake_object_lines.includes(22),
 		}).toEqual({
 			typescript_fake_object_count: 9,

@@ -62,13 +62,13 @@ export class InlineTypes implements ASTSourceRuleContract {
 	private violation_flags(source_node: ts.Node, stage_timer: LintStageTimerContract): InlineViolationFlags {
 		const object = stage_timer.measure(`rule.${this._object_rule_id}`, () => this.object_violation(source_node));
 		const union = stage_timer.measure(`rule.${this._union_rule_id}`, () =>
-			this._typescript.syntax.union_type_node(source_node).visit(
+			this._typescript.type_syntax.union_type_node(source_node).visit(
 				(union_node) => this._shape_classifier.inline_union(union_node),
 				() => false,
 			),
 		);
 		const generic = stage_timer.measure(`rule.${this._generic_rule_id}`, () =>
-			this._typescript.syntax.type_literal_node(source_node).visit(
+			this._typescript.type_syntax.type_literal_node(source_node).visit(
 				(type_literal) => this._shape_classifier.generic_type_node(type_literal),
 				() => false,
 			),

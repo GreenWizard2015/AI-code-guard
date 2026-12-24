@@ -52,6 +52,22 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 		return true;
 	}
 
+	/** Responsibilities: _enum member registration_. **/
+	private append_member(member: ts.EnumMember, identity: string): boolean {
+		const valid_name = this._typescript.syntax.identifier(member.name).visit(
+			() => true,
+			() =>
+				this._typescript.syntax.string_literal(member.name).visit(
+					() => true,
+					() => false,
+				),
+		);
+		if (!valid_name) {
+			return false;
+		}
+		return this.append_member_identity(member, identity);
+	}
+
 	/** Responsibilities: _enum index state initialization_. **/
 	public constructor(typescript: TypeScriptModuleAdapterDependencies) {
 		this._names = new Set();
@@ -66,11 +82,7 @@ export class FiniteVariantEnumIndex implements FiniteVariantEnumIndexContract {
 		let previous_identity = "";
 		for (const member of node.members) {
 			const identity = this.member_identity(member, previous_identity);
-			const valid_name = this._typescript.syntax.identifier(member.name).visit(
-				() => true,
-				() => this._typescript.syntax.string_literal(member.name).visit(() => true, () => false),
-			);
-			if (!valid_name || !this.append_member_identity(member, identity)) {
+			if (!this.append_member(member, identity)) {
 				this._names.clear();
 				this._identities.clear();
 				return;

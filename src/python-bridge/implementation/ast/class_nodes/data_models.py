@@ -5,13 +5,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
-from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.ast.class_nodes.protocols import PythonInstanceFieldNamesContract, PythonSlotFieldsContract
+from implementation.ast.protocols import PythonAstNodeIndexContract
 
 if TYPE_CHECKING:
     from implementation.ast.class_nodes.protocols import (
         PythonClassFieldRecordContract,
-        PythonClassNodeFieldDependenciesContract,
         PythonInstanceFieldRecordsContract,
         PythonUntypedClassFieldsContract,
     )

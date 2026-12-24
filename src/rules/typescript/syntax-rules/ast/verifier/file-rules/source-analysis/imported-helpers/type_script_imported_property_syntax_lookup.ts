@@ -1,6 +1,9 @@
+import type {
+	CallableProcessPropertyKeyResolver,
+	ProcessAnalysisResultContract,
+} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import { FoundCallbackValue as FoundProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import { FoundCallbackValue as MissingProcessAnalysisResult } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
-import type { CallableProcessPropertyKeyResolver, ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptAstExpressionAdapterDependencies,
@@ -18,16 +21,19 @@ export class TypeScriptImportedPropertySyntaxLookup {
 	private unwrap_once(expression: ts.Expression): ts.Expression {
 		return this._typescript.expression_shape.parenthesized_expression(expression).visit(
 			(parenthesized) => parenthesized.expression,
-			() => this._typescript.expression_construction.as_expression(expression).visit(
-				(asserted) => asserted.expression,
-				() => this._typescript.expression_construction.satisfies_expression(expression).visit(
-					(satisfied) => satisfied.expression,
-					() => this._typescript.expression_shape.non_null_expression(expression).visit(
-						(non_null) => non_null.expression,
-						() => expression,
-					),
+			() =>
+				this._typescript.expression_construction.as_expression(expression).visit(
+					(asserted) => asserted.expression,
+					() =>
+						this._typescript.expression_construction.satisfies_expression(expression).visit(
+							(satisfied) => satisfied.expression,
+							() =>
+								this._typescript.expression_shape.non_null_expression(expression).visit(
+									(non_null) => non_null.expression,
+									() => expression,
+								),
+						),
 				),
-			),
 		);
 	}
 
@@ -42,16 +48,19 @@ export class TypeScriptImportedPropertySyntaxLookup {
 	public property_name(name: ts.PropertyName, location: ts.Node): ProcessAnalysisResultContract<string> {
 		return this._expressions.shape.is_computed_name(name).map(
 			(computed_name) => this._property_key(computed_name.expression, location),
-			() => this._typescript.syntax.identifier(name).visit(
-				(identifier) => new FoundProcessAnalysisResult(identifier.text),
-				() => this._typescript.syntax.string_literal(name).visit(
-					(string_literal) => new FoundProcessAnalysisResult(string_literal.text),
-					() => this._typescript.syntax.numeric_literal(name).visit(
-						(numeric_literal) => new FoundProcessAnalysisResult(numeric_literal.text),
-						() => new MissingProcessAnalysisResult(),
-					),
+			() =>
+				this._typescript.syntax.identifier(name).visit(
+					(identifier) => new FoundProcessAnalysisResult(identifier.text),
+					() =>
+						this._typescript.syntax.string_literal(name).visit(
+							(string_literal) => new FoundProcessAnalysisResult(string_literal.text),
+							() =>
+								this._typescript.syntax.numeric_literal(name).visit(
+									(numeric_literal) => new FoundProcessAnalysisResult(numeric_literal.text),
+									() => new MissingProcessAnalysisResult(),
+								),
+						),
 				),
-			),
 		);
 	}
 
@@ -85,6 +94,4 @@ export class TypeScriptImportedPropertySyntaxLookup {
 			current = next;
 		}
 	}
-
-
 }

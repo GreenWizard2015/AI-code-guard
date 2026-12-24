@@ -1,4 +1,6 @@
+import type { Buffer as NodeBuffer } from "node:buffer";
 import type { SpawnSyncOptions, SpawnSyncReturns } from "node:child_process";
+import type process_api from "node:process";
 import type { Writable } from "node:stream";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeOperatingSystemAdapterProtocol } from "src/node_adapter_protocols";
@@ -6,7 +8,7 @@ import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { ReviewAgentSelection } from "src/task_review_types";
 
 export type CommandResult = { status: number; error_message: string };
-export type CommandSpawnResult = SpawnSyncReturns<Buffer>;
+export type CommandSpawnResult = SpawnSyncReturns<NodeBuffer>;
 export type CallableCommandSpawn = (
 	command: string,
 	args: readonly string[],
@@ -15,7 +17,7 @@ export type CallableCommandSpawn = (
 
 /** Responsibilities: _command execution_. **/
 export interface CommandRunnerContract {
-	run(command: string, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string): CommandResult;
+	run(command: string, args: readonly string[], env: typeof process_api.env, cwd: string): CommandResult;
 }
 
 export type TestRunnerRequest = {
@@ -30,7 +32,7 @@ export type TestRunnerRequest = {
 
 export type TestExecutionRequest = {
 	readonly jest_arguments: readonly string[];
-	readonly environment: NodeJS.ProcessEnv;
+	readonly environment: typeof process_api.env;
 	readonly dependencies_ready: boolean;
 };
 
@@ -38,7 +40,7 @@ export type QualityCheck = {
 	readonly label: string;
 	readonly command: string;
 	readonly args: readonly string[];
-	readonly environment: NodeJS.ProcessEnv;
+	readonly environment: typeof process_api.env;
 	readonly supports_review_options: boolean;
 	readonly supports_review_agent: boolean;
 };

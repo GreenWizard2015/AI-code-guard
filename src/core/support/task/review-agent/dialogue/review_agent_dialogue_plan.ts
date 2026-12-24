@@ -1,4 +1,5 @@
 import { REVIEW_FINDING_TARGET } from "src/constants";
+import { MathAdapter } from "src/core/math_adapter";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
 import { ON_REVIEW_DOCUMENT } from "src/core/support/task/review-agent/constants";
 import type {
@@ -7,7 +8,7 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentDialogueOptions } from "src/core/support/task/review-agent/types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { ReviewAgentRequest as ReviewRequest } from "src/task_review_types";
+import type { ReviewAgentHookConfiguration, ReviewAgentRequest as ReviewRequest } from "src/task_review_types";
 
 /** Responsibilities: _review request construction_, _review size feedback_. **/
 export class ReviewAgentDialoguePlan {
@@ -24,30 +25,40 @@ export class ReviewAgentDialoguePlan {
 	private readonly _agent_catalog: ReviewAgentCatalogContract;
 	private readonly _progress_template: MarkdownTemplate;
 
-	/** Responsibilities: _review request construction_. **/
-	private base_request(prompt = ""): ReviewRequest {
+	/** Responsibilities: _review progress prompt construction_. **/
+	private progress_prompt(prompt: string): string {
+		const math_adapter = new MathAdapter();
 		const progress = this._progress_template.render(
 			"{N}",
-			String(Math.max(0, REVIEW_FINDING_TARGET - this._review_documents.current_review_notes().length)),
+			String(math_adapter.max(0, REVIEW_FINDING_TARGET - this._review_documents.current_review_notes().length)),
 		);
-		let agent_prompt = progress;
 		if (prompt.length > 0) {
-			agent_prompt = `${progress}\n\n${prompt}`;
+			return `${progress}\n\n${prompt}`;
 		}
+		return progress;
+	}
+
+	/** Responsibilities: _review hook request construction_. **/
+	private hook_request(): ReviewAgentHookConfiguration {
+		return {
+			hook_file: this._hook_file,
+			hook_command: this._hook_command,
+			review_prefix: this._review_prefix,
+			review_start_ms: this._review_start_ms,
+		};
+	}
+
+	/** Responsibilities: _review request construction_. **/
+	private base_request(prompt = ""): ReviewRequest {
 		return {
 			root: this._root,
 			instruction: this._instruction,
 			review_root: this._review_root,
-			hook: {
-				hook_file: this._hook_file,
-				hook_command: this._hook_command,
-				review_prefix: this._review_prefix,
-				review_start_ms: this._review_start_ms,
-			},
+			hook: this.hook_request(),
 			review_stage: this._review_stage,
 			review_stage_plan: this._review_stage_plan,
 			open_review_files: this._review_documents.review_notes(),
-			prompt: agent_prompt,
+			prompt: this.progress_prompt(prompt),
 		};
 	}
 

@@ -3,12 +3,10 @@ from __future__ import annotations
 import ast
 import unittest
 
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-
 from implementation.ast.class_nodes.python_slot_fields import PythonSlotFields
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 
 
 class PythonSlotFieldsTests(unittest.TestCase):

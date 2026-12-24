@@ -2,16 +2,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from protocols import (
-    PythonCodingIssueContainerAliasesContract,
-    PythonCodingIssueValueAliasesContract,
-)
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonContainerKeysContract,
     PythonContainerValuesContract,
     PythonReferenceAliasesContract,
     PythonScopedTypeAliasesContract,
+)
+from protocols import (
+    PythonCodingIssueContainerAliasesContract,
+    PythonCodingIssueValueAliasesContract,
 )
 
 

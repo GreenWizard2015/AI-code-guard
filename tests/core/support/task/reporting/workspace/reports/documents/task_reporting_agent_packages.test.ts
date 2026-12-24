@@ -2,6 +2,7 @@ import "src/core/project-context/lint_project_context_creator";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
@@ -21,6 +22,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 
 		reporting.format_agent_packages([], {
@@ -50,6 +52,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 
 		reporting.format_agent_packages(violations, {
@@ -96,6 +99,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format_agent_packages([scenario.violation("src/a.ts", 1, "class-size")], {
 			batch_size: 10,
@@ -152,6 +156,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format_agent_packages(
 			[scenario.violation("src/a.ts", 1, "class-size"), scenario.violation("src/b.py", 1, "class-size")],
@@ -185,6 +190,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format_agent_packages(violations, {
 			batch_size: 10,
@@ -218,6 +224,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format_agent_packages(violations, {
 			batch_size: 10,
@@ -247,6 +254,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 
 		reporting.format_agent_packages([scenario.violation("src/a.ts", 1, "class-size")], {
@@ -268,6 +276,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format_agent_packages([scenario.violation("src/a.ts", 1, "class-size")], {
 			batch_size: 10,
@@ -294,6 +303,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format_agent_packages(violations, {
 			batch_size: 10,
@@ -334,6 +344,7 @@ describe("agent package task reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const violation = new ViolationValue({
 			file: "src/a.ts",

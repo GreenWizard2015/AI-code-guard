@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
 import { RULE_DATA_BY_ID, RULE_DOCUMENT_PATHS_BY_ID } from "constants/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	REVIEW_COMMON_DOCUMENT,
 	REVIEW_DOCUMENT_NAMES,
@@ -99,6 +100,7 @@ export class TaskReportingMemoryFixture {
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 	}
 
@@ -122,6 +124,7 @@ export class TaskReportingMemoryFixture {
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 	}
 }

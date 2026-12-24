@@ -1,8 +1,13 @@
+import type process_api from "node:process";
 import type { ProcessLivenessContract } from "src/analysis_protocols";
 import type { IOContract } from "src/io/protocols";
 import type { TaskFileSelection } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	NodeCryptoAdapterProtocol,
+	NodeRuntimeAdapterProtocol,
+	NodeUniqueTokenAdapterProtocol,
+} from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type {
 	TaskBatchReplacementContract,
@@ -129,6 +134,7 @@ export type TaskPublicationLockOptions = {
 	path_adapter: NodePathAdapterProtocol;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 export type TaskBatchReplacementDependencies = {
 	documents: TaskWorkspaceDocumentsContract;
@@ -138,6 +144,7 @@ export type TaskBatchReplacementDependencies = {
 	path_adapter: NodePathAdapterProtocol;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 export type TaskIssueDocumentOptions = {
 	root: string;
@@ -154,6 +161,7 @@ export type TaskReportingReviewStateOptions = {
 	path_adapter: NodePathAdapterProtocol;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 export type TaskReviewOptions = {
 	root: string;
@@ -297,7 +305,7 @@ export type QualityCheckData = {
 	label: string;
 	command: string;
 	args: readonly string[];
-	environment: NodeJS.ProcessEnv;
+	environment: typeof process_api.env;
 	supports_review_options: boolean;
 	supports_review_agent: boolean;
 };
@@ -320,5 +328,6 @@ export type TaskReportingDependencies = {
 	path_adapter: NodePathAdapterProtocol;
 	crypto_adapter: NodeCryptoAdapterProtocol;
 	unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	reporting_root: string;
 };

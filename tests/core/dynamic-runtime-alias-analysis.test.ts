@@ -184,9 +184,8 @@ describe("dynamic runtime alias analysis", () => {
 		expect({
 			count: findings.length,
 			typed_key_reported: findings.some((item) => item.file() === "typed-key.ts"),
-			object_values_line_two_count: findings.filter(
-				(item) => item.file() === "object-values.ts" && item.line() === 2,
-			).length,
+			object_values_line_two_count: findings.filter((item) => item.file() === "object-values.ts" && item.line() === 2)
+				.length,
 		}).toEqual({ count: 9, typed_key_reported: true, object_values_line_two_count: 2 });
 	});
 

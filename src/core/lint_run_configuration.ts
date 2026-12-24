@@ -47,6 +47,7 @@ export class LintRunConfiguration implements LintRunRuntimeContract {
 			typescript_ast_adapters: this._project_context_adapters.typescript_ast_adapters,
 			process_launcher,
 			registry_constructor: this._registry_constructor,
+			node_runtime_adapter: this._project_context_adapters.node_runtime_adapter,
 			python_import_index: this._python_import_index,
 			worker_url_paths: this._worker_url_paths,
 			reporting_root: this._reporting_root,

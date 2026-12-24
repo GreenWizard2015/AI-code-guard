@@ -1,4 +1,8 @@
 import type { RuleContextContract } from "src/linting/types";
+import type {
+	ModuleApiImportsState,
+	TypeScriptModuleNameResolution,
+} from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_ambient_api_binding_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _rule-context node operation_. **/
@@ -42,19 +46,20 @@ export interface TypeScriptSyntaxNodeGuardContract {
 	matches(candidate_node: ts.Node): boolean;
 }
 
-/** Responsibilities: _module name resolution status_. **/
-export type TypeScriptModuleNameResolutionKind = "resolved" | "unresolved";
+/** Responsibilities: _ambient API binding maps_. **/
+export type AmbientApiBindings = ReadonlyMap<string, string>;
 
-/** Responsibilities: _module name resolution state_. **/
-export type TypeScriptModuleNameResolution = {
-	readonly kind: TypeScriptModuleNameResolutionKind;
-	readonly module_name: string;
+export type AmbientApiCandidateNames = {
+	candidates: Set<string>;
+	declarations: Set<string>;
 };
 
-/** Responsibilities: _module API import bindings_. **/
-export type ModuleApiImportsState = {
-	namespaces: Set<string>;
-	functions: Set<string>;
-	direct_imports: Map<string, string>;
-	module_names: Map<string, string>;
-};
+export type CallableImportedBindingUsage = (binding: ts.Identifier, state: ModuleApiImportsState) => boolean;
+
+export type CallableGlobalApiModule = (
+	expression: ts.Expression,
+	target: ts.Identifier,
+) => TypeScriptModuleNameResolution;
+
+/** Responsibilities: _source ambient API binding cache_. **/
+export type AmbientApiBindingsBySource = WeakMap<ts.SourceFile, AmbientApiBindings>;

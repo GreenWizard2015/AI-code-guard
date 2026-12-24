@@ -268,6 +268,7 @@ export interface NodeWorkerRuntimeAdapterProtocol {
 	main_thread(): boolean;
 	bootstrap_input(): TypeScriptWorkerBootstrapInput;
 	current_time_ms(): number;
+	complete_worker(control: Int32Array): void;
 }
 
 /** Responsibilities: _shared-parameter type source indexing_. **/

@@ -7,10 +7,10 @@ from implementation.ast.callables.coding_issue_options import (
     PythonCodingIssueRules,
     PythonCodingIssueSource,
 )
-from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
 from implementation.rules.control_flow.python_terminal_branch_rules import PythonTerminalBranchRules
 from python_collector_alias_factory import PythonCollectorAliasFactory
 from python_collector_container_factory import PythonCollectorContainerFactory
@@ -22,8 +22,7 @@ class PythonCollectorFixtureOptionsFactory:
     def container_assembly(self, index: PythonAstNodeIndex) -> PythonContainerAssembly:
         """Responsibilities: _container analysis test assembly_."""
         factory = PythonCollectorContainerFactory()
-        assembly = factory.container_assembly(index)
-        return assembly
+        return factory.container_assembly(index)
 
     def create(self, tree: ast.AST, source: str) -> PythonCodingIssueCollectorOptions:
         """Responsibilities: _coding collector fixture creation_."""

@@ -96,7 +96,11 @@ export class TypeScriptTestCallbackBinding {
 		assignment: ts.PropertyAssignment,
 	): TestCallbackResolution {
 		const callback = assignment.initializer;
-		const inline_callback = this.collect_inline_callback({ ...assignment_context, expression: callback, location: assignment });
+		const inline_callback = this.collect_inline_callback({
+			...assignment_context,
+			expression: callback,
+			location: assignment,
+		});
 		if (inline_callback) {
 			return TEST_CALLBACK_RESOLVED;
 		}

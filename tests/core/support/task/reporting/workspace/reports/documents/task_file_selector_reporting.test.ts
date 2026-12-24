@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import { RuleParameters } from "src/rule_parameters";
@@ -26,6 +27,7 @@ describe("transformation reporting selection", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const move = placement.parameterized_violation(
 			"z-move.ts",
@@ -79,6 +81,7 @@ describe("transformation reporting selection", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const directory_rule = new DiagnosticRule("directory-class-min-size");
 		const directory_file_rule = new DiagnosticRule("directory-min-size");
@@ -139,6 +142,7 @@ describe("transformation reporting selection", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const class_minimum = new DiagnosticRule("class-min-size");
 		const callable_minimum = new DiagnosticRule("callable-min-size");

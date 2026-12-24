@@ -3,6 +3,7 @@ import "src/lint_stage_timer";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
@@ -21,6 +22,7 @@ describe("task publication transaction recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const scenario = new TaskPublicationRecoveryScenario(fixture, fixture._batch);
 		const previous = scenario.prepare(reporting);
@@ -45,6 +47,7 @@ describe("task publication transaction recovery", () => {
 			path_adapter: fixture._path_adapter,
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		publication_lock.acquire();
 		const report = io.file(join(workspace, "report.md")).file_text();
@@ -68,6 +71,7 @@ describe("task publication transaction recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
@@ -92,6 +96,7 @@ describe("task publication transaction recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const scenario = new TaskPublicationRecoveryScenario(fixture, fixture._batch);
 		const previous = scenario.prepare(reporting);
@@ -103,6 +108,7 @@ describe("task publication transaction recovery", () => {
 			path_adapter: fixture._path_adapter,
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		recovery_lock.acquire();
 		const recovered = scenario.documents();

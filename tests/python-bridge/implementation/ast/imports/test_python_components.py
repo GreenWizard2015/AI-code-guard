@@ -5,34 +5,30 @@ from implementation.ast.callable_nodes.python_function_selector import (
     PythonFunctionSelector,
 )
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.call_analysis.python_unnecessary_undefined_check import (
     PythonUnnecessaryUndefinedCheck,
 )
-from implementation.rules.coding_issues.states.undefined_check_state import (
-    UndefinedCheckState,
-)
 from implementation.rules.coding_issues.states.types import (
     UndefinedCheckStateOptions,
+)
+from implementation.rules.coding_issues.states.undefined_check_state import (
+    UndefinedCheckState,
 )
 from implementation.rules.control_flow.python_expression_boundary import (
     PythonExpressionBoundary,
 )
 from implementation.rules.structure_issues import StructureIssues
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_reference_test_support import PythonReferenceTestSupport
 
 from tests.python.constants import (
     UNDEFINED_INDEX_SOURCE,
 )
-
-
 
 
 class PythonComponentsMetricsTest(unittest.TestCase):
@@ -113,7 +109,11 @@ class PythonComponentsMetricsTest(unittest.TestCase):
             "            continue\n"
         )
         python_ast_adapter_test_helper = PythonAstAdapterTestHelper()
-        tree = python_ast_adapter_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        tree = python_ast_adapter_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
 
         issues = tree.coding_issues()
         timings = tree.timings_data()
@@ -158,7 +158,11 @@ class PythonComponentsMetricsTest(unittest.TestCase):
         """Responsibilities: _dynamic type diagnostics collection_."""
         source = 'first = type("GeneratedFirst", (), {})\nsecond = type("GeneratedSecond", (), {})\n'
         python_ast_adapter_test_helper = PythonAstAdapterTestHelper()
-        tree = python_ast_adapter_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        tree = python_ast_adapter_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         issues = tree.coding_issues()
 
         self.assertEqual(
@@ -246,7 +250,7 @@ else:
                 aliases,
                 node_index,
                 node_factory,
-            )
+            ),
         )
         undefined_check = PythonUnnecessaryUndefinedCheck(tree, state, node_factory)
 
@@ -276,7 +280,7 @@ else:
                 aliases,
                 node_index,
                 node_factory,
-            )
+            ),
         )
         undefined_check = PythonUnnecessaryUndefinedCheck(tree, state, node_factory)
 

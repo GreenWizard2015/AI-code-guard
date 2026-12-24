@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { CliApplication } from "src/core/cli_application";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_WORKER_REGISTRIES } from "src/core/python-ast/constants";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
@@ -8,6 +9,7 @@ import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract, PythonAstWorkerContract } from "src/python_protocols";
+import { ArchitectureReviewFailureTimer } from "tests/bridge/ts/core/architecture_review_failure_timer";
 import type {
 	ChangedInputObservation,
 	ProjectRunObservation,
@@ -16,6 +18,7 @@ import type {
 } from "tests/bridge/ts/core/cli_application_worker_scenario_types";
 import { PROJECT_ROOT } from "tests/core/constants";
 import type { TaskReviewMemoryWorkspace } from "tests/core/support/cli/task_review_memory_workspace";
+import type { ReviewFailureWorkerObservation } from "tests/core/support/cli/types";
 
 /** Responsibilities: _Python worker lease scope_, _CLI report comparison_. **/
 export class CliWorkerLifecycleScenario {
@@ -23,6 +26,7 @@ export class CliWorkerLifecycleScenario {
 	private readonly _previous_environment: Map<string, string>;
 	private readonly _worker_key: string;
 	private readonly _registry: PythonAstWorkerRegistry;
+	private readonly _node_runtime_adapter: NodeRuntimeAdapter;
 	private readonly _workers: PythonAstWorkerContract[];
 
 	/** Responsibilities: _environment scope restoration_. **/
@@ -42,7 +46,7 @@ export class CliWorkerLifecycleScenario {
 
 	/** Responsibilities: _worker lease count_. **/
 	private lease_count(): number {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(new NodeRuntimeAdapter());
 		if (worker_registry === undefined) {
 			return 0;
 		}
@@ -117,9 +121,11 @@ export class CliWorkerLifecycleScenario {
 		path_adapter: NodePathAdapterProtocol,
 		crypto_adapter: NodeCryptoAdapterProtocol,
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+		node_runtime_adapter: NodeRuntimeAdapter,
 	) {
 		this._previous_environment = new Map<string, string>();
 		this._workers = [];
+		this._node_runtime_adapter = node_runtime_adapter;
 		const previous_scope = process.env[this._scope_variable];
 		if (previous_scope !== undefined) {
 			this._previous_environment.set(this._scope_variable, previous_scope);
@@ -128,17 +134,18 @@ export class CliWorkerLifecycleScenario {
 		const bridge = new PythonAstBridge({
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 			path_adapter,
 			crypto_adapter,
 			unique_token_adapter,
 		});
 		this._worker_key = JSON.stringify([bridge.worker_arguments(), bridge.worker_options()]);
-		this._registry = new PythonAstWorkerRegistry(process, process_launcher, unique_token_adapter);
+		this._registry = new PythonAstWorkerRegistry(node_runtime_adapter, process_launcher, unique_token_adapter);
 	}
 
 	/** Responsibilities: _worker registry absence_. **/
 	public registry_entry_released(): boolean {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(this._node_runtime_adapter);
 		if (worker_registry === undefined) {
 			return true;
 		}
@@ -147,7 +154,7 @@ export class CliWorkerLifecycleScenario {
 
 	/** Responsibilities: _process exit tracking_. **/
 	public capture_worker(): boolean {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(this._node_runtime_adapter);
 		if (worker_registry === undefined) {
 			return false;
 		}
@@ -191,6 +198,37 @@ export class CliWorkerLifecycleScenario {
 			worker_exited = await this.close();
 		}
 		return { worker_captured, worker_exited, run };
+	}
+
+	/** Responsibilities: _review failure propagation_, _worker lease cleanup_. **/
+	public async run_review_failure(
+		application: CliApplication,
+		workspace: TaskReviewMemoryWorkspace,
+	): Promise<ReviewFailureWorkerObservation> {
+		const worker_captured = this.capture_worker();
+		let run_error_message = "";
+		let worker_exited = false;
+		try {
+			await application
+				.run_project(
+					workspace.cli_options(true, true, "codex"),
+					new ArchitectureReviewFailureTimer("architecture review failure"),
+				)
+				.then(
+					() => undefined,
+					(reason: unknown) => {
+						run_error_message = String(reason);
+					},
+				);
+		} finally {
+			worker_exited = await this.close();
+		}
+		return {
+			worker_captured,
+			run_error_message,
+			registry_entry_released: this.registry_entry_released(),
+			worker_exited,
+		};
 	}
 
 	/** Responsibilities: _changed input lifecycle_. **/

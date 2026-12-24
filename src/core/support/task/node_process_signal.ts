@@ -1,4 +1,5 @@
 import { constants } from "node:os";
+import type process_api from "node:process";
 import type {
 	OwnedProcessGroup,
 	ProcessGroupReference,
@@ -13,12 +14,13 @@ import type {
 } from "src/core/support/task/review-agent/protocols";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { FileEntry, IOContract } from "src/io/protocols";
+import type { ReviewAgentTerminationSignal } from "src/node_adapter_protocols";
 
 /** Responsibilities: _process liveness_, _agent process-group termination_. **/
 export class NodeProcessSignal implements ProcessSignalContract, ReviewAgentProcessSignalContract {
 	private readonly _process_api: ProcessKillContract;
 	private readonly _file_io: IOContract;
-	private readonly _platform: NodeJS.Platform;
+	private readonly _platform: typeof process_api.platform;
 
 	/** Responsibilities: _process error code lookup_. **/
 	private error_code(descriptor: PropertyDescriptor): string {
@@ -122,24 +124,28 @@ export class NodeProcessSignal implements ProcessSignalContract, ReviewAgentProc
 	}
 
 	/** Responsibilities: _Node process signaling dependency_. **/
-	public constructor(process_api: ProcessKillContract, file_io: IOContract, platform: NodeJS.Platform) {
-		this._process_api = process_api;
+	public constructor(
+		process_contract: ProcessKillContract,
+		file_io: IOContract,
+		platform: typeof process_api.platform,
+	) {
+		this._process_api = process_contract;
 		this._file_io = file_io;
 		this._platform = platform;
 	}
 
 	/** Responsibilities: _review child signal delivery_. **/
-	public child_signal(child: ReviewAgentChildProcessContract, signal: NodeJS.Signals): void {
+	public child_signal(child: ReviewAgentChildProcessContract, signal: ReviewAgentTerminationSignal): void {
 		child.kill(signal);
 	}
 
 	/** Responsibilities: _review process-group signal delivery_. **/
-	public group_signal(process_id: number, signal: NodeJS.Signals): void {
-		const signal_number = constants.signals[signal];
-		if (signal_number === undefined) {
+	public group_signal(process_id: number, signal: ReviewAgentTerminationSignal): void {
+		const signal_descriptor = Object.getOwnPropertyDescriptor(constants.signals, signal);
+		if (signal_descriptor === undefined || typeof signal_descriptor.value !== "number") {
 			throw new RangeError(`Unsupported process signal: ${signal}`);
 		}
-		this._process_api.kill(-process_id, signal_number);
+		this._process_api.kill(-process_id, signal_descriptor.value);
 	}
 
 	/** Responsibilities: _process liveness probe_. **/

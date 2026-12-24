@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import ast
 from typing import Protocol
 
 from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
-from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.ast.class_nodes.protocols import PythonInstanceFieldNamesContract, PythonSlotFieldsContract
+from implementation.ast.protocols import PythonAstNodeIndexContract
 
 
 class PythonUntypedClassFieldsOptionsContract(Protocol):

@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { NodePathAdapter } from "src/node_path_adapter";
@@ -18,6 +19,7 @@ describe("task workspace in-memory IOContract", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format([], { batch_size: 10, skip_review: true });
 		expect({

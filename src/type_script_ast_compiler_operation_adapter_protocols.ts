@@ -27,6 +27,7 @@ import type {
 	TypeScriptModuleStatementAdapterProtocol,
 	TypeScriptModuleSyntaxAdapterProtocol,
 	TypeScriptModuleTraversalAdapterProtocol,
+	TypeScriptTypeSyntaxClassifierAdapterProtocol,
 } from "src/type_script_module_match_adapter_protocols";
 import type ts from "typescript";
 /** Responsibilities: _TypeScript AST metadata operations_. **/
@@ -182,6 +183,7 @@ export type TypeScriptAstSourceInspectionDependencies = {
 
 /** Responsibilities: _AST adapter dependency assembly_. **/
 export type TypeScriptAstAdapterDependencies = {
+	readonly standard_type_names: ReadonlySet<string>;
 	readonly typescript: TypeScriptModuleAdapterDependencies;
 	readonly compiler: TypeScriptAstCompilerDependencies;
 	readonly module_analysis: TypeScriptAstModuleAnalysisDependencies;
@@ -302,12 +304,24 @@ export interface TypeScriptModuleAnalysisAdapterProtocol {
 	): T;
 	non_runtime_syntax(node: ts.Node): boolean;
 	declaration_binding_name(identifier: ts.Identifier): boolean;
+	named_node_name(identifier: ts.Identifier): boolean;
 	property_name_reference(identifier: ts.Identifier): boolean;
 	module_declaration(node: ts.Node): boolean;
 	type_only_declaration(node: ts.Node): boolean;
 	import_export(node: ts.Node): boolean;
 	type_only_import(node: ts.Node): boolean;
 	variable_initializer(node: ts.Node): boolean;
+}
+
+/** Responsibilities: _named TypeScript syntax positions_. **/
+export interface TypeScriptNamedNodeAdapterProtocol {
+	declaration_binding_name(node: ts.Identifier): boolean;
+	named_node_position(node: ts.Identifier): boolean;
+}
+
+/** Responsibilities: _standard type catalog_. **/
+export interface TypeScriptStandardTypesAdapterProtocol {
+	excluded_names(): ReadonlySet<string>;
 }
 
 /** Responsibilities: _module specifier state visitation_. **/
@@ -340,6 +354,7 @@ export type TypeScriptModuleAdapterDependencies = {
 	readonly member_declaration: TypeScriptModuleMemberDeclarationAdapterProtocol;
 	readonly binding_analysis: TypeScriptBindingAnalysisAdapterProtocol;
 	readonly syntax: TypeScriptModuleSyntaxAdapterProtocol;
+	readonly type_syntax: TypeScriptTypeSyntaxClassifierAdapterProtocol;
 	readonly module_analysis: TypeScriptModuleAnalysisAdapterProtocol;
 };
 

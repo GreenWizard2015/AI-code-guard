@@ -5,9 +5,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
+    from implementation.ast.protocols import (
+        PythonAstNodeIndexContract,
+        PythonAstSourceAdapterProtocol,
+        PythonTestOrderDependencyContract,
+    )
     from implementation.rules.protocols import PythonNameBindingIndexContract
-    from implementation.ast.protocols import PythonTestOrderDependencyContract
     from implementation.rules.type_rule_protocols import PythonUnboundedTypeRulesContract
     from implementation.types import PythonAstParentIndex
 
@@ -31,5 +34,3 @@ class PythonGlobalCodingIssueOptions:
     test_order_dependency: PythonTestOrderDependencyContract
     unbounded_type_rules: PythonUnboundedTypeRulesContract
     phase_timings: dict[str, float]
-
-

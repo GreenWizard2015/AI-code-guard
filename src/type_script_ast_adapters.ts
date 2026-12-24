@@ -1,6 +1,7 @@
 import { TypeScriptAstMetadataAdapter } from "src/model/ast/metadata/type_script_ast_metadata_adapter";
 import { TypeScriptAstSourceFileAdapter } from "src/parser/type_script_ast/compiler_operations/type_script_ast_source_file_adapter";
 import { TypeScriptAstAdapterAssembly } from "src/parser/type_script_ast/type_script_ast_adapter_assembly";
+import { TypeScriptStandardLibraryGlobalNamesAdapter } from "src/parser/type_script_ast/type_script_standard_library_global_names_adapter";
 import { TypeScriptAstCallableDeclarationAdapter } from "src/rules/typescript/syntax-rules/ast/adapters/type_script_ast_callable_declaration_adapter";
 import { TypeScriptAstControlStatementAdapter } from "src/rules/typescript/syntax-rules/ast/adapters/type_script_ast_control_statement_adapter";
 import { TypeScriptAstExpressionShapeAdapter } from "src/rules/typescript/syntax-rules/ast/adapters/type_script_ast_expression_shape_adapter";
@@ -60,7 +61,10 @@ export class TypeScriptAstAdapters implements TypeScriptAstAdapterBundleAdapterP
 		const declarations = this.declaration_adapters();
 		const assembly = new TypeScriptAstAdapterAssembly(new TypeScriptAstSourceFileAdapter());
 		const typescript = assembly.module_dependencies();
+		const standard_names_adapter = new TypeScriptStandardLibraryGlobalNamesAdapter();
+		const standard_names = standard_names_adapter.excluded_names();
 		return {
+			standard_type_names: standard_names,
 			typescript,
 			expressions: this.expression_adapters(typescript),
 			declarations,

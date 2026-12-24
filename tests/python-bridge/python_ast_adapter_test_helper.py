@@ -3,13 +3,13 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.data_models import PythonAstAdapterSet
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstParserContract
 from implementation.ast.python_ast_bridge import PythonAstBridge
 from implementation.ast.python_ast_declaration_schema import PythonAstDeclarationSchema
 from implementation.ast.python_ast_document_schema import PythonAstDocumentSchema
 from implementation.ast.python_ast_document_schema_protocols import PythonAstBridgeAdapterSetContract
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstParserContract
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_tree import PythonAstTree as PythonAstTreeImplementation
 from python_perf_counter_adapter import PythonPerfCounterAdapter
 

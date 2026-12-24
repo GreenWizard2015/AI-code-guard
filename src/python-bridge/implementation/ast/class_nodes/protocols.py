@@ -48,6 +48,7 @@ class PythonClassNodeOptionsContract(Protocol):
     @property
     def traversal(self) -> PythonAstTraversalAdapterProtocol: ...
 
+
 class PythonClassNodeFieldsContract(Protocol):
     """Responsibilities: _Python class field collection_."""
 

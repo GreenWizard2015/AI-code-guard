@@ -83,9 +83,6 @@ export interface DocumentationExampleExecutorContract {
 	capture_output(example: DocumentationExample): DocumentationExampleExecution;
 }
 
-export type DocumentationExampleKeys = ReadonlySet<string>;
-export type DocumentationExampleKeysByRule = ReadonlyMap<string, DocumentationExampleKeys>;
-
 export type ExampleResult = {
 	example: DocumentationExample;
 	violations: readonly ViolationContract[];

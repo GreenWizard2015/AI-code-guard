@@ -66,11 +66,7 @@ class CallableSourceSpanAnalysis:
     def count_code_lines(self, root: ast.AST, first_line: int, last_line: int) -> int:
         """Responsibilities: _source line span analysis_."""
         span_length = (last_line - first_line) + 1
-        docstring_line_count = sum(
-            1
-            for line in self._collect_docstring_lines(root)
-            if first_line <= line <= last_line
-        )
+        docstring_line_count = sum(1 for line in self._collect_docstring_lines(root) if first_line <= line <= last_line)
         return span_length - docstring_line_count
 
     def string_statement(self, statement: ast.stmt) -> bool:

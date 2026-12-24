@@ -193,7 +193,11 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	private class_declaration(node: ts.Node): boolean {
 		return this._class_declarations.class_like(node).visit(
 			() => true,
-			() => this._callable_declarations.interface_declaration(node).visit(() => true, () => false),
+			() =>
+				this._callable_declarations.interface_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 		);
 	}
 
@@ -201,7 +205,11 @@ export class TypeScriptCallableRules implements ASTSourceRuleContract {
 	private function_declaration(node: ts.Node): boolean {
 		return this._callable_declarations.function_declaration(node).visit(
 			() => true,
-			() => this._member_declarations.variable_declaration(node).visit(() => true, () => false),
+			() =>
+				this._member_declarations.variable_declaration(node).visit(
+					() => true,
+					() => false,
+				),
 		);
 	}
 

@@ -53,7 +53,7 @@ export class DynamicBindingNames implements DynamicBindingNamesContract, TypeScr
 	public typed(name: ts.Node, type: ts.TypeNode): string {
 		return this._typescript.syntax.identifier(name).visit(
 			(identifier) =>
-				this._typescript.syntax.type_reference_node(type).visit(
+				this._typescript.type_syntax.type_reference_node(type).visit(
 					(type_reference) =>
 						this._typescript.syntax.identifier(type_reference.typeName).visit(
 							(type_name) => {

@@ -1,5 +1,6 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import { INVALID_AGENT_BATCH_SIZE_MESSAGE, MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
+import { MathAdapter } from "src/core/math_adapter";
 import { ReportStatus } from "src/core/support/reporting/report_status";
 import { TaskIssueDocument } from "src/core/support/task/reporting/workspace/issues/task_issue_document";
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
@@ -152,13 +153,17 @@ export class TaskReporting implements TaskReportingContract {
 		selection: TaskFileSelection,
 		suppressed_findings: number,
 	): AgentPackagePublicationRequest {
+		const math_adapter = new MathAdapter();
 		return {
 			selected_findings: selection.violations,
 			snapshot_findings: request.violations,
 			test_target_links: request.options.agent_mode.test_target_links,
 			package_count: request.options.agent_mode.package_count,
 			batch_size: request.options.batch_size,
-			deferred_findings: Math.max(0, request.violations.length - selection.violations.length - suppressed_findings),
+			deferred_findings: math_adapter.max(
+				0,
+				request.violations.length - selection.violations.length - suppressed_findings,
+			),
 			suppressed_findings,
 		};
 	}
@@ -175,6 +180,7 @@ export class TaskReporting implements TaskReportingContract {
 			path_adapter: this._path_adapter,
 			crypto_adapter: dependencies.crypto_adapter,
 			unique_token_adapter: dependencies.unique_token_adapter,
+			runtime_adapter: dependencies.node_runtime_adapter,
 		});
 		const workspace_root = this._path_adapter.join(this._root, AI_CODE_GUARD_DIRECTORY);
 		this._workspace_documents = new TaskWorkspace(this._root, this._file_io, this._path_adapter);
@@ -186,6 +192,7 @@ export class TaskReporting implements TaskReportingContract {
 			path_adapter: this._path_adapter,
 			crypto_adapter: dependencies.crypto_adapter,
 			unique_token_adapter: dependencies.unique_token_adapter,
+			node_runtime_adapter: dependencies.node_runtime_adapter,
 		});
 		this._file_selector = new TaskFileSelector(this._root, this._path_adapter);
 		this._agent_packages = new AgentTaskPackagePublication(

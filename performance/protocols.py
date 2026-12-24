@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Protocol
 
 
-
 class PerformanceSnapshotIOContract(Protocol):
     """Responsibilities: _snapshot discovery_, _snapshot content access_."""
 

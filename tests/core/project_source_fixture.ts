@@ -1,8 +1,7 @@
-import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
-
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
@@ -67,6 +66,7 @@ export class ProjectSourceFixture {
 			PROJECT_ROOT,
 		);
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: new PythonAstData({
@@ -128,9 +128,6 @@ export class ProjectSourceFixture {
 		return this.with_in_memory_project(
 			files,
 			({ root, context, files: project_files }) => {
-				const worker_url_paths_adapter_set_1 = new TypeScriptAstAdapters();
-				const worker_url_paths_adapter_bundle_1 = worker_url_paths_adapter_set_1.dependencies();
-				const worker_url_paths_typescript_1 = worker_url_paths_adapter_bundle_1.typescript;
 				const source_options = new ProjectSourceAnalysisOptionsFixture(
 					root,
 					project_files,
@@ -139,7 +136,7 @@ export class ProjectSourceFixture {
 					{ virtual_project: true, files: project_files },
 					new SourceFileMapCache(),
 					new PythonImportFileIndex(path_adapter),
-					new WorkerUrlPaths(worker_url_paths_typescript_1),
+					new WorkerUrlPaths(project_context_adapters.typescript_ast_adapters.typescript),
 					new InMemoryFileIO(),
 					path_adapter,
 					project_context_adapters.typescript_ast_adapters,
@@ -161,9 +158,6 @@ export class ProjectSourceFixture {
 		const adapters = project_context_adapters;
 		const path_adapter = adapters.node_path_adapter;
 		const ast_adapters = adapters.typescript_ast_adapters;
-		const worker_url_paths_adapter_set_2 = new TypeScriptAstAdapters();
-		const worker_url_paths_adapter_bundle_2 = worker_url_paths_adapter_set_2.dependencies();
-		const worker_url_paths_typescript_2 = worker_url_paths_adapter_bundle_2.typescript;
 		const options_fixture = new ProjectSourceAnalysisOptionsFixture(
 			fixture.root,
 			fixture.paths,
@@ -172,7 +166,7 @@ export class ProjectSourceFixture {
 			{ virtual_project: true, files: fixture.paths },
 			new SourceFileMapCache(),
 			new PythonImportFileIndex(path_adapter),
-			new WorkerUrlPaths(worker_url_paths_typescript_2),
+			new WorkerUrlPaths(adapters.typescript_ast_adapters.typescript),
 			new InMemoryFileIO(),
 			path_adapter,
 			ast_adapters,

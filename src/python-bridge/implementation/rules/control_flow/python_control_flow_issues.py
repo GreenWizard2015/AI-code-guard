@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 
+from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.rules.constants import (
     PYTHON_ASSIGNMENT_EXPRESSION_RULE,
     PYTHON_ELIF_RULE,
@@ -11,7 +12,6 @@ from implementation.rules.control_flow.protocols import PythonControlFlowOptions
 from implementation.rules.control_flow.python_logical_chain_analysis import (
     PythonLogicalChainAnalysis,
 )
-from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol
 from implementation.types import JsonObject
 
 

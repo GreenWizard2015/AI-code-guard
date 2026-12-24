@@ -8,6 +8,7 @@ import { TaskWorkspace } from "src/core/task_workspace";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	ResolvedReviewArchiveContract,
 	TaskCleanReportContract,
@@ -32,6 +33,7 @@ export class TaskReportingReviewState implements TaskReportingReviewStateContrac
 	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _node_runtime_adapter: NodeRuntimeAdapterProtocol;
 
 	/** Responsibilities: _lazy review-agent construction_. **/
 	private create_review_agent(): TaskReviewAgentContract {
@@ -45,21 +47,27 @@ export class TaskReportingReviewState implements TaskReportingReviewStateContrac
 			hooks: hooks.hooks,
 			hook_command: hooks.command,
 			hook_file: hooks.file,
-			file_io: this._file_io,
-			crypto_adapter: this._crypto_adapter,
-			unique_token_adapter: this._unique_token_adapter,
+			identity: {
+				file_io: this._file_io,
+				crypto_adapter: this._crypto_adapter,
+				unique_token_adapter: this._unique_token_adapter,
+			},
+			runtime: { adapter: runtime },
+			node_runtime_adapter: this._node_runtime_adapter,
 		});
 	}
 
 	/** Responsibilities: _review state initialization_. **/
 	public constructor(options: TaskReportingReviewStateOptions) {
-		const { root, reporting_root, file_io, path_adapter, crypto_adapter, unique_token_adapter } = options;
+		const { root, reporting_root, file_io, path_adapter, crypto_adapter, unique_token_adapter, runtime_adapter } =
+			options;
 		this._root = root;
 		this._reporting_root = reporting_root;
 		this._file_io = file_io;
 		this._path_adapter = path_adapter;
 		this._crypto_adapter = crypto_adapter;
 		this._unique_token_adapter = unique_token_adapter;
+		this._node_runtime_adapter = runtime_adapter;
 		this._workspace = new TaskWorkspace(root, file_io, path_adapter);
 		this._review = new TaskReview({ root, file_io, path_adapter, crypto_adapter });
 		this._review_archive = new ResolvedReviewArchive(root, file_io, path_adapter);

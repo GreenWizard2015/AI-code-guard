@@ -1,4 +1,3 @@
-import { CLI_ENTRY } from "src/constants";
 import {
 	MODULE_CLASS_KIND,
 	MODULE_CONSTANT_KIND,
@@ -19,11 +18,6 @@ export const LINT_EXECUTION_CACHE_DIRECTORY = "lint-execution";
 export const LINT_EXECUTION_CACHE_FILE = "lint-result.json";
 export const MINIMUM_AGENT_BATCH_SIZE = 10;
 export const PROCESS_EXIT_TERMINATION_KIND = "process-exit";
-export const CLI_ENTRY_FILE = process.argv[1];
-export const IS_CLI_ENTRY =
-	process.argv.length >= 2 &&
-	CLI_ENTRY_FILE !== undefined &&
-	(CLI_ENTRY_FILE.endsWith(CLI_ENTRY) || CLI_ENTRY_FILE.endsWith("dist/cli.mjs"));
 export const INVALID_AGENT_BATCH_SIZE_MESSAGE = "Invalid --batch-size value for agent packages: expected at least 10.";
 export const CACHE_INPUT_STABILITY_ATTEMPTS = 3;
 export const INPUT_TOPOLOGY_CHANGED_MESSAGE =

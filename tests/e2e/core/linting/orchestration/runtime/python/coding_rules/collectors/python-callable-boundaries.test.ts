@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { LintStageTimer } from "src/lint_stage_timer";
@@ -15,6 +16,7 @@ describe("coding-lint Python callable boundaries", () => {
 			{
 				process_launcher: new NodePythonAstProcessLauncher(spawn, spawnSync),
 				reporting_root: PROJECT_ROOT,
+				node_runtime_adapter: new NodeRuntimeAdapter(),
 				path_adapter: new NodePathAdapter(),
 				crypto_adapter: new NodeCryptoAdapter(),
 				unique_token_adapter: new NodeCryptoAdapter(),
@@ -47,6 +49,7 @@ describe("coding-lint Python callable boundaries", () => {
 			{
 				process_launcher: new NodePythonAstProcessLauncher(spawn, spawnSync),
 				reporting_root: PROJECT_ROOT,
+				node_runtime_adapter: new NodeRuntimeAdapter(),
 				path_adapter: new NodePathAdapter(),
 				crypto_adapter: new NodeCryptoAdapter(),
 				unique_token_adapter: new NodeCryptoAdapter(),

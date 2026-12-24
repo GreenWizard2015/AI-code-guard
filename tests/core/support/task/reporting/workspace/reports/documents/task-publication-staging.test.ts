@@ -3,6 +3,7 @@ import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import { TaskPublicationFailureIO } from "tests/bridge/ts/core/support/report_publication_failure_io";
@@ -23,6 +24,7 @@ describe("task publication staging", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		fixture._documents.write_document("report", "previous report");
 		expect(() =>
@@ -65,6 +67,7 @@ describe("task publication staging", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format(
 			[
@@ -120,6 +123,7 @@ describe("task publication staging", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format(
 			[
@@ -191,6 +195,7 @@ describe("task publication staging", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const next_violation = new ViolationValue({
@@ -243,6 +248,7 @@ describe("task publication staging", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const next_violation = new ViolationValue({

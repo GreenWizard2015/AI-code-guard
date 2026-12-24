@@ -12,15 +12,21 @@ export class TypeScriptLocalBindingShadowing {
 		if (candidate === statement) {
 			return false;
 		}
-		const is_block = this._typescript.statement.block(candidate).visit(() => true, () => false);
-		if (is_block) {
-			return true;
-		}
-		const is_callable = this._typescript.callable_declaration.function_like(candidate).visit(() => true, () => false);
-		if (is_callable) {
-			return true;
-		}
-		return this._typescript.declaration_structure.class_like(candidate).visit(() => true, () => false);
+		const nested_scope = [
+			this._typescript.statement.block(candidate).visit(
+				() => true,
+				() => false,
+			),
+			this._typescript.callable_declaration.function_like(candidate).visit(
+				() => true,
+				() => false,
+			),
+			this._typescript.declaration_structure.class_like(candidate).visit(
+				() => true,
+				() => false,
+			),
+		];
+		return nested_scope.some((matched) => matched);
 	}
 
 	/** Responsibilities: _block binding lookup_. **/

@@ -3,15 +3,14 @@ import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_container_assembly import PythonContainerAssembly
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.references.test_assertions.data_models import PythonTestAssertionAliasOptions
 from implementation.references.test_assertions.python_test_assertion_aliases import PythonTestAssertionAliases
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
 
 from tests.python.constants import (
@@ -30,7 +29,11 @@ class PythonCallRulesTest(unittest.TestCase):
         """Responsibilities: _annotated class initializer aliases_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
         python_ast_tree = python_ast_test_helper.python_ast_tree
-        parser = python_ast_tree(ANNOTATED_CLASS_ALIAS_SOURCE, ast.parse(ANNOTATED_CLASS_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(
+            ANNOTATED_CLASS_ALIAS_SOURCE,
+            ast.parse(ANNOTATED_CLASS_ALIAS_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         issues = parser.coding_issues()
 
         self.assertEqual(sum(issue["kind"] == "python-direct-class-init" for issue in issues), 1)
@@ -39,7 +42,11 @@ class PythonCallRulesTest(unittest.TestCase):
         """Responsibilities: _local class initializer aliases_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
         python_ast_tree = python_ast_test_helper.python_ast_tree
-        parser = python_ast_tree(LOCAL_CLASS_ALIAS_SOURCE, ast.parse(LOCAL_CLASS_ALIAS_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(
+            LOCAL_CLASS_ALIAS_SOURCE,
+            ast.parse(LOCAL_CLASS_ALIAS_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         issues = parser.coding_issues()
 
         self.assertEqual(sum(issue["kind"] == "python-direct-class-init" for issue in issues), 2)
@@ -129,7 +136,11 @@ def observe_capability(client: ClientContract) -> None:
         """Responsibilities: _issue stability_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
         python_ast_tree = python_ast_test_helper.python_ast_tree
-        parser = python_ast_tree(REPEATED_CALL_SOURCE, ast.parse(REPEATED_CALL_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(
+            REPEATED_CALL_SOURCE,
+            ast.parse(REPEATED_CALL_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         first = parser.coding_issues()
         second = parser.coding_issues()
 

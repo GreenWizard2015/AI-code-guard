@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
 
 class SharedStateRegressionTest(unittest.TestCase):
     """Responsibilities: _test state ownership_, _descriptor class identity_."""

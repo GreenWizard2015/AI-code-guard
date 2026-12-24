@@ -1,5 +1,7 @@
 import { REVIEW_AGENT_PROCESS_TIMEOUT_MS } from "src/core/support/task/review-agent/constants";
 import type {
+	CallableReviewAgentTimerAction,
+	CallableReviewAgentTimerCancellation,
 	ReviewAgentChildProcessContract,
 	ReviewAgentProcessCleanupContract,
 	ReviewAgentProcessExecution,
@@ -32,6 +34,17 @@ export class ReviewAgentProcessLifecycleFixture
 		this._group_cleanup_succeeds = group_cleanup_succeeds;
 	}
 
+	/** Responsibilities: _system time lookup_. **/
+	public now_ms(): number {
+		return Date.now();
+	}
+
+	/** Responsibilities: _review-agent timer scheduling_. **/
+	public schedule(callback: CallableReviewAgentTimerAction, delay_ms: number): CallableReviewAgentTimerCancellation {
+		const timer = setTimeout(callback, delay_ms);
+		return () => clearTimeout(timer);
+	}
+
 	/** Responsibilities: _process termination signal observation_. **/
 	public terminate(_child: ReviewAgentChildProcessContract, signal: NodeJS.Signals): void {
 		this._signals.push(signal);
@@ -62,6 +75,7 @@ export class ReviewAgentProcessLifecycleFixture
 			terminator: this,
 			cleanup: this,
 			registration: this,
+			runtime_adapter: this,
 		};
 	}
 

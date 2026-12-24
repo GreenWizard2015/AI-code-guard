@@ -32,10 +32,6 @@ class JsonValueViewContract(Protocol):
 
     def text(self) -> str: ...
 
-    def integer(self) -> int: ...
-
-    def boolean(self) -> bool: ...
-
 
 class PythonJsonAdapterProtocol(Protocol):
     """Responsibilities: _JSON decoding_, _JSON encoding_."""
@@ -55,6 +51,8 @@ class PythonProxyCallableAnalyzerContract(Protocol):
 
 class PythonProxyCallableScopeIndexContract(Protocol):
     """Responsibilities: _proxy scope indexing_."""
+
+    def index(self, tree: ast.Module) -> None: ...
 
     def callable_binding_shadows(
         self,

@@ -5,8 +5,9 @@ import {
 	COVERAGE_PARALLEL_MODE_ARGUMENT,
 	COVERAGE_RUN_COMMAND,
 	NODE_ENV_VARIABLE,
+	PATH_ENV_VARIABLE,
 } from "src/core/constants";
-import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
+import { PYTHON_AST_WORKER_ARGUMENT, PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
 import { PythonAstWorker } from "src/core/python-ast/python_ast_worker.mjs";
 import type {
 	PythonAstBridgeDependencies,
@@ -17,7 +18,7 @@ import { NodeFileIO } from "src/io/node_file_io";
 import type { IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodePathAdapterProtocol, NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import { ProjectAnalysisIdentity } from "src/project_analysis_identity";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type { PythonAstWorkerContract } from "src/python_protocols";
@@ -38,6 +39,7 @@ export class PythonAstBridge {
 	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 	private readonly _path_adapter: NodePathAdapterProtocol;
+	private readonly _node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	private readonly bridge_file_name = "src/python-bridge/python_bridge_entrypoint.py";
 
 	/** Responsibilities: _construction command-line arguments bridge_. **/
@@ -49,9 +51,10 @@ export class PythonAstBridge {
 	}
 	/** Responsibilities: _default worker composition_. **/
 	public constructor(dependencies: PythonAstBridgeDependencies) {
-		const { process_launcher, reporting_root, path_adapter, crypto_adapter } = dependencies;
+		const { process_launcher, reporting_root, path_adapter, crypto_adapter, node_runtime_adapter } = dependencies;
 		this._reporting_root = reporting_root;
 		this._path_adapter = path_adapter;
+		this._node_runtime_adapter = node_runtime_adapter;
 		this._crypto_adapter = crypto_adapter;
 		this._unique_token_adapter = dependencies.unique_token_adapter;
 		this._process_launcher = process_launcher;
@@ -67,13 +70,16 @@ export class PythonAstBridge {
 			process_launcher,
 		};
 		this._worker = new PythonAstWorker(worker_options);
+		const process_environment = this._node_runtime_adapter.environment();
+		const runtime_search_path = process_environment[PATH_ENV_VARIABLE] ?? "";
 		this._analysis_identity = new ProjectAnalysisIdentity(
 			this._file_io,
 			this._crypto_adapter,
 			this._path_adapter,
 			this._reporting_root,
+			runtime_search_path,
 		);
-		this._cache_enabled = process.env[NODE_ENV_VARIABLE] !== "test";
+		this._cache_enabled = process_environment[NODE_ENV_VARIABLE] !== "test";
 	}
 
 	/** Responsibilities: _resolution Python bridge entrypoint_. **/
@@ -90,7 +96,8 @@ export class PythonAstBridge {
 		const coverage_key = "COVERAGE_PROCESS_START";
 		const bridge_file = this.bridge_path();
 		const bridge_arguments = this.bridge_file_arguments(bridge_file, batch);
-		const coverage_configuration = process.env[coverage_key];
+		const process_environment = this._node_runtime_adapter.environment();
+		const coverage_configuration = process_environment[coverage_key];
 		if (coverage_configuration === undefined || !coverage_configuration.trim()) {
 			return bridge_arguments;
 		}
@@ -99,7 +106,7 @@ export class PythonAstBridge {
 
 	/** Responsibilities: _construction arguments persistent Python_. **/
 	public worker_arguments(): string[] {
-		return [...this.bridge_arguments(), "--worker"];
+		return [...this.bridge_arguments(), PYTHON_AST_WORKER_ARGUMENT];
 	}
 
 	/** Responsibilities: _construction synchronous process options_. **/
@@ -108,7 +115,7 @@ export class PythonAstBridge {
 			input: `code:${text}`,
 			encoding: "utf8" as const,
 			maxBuffer: 4 * 1024 * 1024,
-			env: { ...process.env, PYTHONPATH: this._python_path },
+			env: { ...this._node_runtime_adapter.environment(), PYTHONPATH: this._python_path },
 		};
 	}
 

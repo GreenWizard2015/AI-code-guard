@@ -1,8 +1,7 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE } from "src/core/python-ast/constants";
-import { PythonAstData } from "src/core/python-ast/python_ast_data";
-import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import { LintStageTimer } from "src/lint_stage_timer";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
@@ -12,13 +11,10 @@ import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapte
 
 describe("Python AST parser lease lifecycle", () => {
 	test("rejects parser completion after its owning lease closes", async () => {
-		const lease_fixture = new PythonAstWorkerLeaseFixture("parser-release-error");
+		const process_adapter = new NodeRuntimeAdapter();
+		const lease_fixture = new PythonAstWorkerLeaseFixture("parser-release-error", process_adapter);
 		const state = lease_fixture.state();
-		const registry = new PythonAstWorkerRegistry(
-			process,
-			new DisabledPythonAstProcessLauncher(),
-			new NodeCryptoAdapter(),
-		);
+		const registry = lease_fixture.registry(new DisabledPythonAstProcessLauncher(), new NodeCryptoAdapter());
 		const session = registry.worker_session(state.arguments_list, state.options);
 		const adapter_assembly = new ProjectContextAdapterAssembly();
 		const cache = new PythonAstCacheConsumerFixture(
@@ -26,17 +22,7 @@ describe("Python AST parser lease lifecycle", () => {
 			new LintStageTimer(),
 			adapter_assembly.adapters(),
 		);
-		const parser = new PythonAstData({
-			worker: session.worker(),
-			analysis_identity: cache._project._identity,
-			default_stage_timer: new LintStageTimer(),
-			split_batch_enabled: true,
-			file_io: cache._project._file_io,
-			cache_enabled: false,
-			path_adapter: cache._project._path_adapter,
-			crypto_adapter: cache._project._crypto_adapter,
-			unique_token_adapter: cache._project._unique_token_adapter,
-		});
+		const parser = cache.parser(session.worker());
 		const pending_batch = parser.begin_batch_ast({
 			texts: ["value = 2\n"],
 			files: [cache._file],
@@ -44,23 +30,16 @@ describe("Python AST parser lease lifecycle", () => {
 			stage_timer: new LintStageTimer(),
 			stage_prefix: "python-bridge",
 		});
-		try {
-			await session.close();
-		} finally {
-			lease_fixture.cleanup();
-		}
+		await lease_fixture.close_session(session, state.worker);
 		expect(session.active()).toBe(false);
 		expect(() => parser.complete_batch_ast(pending_batch)).toThrow(PYTHON_AST_MISSING_SPLIT_BATCH_MESSAGE);
 	});
 
 	test("cancels parser preparation when its owning lease closes", async () => {
-		const lease_fixture = new PythonAstWorkerLeaseFixture("parser-release-cancel");
+		const process_adapter = new NodeRuntimeAdapter();
+		const lease_fixture = new PythonAstWorkerLeaseFixture("parser-release-cancel", process_adapter);
 		const state = lease_fixture.state();
-		const registry = new PythonAstWorkerRegistry(
-			process,
-			new DisabledPythonAstProcessLauncher(),
-			new NodeCryptoAdapter(),
-		);
+		const registry = lease_fixture.registry(new DisabledPythonAstProcessLauncher(), new NodeCryptoAdapter());
 		const session = registry.worker_session(state.arguments_list, state.options);
 		const adapter_assembly = new ProjectContextAdapterAssembly();
 		const cache = new PythonAstCacheConsumerFixture(
@@ -68,17 +47,7 @@ describe("Python AST parser lease lifecycle", () => {
 			new LintStageTimer(),
 			adapter_assembly.adapters(),
 		);
-		const parser = new PythonAstData({
-			worker: session.worker(),
-			analysis_identity: cache._project._identity,
-			default_stage_timer: new LintStageTimer(),
-			split_batch_enabled: true,
-			file_io: cache._project._file_io,
-			cache_enabled: false,
-			path_adapter: cache._project._path_adapter,
-			crypto_adapter: cache._project._crypto_adapter,
-			unique_token_adapter: cache._project._unique_token_adapter,
-		});
+		const parser = cache.parser(session.worker());
 		const pending_batch = parser.begin_batch_ast({
 			texts: ["value = 2\n"],
 			files: [cache._file],
@@ -86,13 +55,7 @@ describe("Python AST parser lease lifecycle", () => {
 			stage_timer: new LintStageTimer(),
 			stage_prefix: "python-bridge",
 		});
-		let cancelled_batch_ids: string[] = [];
-		try {
-			await session.close();
-			cancelled_batch_ids = state.worker.cancelled_batch_ids();
-		} finally {
-			lease_fixture.cleanup();
-		}
+		const cancelled_batch_ids = await lease_fixture.close_session(session, state.worker);
 		expect({ active: session.active(), cancelled_batch_ids }).toEqual({
 			active: false,
 			cancelled_batch_ids: [pending_batch],

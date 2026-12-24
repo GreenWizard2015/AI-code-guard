@@ -8,6 +8,7 @@ from implementation.ast.protocols import (
 from implementation.rules.constants import PYTHON_VALUE_NAME_KEY
 from implementation.types import JsonObject
 
+
 class CallableStatements:
     """Responsibilities: _statement normalization_, _assignment value identity collection_."""
 

@@ -2,19 +2,15 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
-from implementation.protocols import PythonProxyCallableAnalyzerContract
 from implementation.protocols import (
-	PythonProxyCallableModuleApiIndexContract,
-	PythonProxyCallableScopeIndexContract,
+    PythonProxyCallableAnalyzerContract,
+    PythonProxyCallableModuleApiIndexContract,
+    PythonProxyCallableScopeIndexContract,
 )
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
     PythonProxyCallableAnalyzer,
-)
-from implementation.rules.call_analysis.proxy.types import (
-    PythonProxyCallableAnalyzerOptions,
 )
 from implementation.rules.call_analysis.proxy.python_proxy_callable_module_api_index import (
     PythonProxyCallableModuleApiIndex,
@@ -25,6 +21,9 @@ from implementation.rules.call_analysis.proxy.python_proxy_callable_scope_index 
 from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
     PythonProxyCallableSyntax,
 )
+from implementation.rules.call_analysis.proxy.types import (
+    PythonProxyCallableAnalyzerOptions,
+)
 from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
     PythonProxyReceiverAliases,
 )
@@ -34,10 +33,10 @@ from implementation.rules.call_analysis.python_unnecessary_undefined_check impor
 from implementation.rules.coding_issues.states.python_field_mutation_collector import (
     PythonFieldMutationCollector,
 )
+from implementation.rules.coding_issues.states.types import UndefinedCheckStateOptions
 from implementation.rules.coding_issues.states.undefined_check_state import (
     UndefinedCheckState,
 )
-from implementation.rules.coding_issues.states.types import UndefinedCheckStateOptions
 from implementation.rules.data_models import PythonCodingIssueBoundaryBundle
 from implementation.rules.protocols import (
     PythonCodingIssueBoundaryBundleContract,

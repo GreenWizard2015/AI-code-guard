@@ -7,9 +7,6 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from implementation.ast.protocols import (
         PythonAstCoreDependenciesContract,
-        PythonAstNodeFactoryAdapterProtocol,
-        PythonAstSourceAdapterProtocol,
-        PythonAstTraversalAdapterProtocol,
         PythonCallableStatementsContract,
     )
     from implementation.references.protocols import PythonScopedTypeAliasesContract
@@ -63,7 +60,6 @@ class PythonAstAdapterSetContract(Protocol):
     def time(self) -> PythonTimeAdapterProtocol: ...
 
 
-
 class PythonAstTraversalAdapterProtocol(Protocol):
     """Responsibilities: _Python AST traversal_, _AST child fields_."""
 
@@ -80,6 +76,10 @@ class PythonAstTraversalAdapterProtocol(Protocol):
     def increment_lineno(self, node: ast.AST, amount: int) -> ast.AST: ...
 
     def source_segment(self, source: str, node: ast.AST) -> PythonAstTextResultContract: ...
+
+    def none_constant(self) -> ast.Constant: ...
+
+    def empty_module(self) -> ast.Module: ...
 
 
 class PythonAstSourceAdapterProtocol(Protocol):

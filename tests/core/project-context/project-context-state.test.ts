@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
@@ -28,6 +29,7 @@ describe("coding lint project context source snapshots", () => {
 		const file = `${root}/source.ts`;
 		const file_io = new InMemoryFileIO();
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
@@ -66,6 +68,7 @@ describe("coding lint project context source snapshots", () => {
 		const file = `${root}/source.ts`;
 		const file_io = new InMemoryFileIO();
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
@@ -106,6 +109,7 @@ describe("coding lint project context source snapshots", () => {
 		const snapshot = new Map([[file, "export const value = 1;\n"]]);
 		const file_io = new InMemoryFileIO();
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),
@@ -146,6 +150,7 @@ describe("coding lint project context source snapshots", () => {
 		const live_texts = new Map([[file, "export const value = 1;\n"]]);
 		const file_io = new InMemoryFileIO();
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),

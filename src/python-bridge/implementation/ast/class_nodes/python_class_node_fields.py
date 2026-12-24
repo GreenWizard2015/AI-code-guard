@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
 from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
+from implementation.ast.class_nodes.protocols import (
+    PythonClassNodeFieldDependenciesContract,
+    PythonClassNodeOptionsContract,
+)
+from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
 from implementation.ast.protocols import (
     PythonClassFieldRecordContract,
     PythonInstanceFieldRecordsContract,
     PythonSlotFieldsContract,
     PythonUntypedClassFieldsContract,
-)
-from implementation.ast.class_nodes.protocols import (
-    PythonClassNodeFieldDependenciesContract,
-    PythonClassNodeOptionsContract,
 )
 from implementation.types import JsonObject
 

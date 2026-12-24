@@ -2,6 +2,7 @@ import { describe, expect, test } from "@jest/globals";
 import { RULE_DATA_BY_ID } from "constants/constants";
 import type { CliLintReportRequest } from "src/core/cli_types";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { CliResultReporter } from "src/core/support/reporting/cli_result_reporter";
 import { PerformanceReport } from "src/core/support/reporting/performance_report";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
@@ -21,6 +22,7 @@ describe("coding-lint task reporting summaries", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format(
 			[
@@ -51,6 +53,7 @@ describe("coding-lint task reporting summaries", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const all_rule_ids = [...RULE_DATA_BY_ID.keys()];
 		const rule_ids = all_rule_ids.slice(0, 12);
@@ -92,6 +95,7 @@ describe("coding-lint task reporting summaries", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		reporting.format([], {
 			batch_size: 10,
@@ -115,6 +119,7 @@ describe("coding-lint task reporting summaries", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const reporter = new CliResultReporter(reporting, fixture._root, fixture._file_io, new NodePathAdapter());
 		const report = { files: [], violations: [] };
@@ -161,6 +166,7 @@ describe("coding-lint task reporting summaries", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const reporter = new CliResultReporter(reporting, fixture._root, fixture._file_io, new NodePathAdapter());
 		const violation = new ViolationValue({

@@ -4,9 +4,9 @@ import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from coding_issue_types import CallablePythonDispatchedNodeAnalysis, PythonRuleNodeDispatchIndex
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.ast.callables.python_coding_issue_node_analysis import PythonCodingIssueNodeAnalysis
-from coding_issue_types import CallablePythonDispatchedNodeAnalysis, PythonRuleNodeDispatchIndex
 from implementation.rules.constants import PYTHON_NODE_RULE_ANALYSIS_STAGE
 from implementation.types import CallablePythonAstIssueAnalysis, JsonObject
 

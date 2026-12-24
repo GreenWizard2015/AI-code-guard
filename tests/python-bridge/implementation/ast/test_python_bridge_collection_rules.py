@@ -1,13 +1,9 @@
 import ast
 import unittest
 
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -22,7 +18,9 @@ from implementation.references.aliases.python_container_keys import PythonContai
 from implementation.references.aliases.python_container_values import (
     PythonContainerValues,
 )
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
+from python_parser_output import PythonParserOutput
 
 
 class PythonBridgeCollectionRuleTest(unittest.TestCase):
@@ -33,17 +31,15 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
     def test_multiple_result_shape_subscript(self) -> None:
         """Responsibilities: _subscript result shape verification_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = 'value = result["structuredContent"]\n'
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         kinds = {issue["kind"] for issue in issues}
         self.assertIn("multiple-result-shapes", kinds)
 
     def test_multiple_result_shape_mapping_get(self) -> None:
         """Responsibilities: _mapping response shape verification_."""
-        python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def content_from_response(response: dict[str, str]) -> str:\n"
             '    structured_content = response.get("structuredContent")\n'
@@ -54,7 +50,9 @@ class PythonBridgeCollectionRuleTest(unittest.TestCase):
             "def ordinary_value(response: dict[str, str]) -> str:\n"
             '    return response.get("label", "")\n'
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        python_ast_tree = python_ast_test_helper.python_ast_tree
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
         self.assertEqual(
             [issue["line"] for issue in parser.coding_issues() if issue["kind"] == "multiple-result-shapes"],
@@ -170,7 +168,7 @@ def last():
     def test_builtin_property_alias(self) -> None:
         """Responsibilities: _builtin property alias verification_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = (
             "from builtins import property as prop\n"
             "\n"
@@ -179,7 +177,7 @@ def last():
             "    def value(self) -> int:\n"
             "        return 1\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         kinds = {issue["kind"] for issue in issues}
         self.assertIn("python-property", kinds)
@@ -187,7 +185,7 @@ def last():
     def test_protocol_property_declaration_is_not_a_getter_implementation(self) -> None:
         """Responsibilities: _property contract classification verification_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = (
             "from typing import Protocol\n"
             "\n"
@@ -195,23 +193,21 @@ def last():
             "    @property\n"
             "    def value(self) -> int: ...\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         property_issues = [issue for issue in parser.coding_issues() if issue["kind"] == "python-property"]
         self.assertEqual(property_issues, [])
 
     def test_collects_single_item_array_state_issue(self) -> None:
         """Responsibilities: _array state indexing verification_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = "def find_service() -> list[Service]:\n    return []\nservice = find_service()[0]\n"
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertIn("single-item-array-state", {issue["kind"] for issue in issues})
 
     def test_collects_zero_index_and_single_value_unpacking_without_name_assumptions(self) -> None:
         """Responsibilities: _single-item indexing_, _single-item unpacking_."""
-        python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"
@@ -219,25 +215,40 @@ def last():
             "context, = payload.arguments\n"
             "entry, = payload.entries\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
-        issues = parser.coding_issues()
-        indexed_lines = sorted(issue["line"] for issue in issues if issue["kind"] == "single-item-array-state")
+        python_ast_test_helper = PythonAstAdapterTestHelper()
+        parser = python_ast_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
+        issue_lines: list[int] = []
+        for issue in parser.coding_issues():
+            if issue["kind"] != "single-item-array-state":
+                continue
+            issue_output = PythonParserOutput(issue)
+            issue_lines.append(issue_output.line())
+        issue_lines.sort()
         self.assertEqual(
-            {"count": len(indexed_lines), "line_positions": {line: True for line in indexed_lines}},
-            {"count": 3, "line_positions": {2: True, 3: True, 4: True}},
+            {
+                "count": len(issue_lines),
+                "service_index": issue_lines[0],
+                "context_unpacking": issue_lines[1],
+                "entry_unpacking": issue_lines[2],
+            },
+            {"count": 3, "service_index": 2, "context_unpacking": 3, "entry_unpacking": 4},
         )
 
     def test_dispatches_node_rules_and_operator_precedence(self) -> None:
         """Responsibilities: _AST rule dispatch_, _precedence dispatch_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = (
             "def values() -> list[int]:\n"
             "    return []\n"
             "selected = values()[0]\n"
             "combined = left + right * other\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         kinds = {issue["kind"] for issue in parser.coding_issues()}
 
         self.assertIn("single-item-array-state", kinds)
@@ -246,7 +257,7 @@ def last():
     def test_collects_single_item_array_state_alias(self) -> None:
         """Responsibilities: _array alias state verification_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"
@@ -255,7 +266,7 @@ def last():
             "items_alias, ignored = (find_service, None)\n"
             "candidate = items_alias()[0]\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             [issue["line"] for issue in issues if issue["kind"] == "single-item-array-state"],
@@ -265,7 +276,7 @@ def last():
     def test_indexes_alias_history_without_changing_latest_callable(self) -> None:
         """Responsibilities: _array alias history indexing_."""
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        PythonAstTree = python_ast_test_helper.python_ast_tree
+        python_ast_tree = python_ast_test_helper.python_ast_tree
         source = (
             "def find_service() -> list[Service]:\n"
             "    return []\n"
@@ -277,7 +288,7 @@ def last():
             "    services = find_other()\n"
             "    second = services[0]\n"
         )
-        parser = PythonAstTree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        parser = python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         issues = parser.coding_issues()
         self.assertEqual(
             [issue["line"] for issue in issues if issue["kind"] == "single-item-array-state"],

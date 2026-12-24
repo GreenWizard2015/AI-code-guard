@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { INVALID_FINDING_PARTITION_MESSAGE } from "src/core/support/task/reporting/workspace/task_selection/constants";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -85,7 +86,8 @@ export class AgentPackagePlanIntegrity implements AgentPackagePlanValidatorContr
 
 	/** Responsibilities: _diagnostic identity_. **/
 	private finding_identity(violation: ViolationContract): string {
-		return JSON.stringify([
+		const json_adapter = new NodeRuntimeAdapter();
+		return json_adapter.encode([
 			violation.file().replaceAll("\\", "/"),
 			violation.line(),
 			violation.rule_id(),

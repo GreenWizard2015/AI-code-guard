@@ -7,11 +7,11 @@ from implementation.rules.coding_issues.python_coding_issue_contexts import (
 )
 from implementation.rules.control_flow.python_expression_boundary import PythonExpressionBoundary
 from implementation.rules.protocols import (
+    PythonAstAdapterSetContract,
     PythonCodingIssueComponentContextContract,
     PythonCodingIssueOptionsContract,
     PythonCodingIssueRuleContextContract,
     PythonCodingIssueSourceContextContract,
-    PythonAstAdapterSetContract,
 )
 
 

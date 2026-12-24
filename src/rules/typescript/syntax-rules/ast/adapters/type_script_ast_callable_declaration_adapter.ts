@@ -2,7 +2,7 @@ import { ExecutableFunctionBodyFoundState } from "src/rules/typescript/syntax-ru
 import { ExecutableFunctionBodyMissingState } from "src/rules/typescript/syntax-rules/ast/adapters/executable_function_body_missing_state";
 import type { TypeScriptAstCallableDeclarationAdapterProtocol } from "src/type_script_ast_declaration_adapter_protocols";
 import type {
-	ExecutableFunctionBodyStateContract,
+	ExecutableFunctionBodyStateAdapterProtocol,
 	FunctionDeclarationBodyStateRequest,
 	MemberDeclarationBodyStateRequest,
 } from "src/type_script_ast_executable_body_protocols";
@@ -11,7 +11,9 @@ import ts from "typescript";
 /** Responsibilities: _callable declaration guards_, _class declaration guards_. **/
 export class TypeScriptAstCallableDeclarationAdapter implements TypeScriptAstCallableDeclarationAdapterProtocol {
 	/** Responsibilities: _function body state_. **/
-	private function_body_state(request: FunctionDeclarationBodyStateRequest): ExecutableFunctionBodyStateContract {
+	private function_body_state(
+		request: FunctionDeclarationBodyStateRequest,
+	): ExecutableFunctionBodyStateAdapterProtocol {
 		const node = request.function_candidate;
 		if (ts.isFunctionDeclaration(node) && node.body !== undefined) {
 			return new ExecutableFunctionBodyFoundState(node, node.body);
@@ -26,7 +28,7 @@ export class TypeScriptAstCallableDeclarationAdapter implements TypeScriptAstCal
 	}
 
 	/** Responsibilities: _class member body state_. **/
-	private member_body_state(request: MemberDeclarationBodyStateRequest): ExecutableFunctionBodyStateContract {
+	private member_body_state(request: MemberDeclarationBodyStateRequest): ExecutableFunctionBodyStateAdapterProtocol {
 		const node = request.member_candidate;
 		if (ts.isMethodDeclaration(node) && node.body !== undefined) {
 			return new ExecutableFunctionBodyFoundState(node, node.body);
@@ -84,7 +86,7 @@ export class TypeScriptAstCallableDeclarationAdapter implements TypeScriptAstCal
 	}
 
 	/** Responsibilities: _executable function-like declarations_. **/
-	public executable_function_like(callable_node: ts.Node): ExecutableFunctionBodyStateContract {
+	public executable_function_like(callable_node: ts.Node): ExecutableFunctionBodyStateAdapterProtocol {
 		const function_body = this.function_body_state({ function_candidate: callable_node });
 		if (function_body.present()) {
 			return function_body;

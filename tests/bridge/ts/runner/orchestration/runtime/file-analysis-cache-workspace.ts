@@ -1,8 +1,7 @@
 import { dirname, join } from "node:path";
 import type { GlobalAnalysisCacheOptions } from "src/cache_types";
 import type { InMemoryProjectSourceIO } from "src/io/in_memory_project_source_io";
-import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodePathAdapter } from "src/node_path_adapter";
+import type { NodePathAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { ViolationContract } from "src/reporting_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -12,7 +11,7 @@ import type { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fi
 export class FileAnalysisCacheWorkspace {
 	private readonly _temporary_write_paths: Set<string>;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
-	private readonly _path_adapter: NodePathAdapter;
+	private readonly _path_adapter: NodePathAdapterProtocol;
 	public readonly _typescript: TypeScriptModuleAdapterDependencies;
 	public readonly _root: string;
 	public readonly _file: string;

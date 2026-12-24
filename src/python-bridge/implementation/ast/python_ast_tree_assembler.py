@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+from implementation.ast.adapter_protocols import PythonAstTreeAssemblerOptionsAdapterProtocol, PythonTimeAdapterProtocol
 from implementation.ast.callables.python_ast_callable_dependencies import (
     PythonAstCallableDependencies,
 )
 from implementation.ast.callables.types import PythonAstCallableDependenciesOptions
-from implementation.ast.adapter_protocols import PythonAstTreeAssemblerOptionsAdapterProtocol
 from implementation.ast.protocols import (
     PythonAstCallableStateContract,
     PythonAstCoreDependenciesContract,

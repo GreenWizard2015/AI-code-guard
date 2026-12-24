@@ -5,6 +5,7 @@ import type {
 	CallableReviewAgentChildErrorListener,
 	ReviewAgentChildProcessContract,
 } from "src/core/support/task/review-agent/protocols";
+import type { ReviewAgentTerminationSignal } from "src/node_adapter_protocols";
 
 /** Responsibilities: _Node child process adaptation_, _child stream access_. **/
 export class NodeReviewAgentChildProcess implements ReviewAgentChildProcessContract {
@@ -64,7 +65,7 @@ export class NodeReviewAgentChildProcess implements ReviewAgentChildProcessContr
 	}
 
 	/** Responsibilities: _child termination_. **/
-	public kill(signal: NodeJS.Signals): boolean {
+	public kill(signal: ReviewAgentTerminationSignal): boolean {
 		return this._child.kill(signal);
 	}
 }

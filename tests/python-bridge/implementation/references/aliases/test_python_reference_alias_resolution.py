@@ -2,8 +2,8 @@ import ast
 import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
 from implementation.references.data_models import PythonReferenceAliasState
 
@@ -37,9 +37,7 @@ class PythonReferenceAliasResolutionTest(unittest.TestCase):
         node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         nodes = node_index.nodes(tree)
         aliases.collect(tree, nodes)
-        cycle_results = {
-            name: aliases.resolved_name(name, frozenset()) for name in ("prefix", "first", "second")
-        }
+        cycle_results = {name: aliases.resolved_name(name, frozenset()) for name in ("prefix", "first", "second")}
         tree = ast.parse("prefix = worker\n")
         nodes = node_index.nodes(tree)
         aliases.collect(tree, nodes)

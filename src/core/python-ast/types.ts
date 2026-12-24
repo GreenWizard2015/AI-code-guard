@@ -1,3 +1,4 @@
+import type { Buffer as NodeBuffer } from "node:buffer";
 import type {
 	ChildProcess,
 	SpawnOptions,
@@ -8,6 +9,7 @@ import type { IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { PythonAstProcessLauncherContract } from "src/python_protocols";
 import type {
 	PythonAstWorkerBatchContract,
@@ -21,6 +23,7 @@ import type { NormalizedAstFile } from "src/types";
 
 /** Responsibilities: _Python AST bridge dependencies_. **/
 export type PythonAstBridgeDependencies = {
+	readonly node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	readonly process_launcher: PythonAstProcessLauncherContract;
 	readonly reporting_root: string;
 	readonly path_adapter: NodePathAdapterProtocol;
@@ -38,7 +41,7 @@ export type CallableSpawnSynchronousProcess = (
 	command: string,
 	arguments_list: readonly string[],
 	options: SpawnSyncOptionsWithBufferEncoding,
-) => SpawnSyncReturns<Buffer>;
+) => SpawnSyncReturns<NodeBuffer>;
 
 export type PythonAstSpawnRequest = {
 	command: string;

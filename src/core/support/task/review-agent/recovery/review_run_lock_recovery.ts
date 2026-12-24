@@ -1,5 +1,6 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type {
 	ReviewAbandonedAgentCleanupContract,
 	ReviewRecoveryClaimContract,
@@ -84,6 +85,7 @@ export class ReviewRunLockRecovery {
 
 	/** Responsibilities: _stale lock takeover_. **/
 	public recover_stale_lock(): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (!this.recover_stale_paths()) {
 			return false;
 		}
@@ -93,7 +95,7 @@ export class ReviewRunLockRecovery {
 		if (this._recovery_claim.owner_is_live(this._path)) {
 			return false;
 		}
-		const stale_path = `${this._path}.stale.${process.pid}.${this._unique_token_adapter.unique_token()}`;
+		const stale_path = `${this._path}.stale.${node_process_adapter.id()}.${this._unique_token_adapter.unique_token()}`;
 		if (!this.move_path(this._path, stale_path)) {
 			return false;
 		}

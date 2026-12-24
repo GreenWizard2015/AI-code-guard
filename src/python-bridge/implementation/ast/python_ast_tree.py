@@ -19,10 +19,6 @@ from implementation.ast.class_nodes.python_class_node import (
 from implementation.ast.imports.python_ast_core_dependencies import (
     PythonAstCoreDependencies,
 )
-from implementation.ast.python_ast_tree_assembler_options_adapter import (
-    PythonAstTreeAssemblerOptionsAdapter,
-)
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.imports.python_ast_node_selection import PythonAstNodeSelection
 from implementation.ast.protocols import (
     PythonAstCoreDependenciesContract,
@@ -32,6 +28,9 @@ from implementation.ast.protocols import (
 )
 from implementation.ast.python_ast_content import PythonAstContent
 from implementation.ast.python_ast_tree_assembler import PythonAstTreeAssembler
+from implementation.ast.python_ast_tree_assembler_options_adapter import (
+    PythonAstTreeAssemblerOptionsAdapter,
+)
 from implementation.references.protocols import (
     PythonContainerAliasesContract,
     PythonScopedTypeAliasesContract,
@@ -84,14 +83,17 @@ class PythonAstTree:
         ast_adapters: PythonAstAdapterSetContract,
     ) -> None:
         """Responsibilities: _reusable source initialization_."""
-        core_dependencies: PythonAstCoreDependenciesContract = PythonAstCoreDependencies(source, syntax_tree, node_index)
+        core_dependencies: PythonAstCoreDependenciesContract = PythonAstCoreDependencies(
+            source,
+            syntax_tree,
+            node_index,
+        )
         tree_dependencies = PythonAstTreeDependencies(
             core_dependencies.syntax_tree(),
             core_dependencies.node_index(),
             ast_adapters.source,
         )
         type_aliases = tree_dependencies.type_aliases()
-        callable_statements = tree_dependencies.callable_statements()
         self._performance_counter = ast_adapters.time
         assembler = PythonAstTreeAssembler(
             PythonAstTreeAssemblerOptionsAdapter(core_dependencies, tree_dependencies, ast_adapters),
@@ -99,8 +101,6 @@ class PythonAstTree:
         core_state = assembler.core_state()
         state = assembler.state(core_state, tree_dependencies)
         core = state.core()
-        callables = state.callables()
-        callable_statements = callables.callable_statements()
         self._timings: dict[str, float] = {}
         source_dependencies = core.source_dependencies()
         self._source: str = source

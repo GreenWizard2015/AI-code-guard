@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
@@ -9,6 +10,7 @@ describe("Python AST worker launcher dependency", () => {
 	test("uses the explicitly supplied process launcher", () => {
 		const process_launcher = new DisabledPythonAstProcessLauncher();
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -23,6 +25,7 @@ describe("Python AST worker launcher dependency", () => {
 		const first_launcher = new DisabledPythonAstProcessLauncher();
 		const second_launcher = new DisabledPythonAstProcessLauncher();
 		const first_bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: first_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -30,6 +33,7 @@ describe("Python AST worker launcher dependency", () => {
 			unique_token_adapter: new NodeCryptoAdapter(),
 		});
 		const second_bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: second_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),

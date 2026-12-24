@@ -1,6 +1,7 @@
 import { REVIEW_AGENT_TIMEOUT_MESSAGE } from "src/core/support/task/review-agent/constants";
 import type {
 	CallableReviewAgentResultResolver,
+	CallableReviewAgentTimerCancellation,
 	ReviewAgentAsyncOutput,
 	ReviewAgentProcessStateContextData,
 	ReviewAgentProcessStateContract,
@@ -9,8 +10,8 @@ import type {
 /** Responsibilities: _terminal process outcomes_, _review-agent completion settlement_. **/
 export class ReviewAgentProcessState implements ReviewAgentProcessStateContract {
 	private readonly _resolve_result: CallableReviewAgentResultResolver;
-	private readonly _timer: ReturnType<typeof setTimeout>;
-	private readonly _escalation_timers: readonly ReturnType<typeof setTimeout>[];
+	private readonly _timer: CallableReviewAgentTimerCancellation;
+	private readonly _escalation_timers: readonly CallableReviewAgentTimerCancellation[];
 	private readonly _failure_messages: readonly string[];
 
 	/** Responsibilities: _review-agent process state initialization_. **/
@@ -46,7 +47,7 @@ export class ReviewAgentProcessState implements ReviewAgentProcessStateContract 
 	}
 
 	/** Responsibilities: _review-agent escalation transition_. **/
-	public escalation_state(timer: ReturnType<typeof setTimeout>): ReviewAgentProcessStateContract {
+	public escalation_state(timer: CallableReviewAgentTimerCancellation): ReviewAgentProcessStateContract {
 		return new ReviewAgentProcessState(
 			{
 				timer: this._timer,
@@ -59,11 +60,11 @@ export class ReviewAgentProcessState implements ReviewAgentProcessStateContract 
 
 	/** Responsibilities: _review-agent process completion_. **/
 	public complete(exit_code: number, output: ReviewAgentAsyncOutput): void {
-		clearTimeout(this._timer);
+		this._timer();
 		const timed_out = this._failure_messages.includes(REVIEW_AGENT_TIMEOUT_MESSAGE);
 		if (!timed_out) {
 			for (const timer of this._escalation_timers) {
-				clearTimeout(timer);
+				timer();
 			}
 		}
 		const stderr = `${output.stderr}${this._failure_messages.join("\n")}`;

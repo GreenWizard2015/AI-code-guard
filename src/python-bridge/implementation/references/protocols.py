@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Protocol, TypeAlias
+from typing import TYPE_CHECKING, Protocol
 
 from implementation.references.alias_types import CallablePythonReferenceOperation
 from implementation.references.python_instance_write_protocols import (
@@ -53,8 +53,8 @@ __all__ = [
     "PythonProxyScopeAliasIndexContract",
     "PythonReferenceAliasStateContract",
     "PythonReferenceAliasesContract",
-    "PythonReferenceStateContract",
     "PythonReferenceLocationContract",
+    "PythonReferenceStateContract",
     "PythonScopeAliasHistoryContract",
     "PythonTestAssertionAliasOptionsContract",
 ]
@@ -181,6 +181,7 @@ class PythonReferenceContextContract(Protocol):
     def attribute_owner(self, value: ast.AST, current_owner: str) -> str: ...
 
     def collection_element_owner(self, value: ast.AST, current_owner: str) -> str: ...
+
 
 class PythonReferenceCollectorOptionsContract(Protocol):
     """Responsibilities: _reference collection dependencies_."""

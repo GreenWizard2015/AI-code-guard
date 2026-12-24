@@ -1,12 +1,12 @@
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_sys_path_rules import PythonSysPathRules
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
-from implementation.references.data_models import PythonReferenceAliasState
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_container_aliases import (
     PythonContainerAliases,
 )
+from implementation.references.aliases.python_reference_aliases import PythonReferenceAliases
+from implementation.references.data_models import PythonReferenceAliasState
 from implementation.rules.import_rules import ImportRules
 from implementation.rules.python_syntax.python_dynamic_import_names import (
     PythonDynamicImportNames,
@@ -49,6 +49,10 @@ class ImportRulesFixture:
         node_index = PythonAstNodeIndex(PythonAstTraversalAdapter())
         return ImportRules(
             self.dynamic_names(aliases),
-            PythonSysPathRules(aliases, node_index),
+            PythonSysPathRules(
+                aliases,
+                node_index,
+                PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter()),
+            ),
             node_index,
         )

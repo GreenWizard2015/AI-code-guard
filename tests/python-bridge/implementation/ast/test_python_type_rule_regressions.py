@@ -3,8 +3,6 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.rules.union.python_conditional_type_alias_analysis import (
     PythonConditionalTypeAliasAnalysis,
@@ -12,6 +10,7 @@ from implementation.rules.union.python_conditional_type_alias_analysis import (
 from implementation.rules.union.python_union_declaration_annotations import (
     PythonUnionDeclarationAnnotations,
 )
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 from tests.python.constants import (
     BUILTIN_DECORATOR_ALIAS_SOURCE,

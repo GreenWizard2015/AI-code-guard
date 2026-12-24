@@ -25,7 +25,7 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 		visit: CallableTypeScriptAstNodeVisitor,
 		mark_nested: CallableNestedGenericMarker,
 	): void {
-		this._typescript.syntax.type_reference_node(node).visit(
+		this._typescript.type_syntax.type_reference_node(node).visit(
 			(type_reference) => {
 				if (type_reference.typeArguments === undefined) {
 					node.forEachChild(visit);
@@ -60,7 +60,7 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 	private parenthesized_type_parent(start: ts.Node): ts.Node {
 		let owner = start;
 		while (true) {
-			const next_owner = this._typescript.syntax.parenthesized_type_node(owner).visit(
+			const next_owner = this._typescript.type_syntax.parenthesized_type_node(owner).visit(
 				(parenthesized) => parenthesized.parent,
 				() => owner,
 			);
@@ -133,7 +133,7 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 			return;
 		}
 		const parent = this.parenthesized_type_parent(node.parent);
-		const nested_parent = this._typescript.syntax.type_reference_node(parent).visit(
+		const nested_parent = this._typescript.type_syntax.type_reference_node(parent).visit(
 			(type_reference) => type_reference.typeArguments !== undefined,
 			() => false,
 		);
@@ -183,7 +183,7 @@ export class ASTTypeRules implements ASTSourceRuleContract {
 			(function_type) => this.verify_function_type(function_type, request),
 			() => undefined,
 		);
-		this._typescript.syntax.type_reference_node(node).visit(
+		this._typescript.type_syntax.type_reference_node(node).visit(
 			(type_reference) =>
 				request.context
 					.state()

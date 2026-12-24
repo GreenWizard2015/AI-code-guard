@@ -1,4 +1,5 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
 import type {
 	ReviewRecoveryClaimOwnerContract,
@@ -62,9 +63,10 @@ export class ReviewRecoveryClaimOwner implements ReviewRecoveryClaimOwnerContrac
 
 	/** Responsibilities: _staged owner record publication_. **/
 	private write_owner_record(request: ReviewRecoveryOwnerRecordPublication): void {
-		const serialized = this.identity_reader().from_process({ value: process.pid }).serialized();
+		const node_process_adapter = new NodeRuntimeAdapter();
+		const serialized = this.identity_reader().from_process({ value: node_process_adapter.id() }).serialized();
 		const fields = serialized.split("\n");
-		const owner_text = `${process.pid}\n${request.ownership_token}\n${fields[1] ?? ""}\n${fields[2] ?? ""}\n`;
+		const owner_text = `${node_process_adapter.id()}\n${request.ownership_token}\n${fields[1] ?? ""}\n${fields[2] ?? ""}\n`;
 		this._options.file_io.file(this._path_adapter.join(request.staging_path, "owner")).write_text(owner_text);
 	}
 

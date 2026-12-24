@@ -3,12 +3,19 @@ import type {
 	TypeScriptModuleAnalysisAdapterProtocol,
 	TypeScriptModuleImportWithStringSpecifierContract,
 	TypeScriptModuleSpecifierVisitorContract,
+	TypeScriptNamedNodeAdapterProtocol,
 } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptModuleMatchResultAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
 /** Responsibilities: _module syntax analysis_, _module declaration analysis_. **/
 export class TypeScriptModuleAnalysisAdapter implements TypeScriptModuleAnalysisAdapterProtocol {
+	private readonly _named_node_adapter: TypeScriptNamedNodeAdapterProtocol;
+
+	/** Responsibilities: _named node adapter setup_. **/
+	public constructor(named_node_adapter: TypeScriptNamedNodeAdapterProtocol) {
+		this._named_node_adapter = named_node_adapter;
+	}
 	/** Responsibilities: _type alias classification_. **/
 	public type_alias_declaration(
 		alias_node: ts.Node,
@@ -23,7 +30,7 @@ export class TypeScriptModuleAnalysisAdapter implements TypeScriptModuleAnalysis
 		});
 	}
 
-	/** Responsibilities: _TypeScript module analysis operation_. **/
+	/** Responsibilities: _variable declaration binding names_. **/
 	public string_specifier_import(
 		import_node: ts.Node,
 	): TypeScriptModuleMatchResultAdapterProtocol<TypeScriptModuleImportWithStringSpecifierContract> {
@@ -81,29 +88,24 @@ export class TypeScriptModuleAnalysisAdapter implements TypeScriptModuleAnalysis
 		return ts.isTypeNode(syntax_node);
 	}
 
-	/** Responsibilities: _TypeScript module analysis operation_. **/
-	public declaration_binding_name(identifier: ts.Identifier): boolean {
-		const parent = identifier.parent;
-		if (ts.isVariableDeclaration(parent)) {
-			return parent.name === identifier;
-		}
-		if (ts.isParameter(parent)) {
-			return parent.name === identifier;
-		}
-		if (ts.isFunctionDeclaration(parent)) {
-			return parent.name === identifier;
-		}
-		return false;
+	/** Responsibilities: _TypeScript declaration binding names_. **/
+	public declaration_binding_name(declaration_name: ts.Identifier): boolean {
+		return this._named_node_adapter.declaration_binding_name(declaration_name);
+	}
+
+	/** Responsibilities: _AST named node classification_. **/
+	public named_node_name(named_node: ts.Identifier): boolean {
+		return this._named_node_adapter.named_node_position(named_node);
 	}
 
 	/** Responsibilities: _TypeScript module analysis operation_. **/
-	public property_name_reference(identifier: ts.Identifier): boolean {
-		const parent = identifier.parent;
+	public property_name_reference(property_name: ts.Identifier): boolean {
+		const parent = property_name.parent;
 		if (ts.isPropertyAccessExpression(parent)) {
-			return parent.name === identifier;
+			return parent.name === property_name;
 		}
 		if (ts.isPropertyAssignment(parent)) {
-			return parent.name === identifier;
+			return parent.name === property_name;
 		}
 		return false;
 	}

@@ -5,7 +5,6 @@ import ast
 from data_models import PythonReferenceScenario
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.calls.call_returns import CallReturns
 from implementation.references.context.python_reference_context_options import (

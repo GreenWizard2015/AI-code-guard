@@ -1,5 +1,7 @@
 import { TYPE_SCRIPT_CALLABLE_BODY_KINDS } from "src/constants";
+import { MathAdapter } from "src/core/math_adapter";
 import type { TypeScriptStatementSlocContract } from "src/model/protocols";
+import type { MathAdapterProtocol } from "src/node_adapter_protocols";
 import { TypeScriptCallableBody } from "src/parser/typescript-aliases/callables/type_script_callable_body";
 import type { CallableBodyMetricsContract } from "src/runtime_protocols";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -78,6 +80,29 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 		return signature_kinds.has(node.kind);
 	}
 
+	/** Responsibilities: _nested control-flow depth_. **/
+	private nested_flow_depth(
+		current: ts.Node,
+		depth: number,
+		flow_callable: ts.SignatureDeclarationBase,
+		controls: ReadonlySet<ts.SyntaxKind>,
+		math_adapter: MathAdapterProtocol,
+	): number {
+		if (this.is_signature_declaration(current) && current !== flow_callable) {
+			return depth;
+		}
+		let next_depth = depth;
+		if (controls.has(current.kind)) {
+			next_depth += 1;
+		}
+		let maximum = next_depth;
+		current.forEachChild((child) => {
+			const child_depth = this.nested_flow_depth(child, next_depth, flow_callable, controls, math_adapter);
+			maximum = math_adapter.max(maximum, child_depth);
+		});
+		return maximum;
+	}
+
 	/** Responsibilities: _initialization source file line-count_. **/
 	public constructor(
 		source_file: ts.SourceFile,
@@ -98,12 +123,13 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 
 	/** Responsibilities: _callable significant character count_. **/
 	public characters(measured_callable: ts.SignatureDeclarationBase): number {
+		const math_adapter = new MathAdapter();
 		const cached = this._character_cache.get(measured_callable.pos);
 		if (cached !== undefined) {
 			return cached;
 		}
 		const characters = this._callable_body.resolve(measured_callable, 1, (body) =>
-			Math.max(
+			math_adapter.max(
 				1,
 				body
 					.getText(this._source_file)
@@ -127,34 +153,20 @@ export class CallableBodyMetrics implements CallableBodyMetricsContract {
 
 	/** Responsibilities: _control-flow nesting depth calculation_. **/
 	public control_flow_depth(flow_callable: ts.SignatureDeclarationBase): number {
-		return this._callable_body.resolve(flow_callable, 0, (body) => {
-			const controls = new Set([
-				ts.SyntaxKind.IfStatement,
-				ts.SyntaxKind.ForStatement,
-				ts.SyntaxKind.ForInStatement,
-				ts.SyntaxKind.ForOfStatement,
-				ts.SyntaxKind.WhileStatement,
-				ts.SyntaxKind.DoStatement,
-				ts.SyntaxKind.TryStatement,
-				ts.SyntaxKind.SwitchStatement,
-			]);
-			let maximum = 0;
-			const visit = (current: ts.Node, depth: number): void => {
-				if (this.is_signature_declaration(current)) {
-					if (current !== flow_callable) {
-						return;
-					}
-				}
-				let next_depth = depth;
-				if (controls.has(current.kind)) {
-					next_depth = depth + 1;
-				}
-				maximum = Math.max(maximum, next_depth);
-				current.forEachChild((child) => visit(child, next_depth));
-			};
-			visit(body, 0);
-			return maximum;
-		});
+		const math_adapter = new MathAdapter();
+		const controls = new Set([
+			ts.SyntaxKind.IfStatement,
+			ts.SyntaxKind.ForStatement,
+			ts.SyntaxKind.ForInStatement,
+			ts.SyntaxKind.ForOfStatement,
+			ts.SyntaxKind.WhileStatement,
+			ts.SyntaxKind.DoStatement,
+			ts.SyntaxKind.TryStatement,
+			ts.SyntaxKind.SwitchStatement,
+		]);
+		return this._callable_body.resolve(flow_callable, 0, (body) =>
+			this.nested_flow_depth(body, 0, flow_callable, controls, math_adapter),
+		);
 	}
 
 	/** Responsibilities: _classification callable body only_. **/

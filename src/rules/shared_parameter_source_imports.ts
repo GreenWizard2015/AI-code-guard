@@ -2,6 +2,7 @@ import type { SharedParameterTypeSource } from "src/analysis/metrics/types";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { PythonCompositionImportsContract } from "src/contracts/protocols/lint_runtime_protocols";
 import type { SharedParameterTypeSourceIndexContract } from "src/contracts/protocols/lint_runtime_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
 import type { LintSourceRecordData } from "src/source_types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
@@ -35,6 +36,7 @@ export class SharedParameterSourceImports {
 
 	/** Responsibilities: _imported type source candidates_. **/
 	private append_imported_type(element: ts.ImportSpecifier, resolved: SharedParameterTypeSource): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (resolved.file.length === 0) {
 			return;
 		}
@@ -44,7 +46,7 @@ export class SharedParameterSourceImports {
 		}
 		const names = new Set([element.name.text, imported_name, resolved.name]);
 		const local_names = [...names];
-		const keys = new Set(local_names.map((name) => JSON.stringify([this._source.relative_path, name])));
+		const keys = new Set(local_names.map((name) => json_adapter.encode([this._source.relative_path, name])));
 		this._index.append(keys, { file: resolved.file, name: resolved.name });
 	}
 
@@ -97,6 +99,7 @@ export class SharedParameterSourceImports {
 
 	/** Responsibilities: _Python imported type collection_. **/
 	public append_python_imports(): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const imports = this._declarations.python_imports;
 		if (imports === undefined) {
 			return;
@@ -108,7 +111,7 @@ export class SharedParameterSourceImports {
 			}
 			const names = new Set([local_name, imported.name]);
 			const local_names = [...names];
-			const keys = new Set(local_names.map((name) => JSON.stringify([this._source.relative_path, name])));
+			const keys = new Set(local_names.map((name) => json_adapter.encode([this._source.relative_path, name])));
 			this._index.append(keys, { file: imported.file, name: imported.name });
 		}
 	}

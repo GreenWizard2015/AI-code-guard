@@ -1,3 +1,4 @@
+import type { Buffer as NodeBuffer } from "node:buffer";
 import type { SpawnOptions } from "node:child_process";
 import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
 import type { PythonExportedSymbolResolverContract } from "src/contracts/protocols/composition_protocols";
@@ -21,7 +22,7 @@ import type { AstCallableNode } from "src/types";
 /** Responsibilities: _Python process launch contract_. **/
 export interface PythonAstProcessLauncherContract {
 	spawn(request: PythonAstSpawnRequest): ChildProcess;
-	spawn_sync(request: PythonAstSpawnSyncRequest): SpawnSyncReturns<Buffer>;
+	spawn_sync(request: PythonAstSpawnSyncRequest): SpawnSyncReturns<NodeBuffer>;
 }
 
 /** Responsibilities: _Python worker response_, _bridge timing_. **/

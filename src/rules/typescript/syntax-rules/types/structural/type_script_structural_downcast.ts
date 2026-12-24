@@ -49,7 +49,7 @@ export class TypeScriptStructuralDowncast implements TypeScriptStructuralDowncas
 					if (parameter.type === undefined) {
 						return "";
 					}
-					return this._typescript.syntax.type_reference_node(parameter.type).visit(
+					return this._typescript.type_syntax.type_reference_node(parameter.type).visit(
 						(type_reference) =>
 							this._typescript.syntax.identifier(type_reference.typeName).visit(
 								(type_name) => type_name.text,

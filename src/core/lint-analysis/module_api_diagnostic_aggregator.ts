@@ -1,4 +1,5 @@
 import type { ModuleApiDiagnosticGroup, ModuleNameResolution } from "src/core/lint-analysis/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { RULE_IDS } from "src/linting/constants";
 import { ViolationValue } from "src/model/violation_value";
 import type { ViolationContract } from "src/reporting_protocols";
@@ -10,10 +11,8 @@ export class ModuleApiDiagnosticAggregator {
 	private readonly _remaining: ViolationContract[];
 
 	/** Responsibilities: _module name extraction_. **/
-	private module_name(rule_id: string, message: string): ModuleNameResolution {
-		if (rule_id !== RULE_IDS.module_api_adapter_protocol) {
-			return { matched: false, name: "" };
-		}
+	private message_module_name(message: string): ModuleNameResolution {
+		const json_adapter = new NodeRuntimeAdapter();
 		const match = this._module_pattern.exec(message);
 		if (match === null) {
 			return { matched: false, name: "" };
@@ -22,11 +21,19 @@ export class ModuleApiDiagnosticAggregator {
 		if (encoded_name === undefined) {
 			return { matched: false, name: "" };
 		}
-		const module_name: unknown = JSON.parse(encoded_name);
+		const module_name: unknown = json_adapter.decode(encoded_name);
 		if (typeof module_name !== "string") {
 			return { matched: false, name: "" };
 		}
 		return { matched: true, name: module_name };
+	}
+
+	/** Responsibilities: _module name extraction_. **/
+	private module_name(rule_id: string, message: string): ModuleNameResolution {
+		if (rule_id !== RULE_IDS.module_api_adapter_protocol) {
+			return { matched: false, name: "" };
+		}
+		return this.message_module_name(message);
 	}
 
 	/** Responsibilities: _module violation grouping_. **/
@@ -48,6 +55,7 @@ export class ModuleApiDiagnosticAggregator {
 
 	/** Responsibilities: _module API diagnostic construction_. **/
 	private module_diagnostic(module_name: string, group: ModuleApiDiagnosticGroup): ViolationContract {
+		const json_adapter = new NodeRuntimeAdapter();
 		const locations = [...group.locations];
 		locations.sort();
 		const location_list = locations.map((location) => `- \`${location.replaceAll("|", "\\|")}\``).join("\n");
@@ -55,7 +63,7 @@ export class ModuleApiDiagnosticAggregator {
 			file: group.first.file(),
 			line: group.first.line(),
 			message: group.first.message(),
-			hint: `Create one adapter for module ${JSON.stringify(module_name)} and inject it at every listed location. Replace direct module/API calls at:\n${location_list}\nKeep direct calls inside the shared adapter; do not create one adapter per call site.`,
+			hint: `Create one adapter for API ${json_adapter.encode(module_name)} and inject it at every listed location. Replace direct module/API access at:\n${location_list}\nKeep direct access inside the shared adapter; do not create one adapter per call site.`,
 			rule_id: group.first.rule_id(),
 			scope_category: group.first.scope_category(),
 		});
@@ -72,7 +80,8 @@ export class ModuleApiDiagnosticAggregator {
 
 	/** Responsibilities: _diagnostic aggregator lifecycle_. **/
 	public constructor() {
-		this._module_pattern = /^calls imported from module ("(?:[^"\\]|\\.)*") must go through/u;
+		this._module_pattern =
+			/^(?:calls imported from module|calls or references to API) ("(?:[^"\\]|\\.)*") must go through/u;
 		this._groups = new Map<string, ModuleApiDiagnosticGroup>();
 		this._remaining = [];
 	}

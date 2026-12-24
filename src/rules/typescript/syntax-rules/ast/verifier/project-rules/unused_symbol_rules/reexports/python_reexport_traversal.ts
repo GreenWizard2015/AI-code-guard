@@ -1,4 +1,5 @@
 import type { PythonReexportTraversalContract } from "src/contracts/protocols/global_analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { UnusedDefinitionMatches, UnusedSymbolDefinition } from "src/core/unused_symbol_types";
 import type { LintSourceRecordData } from "src/source_types";
 
@@ -49,9 +50,10 @@ export class PythonReexportTraversal implements PythonReexportTraversalContract 
 
 	/** Responsibilities: _re-export definition deduplication_. **/
 	public unique_definitions(definitions: UnusedDefinitionMatches): UnusedDefinitionMatches {
+		const json_adapter = new NodeRuntimeAdapter();
 		const unique: UnusedSymbolDefinition[] = [];
 		for (const definition of definitions) {
-			const key = JSON.stringify([
+			const key = json_adapter.encode([
 				definition.file,
 				definition.line,
 				definition.kind,

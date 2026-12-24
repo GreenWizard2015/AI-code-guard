@@ -4,7 +4,6 @@ import type {
 	TypeScriptModuleMatchResultAdapterProtocol,
 	TypeScriptModuleSyntaxAdapterProtocol,
 	TypeScriptModuleTraversalAdapterProtocol,
-	TypeScriptTypeSyntaxClassifierAdapterProtocol,
 } from "src/type_script_module_match_adapter_protocols";
 import ts from "typescript";
 
@@ -12,55 +11,10 @@ import ts from "typescript";
 export class TypeScriptModuleSyntaxAdapter
 	implements TypeScriptModuleSyntaxAdapterProtocol, TypeScriptModuleTraversalAdapterProtocol
 {
-	private readonly _type_classifier: TypeScriptTypeSyntaxClassifierAdapterProtocol;
-
-	/** Responsibilities: _syntax adapter initialization_. **/
-	public constructor(type_classifier: TypeScriptTypeSyntaxClassifierAdapterProtocol) {
-		this._type_classifier = type_classifier;
-	}
-
-	/** Responsibilities: _literal type classification delegation_. **/
-	public literal_type_node(literal_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode> {
-		return this._type_classifier.literal_type_node(literal_candidate);
-	}
-
-	/** Responsibilities: _parenthesized type classification delegation_. **/
-	public parenthesized_type_node(parenthesized_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ParenthesizedTypeNode> {
-		return this._type_classifier.parenthesized_type_node(parenthesized_candidate);
-	}
-
-	/** Responsibilities: _type literal classification delegation_. **/
-	public type_literal_node(type_literal_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeLiteralNode> {
-		return this._type_classifier.type_literal_node(type_literal_candidate);
-	}
-
-	/** Responsibilities: _intersection type classification delegation_. **/
-	public intersection_type_node(intersection_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.IntersectionTypeNode> {
-		return this._type_classifier.intersection_type_node(intersection_candidate);
-	}
-
-	/** Responsibilities: _type reference classification delegation_. **/
-	public type_reference_node(type_reference_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeReferenceNode> {
-		return this._type_classifier.type_reference_node(type_reference_candidate);
-	}
-
-	/** Responsibilities: _array type classification delegation_. **/
-	public array_type_node(array_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ArrayTypeNode> {
-		return this._type_classifier.array_type_node(array_candidate);
-	}
-
-	/** Responsibilities: _type query classification delegation_. **/
-	public type_query_node(query_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TypeQueryNode> {
-		return this._type_classifier.type_query_node(query_candidate);
-	}
-
-	/** Responsibilities: _union type classification delegation_. **/
-	public union_type_node(union_candidate: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.UnionTypeNode> {
-		return this._type_classifier.union_type_node(union_candidate);
-	}
-
 	/** Responsibilities: _computed property name classification_. **/
-	public computed_property_name(computed_name: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ComputedPropertyName> {
+	public computed_property_name(
+		computed_name: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.ComputedPropertyName> {
 		const matched_values = new Map<boolean, ts.ComputedPropertyName>();
 		if (ts.isComputedPropertyName(computed_name)) {
 			matched_values.set(true, computed_name);
@@ -106,7 +60,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _expression type arguments_. **/
-	public expression_type_arguments(type_arguments_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ExpressionWithTypeArguments> {
+	public expression_type_arguments(
+		type_arguments_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.ExpressionWithTypeArguments> {
 		const matched_values = new Map<boolean, ts.ExpressionWithTypeArguments>();
 		if (ts.isExpressionWithTypeArguments(type_arguments_node)) {
 			matched_values.set(true, type_arguments_node);
@@ -115,7 +71,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _plain template literal classification_. **/
-	public plain_template_literal(template_literal_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.NoSubstitutionTemplateLiteral> {
+	public plain_template_literal(
+		template_literal_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.NoSubstitutionTemplateLiteral> {
 		const matched_values = new Map<boolean, ts.NoSubstitutionTemplateLiteral>();
 		if (ts.isNoSubstitutionTemplateLiteral(template_literal_node)) {
 			matched_values.set(true, template_literal_node);
@@ -124,7 +82,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _omitted expression classification_. **/
-	public omitted_expression(omitted_expression_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.OmittedExpression> {
+	public omitted_expression(
+		omitted_expression_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.OmittedExpression> {
 		const matched_values = new Map<boolean, ts.OmittedExpression>();
 		if (ts.isOmittedExpression(omitted_expression_node)) {
 			matched_values.set(true, omitted_expression_node);
@@ -169,7 +129,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _string literal-like classification_. **/
-	public string_literal_like(literal_like_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.StringLiteralLike> {
+	public string_literal_like(
+		literal_like_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.StringLiteralLike> {
 		const matched_values = new Map<boolean, ts.StringLiteralLike>();
 		if (ts.isStringLiteralLike(literal_like_node)) {
 			matched_values.set(true, literal_like_node);
@@ -178,7 +140,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _template expression classification_. **/
-	public template_expression(template_expression_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TemplateExpression> {
+	public template_expression(
+		template_expression_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.TemplateExpression> {
 		const matched_values = new Map<boolean, ts.TemplateExpression>();
 		if (ts.isTemplateExpression(template_expression_node)) {
 			matched_values.set(true, template_expression_node);
@@ -196,7 +160,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _tagged template classification_. **/
-	public tagged_template_expression(tagged_template_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.TaggedTemplateExpression> {
+	public tagged_template_expression(
+		tagged_template_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.TaggedTemplateExpression> {
 		const matched_values = new Map<boolean, ts.TaggedTemplateExpression>();
 		if (ts.isTaggedTemplateExpression(tagged_template_node)) {
 			matched_values.set(true, tagged_template_node);
@@ -205,7 +171,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _await expression classification_. **/
-	public await_expression(await_expression_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.AwaitExpression> {
+	public await_expression(
+		await_expression_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.AwaitExpression> {
 		const matched_values = new Map<boolean, ts.AwaitExpression>();
 		if (ts.isAwaitExpression(await_expression_node)) {
 			matched_values.set(true, await_expression_node);
@@ -223,7 +191,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _prefix unary classification_. **/
-	public prefix_unary_expression(prefix_unary_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.PrefixUnaryExpression> {
+	public prefix_unary_expression(
+		prefix_unary_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.PrefixUnaryExpression> {
 		const matched_values = new Map<boolean, ts.PrefixUnaryExpression>();
 		if (ts.isPrefixUnaryExpression(prefix_unary_node)) {
 			matched_values.set(true, prefix_unary_node);
@@ -232,7 +202,9 @@ export class TypeScriptModuleSyntaxAdapter
 	}
 
 	/** Responsibilities: _postfix unary classification_. **/
-	public postfix_unary_expression(postfix_unary_node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.PostfixUnaryExpression> {
+	public postfix_unary_expression(
+		postfix_unary_node: ts.Node,
+	): TypeScriptModuleMatchResultAdapterProtocol<ts.PostfixUnaryExpression> {
 		const matched_values = new Map<boolean, ts.PostfixUnaryExpression>();
 		if (ts.isPostfixUnaryExpression(postfix_unary_node)) {
 			matched_values.set(true, postfix_unary_node);

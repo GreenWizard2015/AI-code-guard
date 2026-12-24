@@ -5,6 +5,7 @@ import type {
 	TypeScriptModuleImportAdapterProtocol,
 	TypeScriptModuleMemberDeclarationAdapterProtocol,
 	TypeScriptModuleSyntaxAdapterProtocol,
+	TypeScriptTypeSyntaxClassifierAdapterProtocol,
 } from "src/type_script_module_match_adapter_protocols";
 import type { PlatformSourceImportScopeContract } from "src/typescript_analysis_protocols";
 import type ts from "typescript";
@@ -15,6 +16,7 @@ export class PlatformSourceImportScope implements PlatformSourceImportScopeContr
 	private readonly _type_names: Set<string>;
 	private readonly _module_import: TypeScriptModuleImportAdapterProtocol;
 	private readonly _syntax: TypeScriptModuleSyntaxAdapterProtocol;
+	private readonly _type_syntax: TypeScriptTypeSyntaxClassifierAdapterProtocol;
 	private readonly _members: TypeScriptModuleMemberDeclarationAdapterProtocol;
 	private readonly _expressions: TypeScriptModuleExpressionShapeAdapterProtocol;
 	private readonly _declarations: TypeScriptModuleDeclarationStructureAdapterProtocol;
@@ -104,6 +106,7 @@ export class PlatformSourceImportScope implements PlatformSourceImportScopeContr
 		this._type_names = new Set<string>();
 		this._module_import = typescript.module_import;
 		this._syntax = typescript.syntax;
+		this._type_syntax = typescript.type_syntax;
 		this._members = typescript.member_declaration;
 		this._expressions = typescript.expression_shape;
 		this._declarations = typescript.declaration_structure;
@@ -139,14 +142,14 @@ export class PlatformSourceImportScope implements PlatformSourceImportScopeContr
 			return false;
 		}
 		const field_type = field.type;
-		return this._syntax.type_query_node(field_type).visit(
+		return this._type_syntax.type_query_node(field_type).visit(
 			(type_query) =>
 				this._syntax.identifier(type_query.exprName).visit(
 					(identifier) => this._type_names.has(identifier.text),
 					() => false,
 				),
 			() =>
-				this._syntax.type_reference_node(field_type).visit(
+				this._type_syntax.type_reference_node(field_type).visit(
 					(type_reference) =>
 						this._syntax.identifier(type_reference.typeName).visit(
 							(identifier) => this._type_names.has(identifier.text),

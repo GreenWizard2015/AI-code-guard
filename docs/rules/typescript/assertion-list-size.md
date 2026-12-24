@@ -5,23 +5,27 @@ Description: Keep hardcoded lists in assertions to at most two items. Longer pos
 ## Bad
 
 ```ts
-expect(result.asts.keys()).toEqual(["first.py", "second.py", "third.py"]);
+// File: tests/assertion-list-size.test.ts
+import { expect, test } from "@jest/globals";
+
+test("compares file names", () => {
+	expect(result.asts.keys()).toEqual(["first.py", "second.py", "third.py"]);
+});
 ```
 
 ## Good
 
 ```ts
-expect(result.asts.keys()).toEqual(["first.py", "second.py"]);
+// File: tests/assertion-list-size.test.ts
+import { expect, test } from "@jest/globals";
 
-const values = ["first.py", "second.py", "third.py"];
+test("compares file names by meaning", () => {
+	const file_names = { first: "first.py", second: "second.py", third: "third.py" };
+	const actual_file_names = [...result.asts.keys()];
 
-expect({
-	first: values[0],
-	second: values[1],
-	third: values[2],
-}).toEqual({
-	first: "first.py",
-	second: "second.py",
-	third: "third.py",
+	expect(actual_file_names).toEqual([file_names.first, file_names.second]);
+	expect({ first: actual_file_names[0], second: actual_file_names[1], third: actual_file_names[2] }).toEqual(
+		file_names,
+	);
 });
 ```

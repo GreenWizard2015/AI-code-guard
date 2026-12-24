@@ -1,4 +1,4 @@
-import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
+import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_ambient_api_binding_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
 	TypeScriptModuleAdapterDependencies,

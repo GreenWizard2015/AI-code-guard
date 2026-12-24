@@ -3,8 +3,8 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.adapter_protocols import PythonAstTextResultContract
-from implementation.ast.protocols import PythonAstSourceAdapterProtocol
 from implementation.ast.data_models import PythonAstTextResult
+from implementation.ast.protocols import PythonAstSourceAdapterProtocol
 
 
 class PythonAstSourceAdapter(PythonAstSourceAdapterProtocol):
@@ -35,6 +35,11 @@ class PythonAstSourceAdapter(PythonAstSourceAdapterProtocol):
 
     def docstring(self, node: ast.AST, clean: bool) -> PythonAstTextResultContract:
         """Responsibilities: _AST documentation lookup_."""
+        match node:
+            case ast.Module() | ast.ClassDef() | ast.FunctionDef() | ast.AsyncFunctionDef():
+                pass
+            case _:
+                return PythonAstTextResult(available=False, text="")
         documentation = ast.get_docstring(node, clean=clean)
         if documentation is None:
             return PythonAstTextResult(available=False, text="")

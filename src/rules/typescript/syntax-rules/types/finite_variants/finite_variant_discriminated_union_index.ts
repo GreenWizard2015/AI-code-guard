@@ -15,7 +15,7 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 
 	/** Responsibilities: _literal tag property extraction_. **/
 	private literal_properties(type_declaration: ts.Node): FiniteVariantLiteralFields {
-		return this._typescript.syntax.type_literal_node(type_declaration).visit<FiniteVariantLiteralFields>(
+		return this._typescript.type_syntax.type_literal_node(type_declaration).visit<FiniteVariantLiteralFields>(
 			(literal) => this.literal_fields(literal.members),
 			() =>
 				this._typescript.callable_declaration.interface_declaration(type_declaration).visit<FiniteVariantLiteralFields>(
@@ -41,7 +41,7 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 				if (property.type === undefined || property.name === undefined) {
 					return;
 				}
-				this._typescript.syntax.literal_type_node(property.type).visit(
+				this._typescript.type_syntax.literal_type_node(property.type).visit(
 					(literal_type) =>
 						this._typescript.syntax.string_literal(literal_type.literal).visit(
 							(literal) => properties.set(property.name.getText().replaceAll(/["']/gu, ""), literal.text),
@@ -56,10 +56,10 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 
 	/** Responsibilities: _union branch tag properties_. **/
 	private branch_properties(union_member: ts.TypeNode): FiniteVariantLiteralFields {
-		return this._typescript.syntax.type_literal_node(union_member).visit(
+		return this._typescript.type_syntax.type_literal_node(union_member).visit(
 			() => this.literal_properties(union_member),
 			() => {
-				const branch_name = this._typescript.syntax.type_reference_node(union_member).visit(
+				const branch_name = this._typescript.type_syntax.type_reference_node(union_member).visit(
 					(reference) =>
 						this._typescript.syntax.identifier(reference.typeName).visit(
 							(identifier) => identifier.text,
@@ -129,7 +129,7 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 	private union_branches(union_declaration: ts.Node): FiniteVariantLiteralFields[] {
 		return this._typescript.member_declaration.type_alias_declaration(union_declaration).visit(
 			(alias) =>
-				this._typescript.syntax.union_type_node(alias.type).visit(
+				this._typescript.type_syntax.union_type_node(alias.type).visit(
 					(union) => {
 						const branches = union.types.map((member) => this.branch_properties(member));
 						for (const branch of branches) {
@@ -192,7 +192,7 @@ export class FiniteVariantDiscriminatedUnionIndex implements FiniteVariantDiscri
 	public append_literals(node: ts.Node): void {
 		this._typescript.member_declaration.type_alias_declaration(node).visit(
 			(alias) =>
-				this._typescript.syntax.type_literal_node(alias.type).visit(
+				this._typescript.type_syntax.type_literal_node(alias.type).visit(
 					(literal) => this._literal_fields.set(alias.name.text, this.literal_properties(literal)),
 					() => undefined,
 				),

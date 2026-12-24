@@ -36,7 +36,8 @@ class PythonAstCoreDependencies:
             self._node_index,
         )
         self._source_segments: PythonSourceSegmentsContract = SourceSegments(
-            source, self._node_index.ast_module_adapter()
+            source,
+            self._node_index.ast_module_adapter(),
         )
         self._structure_issues: PythonStructureIssuesContract = StructureIssues(
             self._node_index,

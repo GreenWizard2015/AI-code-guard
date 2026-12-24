@@ -65,7 +65,12 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 	private scope_chain(start: ts.Node): ts.Node[] {
 		const scopes: ts.Node[] = [];
 		let current = start;
-		while (!this._syntax.source_file(current).visit(() => true, () => false)) {
+		while (
+			!this._syntax.source_file(current).visit(
+				() => true,
+				() => false,
+			)
+		) {
 			scopes.push(current);
 			current = current.parent;
 		}
@@ -77,7 +82,10 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 	private scope_contains_alias(identifier: ts.Identifier, start: ts.Node): boolean {
 		const scopes = this.scope_chain(start);
 		for (const scope of scopes) {
-			const function_like = this._callable_declarations.function_like(scope).visit(() => true, () => false);
+			const function_like = this._callable_declarations.function_like(scope).visit(
+				() => true,
+				() => false,
+			);
 			if (!function_like) {
 				continue;
 			}
@@ -159,7 +167,10 @@ export class TypeScriptExpressionAliases implements TypeScriptExpressionAliasesC
 		const names = new Set<string>();
 		const scopes = this.scope_chain(node);
 		for (const scope of scopes) {
-			const function_like = this._callable_declarations.function_like(scope).visit(() => true, () => false);
+			const function_like = this._callable_declarations.function_like(scope).visit(
+				() => true,
+				() => false,
+			);
 			if (function_like) {
 				for (const name of this.cached_aliases(scope)) {
 					names.add(name);

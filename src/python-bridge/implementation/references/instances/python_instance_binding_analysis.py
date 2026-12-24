@@ -4,11 +4,11 @@ import ast
 from typing import Any
 
 from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
-from implementation.references.instances.python_assignment_effects import (
-    PythonAssignmentEffects,
-)
 from implementation.references.instances.protocols import (
     PythonInstanceBindingAnalysisOptionsContract,
+)
+from implementation.references.instances.python_assignment_effects import (
+    PythonAssignmentEffects,
 )
 from implementation.references.protocols import (
     PythonAnnotatedInstanceBindingsContract,

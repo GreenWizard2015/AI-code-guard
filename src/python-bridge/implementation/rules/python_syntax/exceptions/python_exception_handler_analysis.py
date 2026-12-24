@@ -3,20 +3,20 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
+from implementation.protocols import PythonExceptionBroadnessContract, PythonExceptionMultiplicityContract
+from implementation.references.protocols import PythonContainerValuesContract
+from implementation.rules.constants import PYTHON_BROAD_EXCEPT_RULE, PYTHON_MULTI_EXCEPT_KIND
+from implementation.rules.python_syntax.exceptions.protocols import (
+    PythonExceptionContextAnalysisContract,
+    PythonExceptionHandlerBehaviorContract,
+)
 from implementation.rules.python_syntax.exceptions.python_exception_context_analysis import (
     PythonExceptionContextAnalysis,
 )
 from implementation.rules.python_syntax.exceptions.python_exception_handler_behavior import (
     PythonExceptionHandlerBehavior,
 )
-from implementation.rules.python_syntax.exceptions.protocols import (
-    PythonExceptionContextAnalysisContract,
-    PythonExceptionHandlerBehaviorContract,
-)
 from implementation.rules.python_syntax.protocols import PythonExceptionHandlerAnalysisOptionsContract
-from implementation.rules.constants import PYTHON_BROAD_EXCEPT_RULE, PYTHON_MULTI_EXCEPT_KIND
-from implementation.references.protocols import PythonContainerValuesContract
-from implementation.protocols import PythonExceptionBroadnessContract, PythonExceptionMultiplicityContract
 from implementation.types import JsonObject
 
 

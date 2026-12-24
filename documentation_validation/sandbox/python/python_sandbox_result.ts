@@ -3,6 +3,8 @@ import type {
 	DocumentationPythonProcessResult,
 	DocumentationPythonSandboxResponse,
 } from "documentation_validation/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
+import { SYNTAX_ERROR_PREFIX } from "src/io/constants";
 
 /** Responsibilities: _Python process outcome_, _sandbox response decoding_. **/
 export class PythonSandboxResult {
@@ -39,10 +41,14 @@ export class PythonSandboxResult {
 
 	/** Responsibilities: _sandbox JSON decoding_. **/
 	private parse_response(): DocumentationPythonSandboxResponse {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
-			return JSON.parse(this._process_result.stdout.trim());
-		} catch {
-			return { stdout: "Python sandbox returned an invalid result.", exit_code: 1, error: "" };
+			return json_adapter.decode(this._process_result.stdout.trim());
+		} catch (error) {
+			if (String(error).startsWith(SYNTAX_ERROR_PREFIX)) {
+				return { stdout: "Python sandbox returned an invalid result.", exit_code: 1, error: "" };
+			}
+			throw error;
 		}
 	}
 

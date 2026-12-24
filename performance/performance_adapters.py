@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import statistics
 
+from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO as PerformancePathIdentityAdapter
 from performance.protocols import (
     PerformanceAdaptersContract,
     PerformancePathIdentityAdapterProtocol,
@@ -12,7 +13,6 @@ from performance.protocols import (
     PerformanceSnapshotRegexAdapterProtocol,
     PerformanceStatisticsAdapterProtocol,
 )
-from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO as PerformancePathIdentityAdapter
 from performance.types import PerformanceRegexMatchResult
 
 
@@ -46,8 +46,8 @@ class PerformanceAdapters(
         """Responsibilities: _snapshot line matching_."""
         match = re.match(pattern, text)
         if match is None:
-            return PerformanceRegexMatchResult(False, [])
-        return PerformanceRegexMatchResult(True, list(match.groups(default="")))
+            return PerformanceRegexMatchResult(matched=False, groups=[])
+        return PerformanceRegexMatchResult(matched=True, groups=list(match.groups(default="")))
 
     def mean(self, values: list[float]) -> float:
         """Responsibilities: _arithmetic mean calculation_."""

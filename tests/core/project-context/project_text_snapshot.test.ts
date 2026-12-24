@@ -5,6 +5,7 @@ import "src/core/project-context/lint_project_context_creator";
 
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
@@ -36,6 +37,7 @@ describe("project text snapshots", () => {
 		const bridge = new PythonAstBridge({
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: adapters.node_path_adapter,
 			crypto_adapter: adapters.node_crypto_adapter,
 			unique_token_adapter: adapters.unique_token_adapter,
@@ -43,6 +45,7 @@ describe("project text snapshots", () => {
 		let source_text = "";
 		try {
 			const context_factory = new LintProjectContextCreator({
+				node_runtime_adapter: new NodeRuntimeAdapter(),
 				project_context_adapters: adapters,
 				type_node_adapter: adapters.typescript_ast_adapters.module_analysis.type_nodes,
 				python_ast_parser: new PythonAstData(bridge.options(new LintStageTimer())),
@@ -97,6 +100,7 @@ describe("project text snapshots", () => {
 		const bridge = new PythonAstBridge({
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: adapters.node_path_adapter,
 			crypto_adapter: adapters.node_crypto_adapter,
 			unique_token_adapter: adapters.unique_token_adapter,

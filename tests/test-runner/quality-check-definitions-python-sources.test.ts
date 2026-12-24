@@ -18,7 +18,7 @@ describe("coding lint quality checks", () => {
 			new NodePlatformAdapter(),
 		);
 		const python_files = definitions
-			.python_checks()
+			.all_checks()
 			.flatMap((check) => check.args.filter((argument) => argument.startsWith(`${PROJECT_ROOT}/`)))
 			.filter((argument) => argument.endsWith(".py"));
 
@@ -44,7 +44,7 @@ describe("coding lint quality checks", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const checks = definitions.python_checks();
+		const checks = definitions.all_checks();
 		const mypy = checks.find((check) => check.label === "Python type checking");
 		let command = "";
 		let python_files: string[] = [];
@@ -79,7 +79,7 @@ describe("coding lint quality checks", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const checks = definitions.python_checks();
+		const checks = definitions.all_checks();
 		const mypy = checks.find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
 		expect({
@@ -108,7 +108,7 @@ describe("coding lint quality checks", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const mypy = definitions.python_checks().find((check) => check.label === "Python type checking");
+		const mypy = definitions.all_checks().find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
 		expect({
 			supports_review_options: mypy.supports_review_options,
@@ -123,7 +123,7 @@ describe("coding lint quality checks", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const checks = definitions.python_checks();
+		const checks = definitions.all_checks();
 		const ruff_checks = checks.filter((check) => check.label === "Ruff Python linting");
 		const ruff_arguments = ruff_checks.flatMap((check) => check.args);
 		const ignored_rule_index = ruff_arguments.indexOf("--ignore");

@@ -5,6 +5,7 @@ import type {
 	CallableUsageFile,
 	MethodFileIndexSnapshot,
 } from "src/contracts/types/callable_usage_types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { SourceReference } from "src/source_types";
 
 /** Responsibilities: _method candidate files_, _candidate cache_. **/
@@ -57,9 +58,10 @@ export class MethodFileIndex implements MethodFileIndexContract {
 
 	/** Responsibilities: _protocol method file lookup_. **/
 	public candidates(snapshot: MethodFileIndexSnapshot): CallableMethodFiles {
+		const json_adapter = new NodeRuntimeAdapter();
 		const names = [...snapshot.protocol_names];
 		names.sort();
-		const key = JSON.stringify(names);
+		const key = json_adapter.encode(names);
 		const cached = this._by_owner_set.get(key);
 		if (cached !== undefined) {
 			return cached;

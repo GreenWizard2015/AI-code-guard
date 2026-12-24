@@ -54,7 +54,7 @@ export class ObjectLiteralReturns implements ObjectLiteralReturnsContract {
 	private aliases_by_target(aliases: readonly ts.TypeAliasDeclaration[]): Map<string, ts.TypeAliasDeclaration[]> {
 		const grouped = new Map<string, ts.TypeAliasDeclaration[]>();
 		for (const alias of aliases) {
-			this._typescript_adapters.syntax.type_reference_node(alias.type).visit(
+			this._typescript_adapters.type_syntax.type_reference_node(alias.type).visit(
 				(reference) => {
 					const target = this.type_name(reference.typeName);
 					const target_aliases = grouped.get(target);

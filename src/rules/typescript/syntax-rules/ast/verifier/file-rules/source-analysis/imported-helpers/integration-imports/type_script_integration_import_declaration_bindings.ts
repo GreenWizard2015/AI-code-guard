@@ -1,8 +1,8 @@
+import type { TypeScriptModuleSpecifierCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/protocols";
 import type {
 	IntegrationImportClauseRequest,
 	IntegrationNamedBindingsRequest,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
-import type { TypeScriptModuleSpecifierCollectorContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/protocols";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
@@ -37,16 +37,17 @@ export class TypeScriptIntegrationImportDeclarationBindings {
 			(namespace_import) => {
 				this._names.set(namespace_import.name.text, specifier);
 			},
-			() => this._typescript.module_import.named_imports(bindings).visit(
-				(named_imports) => {
-					for (const element of named_imports.elements) {
-						if (!element.isTypeOnly) {
-							this._names.set(element.name.text, specifier);
+			() =>
+				this._typescript.module_import.named_imports(bindings).visit(
+					(named_imports) => {
+						for (const element of named_imports.elements) {
+							if (!element.isTypeOnly) {
+								this._names.set(element.name.text, specifier);
+							}
 						}
-					}
-				},
-				() => undefined,
-			),
+					},
+					() => undefined,
+				),
 		);
 	}
 
@@ -94,5 +95,4 @@ export class TypeScriptIntegrationImportDeclarationBindings {
 			() => undefined,
 		);
 	}
-
 }

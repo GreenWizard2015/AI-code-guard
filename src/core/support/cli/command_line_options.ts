@@ -1,4 +1,5 @@
 import { INVALID_AGENT_BATCH_SIZE_MESSAGE, MINIMUM_AGENT_BATCH_SIZE } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { CliOptionsParseResult } from "src/core/support/cli/cli_options_parse_result";
 import { CliScopeOptionValidation } from "src/core/support/cli/cli_scope_option_validation";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
@@ -11,8 +12,9 @@ export class CommandLineOptions implements CommandLineOptionsContract {
 
 	/** Responsibilities: _default CLI option values_. **/
 	private default_options(): CliOptions {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		return {
-			project: { ignored_directories: [], entry_files: [], root: process.cwd() },
+			project: { ignored_directories: [], entry_files: [], root: node_process_adapter.working_directory() },
 			review: { skip_review: true, force_review: false, review_agent: "none", review_stages: [] },
 			task: {
 				batch_size: 10,

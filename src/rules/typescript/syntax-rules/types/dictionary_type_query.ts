@@ -42,10 +42,10 @@ export class DictionaryTypeQuery {
 
 	/** Responsibilities: _nested type structure_. **/
 	private nested_type_contains(type_node: ts.TypeNode): boolean {
-		const composite = this._typescript.syntax.union_type_node(type_node).visit(
+		const composite = this._typescript.type_syntax.union_type_node(type_node).visit(
 			(union) => this.composite_members(union.types),
 			() =>
-				this._typescript.syntax.intersection_type_node(type_node).visit(
+				this._typescript.type_syntax.intersection_type_node(type_node).visit(
 					(intersection) => this.composite_members(intersection.types),
 					() => false,
 				),
@@ -56,7 +56,7 @@ export class DictionaryTypeQuery {
 		return this._typescript.declaration_structure.type_operator_node(type_node).visit(
 			(operator) => this.contains(operator.type),
 			() =>
-				this._typescript.syntax.parenthesized_type_node(type_node).visit(
+				this._typescript.type_syntax.parenthesized_type_node(type_node).visit(
 					(parenthesized) => this.contains(parenthesized.type),
 					() => false,
 				),
@@ -71,7 +71,7 @@ export class DictionaryTypeQuery {
 
 	/** Responsibilities: _dictionary type literal classification_. **/
 	public dictionary_literal(type_node: ts.TypeNode): boolean {
-		return this._typescript.syntax.type_literal_node(type_node).visit(
+		return this._typescript.type_syntax.type_literal_node(type_node).visit(
 			(type_literal) =>
 				type_literal.members.some((member) =>
 					this._typescript.callable_declaration.method_signature(member).visit(
@@ -93,7 +93,7 @@ export class DictionaryTypeQuery {
 			return true;
 		}
 		if (
-			this._typescript.syntax.type_reference_node(candidate).visit(
+			this._typescript.type_syntax.type_reference_node(candidate).visit(
 				(reference) => this.type_reference(reference),
 				() => false,
 			)
@@ -101,7 +101,7 @@ export class DictionaryTypeQuery {
 			return true;
 		}
 		if (
-			this._typescript.syntax.array_type_node(candidate).visit(
+			this._typescript.type_syntax.array_type_node(candidate).visit(
 				(array) => this.contains(array.elementType),
 				() => false,
 			)

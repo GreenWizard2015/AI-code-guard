@@ -193,8 +193,16 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 
 	/** Responsibilities: _task batch replacement initialization_. **/
 	public constructor(options: TaskBatchReplacementDependencies) {
-		const { documents, workspace_root, rules_root, file_io, path_adapter, crypto_adapter, unique_token_adapter } =
-			options;
+		const {
+			documents,
+			workspace_root,
+			rules_root,
+			file_io,
+			path_adapter,
+			crypto_adapter,
+			unique_token_adapter,
+			node_runtime_adapter,
+		} = options;
 		this._documents = documents;
 		this._workspace_root = workspace_root;
 		this._rules_root = rules_root;
@@ -211,6 +219,7 @@ export class TaskBatchReplacement implements TaskBatchReplacementContract {
 			path_adapter,
 			crypto_adapter,
 			unique_token_adapter,
+			node_runtime_adapter,
 		});
 	}
 

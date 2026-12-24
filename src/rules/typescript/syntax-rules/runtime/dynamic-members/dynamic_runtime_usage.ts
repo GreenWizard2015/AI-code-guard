@@ -34,13 +34,16 @@ export class DynamicRuntimeUsage implements DynamicRuntimeUsageContract, ASTSour
 
 	/** Responsibilities: _Unicode sequence translation_. **/
 	private decode_escapes(escaped_text: string): string {
-		return escaped_text.replace(/\\u(?:([0-9a-f]{4})|\{([0-9a-f]+)\})/giu, (escaped_sequence, fixed_hex, braced_hex) => {
-			const code_point = Number.parseInt(fixed_hex ?? braced_hex ?? "", 16);
-			if (code_point > 0x7f) {
-				return escaped_sequence;
-			}
-			return String.fromCharCode(code_point);
-		});
+		return escaped_text.replace(
+			/\\u(?:([0-9a-f]{4})|\{([0-9a-f]+)\})/giu,
+			(escaped_sequence, fixed_hex, braced_hex) => {
+				const code_point = Number.parseInt(fixed_hex ?? braced_hex ?? "", 16);
+				if (code_point > 0x7f) {
+					return escaped_sequence;
+				}
+				return String.fromCharCode(code_point);
+			},
+		);
 	}
 
 	/** Responsibilities: _string key binding names_. **/

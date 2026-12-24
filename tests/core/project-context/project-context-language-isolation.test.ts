@@ -2,6 +2,7 @@ import { ProjectContextAdapterAssembly } from "tests/core/project_context_adapte
 
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { UnusedCode } from "src/core/project-source/unused_code";
@@ -34,6 +35,7 @@ describe("coding lint project context language isolation", () => {
 		const file_io = new InMemoryFileIO();
 		const project_context_adapters = project_context_adapters_1;
 		const context_factory = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			project_context_adapters,
 			type_node_adapter: project_context_adapters.typescript_ast_adapters.module_analysis.type_nodes,
 			python_ast_parser: test_fixture.python_ast_data(),

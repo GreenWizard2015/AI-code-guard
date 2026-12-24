@@ -75,8 +75,8 @@ export const ARCHITECTURE_RULE_DATA = {
 		scope_category: "file",
 	},
 	"module-api-adapter-protocol": {
-		message: "calls imported from module {module} must go through one shared *AdapterProtocol implementation",
-		hint: "Create one adapter for this imported module and inject it in every source file listed for that module in the lint report. Keep direct module/API calls inside that adapter. Do not: create separate adapters for each call site.",
+		message: "calls or references to API {module} must go through one shared *AdapterProtocol implementation",
+		hint: "Create one adapter for this imported module or ambient API and inject it in every source file listed for that API in the lint report. Keep direct module/API access inside that adapter. Do not: create separate adapters for each call site.",
 		scope_category: "project",
 	},
 	"proxy-lambda": {

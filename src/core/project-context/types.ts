@@ -5,6 +5,7 @@ import type { PythonSourceAstBatch } from "src/core/python-ast/types";
 import type { IOContract } from "src/io/protocols";
 import type { LintReportMode, LintReportOptions } from "src/lint_execution_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type {
 	DirectoryFileSet,
@@ -56,6 +57,7 @@ export type SourceRecordCreationOptions = {
 
 /** Responsibilities: _project context dependencies_. **/
 export type LintProjectContextCreatorOptions = {
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	python_ast_parser: PythonAstDataContract;
 	analysis_identity: ProjectAnalysisIdentityContract;
 	project_context_adapters: ProjectContextAdapters;

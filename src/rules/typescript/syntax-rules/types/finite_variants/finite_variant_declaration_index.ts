@@ -43,18 +43,14 @@ export class FiniteVariantDeclarationIndex {
 	): void {
 		this._string_union_index.append(declaration.type, declaration.name.text, source_index);
 		this._discriminated_unions.append_literals(declaration);
-		this._typescript.syntax.union_type_node(declaration.type).visit(
+		this._typescript.type_syntax.union_type_node(declaration.type).visit(
 			() => unions.push(declaration),
 			() => undefined,
 		);
 	}
 
 	/** Responsibilities: _source declaration members_. **/
-	private append_declaration(
-		node: ts.Node,
-		index: FiniteVariantSourceIndex,
-		unions: ts.TypeAliasDeclaration[],
-	): void {
+	private append_declaration(node: ts.Node, index: FiniteVariantSourceIndex, unions: ts.TypeAliasDeclaration[]): void {
 		this._typescript.declaration_structure.enum_declaration(node).visit(
 			(declaration) => this.append_enum(declaration, index),
 			() =>

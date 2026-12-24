@@ -30,6 +30,7 @@ describe("review agent process lifecycle", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const completion = process.run_async({
 			command: "review-agent",
@@ -115,6 +116,7 @@ describe("review agent process lifecycle", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const completion = process.run_async({
 			command: "review-agent",
@@ -144,6 +146,7 @@ describe("review agent process lifecycle", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const completion = process.run_async({
 			command: "review-agent",
@@ -173,6 +176,7 @@ describe("review agent process lifecycle", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const completion = process.run_async({
 			command: "review-agent",

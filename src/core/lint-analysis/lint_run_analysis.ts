@@ -8,16 +8,9 @@ import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
-import type {
-	LintAnalysisStage,
-	LintRunResult,
-	LintRunState,
-} from "src/project_analysis_types";
+import type { LintAnalysisStage, LintRunResult, LintRunState } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
-import type {
-	LintRunAnalysisContract,
-	ProjectAnalysisIdentityContract,
-} from "src/runtime_protocols";
+import type { LintRunAnalysisContract, ProjectAnalysisIdentityContract } from "src/runtime_protocols";
 import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { ProjectSourceIOContract } from "src/source_protocols";
 import type { PythonImportFileIndexContract } from "src/source_protocols";
@@ -100,9 +93,7 @@ export class LintRunAnalysis implements LintRunAnalysisContract {
 		timer: LintStageTimerContract,
 		context_identity: string,
 	): ViolationContract[] {
-		const file_violations = timer.measure("file-analysis", () =>
-			this.collect_file(state, timer, context_identity),
-		);
+		const file_violations = timer.measure("file-analysis", () => this.collect_file(state, timer, context_identity));
 		const directory_violations = this._project_analysis.collect_directory(state, timer);
 		return [
 			...this._project_analysis.without_duplicates(file_violations, directory_violations, state.repo_root),

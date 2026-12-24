@@ -1,8 +1,8 @@
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
@@ -34,7 +34,11 @@ class Cache:
 
         documented_source = 'class Empty:\n    """Documentation only."""\n'
         documented_module = ast.parse(documented_source)
-        documented_tree = python_ast_tree(documented_source, documented_module, PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        documented_tree = python_ast_tree(
+            documented_source,
+            documented_module,
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         documented_nodes = documented_tree.class_nodes()
         documented_metrics = documented_nodes[0]
 

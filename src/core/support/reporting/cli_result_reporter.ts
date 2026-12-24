@@ -1,5 +1,6 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
 import type { CliLintReportRequest } from "src/core/cli_types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	FILTERED_ONLY_LABEL,
 	FILTER_CHECK_SKIPPED_KIND,
@@ -99,27 +100,29 @@ export class CliResultReporter {
 
 	/** Responsibilities: _lint diagnostic output_. **/
 	public report_lint(request: CliLintReportRequest): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		const output = this.format_task_report(request, this.task_options(request.options));
 		if (request.report.violations.length > 0) {
-			console.warn(output);
+			console_adapter.warn(output);
 			return;
 		}
-		console.log(output);
+		console_adapter.log(output);
 	}
 
 	/** Responsibilities: _diagnostic difference output_. **/
 	public report_filter_check(filter_check: FilterCheckStateValue): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		if (filter_check.kind === FILTER_CHECK_SKIPPED_KIND) {
 			return;
 		}
 		const output = this.filter_difference_output(filter_check);
 		if (output.error) {
-			console.error(output.summary);
+			console_adapter.error(output.summary);
 		} else {
-			console.log(output.summary);
+			console_adapter.log(output.summary);
 		}
 		for (const detail of output.details) {
-			console.error(detail);
+			console_adapter.error(detail);
 		}
 	}
 

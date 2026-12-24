@@ -19,13 +19,15 @@ export class TypeScriptIntegrationBindingPatternIndexer {
 			(identifier) => {
 				this._names.set(identifier.text, request.specifier);
 			},
-			() => this._typescript.declaration_structure.object_binding_pattern(request.name).visit(
-				(pattern) => this.append_pattern(pattern, request.specifier),
-				() => this._typescript.declaration_structure.array_binding_pattern(request.name).visit(
+			() =>
+				this._typescript.declaration_structure.object_binding_pattern(request.name).visit(
 					(pattern) => this.append_pattern(pattern, request.specifier),
-					() => undefined,
+					() =>
+						this._typescript.declaration_structure.array_binding_pattern(request.name).visit(
+							(pattern) => this.append_pattern(pattern, request.specifier),
+							() => undefined,
+						),
 				),
-			),
 		);
 	}
 
@@ -38,5 +40,4 @@ export class TypeScriptIntegrationBindingPatternIndexer {
 			);
 		}
 	}
-
 }

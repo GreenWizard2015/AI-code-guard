@@ -1,4 +1,6 @@
 import { REVIEW_FINDING_TARGET } from "src/constants";
+import { MathAdapter } from "src/core/math_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { MarkdownTemplate } from "src/core/support/task/markdown_template";
 import {
 	AGENT_DOCUMENT_DIRECTORY,
@@ -91,14 +93,16 @@ export class AgentHookApplication {
 
 	/** Responsibilities: _review progress text_. **/
 	private progress_text(request: HookReviewProgressContext): string {
+		const math_adapter = new MathAdapter();
 		const found = this._finding_verifier.paths(request.cwd, request.review_prefix, request.review_start_ms).length;
-		const remaining = Math.max(0, REVIEW_FINDING_TARGET - found);
+		const remaining = math_adapter.max(0, REVIEW_FINDING_TARGET - found);
 		const template = this.progress_template(this._installation_root);
 		return template.render("{N}", String(remaining));
 	}
 
 	/** Responsibilities: _allowed hook response_. **/
 	private allowed_response(review: HookReviewWriteContext): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const write_event = review.hook_event_name === HOOK_POST_TOOL_USE;
 		const review_write = review.tool_name === WRITE_TOOL_NAME;
 		if (!write_event || !review_write) {
@@ -110,7 +114,7 @@ export class AgentHookApplication {
 		if (write_feedback.length > 0) {
 			additional_context = `${progress}\n\n${write_feedback}`;
 		}
-		return JSON.stringify({
+		return json_adapter.encode({
 			hookSpecificOutput: {
 				hookEventName: review.hook_event_name,
 				additionalContext: additional_context,
@@ -120,8 +124,9 @@ export class AgentHookApplication {
 
 	/** Responsibilities: _denied hook response_. **/
 	private denied_response(hook_event_name: string, decision: HookDecision): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (hook_event_name === HOOK_PRE_TOOL_USE) {
-			return JSON.stringify({
+			return json_adapter.encode({
 				hookSpecificOutput: {
 					hookEventName: hook_event_name,
 					permissionDecision: "deny",
@@ -130,9 +135,9 @@ export class AgentHookApplication {
 			});
 		}
 		if (hook_event_name === HOOK_STOP) {
-			return JSON.stringify({ decision: "block", reason: decision.reason });
+			return json_adapter.encode({ decision: "block", reason: decision.reason });
 		}
-		return JSON.stringify({ continue: false, stopReason: decision.reason });
+		return json_adapter.encode({ continue: false, stopReason: decision.reason });
 	}
 
 	/** Responsibilities: _review hook event decision_. **/

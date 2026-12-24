@@ -13,3 +13,10 @@ export type IgnoredSourceCliOutcome = {
 	ignored_source_reported: boolean;
 	report_written: boolean;
 };
+
+export type ReviewFailureWorkerObservation = {
+	worker_captured: boolean;
+	run_error_message: string;
+	registry_entry_released: boolean;
+	worker_exited: boolean;
+};

@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.protocols import PythonAstNodeIndexContract
-from implementation.ast.protocols import PythonAstSourceAdapterProtocol
+from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
 from implementation.references.constants import UNBOUNDED_TYPE_NAMES
 from implementation.references.protocols import PythonScopedTypeAliasesContract
 from implementation.types import JsonObject

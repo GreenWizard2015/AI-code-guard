@@ -1,6 +1,7 @@
 import type { SharedParameterTypeSource, SharedParameterTypeSourcesContract } from "src/analysis/metrics/types";
 import { TYPESCRIPT_LANGUAGE } from "src/constants";
 import type { SharedParameterTypeSourceIndexContract } from "src/contracts/protocols/lint_runtime_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { SourceFileMapResolverCacheContract } from "src/core/project-source/types";
 import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { PythonCompositionImports } from "src/linting/composition_analysis/python_composition_imports";
@@ -38,13 +39,14 @@ export class SharedParameterTypeSources
 
 	/** Responsibilities: _local type source indexing_. **/
 	private append_declarations(records: readonly LintSourceRecordData[]): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		for (const source of records) {
 			const normalized_ast = source.normalized_ast;
 			const classes = normalized_ast.source.classes;
 			const declarations = normalized_ast.references.type_declarations;
 			const names = [...classes.map((item) => item.identity.name), ...declarations.map((item) => item.name)];
 			for (const name of names) {
-				this.append([name, JSON.stringify([source.relative_path, name])], {
+				this.append([name, json_adapter.encode([source.relative_path, name])], {
 					file: source.absolute_path,
 					name,
 				});

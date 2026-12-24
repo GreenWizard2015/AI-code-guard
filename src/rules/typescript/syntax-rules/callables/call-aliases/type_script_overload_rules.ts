@@ -132,7 +132,7 @@ export class TypeScriptOverloadRules implements TypeScriptOverloadRulesContract 
 		return this._typescript.declaration_structure.interface_declaration(parent).visit(
 			(declaration) => this.multiple_signatures(declaration),
 			() =>
-				this._typescript.syntax.type_literal_node(parent).visit(
+				this._typescript.type_syntax.type_literal_node(parent).visit(
 					(literal) => this.multiple_signatures(literal),
 					() => false,
 				),

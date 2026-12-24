@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { CliApplication } from "src/core/cli_application";
+import type { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_WORKER_REGISTRIES } from "src/core/python-ast/constants";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
@@ -25,6 +26,7 @@ export class CliWorkerLifecycleScenario {
 	private readonly _worker_key: string;
 	private readonly _registry: PythonAstWorkerRegistry;
 	private readonly _workers: PythonAstWorkerContract[];
+	private readonly _node_runtime_adapter: NodeRuntimeAdapter;
 
 	/** Responsibilities: _environment scope restoration_. **/
 	private restore_scope(): void {
@@ -43,7 +45,7 @@ export class CliWorkerLifecycleScenario {
 
 	/** Responsibilities: _worker lease count_. **/
 	private lease_count(): number {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(this._node_runtime_adapter);
 		if (worker_registry === undefined) {
 			return 0;
 		}
@@ -118,8 +120,10 @@ export class CliWorkerLifecycleScenario {
 		path_adapter: NodePathAdapterProtocol;
 		crypto_adapter: NodeCryptoAdapterProtocol;
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+		node_runtime_adapter: NodeRuntimeAdapter;
 	}) {
-		const { process_launcher, path_adapter, crypto_adapter, unique_token_adapter } = dependencies;
+		const { process_launcher, path_adapter, crypto_adapter, unique_token_adapter, node_runtime_adapter } = dependencies;
+		this._node_runtime_adapter = node_runtime_adapter;
 		this._previous_environment = new Map<string, string>();
 		this._workers = [];
 		const previous_scope = process.env[this._scope_variable];
@@ -130,17 +134,18 @@ export class CliWorkerLifecycleScenario {
 		const bridge = new PythonAstBridge({
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 			path_adapter,
 			crypto_adapter,
 			unique_token_adapter,
 		});
 		this._worker_key = JSON.stringify([bridge.worker_arguments(), bridge.worker_options()]);
-		this._registry = new PythonAstWorkerRegistry(process, process_launcher, unique_token_adapter);
+		this._registry = new PythonAstWorkerRegistry(node_runtime_adapter, process_launcher, unique_token_adapter);
 	}
 
 	/** Responsibilities: _worker registry absence_. **/
 	public registry_entry_released(): boolean {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(this._node_runtime_adapter);
 		if (worker_registry === undefined) {
 			return true;
 		}
@@ -149,7 +154,7 @@ export class CliWorkerLifecycleScenario {
 
 	/** Responsibilities: _process exit tracking_. **/
 	public capture_worker(): boolean {
-		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(process);
+		const worker_registry = PYTHON_AST_WORKER_REGISTRIES.get(this._node_runtime_adapter);
 		if (worker_registry === undefined) {
 			return false;
 		}

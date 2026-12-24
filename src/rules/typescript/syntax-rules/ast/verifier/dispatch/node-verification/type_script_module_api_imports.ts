@@ -1,6 +1,7 @@
 import type { ModuleBindingAdapterProtocol } from "src/project_protocols";
+import type { TypeScriptAmbientApiBindingsAdapterProtocol } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_ambient_api_binding_protocols";
+import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_ambient_api_binding_protocols";
 import { TypeScriptModuleApiAliasPropagation } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_module_api_alias_propagation";
-import type { ModuleApiImportsState } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type { TypeScriptAstExpressionLiteralAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
@@ -12,6 +13,7 @@ export class TypeScriptModuleApiImports {
 	private readonly _state: ModuleApiImportsState;
 	private readonly _source_file: ts.SourceFile;
 	private readonly _alias_propagation: TypeScriptModuleApiAliasPropagation;
+	private readonly _ambient_api_bindings: TypeScriptAmbientApiBindingsAdapterProtocol;
 
 	/** Responsibilities: _imported function classification_. **/
 	private imported_function(element: ts.ImportSpecifier, imported_name: string): boolean {
@@ -107,10 +109,15 @@ export class TypeScriptModuleApiImports {
 	}
 
 	/** Responsibilities: _module import builder dependencies_. **/
-	public constructor(adapters: TypeScriptAstAdapterDependencies, source_file: ts.SourceFile) {
+	public constructor(
+		adapters: TypeScriptAstAdapterDependencies,
+		source_file: ts.SourceFile,
+		ambient_api_bindings: TypeScriptAmbientApiBindingsAdapterProtocol,
+	) {
 		this._module_bindings = adapters.module_analysis.module_bindings;
 		this._literals = adapters.expressions.literals;
 		this._source_file = source_file;
+		this._ambient_api_bindings = ambient_api_bindings;
 		this._state = {
 			namespaces: new Set(),
 			functions: new Set(),
@@ -132,6 +139,7 @@ export class TypeScriptModuleApiImports {
 		for (const [binding, module_name] of this._state.direct_imports) {
 			this._state.module_names.set(binding, module_name);
 		}
+		this._ambient_api_bindings.append_to(this._source_file, this._state);
 		this._alias_propagation.propagate();
 		return this._state;
 	}

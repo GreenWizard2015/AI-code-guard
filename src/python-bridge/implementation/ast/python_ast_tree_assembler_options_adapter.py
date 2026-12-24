@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 from implementation.ast.adapter_protocols import (
+    PythonAstAdapterSetContract,
     PythonAstTreeAssemblerOptionsAdapterProtocol,
+    PythonTimeAdapterProtocol,
 )
-from implementation.ast.adapter_protocols import PythonAstAdapterSetContract
 from implementation.ast.protocols import (
     PythonAstCoreDependenciesContract,
     PythonAstNodeFactoryAdapterProtocol,
     PythonAstSourceAdapterProtocol,
     PythonAstTraversalAdapterProtocol,
-    PythonCallableStatementsContract,
     PythonAstTreeDependenciesContract,
+    PythonCallableStatementsContract,
 )
-from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
 from implementation.references.protocols import PythonScopedTypeAliasesContract
 
 

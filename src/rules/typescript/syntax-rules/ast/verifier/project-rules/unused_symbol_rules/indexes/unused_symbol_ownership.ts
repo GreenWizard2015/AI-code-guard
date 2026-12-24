@@ -4,6 +4,7 @@ import type {
 	UnusedSymbolPropertyOwnershipContract,
 } from "src/contracts/protocols/global_analysis_protocols";
 import type { UnusedSymbolReceiverContract } from "src/contracts/protocols/lint_runtime_protocols";
+import { MathAdapter } from "src/core/math_adapter";
 import type {
 	UnusedFieldOwner,
 	UnusedParameterInterval,
@@ -67,6 +68,7 @@ export class UnusedSymbolOwnership
 
 	/** Responsibilities: _parameter interval coalescing_. **/
 	private merge_parameter_intervals(): void {
+		const math_adapter = new MathAdapter();
 		for (const [name, intervals] of this._building_parameter_intervals) {
 			intervals.sort((first, second) => first.start - second.start || first.end - second.end);
 			const merged: UnusedParameterInterval[] = [];
@@ -77,7 +79,7 @@ export class UnusedSymbolOwnership
 					continue;
 				}
 				merged.pop();
-				merged.push({ start: previous.start, end: Math.max(previous.end, interval.end) });
+				merged.push({ start: previous.start, end: math_adapter.max(previous.end, interval.end) });
 			}
 			this._building_parameter_intervals.set(name, merged);
 		}
@@ -112,10 +114,11 @@ export class UnusedSymbolOwnership
 		low: number,
 		high: number,
 	): boolean {
+		const math_adapter = new MathAdapter();
 		if (low > high) {
 			return false;
 		}
-		const middle = Math.floor((low + high) / 2);
+		const middle = math_adapter.floor((low + high) / 2);
 		const interval = intervals[middle];
 		if (interval === undefined) {
 			return false;

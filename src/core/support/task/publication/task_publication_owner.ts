@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
@@ -55,8 +56,9 @@ export class TaskPublicationOwner implements TaskPublicationOwnerContract {
 
 	/** Responsibilities: _publication owner liveness_. **/
 	public live(): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		try {
-			process.kill(this._pid, 0);
+			node_process_adapter.kill(this._pid, 0);
 			return this.identity_matches_process();
 		} catch (error) {
 			const message = String(error);

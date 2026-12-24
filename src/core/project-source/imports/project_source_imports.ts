@@ -18,6 +18,7 @@ import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptModuleResolutionContract } from "src/type_script_module_protocols";
 import type { NormalizedAstFile } from "src/types";
 
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TypeScriptModuleExportsContext } from "src/focused/module-resolution/exports/type_script_module_exports_context";
 import { TypeScriptProjectResolutionCache } from "src/focused/type_module_resolution/type_script_project_resolution_cache";
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
@@ -118,6 +119,7 @@ export class ProjectSourceImports implements ProjectSourceImportsContract {
 		const python_ast_bridge = new PythonAstBridge({
 			process_launcher,
 			reporting_root: this._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: this._path_adapter,
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,

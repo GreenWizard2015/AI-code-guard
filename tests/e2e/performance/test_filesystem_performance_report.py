@@ -76,9 +76,7 @@ class FilesystemPerformanceReportTest(unittest.TestCase):
             )
             snapshot_io = PathPerformanceSnapshotIO()
             adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-            report_source = PerformanceReport(
-                [str(snapshot_path)], snapshot_io, adapters
-            )
+            report_source = PerformanceReport([str(snapshot_path)], snapshot_io, adapters)
             report = report_source.markdown()
 
         self.assertIn("| startup | — | 8.0 sec +- 0.0 |", report)

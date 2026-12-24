@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ast
-from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 
+from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.rules.constants import (
     PYTHON_TYPE_CAST_KIND,
     PYTHON_TYPING_EXTENSIONS_MODULE,

@@ -5,7 +5,6 @@ import unittest
 
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.type_declarations.annotation_names import AnnotationNames
 from implementation.references.calls.call_returns import CallReturns
 from implementation.references.calls.python_call_assignment import PythonCallAssignment
@@ -38,10 +37,7 @@ class PythonReferenceCallOwnershipTest(unittest.TestCase):
         self.assertEqual(
             {
                 "binding_count": len(bindings),
-                "annotations_by_target": {
-                    binding.target_name(): binding.annotation_name()
-                    for binding in bindings
-                },
+                "annotations_by_target": {binding.target_name(): binding.annotation_name() for binding in bindings},
             },
             {
                 "binding_count": 3,
@@ -92,7 +88,12 @@ class PythonReferenceCallOwnershipTest(unittest.TestCase):
         )
         return_collector = scenario.return_state
         return_collector.collect_call_returns(scenario.tree, scenario.context)
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -109,7 +110,12 @@ class PythonReferenceCallOwnershipTest(unittest.TestCase):
             "        self.service = First()\n        self.service.execute()\n"
             "        self.service = Second()\n        self.service.execute()\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -126,7 +132,12 @@ class PythonReferenceCallOwnershipTest(unittest.TestCase):
             "    def run(self):\n        def inner(self: Other):\n            self.execute()\n"
             "        inner(Other())\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -151,7 +162,12 @@ class PythonReferenceCallOwnershipTest(unittest.TestCase):
         scenario = reference_support.create_scenario(source)
         return_collector = scenario.return_state
         return_collector.collect_call_returns(scenario.tree, scenario.context)
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         calls = reference_support.method_calls(scenario.tree)
         owners = [scenario.context.attribute_owner(reference_support.call_receiver(call), "") for call in calls]

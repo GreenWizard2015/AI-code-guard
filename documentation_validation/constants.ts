@@ -107,11 +107,6 @@ export const PYTHON_FRAME_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set([
 	"tb_frame",
 	"tb_next",
 ]);
-const PYTHON_FRAME_ATTRIBUTE_NAME_LIST = [...PYTHON_FRAME_ATTRIBUTE_NAMES];
-export const PYTHON_FRAME_ATTRIBUTE_PATTERN = new RegExp(
-	`\\b(?:${PYTHON_FRAME_ATTRIBUTE_NAME_LIST.join("|")})\\b`,
-	"u",
-);
 export const PYTHON_EXAMPLE_SAFE_MODULES: ReadonlySet<string> = new Set([
 	"__future__",
 	"abc",

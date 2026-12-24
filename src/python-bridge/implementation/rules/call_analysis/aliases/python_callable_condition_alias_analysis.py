@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Sequence
 
 from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
 from implementation.rules.call_analysis.aliases.python_name_access import PythonNameAccess
@@ -45,8 +46,17 @@ class PythonCallableConditionAliasAnalysis:
         """Responsibilities: _conditional expression selection_."""
         for field in self._traversal.child_fields(condition):
             if field.field_name in ("test", "guard", "ifs"):
-                return list(field.nodes)
+                return self._expressions_from_field(field.nodes)
         return []
+
+    def _expressions_from_field(self, nodes: Sequence[ast.AST]) -> list[ast.expr]:
+        """Responsibilities: _conditional expression extraction_."""
+        expressions: list[ast.expr] = []
+        for node in nodes:
+            match node:
+                case ast.expr():
+                    expressions.append(node)
+        return expressions
 
     def _reassigned_before(
         self,

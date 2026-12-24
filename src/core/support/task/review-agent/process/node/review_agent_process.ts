@@ -1,5 +1,7 @@
 import type { SpawnSyncReturns } from "node:child_process";
+import type process_api from "node:process";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	REVIEW_AGENT_GROUP_TOKEN_VARIABLE,
 	REVIEW_AGENT_PROCESS_TIMEOUT_MS,
@@ -35,17 +37,18 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 	private readonly _lifecycle: ReviewAgentProcessLifecycleContract;
 	private readonly _spawner: ReviewAgentProcessSpawnerAdapterProtocol;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
-	private readonly _platform: NodeJS.Platform;
+	private readonly _platform: typeof process_api.platform;
 
 	/** Responsibilities: _hook subprocess execution_. **/
 	private spawn_process(request: ReviewAgentHookProcessRequest): SpawnSyncReturns<string> {
+		const json_adapter = new NodeRuntimeAdapter();
 		return this._spawner.spawn_sync(
 			request.command,
 			[request.hook_file, REVIEW_PREFIX_ARGUMENT, request.event.context.review_prefix],
 			{
 				cwd: request.root,
 				encoding: "utf8",
-				input: JSON.stringify(this.hook_payload(request.event)),
+				input: json_adapter.encode(this.hook_payload(request.event)),
 				maxBuffer: 2 * 1024 * 1024,
 				timeout: this._process_timeout_ms,
 			},
@@ -92,6 +95,7 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 
 	/** Responsibilities: _review-agent execution state creation_. **/
 	private create_execution(request: ReviewAgentProcessRequest): ReviewAgentProcessExecution {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const ownership_token = this._unique_token_adapter.unique_token();
 		return {
 			root: request.root,
@@ -100,7 +104,7 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 				cwd: request.root,
 				stdio: ["ignore", "pipe", "pipe"],
 				detached: this._platform !== "win32",
-				env: { ...process.env, [REVIEW_AGENT_GROUP_TOKEN_VARIABLE]: ownership_token },
+				env: { ...node_process_adapter.environment(), [REVIEW_AGENT_GROUP_TOKEN_VARIABLE]: ownership_token },
 			}),
 		};
 	}
@@ -132,6 +136,7 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 			terminator: this._terminator,
 			cleanup: this._identity_reader,
 			registration: this,
+			runtime_adapter: options.runtime_adapter,
 		});
 	}
 
@@ -154,8 +159,9 @@ export class ReviewAgentProcess implements ReviewAgentProcessContract, ReviewAge
 
 	/** Responsibilities: _review-agent command availability_. **/
 	public available(provider_command: string): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const result = this._spawner.spawn_sync(provider_command, ["--version"], {
-			cwd: process.cwd(),
+			cwd: node_process_adapter.working_directory(),
 			encoding: "utf8",
 			input: "",
 			stdio: ["pipe", "ignore", "ignore"],

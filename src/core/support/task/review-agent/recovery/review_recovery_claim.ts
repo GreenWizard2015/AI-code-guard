@@ -1,5 +1,6 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { ReviewRecoveryClaimContract } from "src/core/support/task/review-agent/protocols";
 import { ReviewRecoveryClaimOwner } from "src/core/support/task/review-agent/recovery/review_recovery_claim_owner";
 import type { ReviewRecoveryClaimOwnerContract } from "src/core/support/task/review-agent/types";
@@ -121,10 +122,11 @@ export class ReviewRecoveryClaim implements ReviewRecoveryClaimContract {
 
 	/** Responsibilities: _stale recovery claim removal_. **/
 	public claim(): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (!this.remove_stale_claim()) {
 			return false;
 		}
-		const staging_path = `${this._path}.${process.pid}.${this._token}.initializing`;
+		const staging_path = `${this._path}.${node_process_adapter.id()}.${this._token}.initializing`;
 		return this._owner.publish({
 			staging_path,
 			target_path: this._path,

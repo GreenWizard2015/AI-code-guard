@@ -91,13 +91,6 @@ class PythonLogicalChainAnalysis:
             case _:
                 return False
 
-    def _pure_logical_expression(self) -> bool:
-        """Responsibilities: _logical expression purity classification_."""
-        return all(
-            self._predicate_is_pure(candidate)
-            for candidate in self._node_index.nodes(self._expression)
-        )
-
     def _conditional_execution_exempt(self, parent: ast.AST) -> bool:
         """Responsibilities: _conditional execution exemptions_."""
         match parent:
@@ -105,7 +98,7 @@ class PythonLogicalChainAnalysis:
                 return True
             case _:
                 pass
-        if self._pure_logical_expression():
+        if all(self._predicate_is_pure(candidate) for candidate in self._node_index.nodes(self._expression)):
             return True
         if id(self._expression) in self._assignment_values:
             return False
@@ -120,7 +113,7 @@ class PythonLogicalChainAnalysis:
         parents = self._node_index.parents(self._expression)
         if parents:
             return parents[-1]
-        return self._node_index.ast_module_adapter().empty_node()
+        return self._node_index.ast_module_adapter().empty_module()
 
     def _size_suppressed(self) -> bool:
         """Responsibilities: _logical size exemptions_."""

@@ -6,6 +6,7 @@ from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.rules.coding_issues.assemblies.types import CollectionOwnerLines
 from implementation.types import PythonCallableAstNode
 
+
 class PythonCollectionMutationAnalysis:
     """Responsibilities: _collection mutation detection_, _module owner aggregation_."""
 

@@ -5,9 +5,7 @@ import ast
 from implementation.ast.callables.python_coding_issue_collector import (
     PythonCodingIssueCollector,
 )
-from python_perf_counter_adapter import PythonPerfCounterAdapter
 from implementation.ast.data_models import PythonAstAdapterSet
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.python_name_binding_index import (
@@ -27,6 +25,7 @@ from implementation.rules.python_syntax.python_primary_type_assembly import (
 )
 from implementation.rules.type_rules.python_type_cast_issues import PythonTypeCastIssues
 from python_collector_fixture_factory import PythonCollectorFixtureOptionsFactory
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 
 
 class PythonCollectorFixture:

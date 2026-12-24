@@ -1,4 +1,5 @@
 import type { ProcessSignalContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { REVIEW_AGENT_DIRECTORY } from "src/core/support/task/review-agent/constants";
 import type { ReviewAbandonedAgentCleanupContract } from "src/core/support/task/review-agent/protocols";
 import type { ReviewAgentIdentityContract } from "src/core/support/task/review-agent/types";
@@ -56,6 +57,7 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 
 	/** Responsibilities: _abandoned agent entry termination_. **/
 	private terminate_entry(directory: string, entry: FileEntry): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (!entry.is_file) {
 			return true;
 		}
@@ -63,7 +65,7 @@ export class ReviewAbandonedAgentCleanup implements ReviewAbandonedAgentCleanupC
 		if (!Number.isInteger(pid) || pid <= 0) {
 			return true;
 		}
-		if (pid === process.pid) {
+		if (pid === node_process_adapter.id()) {
 			return true;
 		}
 		return this.terminate_recorded_agent(directory, entry, pid);

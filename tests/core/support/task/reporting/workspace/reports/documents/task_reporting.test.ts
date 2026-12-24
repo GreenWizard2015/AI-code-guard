@@ -2,6 +2,7 @@ import "src/core/project-context/lint_project_context_creator";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import { TaskReportingScenario } from "tests/core/support/task/reporting/workspace/task_reporting_scenario";
@@ -17,6 +18,7 @@ describe("coding-lint task reporting totals", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(scenario.reporting_violations(), {
 			batch_size: 1,
@@ -38,6 +40,7 @@ describe("coding-lint task reporting totals", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(scenario.reporting_violations(), {
 			batch_size: 1,
@@ -77,6 +80,7 @@ describe("coding-lint task reporting totals", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format([], { batch_size: 10, skip_review: true });
 		expect({

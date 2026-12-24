@@ -8,9 +8,9 @@ from implementation.rules.coding_issues.primary_rule_protocols import (
 )
 from implementation.rules.constants import MAX_CALLABLE_BRANCHES
 from implementation.rules.protocols import PythonCodingIssueComponentContextContract, PythonTypeRulesContract
+from implementation.rules.type_rules.protocols import PythonTypeCastIssuesContract
 from implementation.rules.type_rules.type_rules import TypeRules
 from implementation.rules.type_rules.type_rules_options import TypeRulesOptions
-from implementation.rules.type_rules.protocols import PythonTypeCastIssuesContract
 from implementation.types import CallablePythonRuleStage, JsonObject
 
 

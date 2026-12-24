@@ -1,5 +1,6 @@
 import type { ProcessLivenessContract, SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { ReviewAgentIdentity } from "src/core/support/task/review_agent_identity";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -154,6 +155,7 @@ export class TaskPublicationRecoveryClaim {
 
 	/** Responsibilities: _recovery claim owner publication_. **/
 	private write_claim_owner(staging_path: string): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const identity_reader = new ReviewAgentIdentity({
 			pid: 0,
 			start_time: "",
@@ -163,10 +165,10 @@ export class TaskPublicationRecoveryClaim {
 			ownership_token: "",
 			path_adapter: this._path_adapter,
 		});
-		const process_identity = identity_reader.from_process({ value: process.pid }).serialized();
+		const process_identity = identity_reader.from_process({ value: node_process_adapter.id() }).serialized();
 		const [, start_time = "", boot_id = ""] = process_identity.split("\n");
 		const owner_path = this._path_adapter.join(staging_path, "owner");
-		const owner_text = `${process.pid}\n${this._owner_token}\n${start_time}\n${boot_id}\n`;
+		const owner_text = `${node_process_adapter.id()}\n${this._owner_token}\n${start_time}\n${boot_id}\n`;
 		this._file_io.file(owner_path).write_text(owner_text);
 	}
 
@@ -203,8 +205,9 @@ export class TaskPublicationRecoveryClaim {
 
 	/** Responsibilities: _recovery claim initialization_. **/
 	public claim(): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		this.remove_existing_claim();
-		const staging_path = `${this._claim_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.initializing`;
+		const staging_path = `${this._claim_path}.${node_process_adapter.id()}.${this._unique_token_adapter.unique_token()}.initializing`;
 		let created = false;
 		try {
 			this._file_io.create_directory_exclusive(staging_path);

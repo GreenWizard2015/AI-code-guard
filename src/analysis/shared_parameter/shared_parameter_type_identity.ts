@@ -5,6 +5,7 @@ import type {
 } from "src/analysis/metrics/types";
 import type { TypeSyntaxSegment } from "src/analysis/metrics/types";
 import { SHARED_PARAMETER_REFERENCE_KIND } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 /** Responsibilities: _parameter type syntax_, _source-scoped type identity_. **/
 export class SharedParameterTypeIdentity implements SharedParameterTypeIdentityContract {
@@ -32,7 +33,8 @@ export class SharedParameterTypeIdentity implements SharedParameterTypeIdentityC
 		file: string,
 		sources: ReadonlyMap<string, SharedParameterTypeSource>,
 	): SharedParameterTypeSource {
-		const local = sources.get(JSON.stringify([file, type_name]));
+		const json_adapter = new NodeRuntimeAdapter();
+		const local = sources.get(json_adapter.encode([file, type_name]));
 		if (local !== undefined && local.file.length > 0) {
 			return local;
 		}
@@ -81,7 +83,9 @@ export class SharedParameterTypeIdentity implements SharedParameterTypeIdentityC
 		file: string,
 		sources: ReadonlyMap<string, SharedParameterTypeSource>,
 	): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const segments = this._segments.map((segment) => {
+			const json_adapter = new NodeRuntimeAdapter();
 			if (segment.kind !== SHARED_PARAMETER_REFERENCE_KIND) {
 				return segment.value;
 			}
@@ -90,8 +94,8 @@ export class SharedParameterTypeIdentity implements SharedParameterTypeIdentityC
 			if (source.file.length === 0) {
 				return reference;
 			}
-			return JSON.stringify([source.file, source.name]);
+			return json_adapter.encode([source.file, source.name]);
 		});
-		return JSON.stringify([kind, parameter_name, segments.join("")]);
+		return json_adapter.encode([kind, parameter_name, segments.join("")]);
 	}
 }

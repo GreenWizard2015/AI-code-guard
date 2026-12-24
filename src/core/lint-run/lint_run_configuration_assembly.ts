@@ -1,3 +1,4 @@
+import { PATH_ENV_VARIABLE } from "src/core/constants";
 import { TextFileDiscovery } from "src/core/discovery/text_file_discovery";
 import { LintRunAnalysis } from "src/core/lint-analysis/lint_run_analysis";
 import { LintInputFileSelector } from "src/core/lint-run/lint_input_file_selector";
@@ -11,9 +12,11 @@ import type {
 	LintRunAnalysisServices,
 	LintRunCryptoAdapterContract,
 	LintRunInputFileServices,
+	PythonAstWorkerResources,
 } from "src/core/lint-run/types";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { UnusedCode } from "src/core/project-source/unused_code";
+import { PYTHON_AST_WORKER_ARGUMENT } from "src/core/python-ast/constants";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import { NodePlatformAdapter } from "src/node_platform_adapter";
@@ -61,26 +64,40 @@ export class LintRunConfigurationAssembly implements LintRunConfigurationAssembl
 		});
 	}
 
-	/** Responsibilities: _worker lifecycle composition_. **/
-	private worker_lifecycle(services: LintRunAnalysisServices): LintRunWorkerLifecycleContract {
+	/** Responsibilities: _Python AST worker resources_. **/
+	private worker_resources(services: LintRunAnalysisServices): PythonAstWorkerResources {
 		const bridge = new PythonAstBridge({
 			process_launcher: this._options.process_launcher,
 			reporting_root: this._options.reporting_root,
+			node_runtime_adapter: this._options.node_runtime_adapter,
 			path_adapter: this._options.path_adapter,
 			crypto_adapter: services.crypto_adapter,
 			unique_token_adapter: services.crypto_adapter,
 		});
-		const registry = new PythonAstWorkerRegistry(process, this._options.process_launcher, services.crypto_adapter);
+		const registry = new PythonAstWorkerRegistry(
+			this._options.node_runtime_adapter,
+			this._options.process_launcher,
+			services.crypto_adapter,
+		);
+		const worker_arguments = [...bridge.bridge_arguments(), PYTHON_AST_WORKER_ARGUMENT];
+		const worker_options = bridge.worker_options();
+		const cache_enabled = bridge._cache_enabled;
+		return { registry, worker_arguments, worker_options, cache_enabled };
+	}
+
+	/** Responsibilities: _worker lifecycle composition_. **/
+	private worker_lifecycle(services: LintRunAnalysisServices): LintRunWorkerLifecycleContract {
+		const worker_resources = this.worker_resources(services);
 		const worker_lifecycle = new LintRunWorkerLifecycle({
-			registry,
-			worker_arguments: bridge.worker_arguments(),
-			worker_options: bridge.worker_options(),
+			registry: worker_resources.registry,
+			worker_arguments: worker_resources.worker_arguments,
+			worker_options: worker_resources.worker_options,
 			analysis_identity: services.analysis_identity,
 			path_adapter: this._options.path_adapter,
 			crypto_adapter: services.crypto_adapter,
 			unique_token_adapter: services.crypto_adapter,
 			file_io: this._options.file_io,
-			cache_enabled: bridge._cache_enabled,
+			cache_enabled: worker_resources.cache_enabled,
 		});
 		worker_lifecycle.start_session();
 		return worker_lifecycle;
@@ -114,11 +131,15 @@ export class LintRunConfigurationAssembly implements LintRunConfigurationAssembl
 	public assemble(): LintRunConfigurationAssemblyResult {
 		const input_services = this.input_file_services();
 		const crypto_adapter = new NodeCryptoAdapter();
+		const runtime_adapter = this._options.node_runtime_adapter;
+		const process_environment = runtime_adapter.environment();
+		const runtime_search_path = process_environment[PATH_ENV_VARIABLE] ?? "";
 		const analysis_identity = new ProjectAnalysisIdentity(
 			this._options.file_io,
 			crypto_adapter,
 			this._options.path_adapter,
 			this._options.reporting_root,
+			runtime_search_path,
 		);
 		const analysis_services = this.analysis_services(input_services, analysis_identity, crypto_adapter);
 		return {

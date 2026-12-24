@@ -25,9 +25,7 @@ class PerformanceWorkloadRejectionTest(unittest.TestCase):
             ),
         }
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-        source = PerformanceSnapshotFiles(
-            list(snapshots), InMemoryPerformanceSnapshotIO(snapshots), adapters
-        )
+        source = PerformanceSnapshotFiles(list(snapshots), InMemoryPerformanceSnapshotIO(snapshots), adapters)
         compatible = source.snapshot_collection().workloads_compatible()
 
         self.assertFalse(compatible)
@@ -44,7 +42,9 @@ class PerformanceWorkloadRejectionTest(unittest.TestCase):
         }
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
         report = PerformanceReport(
-            [str(path) for path in snapshots], InMemoryPerformanceSnapshotIO(snapshots), adapters
+            [str(path) for path in snapshots],
+            InMemoryPerformanceSnapshotIO(snapshots),
+            adapters,
         )
         output = StringIO()
         errors = StringIO()
@@ -129,9 +129,7 @@ class PerformanceWorkloadRejectionTest(unittest.TestCase):
             complete: ("- Project root: `/project`\n- TypeScript files: 10\n- Python files: 2\n| startup | 2 sec |\n"),
         }
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-        report = PerformanceReport(
-            [str(incomplete), str(complete)], InMemoryPerformanceSnapshotIO(snapshots), adapters
-        )
+        report = PerformanceReport([str(incomplete), str(complete)], InMemoryPerformanceSnapshotIO(snapshots), adapters)
         output = StringIO()
         errors = StringIO()
 
@@ -149,9 +147,7 @@ class PerformanceWorkloadRejectionTest(unittest.TestCase):
         }
         snapshots.update({Path("/virtual/warm_missing.performance.md"): "| startup | 10 sec |\n"})
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-        source = PerformanceSnapshotFiles(
-            list(snapshots), InMemoryPerformanceSnapshotIO(snapshots), adapters
-        )
+        source = PerformanceSnapshotFiles(list(snapshots), InMemoryPerformanceSnapshotIO(snapshots), adapters)
 
         self.assertFalse(source.snapshot_collection().workloads_compatible())
 

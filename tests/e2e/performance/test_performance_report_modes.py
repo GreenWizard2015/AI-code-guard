@@ -29,9 +29,7 @@ class PerformanceReportModesTest(unittest.TestCase):
                 path.write_text(content, encoding="utf-8")
                 paths.append(path)
             adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-            report_source = PerformanceReport(
-                [str(path) for path in paths], PathPerformanceSnapshotIO(), adapters
-            )
+            report_source = PerformanceReport([str(path) for path in paths], PathPerformanceSnapshotIO(), adapters)
             report = report_source.markdown()
 
         self.assertEqual(
@@ -55,9 +53,7 @@ class PerformanceReportModesTest(unittest.TestCase):
                 path.write_text(content, encoding="utf-8")
                 paths.append(path)
             adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-            report_source = PerformanceReport(
-                [str(path) for path in paths], PathPerformanceSnapshotIO(), adapters
-            )
+            report_source = PerformanceReport([str(path) for path in paths], PathPerformanceSnapshotIO(), adapters)
             report = report_source.markdown()
 
         self.assertEqual(

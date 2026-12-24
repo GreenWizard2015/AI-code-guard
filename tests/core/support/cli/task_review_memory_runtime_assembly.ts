@@ -1,5 +1,6 @@
 import type { CliApplicationRuntimeDependencies } from "src/core/cli_types";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
 import { WorkerUrlPaths } from "src/core/worker_url_paths";
@@ -31,6 +32,7 @@ export class TaskReviewMemoryRuntimeAssembly {
 			python_import_index: new PythonImportFileIndex(new NodePathAdapter()),
 			worker_url_paths: new WorkerUrlPaths(adapter_fixture.adapters().typescript_ast_adapters.typescript),
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		};
 	}
 }

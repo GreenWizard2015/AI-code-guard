@@ -132,7 +132,12 @@ export class JestAsyncObservationFlow {
 	}
 
 	/** Responsibilities: _asynchronous observation flow setup_. **/
-	public constructor(body: ts.Block, callback: ts.FunctionLikeDeclaration, declaration_index: number, adapters: JestAsyncAdapters) {
+	public constructor(
+		body: ts.Block,
+		callback: ts.FunctionLikeDeclaration,
+		declaration_index: number,
+		adapters: JestAsyncAdapters,
+	) {
 		this._body = body;
 		this._callback = callback;
 		this._declaration_index = declaration_index;

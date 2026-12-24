@@ -33,7 +33,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    return model.value\n"
         )
         scenario = reference_support.create_scenario(source)
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
 
@@ -52,7 +57,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    for value in values:\n"
             "        value.clear()\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -65,7 +75,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
         scenario = reference_support.create_scenario(
             "client = First()\ndef run(client: Second):\n    client.execute()\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         calls = reference_support.method_calls(scenario.tree)
         call = calls[0]
@@ -85,7 +100,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    client = None\n"
             "    client.execute()\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -121,7 +141,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    client = other = None\n"
             "    client.execute()\n",
         )
-        instances = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instances = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instances.collect_instances(scenario.annotation_names)
         instances.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -154,7 +179,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    if (service := Service()):\n"
             "        service.execute()\n",
         )
-        instances = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instances = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instances.collect_instances(scenario.annotation_names)
         calls = reference_support.method_calls(scenario.tree)
         call = calls[0]
@@ -173,7 +203,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    client: Second\n"
             "    client.execute()\n",
         )
-        instances = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instances = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instances.collect_instances(scenario.annotation_names)
         instances.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -193,7 +228,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    client.execute()\n"
             "    return results\n",
         )
-        instances = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instances = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instances.collect_instances(scenario.annotation_names)
         instances.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -214,7 +254,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    item = Second()\n"
             "    item.execute()\n",
         )
-        instances = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instances = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instances.collect_instances(scenario.annotation_names)
         instances.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)
@@ -260,7 +305,12 @@ class PythonReferenceBindingOwnershipTest(unittest.TestCase):
             "    values = replacement\n"
             "    for item in values:\n        item.execute()\n",
         )
-        instance_collector = PythonInstanceCollector(scenario.tree, scenario.context, scenario.node_index, reference_support.node_factory())
+        instance_collector = PythonInstanceCollector(
+            scenario.tree,
+            scenario.context,
+            scenario.node_index,
+            reference_support.node_factory(),
+        )
         instance_collector.collect_instances(scenario.annotation_names)
         instance_collector.collect_for_aliases()
         calls = reference_support.method_calls(scenario.tree)

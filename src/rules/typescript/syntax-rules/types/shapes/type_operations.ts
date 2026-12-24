@@ -10,6 +10,7 @@ import type { TypeScriptModuleCallableDeclarationAdapterProtocol } from "src/typ
 import type { TypeScriptModuleDeclarationStructureAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptModuleMemberDeclarationAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptModuleSyntaxAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
+import type { TypeScriptTypeSyntaxClassifierAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import type { TypeScriptModuleTraversalAdapterProtocol } from "src/type_script_module_match_adapter_protocols";
 import { RuleParameterName } from "src/types";
 import { TestPathKind } from "src/types";
@@ -23,6 +24,7 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 	private readonly _declarations: TypeScriptModuleDeclarationStructureAdapterProtocol;
 	private readonly _members: TypeScriptModuleMemberDeclarationAdapterProtocol;
 	private readonly _syntax: TypeScriptModuleSyntaxAdapterProtocol;
+	private readonly _type_syntax: TypeScriptTypeSyntaxClassifierAdapterProtocol;
 	private readonly _traversal: TypeScriptModuleTraversalAdapterProtocol;
 	private readonly _utility_names: Set<string>;
 	private readonly _operation_names: Map<ts.SyntaxKind, string>;
@@ -120,7 +122,7 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 		const is_referenced_intersection =
 			this._type_nodes.is_intersection_type(type_expression) &&
 			type_expression.types.every((type) =>
-				this._syntax.type_reference_node(type).visit(
+				this._type_syntax.type_reference_node(type).visit(
 					() => true,
 					() => false,
 				),
@@ -128,7 +130,7 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 		if (is_referenced_intersection) {
 			return "";
 		}
-		return this._syntax.type_reference_node(type_expression).visit(
+		return this._type_syntax.type_reference_node(type_expression).visit(
 			(reference) => this.type_reference_operation(reference),
 			() => {
 				const operation = this._operation_names.get(type_expression.kind);
@@ -171,6 +173,7 @@ export class TypeOperations implements TypeScriptTypeOperationsContract, ASTSour
 		this._declarations = ast_adapters.typescript.declaration_structure;
 		this._members = ast_adapters.typescript.member_declaration;
 		this._syntax = ast_adapters.typescript.syntax;
+		this._type_syntax = ast_adapters.typescript.type_syntax;
 		this._traversal = ast_adapters.typescript.traversal;
 		this._operation_cache = new WeakMap<ts.Node, string>();
 		this._external_ast_protocols = new ExternalAstBoundaryStructureAnalysis(ast_adapters);

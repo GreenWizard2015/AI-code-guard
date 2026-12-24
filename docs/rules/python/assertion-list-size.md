@@ -5,26 +5,28 @@ Description: Keep hardcoded lists in assertions to at most two items. Longer pos
 ## Bad
 
 ```python
-self.assertEqual(result.keys(), ["first.py", "second.py", "third.py"])
+# File: tests/test_assertion_list_size.py
+import unittest
+
+class AssertionListSizeTest(unittest.TestCase):
+    def test_compares_file_names(self) -> None:
+        self.assertEqual(result.keys(), ["first.py", "second.py", "third.py"])
 ```
 
 ## Good
 
 ```python
-self.assertEqual(result.keys(), ["first.py", "second.py"])
+# File: tests/test_assertion_list_size.py
+import unittest
 
-values = ["first.py", "second.py", "third.py"]
+class AssertionListSizeTest(unittest.TestCase):
+    def test_compares_file_names_by_meaning(self) -> None:
+        file_names = {"first": "first.py", "second": "second.py", "third": "third.py"}
+        actual_file_names = list(result.keys())
 
-self.assertEqual(
-    {
-        "first": values[0],
-        "second": values[1],
-        "third": values[2],
-    },
-    {
-        "first": "first.py",
-        "second": "second.py",
-        "third": "third.py",
-    },
-)
+        self.assertEqual(actual_file_names, [file_names["first"], file_names["second"]])
+        self.assertEqual(
+            {"first": actual_file_names[0], "second": actual_file_names[1], "third": actual_file_names[2]},
+            file_names,
+        )
 ```

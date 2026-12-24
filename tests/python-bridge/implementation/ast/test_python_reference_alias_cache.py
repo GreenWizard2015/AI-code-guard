@@ -1,11 +1,10 @@
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
-from implementation.python_json_adapter import PythonJsonAdapter
+from python_parser_output import PythonParserOutput
 
 
 class PythonReferenceAliasCacheTest(unittest.TestCase):
@@ -75,10 +74,9 @@ class PythonReferenceAliasCacheTest(unittest.TestCase):
             PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         ast_data = tree.ast()
-        json_view = PythonJsonAdapter()
-        json_view.read(ast_data["reference_aliases"])
-        reference_aliases = json_view.array()
-        self.assertIn(
-            {"name": "EntryList", "target": "UserList[str]"},
-            reference_aliases,
+        parser_output = PythonParserOutput(ast_data)
+        aliases = parser_output.records("reference_aliases")
+        self.assertEqual(
+            {alias.text("name"): alias.text("target") for alias in aliases},
+            {"Alias": "TypeAlias", "UserList": "UserList", "EntryList": "UserList[str]"},
         )

@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import type ts from "typescript";
 
 import type {
@@ -23,10 +24,11 @@ export class TypeScriptInstanceIndex implements TypeScriptInstanceStoreContract 
 
 	/** Responsibilities: _binding position search_. **/
 	private binding_position(bindings: readonly TypeScriptInstanceBinding[], reference_start: number): number {
+		const math_adapter = new MathAdapter();
 		let lower = 0;
 		let upper = bindings.length;
 		while (lower < upper) {
-			const middle = lower + Math.floor((upper - lower) / 2);
+			const middle = lower + math_adapter.floor((upper - lower) / 2);
 			const binding = bindings[middle];
 			if (binding === undefined || binding.start > reference_start) {
 				upper = middle;

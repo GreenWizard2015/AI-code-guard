@@ -9,6 +9,7 @@ import {
 	TEST_RUNNER_DIRECTORY,
 	TYPESCRIPT_CONFIG_FILE,
 } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { ProjectAnalysisFileIdentityOptions } from "src/core/project-source/types";
 import type { FileEntry, IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
@@ -59,12 +60,13 @@ export class ProjectAnalysisFileIdentity {
 
 	/** Responsibilities: _Python executable identity_. **/
 	private python_executable_identity(candidate: string): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (!this._file_io.path_is_file(candidate)) {
 			return "";
 		}
 		const executable = this._file_io.file(candidate).real_path();
 		const metadata = this._file_io.file(executable).metadata();
-		return JSON.stringify([ts.version, executable, metadata.size, metadata.mtime_ms, metadata.ctime_ms]);
+		return json_adapter.encode([ts.version, executable, metadata.size, metadata.mtime_ms, metadata.ctime_ms]);
 	}
 
 	/** Responsibilities: _directory Python executable resolution_. **/
@@ -80,9 +82,10 @@ export class ProjectAnalysisFileIdentity {
 
 	/** Responsibilities: _Python executable candidates_. **/
 	private python_executable_candidates(): string[] {
-		const extensions = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
+		const node_process_adapter = new NodeRuntimeAdapter();
+		const extensions = node_process_adapter.platform() === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
 		const candidates: string[] = [];
-		const delimiter = process.platform === "win32" ? ";" : ":";
+		const delimiter = node_process_adapter.platform() === "win32" ? ";" : ":";
 		for (const directory of this._runtime_search_path.split(delimiter)) {
 			for (const extension of extensions) {
 				candidates.push(this._path_adapter.join(directory, `python3${extension}`));
@@ -124,11 +127,12 @@ export class ProjectAnalysisFileIdentity {
 
 	/** Responsibilities: _parser runtime selection_. **/
 	public parser_runtime_identity(): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const identity = this.python_identity(this.python_executable_candidates());
 		if (identity.length > 0) {
 			return identity;
 		}
-		return JSON.stringify([ts.version, "python3-unresolved", this._runtime_search_path]);
+		return json_adapter.encode([ts.version, "python3-unresolved", this._runtime_search_path]);
 	}
 
 	/** Responsibilities: _analyzer implementation digest input_. **/

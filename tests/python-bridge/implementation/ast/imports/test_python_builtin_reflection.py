@@ -3,11 +3,9 @@ from __future__ import annotations
 import ast
 import unittest
 
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.references.aliases.python_container_alias_scope import PythonContainerAliasScope
 from implementation.references.aliases.python_container_alias_state import (
     PythonContainerAliasState,
@@ -45,7 +43,12 @@ class PythonBuiltinReflectionTest(unittest.TestCase):
         state = PythonContainerAliasState(PythonContainerAliasScope(node_index))
         keys = PythonContainerKeys(state)
         items = PythonContainerItems(state, keys, PythonAstTraversalAdapter())
-        container_aliases = PythonContainerAliases(state, keys, PythonContainerValues(state, keys, items, PythonAstTraversalAdapter()), items)
+        container_aliases = PythonContainerAliases(
+            state,
+            keys,
+            PythonContainerValues(state, keys, items, PythonAstTraversalAdapter()),
+            items,
+        )
         reference_aliases = PythonReferenceAliases(PythonReferenceAliasState(), PythonAstSourceAdapter())
         reflection_names = PythonBuiltinReflectionNames(container_aliases, reference_aliases)
         reflection_names.configure(tree, list(tree.body))

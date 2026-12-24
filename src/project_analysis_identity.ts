@@ -1,7 +1,7 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import { CACHE_DIRECTORY_ENTRY_KIND } from "src/core/constants";
-import { PATH_ENV_VARIABLE } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { ProjectAnalysisFileIdentity } from "src/core/project-source/project_analysis_file_identity";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
@@ -60,9 +60,10 @@ export class ProjectAnalysisIdentity implements ProjectAnalysisIdentityContract 
 
 	/** Responsibilities: _source record identity serialization_. **/
 	private record_identities(records: readonly LintSourceRecordData[]): string[] {
+		const json_adapter = new NodeRuntimeAdapter();
 		const identities: string[] = [];
 		for (const record of records) {
-			const serialized_identity = JSON.stringify([record.absolute_path, record.text]);
+			const serialized_identity = json_adapter.encode([record.absolute_path, record.text]);
 			identities.push(this._crypto_adapter.digest_text([serialized_identity]));
 		}
 		return identities;
@@ -80,13 +81,7 @@ export class ProjectAnalysisIdentity implements ProjectAnalysisIdentityContract 
 		this._crypto_adapter = crypto_adapter;
 		this._path_adapter = path_adapter;
 		this._file_io = file_io;
-		let search_path = runtime_search_path;
-		if (search_path.length === 0) {
-			const process_path = process.env[PATH_ENV_VARIABLE];
-			if (process_path !== undefined) {
-				search_path = process_path;
-			}
-		}
+		const search_path = runtime_search_path;
 		this._analyzer_root = this._path_adapter.resolve(analyzer_root);
 		this._boundary_failures = new BoundaryFailureClassifier(SYSTEM_FAILURE_CODES);
 		this._analysis_files = new ProjectAnalysisFileIdentity(
@@ -181,13 +176,14 @@ export class ProjectAnalysisIdentity implements ProjectAnalysisIdentityContract 
 		ignored_files: ReadonlySet<string>,
 		entry_files: ReadonlySet<string>,
 	): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const sorted_files = [...files];
 		sorted_files.sort();
 		const sorted_ignored_files = [...ignored_files];
 		sorted_ignored_files.sort();
 		const sorted_entry_files = [...entry_files];
 		sorted_entry_files.sort();
-		const value = JSON.stringify([sorted_files, sorted_ignored_files, sorted_entry_files]);
+		const value = json_adapter.encode([sorted_files, sorted_ignored_files, sorted_entry_files]);
 		return this._crypto_adapter.digest_text([value]);
 	}
 }

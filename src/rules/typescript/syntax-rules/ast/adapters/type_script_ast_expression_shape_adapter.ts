@@ -4,7 +4,7 @@ import type {
 	TypeScriptAstExpressionLiteralAdapterProtocol,
 	TypeScriptAstExpressionShapeAdapterProtocol,
 	TypeScriptExpressionNodeQuery,
-	TypeScriptNodeMatchContract,
+	TypeScriptNodeMatchAdapterProtocol,
 	TypeScriptThisExpressionQuery,
 } from "src/type_script_ast_expression_adapter_protocols";
 import ts from "typescript";
@@ -14,7 +14,7 @@ export class TypeScriptAstExpressionShapeAdapter
 	implements TypeScriptAstExpressionShapeAdapterProtocol, TypeScriptAstExpressionLiteralAdapterProtocol
 {
 	/** Responsibilities: _computed property name detection_. **/
-	public is_computed_name(node: ts.Node): TypeScriptNodeMatchContract<ts.ComputedPropertyName> {
+	public is_computed_name(node: ts.Node): TypeScriptNodeMatchAdapterProtocol<ts.ComputedPropertyName> {
 		if (ts.isComputedPropertyName(node)) {
 			return new MatchedTypeScriptNode(node);
 		}
@@ -39,7 +39,7 @@ export class TypeScriptAstExpressionShapeAdapter
 	/** Responsibilities: _static template classification_. **/
 	public static_template(
 		query: TypeScriptExpressionNodeQuery,
-	): TypeScriptNodeMatchContract<ts.NoSubstitutionTemplateLiteral> {
+	): TypeScriptNodeMatchAdapterProtocol<ts.NoSubstitutionTemplateLiteral> {
 		const { node } = query;
 		if (ts.isNoSubstitutionTemplateLiteral(node)) {
 			return new MatchedTypeScriptNode(node);
@@ -53,7 +53,7 @@ export class TypeScriptAstExpressionShapeAdapter
 	}
 
 	/** Responsibilities: _string-like literal classification_. **/
-	public string_like(query: TypeScriptExpressionNodeQuery): TypeScriptNodeMatchContract<ts.StringLiteralLike> {
+	public string_like(query: TypeScriptExpressionNodeQuery): TypeScriptNodeMatchAdapterProtocol<ts.StringLiteralLike> {
 		const { node } = query;
 		if (ts.isStringLiteralLike(node)) {
 			return new MatchedTypeScriptNode(node);

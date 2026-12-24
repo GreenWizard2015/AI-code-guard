@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
 from python_parser_output import PythonParserOutput
 
 from tests.python.constants import ENTRYPOINT_SOURCE
@@ -48,7 +47,11 @@ class PythonParserSymbolMetadataTest(unittest.TestCase):
             "        self.after()\n"
         )
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        tree = python_ast_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         references = output.records("call_references")
@@ -75,7 +78,11 @@ class Service:
         return method_value
 """
         python_ast_test_helper = PythonAstAdapterTestHelper()
-        tree = python_ast_test_helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        tree = python_ast_test_helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         symbols = {item.text("name"): item for item in output.records("named_symbols")}

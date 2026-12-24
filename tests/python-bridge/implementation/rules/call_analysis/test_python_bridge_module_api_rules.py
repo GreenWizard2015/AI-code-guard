@@ -1,17 +1,18 @@
 import ast
 import unittest
 
-from python_perf_counter_adapter import PythonPerfCounterAdapter
 from implementation.ast.data_models import PythonAstAdapterSet
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import PythonProxyCallableAnalyzer
-from implementation.rules.call_analysis.proxy.types import PythonProxyCallableAnalyzerOptions
-from implementation.rules.call_analysis.proxy.python_proxy_callable_module_api_index import PythonProxyCallableModuleApiIndex
+from implementation.rules.call_analysis.proxy.python_proxy_callable_module_api_index import (
+    PythonProxyCallableModuleApiIndex,
+)
 from implementation.rules.call_analysis.proxy.python_proxy_callable_scope_index import PythonProxyCallableScopeIndex
 from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import PythonProxyCallableSyntax
+from implementation.rules.call_analysis.proxy.types import PythonProxyCallableAnalyzerOptions
 from implementation.rules.call_analysis.python_proxy_receiver_aliases import PythonProxyReceiverAliases
+from python_perf_counter_adapter import PythonPerfCounterAdapter
 
 
 class PythonModuleApiCallRuleTest(unittest.TestCase):
@@ -24,7 +25,7 @@ class PythonModuleApiCallRuleTest(unittest.TestCase):
             "def outer():\n"
             "    def visit(candidate):\n"
             "        for child in ast.iter_child_nodes(candidate):\n"
-            "            visit(child)\n"
+            "            visit(child)\n",
         )
         ast_adapters = PythonAstAdapterSet(
             PythonAstTraversalAdapter(),
@@ -64,7 +65,7 @@ class PythonModuleApiCallRuleTest(unittest.TestCase):
             "from node.vm import runInContext, Context, UPPER_CAMEL_CASE\n"
             "def run():\n"
             "    runInContext('', Context())\n"
-            "    UPPER_CAMEL_CASE()\n"
+            "    UPPER_CAMEL_CASE()\n",
         )
         ast_adapters = PythonAstAdapterSet(
             PythonAstTraversalAdapter(),
@@ -115,7 +116,7 @@ class PythonModuleApiCallRuleTest(unittest.TestCase):
             "    return [loads(value) for loads in values]\n"
             "def local_named_expression_after_comprehension(values, source):\n"
             "    local_values = [(loads := value) for value in values]\n"
-            "    return loads(source)\n"
+            "    return loads(source)\n",
         )
         ast_adapters = PythonAstAdapterSet(
             PythonAstTraversalAdapter(),
@@ -164,7 +165,7 @@ class PythonModuleApiCallRuleTest(unittest.TestCase):
             "def decode(source):\n"
             "    if source:\n"
             "        loads = lambda value: value\n"
-            "    return loads(source)\n"
+            "    return loads(source)\n",
         )
         ast_adapters = PythonAstAdapterSet(
             PythonAstTraversalAdapter(),
@@ -202,7 +203,7 @@ class PythonModuleApiCallRuleTest(unittest.TestCase):
             "    loads = lambda value: value\n"
             "    def decode(source):\n"
             "        global loads\n"
-            "        return loads(source)\n"
+            "        return loads(source)\n",
         )
         ast_adapters = PythonAstAdapterSet(
             PythonAstTraversalAdapter(),

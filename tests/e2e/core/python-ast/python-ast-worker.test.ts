@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
 import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
@@ -19,6 +20,7 @@ describe("Python AST worker", () => {
 	test("reuses one worker for named batches until explicit exit", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -59,8 +61,10 @@ describe("Python AST worker", () => {
 		);
 		const project_context_adapters = adapter_fixture.adapters();
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
+		const node_runtime_adapter = project_context_adapters.node_runtime_adapter;
 		const adapters = project_context_adapters;
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter,
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: adapters.node_path_adapter,
@@ -68,7 +72,7 @@ describe("Python AST worker", () => {
 			unique_token_adapter: adapters.unique_token_adapter,
 		});
 		const scenario = new PythonAstWorkerVmScenario();
-		const result = await scenario.run(bridge, process_launcher, adapters.unique_token_adapter);
+		const result = await scenario.run(bridge, process_launcher, adapters.unique_token_adapter, node_runtime_adapter);
 		expect({
 			batch_id: result.batch_id,
 			files: result.files,
@@ -83,6 +87,7 @@ describe("Python AST worker", () => {
 	test("routes out-of-order split completions to the requesting parser", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -116,13 +121,14 @@ describe("Python AST worker", () => {
 	test("routes concurrent large batches after both requests start before responses are collected", async () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 		});
-		const registry = new PythonAstWorkerRegistry(process, process_launcher, new NodeCryptoAdapter());
+		const registry = new PythonAstWorkerRegistry(new NodeRuntimeAdapter(), process_launcher, new NodeCryptoAdapter());
 		const session = registry.worker_session([...bridge.worker_arguments(), randomUUID()], bridge.worker_options());
 		const worker = session.worker();
 		const first_source = `first_value = '${"a".repeat(80 * 1024)}'\n`;
@@ -172,6 +178,7 @@ describe("Python AST worker", () => {
 	test("reports a worker that exits before returning a batch", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -195,6 +202,7 @@ describe("Python AST worker", () => {
 	test("returns AST values under the submitted source names", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -223,6 +231,7 @@ describe("Python AST worker", () => {
 	test("emits owners for top-level and nested Python callables", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -270,6 +279,7 @@ describe("Python AST worker", () => {
 	test("reads responses larger than one worker chunk", () => {
 		const process_launcher: PythonAstProcessLauncherContract = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -301,6 +311,7 @@ describe("Python AST worker", () => {
 			new NodePathAdapter(),
 			new NodeCryptoAdapter(),
 			new NodeCryptoAdapter(),
+			new NodeRuntimeAdapter(),
 		);
 		const ast_names = await fixture.ast_names_after_peer_close();
 		expect(ast_names).toEqual(["second.py"]);

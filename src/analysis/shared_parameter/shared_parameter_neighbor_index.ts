@@ -6,6 +6,7 @@ import type {
 	SharedParameterPairCounts,
 } from "src/analysis/metrics/types";
 import { MIN_SHARED_METHODS } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 /** Responsibilities: _shared-parameter neighbor graph_, _qualifying neighbor index_. **/
 export class SharedParameterNeighborIndex implements SharedParameterNeighborIndexContract {
@@ -18,9 +19,10 @@ export class SharedParameterNeighborIndex implements SharedParameterNeighborInde
 		node: SharedParameterNode,
 		index: number,
 	): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		for (const location of node.locations) {
 			const location_parts = [location.file, location.line, location.method];
-			const key = JSON.stringify(location_parts);
+			const key = json_adapter.encode(location_parts);
 			const positions = postings.get(key);
 			if (positions === undefined) {
 				postings.set(key, [index]);

@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import type {
 	CommentLineScan,
 	CommentLineScannerContract,
@@ -163,13 +164,14 @@ export class DirectoryCommentSegments implements DirectoryCommentSegmentsContrac
 
 	/** Responsibilities: _removal ignored source spans_. **/
 	public remove_ignored_spans(line: string, line_number: number, spans: readonly AstSourceSpan[]): string {
+		const math_adapter = new MathAdapter();
 		const ranges = this.ignored_ranges(line, line_number, spans);
 		ranges.sort((left, right) => left.start - right.start);
 		let result = "";
 		let cursor = 0;
 		for (const range of ranges) {
 			result += line.slice(cursor, range.start);
-			cursor = Math.max(cursor, range.end);
+			cursor = math_adapter.max(cursor, range.end);
 		}
 		return result + line.slice(cursor);
 	}

@@ -3,6 +3,36 @@ import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _Node path adaptation_, _path operation compatibility_. **/
 export class NodePathAdapter implements NodePathAdapterProtocol {
+	/** Responsibilities: _canonical relative path validation_. **/
+	private canonical_relative_path(relative_path: string): boolean {
+		if (relative_path.length === 0) {
+			return false;
+		}
+		if (relative_path.startsWith(sep) || relative_path.endsWith(sep)) {
+			return false;
+		}
+		if (relative_path.includes(`${sep}${sep}`)) {
+			return false;
+		}
+		return !/(^|[\\/])\.{1,2}([\\/]|$)/u.test(relative_path);
+	}
+
+	/** Responsibilities: _canonical path extraction_. **/
+	private canonical_relative(from: string, to: string): string {
+		let root_prefix = from;
+		if (!from.endsWith(sep)) {
+			root_prefix = `${from}${sep}`;
+		}
+		if (!to.startsWith(root_prefix)) {
+			return relative(from, to);
+		}
+		const relative_path = to.slice(root_prefix.length);
+		if (!this.canonical_relative_path(relative_path)) {
+			return relative(from, to);
+		}
+		return relative_path;
+	}
+
 	/** Responsibilities: _path basename_. **/
 	public basename(input: string): string {
 		return basename(input);
@@ -40,23 +70,10 @@ export class NodePathAdapter implements NodePathAdapterProtocol {
 
 	/** Responsibilities: _relative path calculation_. **/
 	public relative(from: string, to: string): string {
-		if ((isAbsolute(from) && isAbsolute(to)) && !(sep === "\\" && to.includes("/"))) {
-			let root_prefix = from;
-			if (!from.endsWith(sep)) {
-				root_prefix = `${from}${sep}`;
-			}
-			if (to.startsWith(root_prefix)) {
-				const relative_path = to.slice(root_prefix.length);
-				const canonical_path =
-					(relative_path.length > 0) &&
-					(!relative_path.startsWith(sep)) &&
-					(!relative_path.endsWith(sep)) &&
-					(!relative_path.includes(`${sep}${sep}`)) &&
-					(!/(^|[\\/])\.{1,2}([\\/]|$)/u.test(relative_path));
-				if (canonical_path) {
-					return relative_path;
-				}
-			}
+		const absolute_paths = isAbsolute(from) && isAbsolute(to);
+		const mixed_slashes = sep === "\\" && to.includes("/");
+		if (absolute_paths && !mixed_slashes) {
+			return this.canonical_relative(from, to);
 		}
 		return relative(from, to);
 	}

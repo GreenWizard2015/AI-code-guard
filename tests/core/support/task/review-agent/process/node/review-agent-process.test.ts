@@ -1,3 +1,4 @@
+import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
 import "src/core/project-context/lint_project_context_creator";
 
 import { PassThrough, Readable } from "node:stream";
@@ -11,7 +12,6 @@ import { NodePathAdapter } from "src/node_path_adapter";
 import type { ReviewAgentProcessResult } from "src/task_review_types";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { ReviewAgentChildProcess } from "tests/bridge/ts/core/review-agent/review-agent-child-process";
-import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
 import { ProcessSignalProbe } from "tests/bridge/ts/core/support/process_signal_probe";
 import { ReviewAgentProcessTestDriver } from "tests/e2e/core/review-agent/review-agent-process-test-driver";
 
@@ -49,6 +49,7 @@ describe("review agent hook forwarding", () => {
 			process_signal: signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const available = review_agent_process.available("codex");
 		const probe = review_process.probe_snapshot(0);
@@ -86,6 +87,7 @@ describe("review agent hook forwarding", () => {
 			process_signal: signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const hooks = new ReviewAgentHooks("/project", "/tools/tsx", "/project/hook.ts", review_agent_process);
 		hooks.run({
@@ -217,6 +219,7 @@ describe("review agent hook forwarding", () => {
 			process_signal: signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const result = review_agent_process.run_async({
 			command: "review-agent",

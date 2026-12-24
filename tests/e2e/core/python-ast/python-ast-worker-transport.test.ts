@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PYTHON_AST_WORKER_IO_TIMEOUT_MS } from "src/core/python-ast/constants";
 import { NodePathAdapter } from "src/node_path_adapter";
 
@@ -13,6 +14,7 @@ describe("Python AST worker transport", () => {
 	test("keeps the Node event loop alive until the worker exit is observed", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -26,6 +28,7 @@ describe("Python AST worker transport", () => {
 	test("returns despite warning output larger than the stderr pipe", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -59,6 +62,7 @@ describe("Python AST worker transport", () => {
 	test("drains a large response before writing the next large batch and routes both batch ids", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -116,6 +120,7 @@ describe("Python AST worker transport", () => {
 	test("keeps valid unicode Python expressions in the batch", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -145,6 +150,7 @@ describe("Python AST worker transport", () => {
 	test("bounds a stalled batch and observes worker process exit", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -196,6 +202,7 @@ describe("Python AST worker transport", () => {
 	test("bounds stalled worker shutdown and observes process exit", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -248,6 +255,7 @@ describe("Python AST worker transport", () => {
 	test("preserves Python worker stderr in a failed batch", async () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -280,6 +288,7 @@ describe("Python AST worker transport", () => {
 	test("preserves one-shot bridge stderr and exit details", () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -304,6 +313,7 @@ describe("Python AST worker transport", () => {
 	test("bounds a stalled one-shot bridge process", () => {
 		const process_launcher = new NodePythonAstProcessLauncher(spawn, spawnSync);
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),

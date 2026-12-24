@@ -130,7 +130,6 @@ export interface TypeScriptModuleImportAdapterProtocol {
 	namespace_import(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.NamespaceImport>;
 }
 
-
 /** Responsibilities: _TypeScript type classification_, _type syntax adapter_. **/
 export interface TypeScriptTypeSyntaxClassifierAdapterProtocol {
 	literal_type_node(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.LiteralTypeNode>;
@@ -144,7 +143,7 @@ export interface TypeScriptTypeSyntaxClassifierAdapterProtocol {
 }
 
 /** Responsibilities: _TypeScript syntax checks_. **/
-export interface TypeScriptModuleSyntaxAdapterProtocol extends TypeScriptTypeSyntaxClassifierAdapterProtocol {
+export interface TypeScriptModuleSyntaxAdapterProtocol {
 	computed_property_name(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.ComputedPropertyName>;
 	big_int_literal(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.BigIntLiteral>;
 	identifier(node: ts.Node): TypeScriptModuleMatchResultAdapterProtocol<ts.Identifier>;

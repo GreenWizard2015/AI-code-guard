@@ -9,12 +9,12 @@ from io import StringIO
 from pathlib import Path
 
 from performance.constants import TEXT_ENCODING
+from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO
 from performance.performance_adapters import (
     PerformanceAdapters,
     PerformancePathIdentityAdapter,
 )
 from performance.performance_report import PerformanceReport
-from performance.path_performance_snapshot_io import PathPerformanceSnapshotIO
 
 if __name__ == "__main__":
     argument_parser = argparse.ArgumentParser(

@@ -6,8 +6,6 @@ from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAd
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 
-
-
 class PythonAstNodeShapesTest(unittest.TestCase):
     """Responsibilities: _AST child shape checks_, _unclassified node handling_."""
 
@@ -45,6 +43,10 @@ class PythonAstNodeShapesTest(unittest.TestCase):
         """Responsibilities: _unclassified AST node dispatch_."""
         source = "value = 1\n"
         helper = PythonAstAdapterTestHelper()
-        python_ast_tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        python_ast_tree = helper.python_ast_tree(
+            source,
+            ast.parse(source),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         issues = python_ast_tree.coding_issues()
         self.assertEqual(issues, [])

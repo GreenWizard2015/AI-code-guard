@@ -3,6 +3,7 @@ import "src/lint_stage_timer";
 import { join } from "node:path";
 import { describe, expect, jest, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskPublicationRecovery } from "src/core/support/task/publication/task_publication_recovery";
 import { TaskPublicationLock } from "src/core/support/task/reporting/workspace/reports/documents/task_publication_lock";
 import type { TaskPublicationRollbackContract } from "src/task_types";
@@ -31,6 +32,7 @@ describe("task publication owner recovery", () => {
 			path_adapter: fixture._path_adapter,
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		expect(() => publication_lock.acquire()).toThrow("owner changed during recovery");
 		expect({
@@ -65,6 +67,7 @@ describe("task publication owner recovery", () => {
 			path_adapter: fixture._path_adapter,
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const replacement_document_entries = [...replacement_documents];
 		const expected_documents = replacement_document_entries.map(([, document]) => document);

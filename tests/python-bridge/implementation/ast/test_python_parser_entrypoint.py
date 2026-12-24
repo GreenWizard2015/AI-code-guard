@@ -1,18 +1,17 @@
 from __future__ import annotations
 
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.data_models import PythonAstAdapterSet
-from implementation.ast.python_ast_bridge import PythonAstBridge
-from implementation.ast.python_ast_declaration_schema import PythonAstDeclarationSchema
-from implementation.ast.python_ast_document_schema import PythonAstDocumentSchema
-from implementation.ast.python_ast_tree import PythonAstTree
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import pickle
 import unittest
 
+from implementation.ast.data_models import PythonAstAdapterSet
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_bridge import PythonAstBridge
+from implementation.ast.python_ast_declaration_schema import PythonAstDeclarationSchema
+from implementation.ast.python_ast_document_schema import PythonAstDocumentSchema
+from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.ast.python_ast_tree import PythonAstTree
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_parser_output import PythonParserOutput
 from python_perf_counter_adapter import PythonPerfCounterAdapter
@@ -27,7 +26,9 @@ class PythonParserMetadataTest(unittest.TestCase):
         """Responsibilities: _entrypoint metadata values_."""
         helper = PythonAstAdapterTestHelper()
         tree = helper.python_ast_tree(
-            ENTRYPOINT_SOURCE, ast.parse(ENTRYPOINT_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter())
+            ENTRYPOINT_SOURCE,
+            ast.parse(ENTRYPOINT_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
         )
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
@@ -94,9 +95,7 @@ class PythonParserMetadataTest(unittest.TestCase):
             "        return 2\n"
         )
         helper = PythonAstAdapterTestHelper()
-        tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         functions = output.records("functions")
@@ -120,9 +119,7 @@ class PythonParserMetadataTest(unittest.TestCase):
             "        return value\n"
         )
         helper = PythonAstAdapterTestHelper()
-        tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         classes = output.records("classes")
@@ -160,9 +157,7 @@ class PythonParserMetadataTest(unittest.TestCase):
             "        return f'{self.prefix}:{cls.__name__}:{topic}'\n"
         )
         helper = PythonAstAdapterTestHelper()
-        tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         output = PythonParserOutput(tree.ast())
         classes = output.records("classes")
         methods = classes[0].records("methods")
@@ -232,9 +227,7 @@ async def load():
     return None
 '''
         helper = PythonAstAdapterTestHelper()
-        python_tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        python_tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         output = PythonParserOutput(python_tree.ast())
         docstrings = output.records("docstring_spans")
         exports = output.array("python_exports")
@@ -271,9 +264,7 @@ __all__ = ["Fourth"] + ["Fifth"]
 __all__: list[str] = ["Sixth"]
 """
         helper = PythonAstAdapterTestHelper()
-        tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
         issues = output.records("coding_issues")
@@ -307,9 +298,7 @@ def second() -> str:
     return "shared runtime message"
 """
         helper = PythonAstAdapterTestHelper()
-        tree = helper.python_ast_tree(
-            source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter())
-        )
+        tree = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
         parsed = tree.ast()
         output = PythonParserOutput(parsed)
 

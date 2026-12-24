@@ -25,9 +25,7 @@ class PerformanceWorkloadRejectionTest(unittest.TestCase):
     def test_rejects_missing_requested_snapshot_without_writing_report(self) -> None:
         """Responsibilities: _missing requested snapshot rejection_."""
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-        report = PerformanceReport(
-            ["/virtual/missing.performance.md"], InMemoryPerformanceSnapshotIO({}), adapters
-        )
+        report = PerformanceReport(["/virtual/missing.performance.md"], InMemoryPerformanceSnapshotIO({}), adapters)
         output = StringIO()
         errors = StringIO()
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
-
 from implementation.rules.constants import PYTHON_SLOTS_ATTRIBUTE
 
 

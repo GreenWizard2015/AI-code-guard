@@ -3,10 +3,10 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract, PythonAstSourceAdapterProtocol
-from implementation.rules.constants import PYTHON_INIT_METHOD, PYTHON_MODULE_NAME_REASSIGNED
 from implementation.rules.coding_issues.protocols import (
     PythonConstructorCallScopeOptionsContract,
 )
+from implementation.rules.constants import PYTHON_INIT_METHOD, PYTHON_MODULE_NAME_REASSIGNED
 from implementation.rules.protocols import PythonNameBindingIndexContract
 from implementation.types import JsonObject, PythonAstParentIndex
 
@@ -22,7 +22,7 @@ class PythonConstructorCallScope:
 
     def _inside(self, root: ast.AST, node: ast.AST) -> bool:
         """Responsibilities: _AST descendant lookup_."""
-        current = node
+        current: ast.AST | None = node
         while current is not None:
             if current is root:
                 return True
@@ -36,7 +36,7 @@ class PythonConstructorCallScope:
                 pass
             case _:
                 return False
-        current = call_node
+        current: ast.AST | None = call_node
         while current is not None:
             parent = self._parents.get(current)
             if parent is function:
@@ -93,7 +93,7 @@ class PythonConstructorCallScope:
 
     def _is_function_annotation(self, annotation_scope: ast.AST) -> bool:
         """Responsibilities: _function annotation scope_."""
-        current = annotation_scope
+        current: ast.AST | None = annotation_scope
         while current is not None:
             match current:
                 case ast.ClassDef():

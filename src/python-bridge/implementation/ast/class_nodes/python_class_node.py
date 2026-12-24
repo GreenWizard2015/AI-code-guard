@@ -8,9 +8,11 @@ from implementation.ast.class_nodes.data_models import (
     PythonClassNodeFieldDependencies,
     PythonUntypedClassFieldsOptions,
 )
+from implementation.ast.class_nodes.protocols import (
+    PythonClassNodeFieldDependenciesContract,
+    PythonClassNodeOptionsContract,
+)
 from implementation.ast.class_nodes.python_class_field_record import PythonClassFieldRecord
-from implementation.ast.class_nodes.python_instance_field_names import PythonInstanceFieldNames
-from implementation.ast.class_nodes.python_instance_field_records import PythonInstanceFieldRecords
 from implementation.ast.class_nodes.python_class_method_node import (
     PythonClassMethodNode,
 )
@@ -20,6 +22,8 @@ from implementation.ast.class_nodes.python_class_node_details import (
 from implementation.ast.class_nodes.python_class_node_fields import (
     PythonClassNodeFields,
 )
+from implementation.ast.class_nodes.python_instance_field_names import PythonInstanceFieldNames
+from implementation.ast.class_nodes.python_instance_field_records import PythonInstanceFieldRecords
 from implementation.ast.class_nodes.python_slot_fields import PythonSlotFields
 from implementation.ast.class_nodes.python_untyped_class_fields import PythonUntypedClassFields
 from implementation.ast.constants import (
@@ -34,10 +38,6 @@ from implementation.ast.protocols import (
     PythonCallableSourceSpanAnalysisContract,
     PythonClassNodeDetailsContract,
     PythonClassNodeFieldsContract,
-)
-from implementation.ast.class_nodes.protocols import (
-    PythonClassNodeFieldDependenciesContract,
-    PythonClassNodeOptionsContract,
 )
 from implementation.types import JsonObject, JsonValueList
 

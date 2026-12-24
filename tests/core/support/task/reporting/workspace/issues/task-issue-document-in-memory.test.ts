@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule_documentation";
 import { TaskIssueDocument } from "src/core/support/task/reporting/workspace/issues/task_issue_document";
 import { ViolationValue } from "src/model/violation_value";
@@ -18,6 +19,7 @@ describe("task issue document in-memory IOContract", () => {
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			new NodeRuntimeAdapter(),
 		);
 		const documentation = new TaskRuleDocumentation(root, fixture._file_io, fixture._path_adapter);
 
@@ -33,6 +35,7 @@ describe("task issue document in-memory IOContract", () => {
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			new NodeRuntimeAdapter(),
 		);
 		fixture.prepare_files();
 		const document = new TaskIssueDocument({
@@ -69,6 +72,7 @@ describe("task issue document in-memory IOContract", () => {
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			new NodeRuntimeAdapter(),
 			"src/removed.ts",
 			false,
 		);
@@ -110,6 +114,7 @@ describe("task issue document in-memory IOContract", () => {
 			new NodePathAdapter(),
 			crypto_adapter,
 			crypto_adapter,
+			new NodeRuntimeAdapter(),
 		);
 		fixture.prepare_files();
 		const document = new TaskIssueDocument({

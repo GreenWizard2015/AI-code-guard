@@ -46,6 +46,8 @@ class FiniteVariantMapping:
                     continue
             match case.body:
                 case [ast.Return(value=fallback)]:
+                    if fallback is None:
+                        return False
                     return self._expression_is_lossy(
                         fallback,
                         fallback_match.subject,

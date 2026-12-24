@@ -8,6 +8,7 @@ import type {
 	ProjectLintExecutionOptions,
 	ProjectLintExecutionResult,
 } from "src/core/lint-run/types";
+import { MathAdapter } from "src/core/math_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { FilterCheckState } from "src/core/support/reporting/filter_check_state";
@@ -92,6 +93,7 @@ export class ProjectLintCacheExecution implements ProjectLintExecutionContract {
 
 	/** Responsibilities: _cache miss percentage_. **/
 	private miss_percent(statistics: readonly CacheStatistic[]): number {
+		const math_adapter = new MathAdapter();
 		const file_cache = statistics.find((statistic) => statistic.cache_name === FILE_ANALYSIS_CACHE_NAME);
 		if (file_cache === undefined) {
 			return 0;
@@ -100,7 +102,7 @@ export class ProjectLintCacheExecution implements ProjectLintExecutionContract {
 		if (lookups === 0) {
 			return 0;
 		}
-		return Math.ceil((file_cache.misses * 100) / lookups);
+		return math_adapter.ceil((file_cache.misses * 100) / lookups);
 	}
 
 	/** Responsibilities: _cache miss limit enforcement_. **/

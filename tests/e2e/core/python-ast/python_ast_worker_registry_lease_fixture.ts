@@ -1,3 +1,4 @@
+import type { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstWorkerRegistry } from "src/core/python-ast/python_ast_worker_registry";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
@@ -17,15 +18,17 @@ export class PythonAstWorkerRegistryLeaseFixture {
 		path_adapter: NodePathAdapterProtocol,
 		crypto_adapter: NodeCryptoAdapterProtocol,
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+		node_runtime_adapter: NodeRuntimeAdapter,
 	) {
 		this._bridge = new PythonAstBridge({
 			process_launcher,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter,
 			path_adapter,
 			crypto_adapter,
 			unique_token_adapter,
 		});
-		this._registry = new PythonAstWorkerRegistry(process, process_launcher, unique_token_adapter);
+		this._registry = new PythonAstWorkerRegistry(node_runtime_adapter, process_launcher, unique_token_adapter);
 	}
 
 	/** Responsibilities: _surviving worker AST results_. **/

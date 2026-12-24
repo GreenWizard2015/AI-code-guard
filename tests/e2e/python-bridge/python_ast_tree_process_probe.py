@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import os
 
-from implementation.types import JsonObject
 from implementation.ast.python_ast_tree import PythonAstTree
+from implementation.types import JsonObject
 
 
 class PythonAstTreeProcessEvidence(PythonAstTree):

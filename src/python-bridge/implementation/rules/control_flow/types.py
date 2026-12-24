@@ -8,11 +8,10 @@ from implementation.ast.protocols import (
 )
 
 if TYPE_CHECKING:
-    import ast
-    from implementation.types import JsonObject
     from implementation.ast.protocols import PythonSubtestAliasesContract
     from implementation.references.decorator_protocols import PythonPropertyDecoratorContract
     from implementation.references.protocols import PythonContainerKeysContract
+    from implementation.types import JsonObject
 
 
 class PythonTestIssueStagesContract(Protocol):
@@ -38,5 +37,3 @@ class PythonCodingIssueStagesOptionsContract(Protocol):
 
     @property
     def test_stages(self) -> PythonTestIssueStagesContract: ...
-
-

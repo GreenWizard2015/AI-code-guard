@@ -1,11 +1,12 @@
 import type { ProjectContextAdapters } from "src/core/context/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type { ProjectContextFixtureCryptoContract } from "tests/core/types";
 
 /** Responsibilities: _project context adapters_, _test dependency assembly_. **/
 export class ProjectContextAdapterFixture {
-	private readonly _adapters: ProjectContextAdapters;
+	private readonly _adapters: Omit<ProjectContextAdapters, "node_runtime_adapter">;
 
 	/** Responsibilities: _fixture dependency initialization_. **/
 	public constructor(
@@ -25,6 +26,6 @@ export class ProjectContextAdapterFixture {
 
 	/** Responsibilities: _project context adapter value_. **/
 	public adapters(): ProjectContextAdapters {
-		return this._adapters;
+		return { ...this._adapters, node_runtime_adapter: new NodeRuntimeAdapter() };
 	}
 }

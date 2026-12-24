@@ -3,6 +3,7 @@ import type { ProjectContextAdapters } from "src/core/context/types";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
 import type { LintStageTimer } from "src/lint_stage_timer";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { PythonAstWorkerCapabilityContract } from "src/python_protocols";
 import { AstDiskCacheFixture } from "tests/bridge/ts/core/ast-disk-cache-fixture";
 import type { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
 import { PythonCacheWorker } from "tests/bridge/ts/core/python-cache-worker";
@@ -66,6 +67,21 @@ export class PythonAstCacheConsumerFixture {
 			stage_prefix: "python-bridge",
 			files: [this._file],
 			repo_root: this._root,
+		});
+	}
+
+	/** Responsibilities: _cache consumer parser_. **/
+	public parser(worker: PythonAstWorkerCapabilityContract): PythonAstData {
+		return new PythonAstData({
+			worker,
+			analysis_identity: this._project._identity,
+			default_stage_timer: this._default_stage_timer,
+			split_batch_enabled: true,
+			file_io: this._project._file_io,
+			cache_enabled: false,
+			path_adapter: this._project._path_adapter,
+			crypto_adapter: this._project._crypto_adapter,
+			unique_token_adapter: this._unique_token_adapter,
 		});
 	}
 }

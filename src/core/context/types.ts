@@ -2,6 +2,7 @@ import type { SourceFileMapResolverCacheContract } from "src/core/project-source
 import type { IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { LintFileNameContract, TypeScriptAstTypeNodeAdapterProtocol } from "src/project_protocols";
@@ -22,6 +23,7 @@ export type ProjectContextAdapters = {
 	readonly node_crypto_adapter: NodeCryptoAdapterProtocol;
 	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
 	readonly node_path_adapter: NodePathAdapterProtocol;
+	readonly node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	readonly typescript_ast_adapters: TypeScriptAstAdapterDependencies;
 	readonly traversal_adapter: TypeScriptAstTraversalAdapterProtocol;
 };
@@ -36,6 +38,7 @@ export type PythonSourceRecordOptions = {
 
 /** Responsibilities: _source-record cache and TypeScript registry dependencies_. **/
 export type ContextSourceRecordSetOptions = {
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 	analysis_identity: ProjectAnalysisIdentityContract;
 	file_io: IOContract;
 	project_context_adapters: ProjectContextAdapters;

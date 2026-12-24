@@ -1,5 +1,6 @@
 import { MODULE_CONSTANT_KIND, MODULE_PROTOCOL_KIND } from "src/constants";
 import { METRIC_KIND_FUNCTION } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
 	CODE_CATEGORY_DATA_CLASS,
@@ -130,7 +131,8 @@ export class CodeCategoryIndex implements CodeCategoryIndexContract {
 
 	/** Responsibilities: _category total increment_. **/
 	private increment(directory: string, category: string, language: AstLanguage): void {
-		const index_key = JSON.stringify([language, directory]);
+		const json_adapter = new NodeRuntimeAdapter();
+		const index_key = json_adapter.encode([language, directory]);
 		let counts = this._counts.get(index_key);
 		if (counts === undefined) {
 			counts = new Map();
@@ -172,11 +174,12 @@ export class CodeCategoryIndex implements CodeCategoryIndexContract {
 
 	/** Responsibilities: _unique file category check_. **/
 	public category_is_unique(file: string, ast: NormalizedAstFile, language: AstLanguage, text: string): boolean {
+		const json_adapter = new NodeRuntimeAdapter();
 		const category = this.category(ast, text);
 		if (category.length === 0) {
 			return false;
 		}
-		const index_key = JSON.stringify([language, this.directory(file)]);
+		const index_key = json_adapter.encode([language, this.directory(file)]);
 		const counts = this._counts.get(index_key);
 		if (counts === undefined) {
 			return false;

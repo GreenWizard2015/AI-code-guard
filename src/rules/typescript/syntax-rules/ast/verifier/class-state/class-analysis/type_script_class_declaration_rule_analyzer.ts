@@ -33,19 +33,16 @@ export class TypeScriptClassDeclarationRuleAnalyzer {
 
 	/** Responsibilities: _static accessor classification_. **/
 	private static_accessor_member(): boolean {
-		const is_getter =
-			this._typescript.callable_declaration.getter_declaration(this._node).visit(
-				() => true,
-				() => false,
-			);
+		const is_getter = this._typescript.callable_declaration.getter_declaration(this._node).visit(
+			() => true,
+			() => false,
+		);
 		if (is_getter) {
 			return true;
 		}
-		return (
-			this._typescript.callable_declaration.setter_declaration(this._node).visit(
-				() => true,
-				() => false,
-			)
+		return this._typescript.callable_declaration.setter_declaration(this._node).visit(
+			() => true,
+			() => false,
 		);
 	}
 

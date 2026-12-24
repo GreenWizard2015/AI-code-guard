@@ -3,7 +3,6 @@ from __future__ import annotations
 import ast
 
 from implementation.ast.protocols import PythonAstSourceAdapterProtocol
-
 from implementation.references.aliases.python_annotated_type_alias_collector import (
     PythonAnnotatedTypeAliasCollector,
 )

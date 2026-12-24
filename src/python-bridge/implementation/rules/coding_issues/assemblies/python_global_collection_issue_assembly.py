@@ -12,8 +12,8 @@ from implementation.rules.coding_issues.assemblies.python_hidden_global_state_ru
 from implementation.rules.coding_issues.assemblies.python_patch_alias_index import PythonPatchAliasIndex
 from implementation.rules.coding_issues.assemblies.python_runtime_patching import PythonRuntimePatching
 from implementation.rules.coding_issues.data_models import PythonConstructorCallScopeOptions
-from implementation.rules.finite_variants.finite_variant_mapping import FiniteVariantMapping
 from implementation.rules.constants import PYTHON_MODULE_TREE_REQUIRED_MESSAGE
+from implementation.rules.finite_variants.finite_variant_mapping import FiniteVariantMapping
 from implementation.rules.protocols import (
     PythonCodingIssueComponentContextContract,
     PythonNameBindingIndexContract,

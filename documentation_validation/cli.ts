@@ -8,6 +8,7 @@ import { DocumentationAssertAdapter } from "documentation_validation/sandbox/typ
 import { TypeScriptExampleVmAdapter } from "documentation_validation/sandbox/typescript/execution/modules/type_script_example_vm_adapter";
 import { LintRunConfiguration } from "src/core/lint_run_configuration";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonImportFileIndex } from "src/core/python_import_file_index";
 import { DocumentationValidationSession } from "src/core/support/documentation_validation_session";
 import { TypeScriptSourceFileCache } from "src/core/type_script_source_file_cache";
@@ -19,12 +20,13 @@ import { NodePlatformAdapter } from "src/node_platform_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 
 (async function run_cli(): Promise<void> {
+	const node_process_adapter = new NodeRuntimeAdapter();
 	const node_path_adapter = new NodePathAdapter();
 	const node_platform_adapter = new NodePlatformAdapter();
 	const command_file_path = node_platform_adapter.file_path(import.meta.url);
 	const command_directory = node_path_adapter.dirname(command_file_path);
 	const project_root = node_path_adapter.resolve(command_directory, "..");
-	const requested_arguments = process.argv.slice(2);
+	const requested_arguments = node_process_adapter.arguments().slice(2);
 	if (requested_arguments.includes("--help")) {
 		const help_lines = [
 			"Usage: pnpm validate:rule-docs [rule-id ...]",
@@ -32,13 +34,13 @@ import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 			"  --help       Show this help",
 			"  --list-rules Show registered rule ids",
 		];
-		process.stdout.write(`${help_lines.join("\n")}\n`);
+		node_process_adapter.stdout_write(`${help_lines.join("\n")}\n`);
 		return;
 	}
 	if (requested_arguments.includes("--list-rules")) {
 		const rule_ids = [...RULE_DATA_BY_ID.keys()];
 		rule_ids.sort();
-		process.stdout.write(`${rule_ids.join("\n")}\n`);
+		node_process_adapter.stdout_write(`${rule_ids.join("\n")}\n`);
 		return;
 	}
 	const ast_factory = new TypeScriptAstAdapters();
@@ -64,6 +66,7 @@ import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 			unique_token_adapter: new NodeCryptoAdapter(),
 			typescript_ast_adapters,
 			traversal_adapter: typescript_ast_adapters.compiler.traversal,
+			node_runtime_adapter: node_process_adapter,
 		},
 		reporting_root: project_root,
 	});
@@ -78,5 +81,5 @@ import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 		path_adapter: node_path_adapter,
 	});
 	const status = await validation.run(requested_arguments);
-	process.exit(status);
+	node_process_adapter.terminate(status);
 })();

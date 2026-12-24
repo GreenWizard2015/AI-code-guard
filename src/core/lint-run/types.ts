@@ -7,6 +7,7 @@ import type { LintReportMode } from "src/lint_execution_types";
 import type { FilterCheckStateContract } from "src/lint_execution_types";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { TypeScriptAstNodeObserverRegistryConstructorContract } from "src/parser/analysis/protocols";
 import type { LintInputFiles } from "src/project_analysis_types";
 import type { LintRunResult } from "src/project_analysis_types";
@@ -104,6 +105,7 @@ export type LintRunConfigurationAssemblyOptions = {
 	worker_url_paths: WorkerUrlPathsContract;
 	reporting_root: string;
 	registry_constructor: TypeScriptAstNodeObserverRegistryConstructorContract;
+	node_runtime_adapter: NodeRuntimeAdapterProtocol;
 };
 
 export type LintRunWorkerSessionState = {
@@ -151,6 +153,13 @@ export type LintRunAnalysisServices = {
 	readonly dependencies: LintRunConfigurationDependencies;
 	readonly analysis_identity: ProjectAnalysisIdentityContract;
 	readonly crypto_adapter: LintRunCryptoAdapterContract;
+};
+
+export type PythonAstWorkerResources = {
+	readonly registry: PythonAstWorkerRegistryContract;
+	readonly worker_arguments: string[];
+	readonly worker_options: SpawnOptions;
+	readonly cache_enabled: boolean;
 };
 
 /** Responsibilities: _lint cryptography integration_. **/

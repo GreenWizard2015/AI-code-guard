@@ -2,6 +2,7 @@ import { MARKDOWN_CONSTANT_ERROR, MARKDOWN_RANGE_ERROR } from "documentation_val
 import { MarkdownTemplateValues } from "documentation_validation/markdown/markdown_template_values";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 /** Responsibilities: _fenced block template_, _scoped constant ownership_. **/
 export class MarkdownTemplateBlock {
@@ -29,11 +30,12 @@ export class MarkdownTemplateBlock {
 
 	/** Responsibilities: _constant JSON validation_. **/
 	private constant_value(name: string, literal: string): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (this._constants.has(name)) {
 			throw new Error(MARKDOWN_CONSTANT_ERROR);
 		}
 		try {
-			JSON.parse(literal);
+			json_adapter.decode(literal);
 			this._constants.set(name, literal);
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.JsonParse)) {
@@ -45,9 +47,10 @@ export class MarkdownTemplateBlock {
 
 	/** Responsibilities: _constant placeholder binding_. **/
 	private constant_bindings(): ReadonlyMap<string, string> {
+		const json_adapter = new NodeRuntimeAdapter();
 		const bindings = new Map<string, string>();
 		for (const [name, literal] of this._constants) {
-			bindings.set(name, String(JSON.parse(literal)));
+			bindings.set(name, String(json_adapter.decode(literal)));
 		}
 		return bindings;
 	}
@@ -69,6 +72,7 @@ export class MarkdownTemplateBlock {
 
 	/** Responsibilities: _bounded numeric loop generation_. **/
 	private range_values(expression: string): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (!/^range\([0-9]+\)$/u.test(expression)) {
 			throw new Error(MARKDOWN_RANGE_ERROR);
 		}
@@ -79,7 +83,7 @@ export class MarkdownTemplateBlock {
 			throw new Error(MARKDOWN_RANGE_ERROR);
 		}
 		const indexes = new Array<number>(count);
-		return JSON.stringify([...indexes.keys()]);
+		return json_adapter.encode([...indexes.keys()]);
 	}
 
 	/** Responsibilities: _single loop rendering_. **/

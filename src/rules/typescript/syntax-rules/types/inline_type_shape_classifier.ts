@@ -1,7 +1,7 @@
-import type { CallableInlineTypeParentCheck } from "src/rules/typescript/syntax-rules/types/types";
-import type { CallbackValueStateContract } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_test_callback_types";
 import { FoundCallbackValue } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
 import { FoundCallbackValue as MissingCallbackValue } from "src/rules/typescript/syntax-rules/ast/verifier/found_callback_value";
+import type { CallbackValueStateContract } from "src/rules/typescript/syntax-rules/ast/verifier/type_script_test_callback_types";
+import type { CallableInlineTypeParentCheck } from "src/rules/typescript/syntax-rules/types/types";
 import type { TypeScriptModuleAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type ts from "typescript";
 
@@ -15,7 +15,7 @@ export class InlineTypeShapeClassifier {
 	private type_parent(type_node: ts.TypeNode): ts.Node {
 		let parent = type_node.parent;
 		while (true) {
-			const outer_parent = this._typescript.syntax.parenthesized_type_node(parent).visit(
+			const outer_parent = this._typescript.type_syntax.parenthesized_type_node(parent).visit(
 				(parenthesized) => parenthesized.parent,
 				() => undefined,
 			);
@@ -28,15 +28,16 @@ export class InlineTypeShapeClassifier {
 
 	/** Responsibilities: _inline generic argument extraction_. **/
 	private declared_type_arguments(type_owner: ts.Node): CallbackValueStateContract<readonly ts.TypeNode[]> {
-		const type_reference = this._typescript.syntax.type_reference_node(type_owner).visit(
+		const type_reference = this._typescript.type_syntax.type_reference_node(type_owner).visit(
 			(reference) => new FoundCallbackValue<readonly ts.TypeNode[]>(reference.typeArguments ?? []),
 			() => new MissingCallbackValue<readonly ts.TypeNode[]>(),
 		);
 		return type_reference.visit(
-			() => this._typescript.syntax.expression_type_arguments(type_owner).visit(
-				(expression) => new FoundCallbackValue<readonly ts.TypeNode[]>(expression.typeArguments ?? []),
-				() => new MissingCallbackValue<readonly ts.TypeNode[]>(),
-			),
+			() =>
+				this._typescript.syntax.expression_type_arguments(type_owner).visit(
+					(expression) => new FoundCallbackValue<readonly ts.TypeNode[]>(expression.typeArguments ?? []),
+					() => new MissingCallbackValue<readonly ts.TypeNode[]>(),
+				),
 			(arguments_list) => new FoundCallbackValue<readonly ts.TypeNode[]>(arguments_list),
 		);
 	}
@@ -68,7 +69,7 @@ export class InlineTypeShapeClassifier {
 	private matches_literal_argument(argument: ts.TypeNode, type_literal: ts.TypeLiteralNode): boolean {
 		let current_argument = argument;
 		while (true) {
-			const unwrapped = this._typescript.syntax.parenthesized_type_node(current_argument).visit(
+			const unwrapped = this._typescript.type_syntax.parenthesized_type_node(current_argument).visit(
 				(parenthesized) => parenthesized.type,
 				() => undefined,
 			);
@@ -195,7 +196,7 @@ export class InlineTypeShapeClassifier {
 
 	/** Responsibilities: _inline object classification_. **/
 	public object_violation(candidate: ts.Node): boolean {
-		const type_literal_result = this._typescript.syntax.type_literal_node(candidate).visit(
+		const type_literal_result = this._typescript.type_syntax.type_literal_node(candidate).visit(
 			(type_literal) => this._type_parents.some((check) => check(this.type_parent(type_literal))),
 			() => undefined,
 		);
@@ -226,7 +227,7 @@ export class InlineTypeShapeClassifier {
 		}
 		return this._typescript.member_declaration.type_alias_declaration(declaration).visit<readonly ts.TypeElement[]>(
 			(type_alias) =>
-				this._typescript.syntax.type_literal_node(type_alias.type).visit<readonly ts.TypeElement[]>(
+				this._typescript.type_syntax.type_literal_node(type_alias.type).visit<readonly ts.TypeElement[]>(
 					(type_literal) => type_literal.members,
 					() => [],
 				),
@@ -248,7 +249,7 @@ export class InlineTypeShapeClassifier {
 			return false;
 		}
 		return union_type.types.every((member) =>
-			this._typescript.syntax.literal_type_node(member).visit(
+			this._typescript.type_syntax.literal_type_node(member).visit(
 				() => true,
 				() => false,
 			),

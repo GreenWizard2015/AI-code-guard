@@ -7,11 +7,11 @@ from implementation.ast.adapter_protocols import (
     PythonAstFieldNodesContract,
     PythonAstTextResultContract,
 )
+from implementation.ast.data_models import PythonAstFieldNodes, PythonAstTextResult
 from implementation.ast.protocols import (
     PythonAstNodeFactoryAdapterProtocol,
     PythonAstTraversalAdapterProtocol,
 )
-from implementation.ast.data_models import PythonAstFieldNodes, PythonAstTextResult
 
 
 class PythonAstTraversalAdapter(PythonAstTraversalAdapterProtocol, PythonAstNodeFactoryAdapterProtocol):
@@ -63,6 +63,10 @@ class PythonAstTraversalAdapter(PythonAstTraversalAdapterProtocol, PythonAstNode
     def none_constant(self) -> ast.Constant:
         """Responsibilities: _None AST constant construction_."""
         return ast.Constant(value=None)
+
+    def empty_module(self) -> ast.Module:
+        """Responsibilities: _empty AST module construction_."""
+        return ast.Module(body=[], type_ignores=[])
 
     def context(self) -> ast.Load:
         """Responsibilities: _expression context construction_."""

@@ -1,4 +1,5 @@
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
 import "src/core/project-context/lint_project_context_creator";
@@ -14,6 +15,7 @@ describe("Python bridge coverage", () => {
 		const previous = process.env[coverage_key];
 		process.env[coverage_key] = ".coveragerc";
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -34,6 +36,7 @@ describe("Python bridge coverage", () => {
 		const previous = process.env[coverage_key];
 		delete process.env[coverage_key];
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -49,6 +52,7 @@ describe("Python bridge coverage", () => {
 
 	test("keeps batch mode in the direct launch arguments", () => {
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),

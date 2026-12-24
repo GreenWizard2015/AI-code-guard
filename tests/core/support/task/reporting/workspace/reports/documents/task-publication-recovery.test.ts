@@ -3,6 +3,7 @@ import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskPublicationRecoveryTestFixtures } from "tests/bridge/ts/core/support/task-publication-recovery-test-fixtures";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
@@ -20,6 +21,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
@@ -49,6 +51,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
@@ -74,6 +77,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const failure_message = await Promise.resolve()
 			.then(() => reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options))
@@ -110,6 +114,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		reporting.format([fixtures.violation("a.ts", 1, "parse-error")], options);
@@ -143,6 +148,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const workspace = join(_root, ".ai-code-guard");
 		const lock = join(workspace, ".task-publication-lock");
@@ -177,6 +183,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const workspace = join(_root, ".ai-code-guard");
@@ -211,6 +218,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const unrelated_transaction = join(_root, ".ai-code-guard-task-container", "unrelated");
@@ -238,6 +246,7 @@ describe("task publication recovery", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		const outside = join(_root, "unrelated-transaction");

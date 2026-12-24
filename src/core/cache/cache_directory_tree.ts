@@ -3,6 +3,7 @@ import { BoundaryFailureCategory } from "src/analysis_protocols";
 import { IGNORED_DIRS } from "src/constants";
 import type { CacheDirectorySnapshot } from "src/core/cache/types";
 import { CACHE_DIRECTORY_ENTRY_KIND } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { FileEntry, IOContract } from "src/io/protocols";
@@ -128,9 +129,10 @@ export class CacheDirectoryTree {
 
 	/** Responsibilities: _directory fingerprint comparison_. **/
 	private directory_fingerprint_matches(fingerprint: LintDirectoryFingerprint): boolean {
+		const json_adapter = new NodeRuntimeAdapter();
 		try {
 			const entries = this.directory_entries(fingerprint.directory, new Map());
-			return JSON.stringify(entries) === JSON.stringify(fingerprint.entries);
+			return json_adapter.encode(entries) === json_adapter.encode(fingerprint.entries);
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.System)) {
 				throw error;

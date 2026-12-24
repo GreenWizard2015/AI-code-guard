@@ -1,6 +1,5 @@
 import type {
 	DocumentationDocumentStatus,
-	DocumentationExampleKeysByRule,
 	DocumentationValidation,
 	ExampleResult,
 	RuleDocumentationLineCount,
@@ -13,6 +12,7 @@ import {
 	TWO_COLUMN_MARKDOWN_DIVIDER,
 	TYPESCRIPT_TYPE_PREFIX,
 } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 /** Responsibilities: _validation outcome ownership_, _diagnostic summary reporting_. **/
 export class DocumentationValidationReport {
@@ -24,102 +24,100 @@ export class DocumentationValidationReport {
 	private readonly _missing_documents: readonly string[];
 	private readonly _document_line_counts: readonly RuleDocumentationLineCount[];
 
-	/** Responsibilities: _diagnostic counts_. **/
+	/** Responsibilities: _diagnostic counts by rule_. **/
 	private diagnostic_counts(): Map<string, number> {
 		const counts = new Map<string, number>();
 		for (const result of this._results) {
 			for (const violation of result.violations) {
-				let count = counts.get(violation.rule_id());
-				if (count === undefined) {
-					count = 0;
-				}
-				counts.set(violation.rule_id(), count + 1);
+				const rule_id = violation.rule_id();
+				const count = counts.get(rule_id) ?? 0;
+				counts.set(rule_id, count + 1);
 			}
 		}
 		const ordered_counts = [...counts.entries()];
-		ordered_counts.sort((left, right) => {
-			const count_order = right[1] - left[1];
-			if (count_order !== 0) {
-				return count_order;
-			}
-			return left[0].localeCompare(right[0]);
-		});
+		ordered_counts.sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
 		return new Map(ordered_counts);
 	}
 
-	/** Responsibilities: _diagnostic example grouping_. **/
-	private diagnostic_file_counts(): Map<string, number> {
-		const files = new Map<string, Set<string>>();
+	/** Responsibilities: _rule example membership_. **/
+	private record_example(
+		examples: Set<string>,
+		counts: Map<string, number>,
+		rule_id: string,
+		example_key: string,
+	): void {
+		const membership_key = `${rule_id}\u0000${example_key}`;
+		if (examples.has(membership_key)) {
+			return;
+		}
+		examples.add(membership_key);
+		counts.set(rule_id, (counts.get(rule_id) ?? 0) + 1);
+	}
+
+	/** Responsibilities: _rule example count index_. **/
+	private rule_example_totals(): Map<string, number> {
+		const example_memberships = new Set<string>();
+		const file_counts = new Map<string, number>();
 		for (const result of this._results) {
 			const example = result.example;
 			const example_key = `${example.rule_id}/${example.language}/${example.kind}/${example.index}`;
 			for (const violation of result.violations) {
-				let examples = files.get(violation.rule_id());
-				if (examples === undefined) {
-					examples = new Set<string>();
-					files.set(violation.rule_id(), examples);
-				}
-				examples.add(example_key);
+				this.record_example(example_memberships, file_counts, violation.rule_id(), example_key);
 			}
-		}
-		return this.example_counts(files);
-	}
-
-	/** Responsibilities: _unique diagnostic example counts_. **/
-	private example_counts(files: DocumentationExampleKeysByRule): Map<string, number> {
-		const file_counts = new Map<string, number>();
-		for (const [rule_id, examples] of files) {
-			file_counts.set(rule_id, examples.size);
 		}
 		return file_counts;
 	}
 
 	/** Responsibilities: _catalog error reporting_. **/
 	private write_catalog_errors(): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		for (const rule_id of this._unknown_rules) {
-			console.error(`Unknown rule document: ${rule_id}`);
+			console_adapter.error(`Unknown rule document: ${rule_id}`);
 		}
 		for (const entry of this._invalid_entries) {
-			console.error(`Invalid or misplaced rule document: docs/rules/${entry}`);
+			console_adapter.error(`Invalid or misplaced rule document: docs/rules/${entry}`);
 		}
 		for (const document_path of this._missing_documents) {
-			console.error(`Missing rule document: ${document_path}`);
+			console_adapter.error(`Missing rule document: ${document_path}`);
 		}
 	}
 
 	/** Responsibilities: _example outcome reporting_. **/
 	private write_example_results(failures: readonly ExampleResult[]): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		for (const failure of failures) {
-			console.error(this.failure_message(failure));
+			console_adapter.error(this.failure_message(failure));
 		}
-		console.log(
+		console_adapter.log(
 			`Validated ${this._results.length} documentation examples; ${failures.length} failed; ${this._ignored_documents} non-source documents skipped.`,
 		);
 	}
 
 	/** Responsibilities: _per-document validation outcome reporting_. **/
 	private write_document_statuses(): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		for (const document of this._document_statuses) {
 			const status = document.passed ? "OK" : "ERROR";
-			console.log(`${document.file_name} - ${status}`);
+			console_adapter.log(`${document.file_name} - ${status}`);
 		}
 	}
 
 	/** Responsibilities: _diagnostic summary reporting_. **/
 	private write_diagnostic_counts(): void {
+		const console_adapter = new NodeRuntimeAdapter();
 		const diagnostic_counts = this.diagnostic_counts();
-		const file_counts = this.diagnostic_file_counts();
-		console.log(`\n${REPORT_MARKDOWN_HEADER}`);
-		console.log(REPORT_MARKDOWN_DIVIDER);
+		const file_counts = this.rule_example_totals();
+		console_adapter.log(`\n${REPORT_MARKDOWN_HEADER}`);
+		console_adapter.log(REPORT_MARKDOWN_DIVIDER);
 		for (const [rule_id, count] of diagnostic_counts) {
 			let file_count = file_counts.get(rule_id);
 			if (file_count === undefined) {
 				file_count = 0;
 			}
-			console.log(`| ${rule_id} | ${count} | ${file_count} |`);
+			console_adapter.log(`| ${rule_id} | ${count} | ${file_count} |`);
 		}
 		if (diagnostic_counts.size === 0) {
-			console.log(EMPTY_REPORT_MARKDOWN_ROW);
+			console_adapter.log(EMPTY_REPORT_MARKDOWN_ROW);
 		}
 	}
 
@@ -140,14 +138,15 @@ export class DocumentationValidationReport {
 
 	/** Responsibilities: _longest rule-document reporting_. **/
 	private write_line_counts(label: string, documents: readonly RuleDocumentationLineCount[]): void {
-		console.log(`\nTop 10 ${label} rule documents by line count`);
-		console.log("| Rule | Lines |");
-		console.log(TWO_COLUMN_MARKDOWN_DIVIDER);
+		const console_adapter = new NodeRuntimeAdapter();
+		console_adapter.log(`\nTop 10 ${label} rule documents by line count`);
+		console_adapter.log("| Rule | Lines |");
+		console_adapter.log(TWO_COLUMN_MARKDOWN_DIVIDER);
 		for (const document of documents) {
-			console.log(`| ${document.rule_id} | ${document.line_count} |`);
+			console_adapter.log(`| ${document.rule_id} | ${document.line_count} |`);
 		}
 		if (documents.length === 0) {
-			console.log("| — | 0 |");
+			console_adapter.log("| — | 0 |");
 		}
 	}
 

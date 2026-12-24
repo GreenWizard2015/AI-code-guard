@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import ts from "typescript";
 
 import type {
@@ -25,8 +26,9 @@ export class TypeScriptClassDeclarationMetadata {
 
 	/** Responsibilities: _class source line range_. **/
 	private class_lines(): SourceLineRange {
+		const math_adapter = new MathAdapter();
 		const start_position = this._class_declaration.getStart(this._source_file);
-		const end_position = Math.max(start_position, this._class_declaration.end - 1);
+		const end_position = math_adapter.max(start_position, this._class_declaration.end - 1);
 		const start = this._source_file.getLineAndCharacterOfPosition(start_position).line;
 		const end = this._source_file.getLineAndCharacterOfPosition(end_position).line;
 		return { start, end };

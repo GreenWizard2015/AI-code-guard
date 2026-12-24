@@ -1,9 +1,11 @@
 import type { ProxyRulesContract } from "src/analysis_protocols";
 import type { ASTSourceRuleContract } from "src/ast_verifier_protocols";
 import { ADAPTER_PROTOCOL_SUFFIX, PYTHON_RESOLVED_STATUS } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { RULE_IDS } from "src/linting/constants";
 import { RuleParameters } from "src/rule_parameters";
 import { TypeScriptModuleApiCallAnalysis } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/type_script_module_api_call_analysis";
+import type { RuleContextNodeRequest } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/node-verification/types";
 import type { ModuleApiCallQuery, ProxyCallableQuery, ProxyNodeQuery } from "src/rules/typescript_syntax_types";
 import type {
 	TypeScriptAstAdapterDependencies,
@@ -70,6 +72,7 @@ export class TypeScriptContextNodeVerifier implements ASTSourceRuleContract {
 
 	/** Responsibilities: _module API call diagnosis_. **/
 	private module_api_call(query: ModuleApiCallQuery): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const { node, context } = query;
 		if (context.state().source.test_file) {
 			return;
@@ -83,7 +86,28 @@ export class TypeScriptContextNodeVerifier implements ASTSourceRuleContract {
 				.for_node(node)
 				.append_parameterized_rule(
 					RULE_IDS.module_api_adapter_protocol,
-					new RuleParameters(new Map([[RuleParameterName.Module, JSON.stringify(module.module_name)]])),
+					new RuleParameters(new Map([[RuleParameterName.Module, json_adapter.encode(module.module_name)]])),
+				);
+		}
+	}
+
+	/** Responsibilities: _ambient API reference diagnosis_. **/
+	private global_api_reference(query: RuleContextNodeRequest<ts.Identifier>): void {
+		const json_adapter = new NodeRuntimeAdapter();
+		const { node, context } = query;
+		if (context.state().source.test_file) {
+			return;
+		}
+		if (this.adapter_file(node.getSourceFile())) {
+			return;
+		}
+		const module = this._module_api_calls.ambient_api_resolution(node);
+		if (module.kind === PYTHON_RESOLVED_STATUS) {
+			context
+				.for_node(node)
+				.append_parameterized_rule(
+					RULE_IDS.module_api_adapter_protocol,
+					new RuleParameters(new Map([[RuleParameterName.Module, json_adapter.encode(module.module_name)]])),
 				);
 		}
 	}
@@ -159,6 +183,9 @@ export class TypeScriptContextNodeVerifier implements ASTSourceRuleContract {
 		if (this._shape.is_call_expression(node)) {
 			this.module_api_call({ node, context });
 			return;
+		}
+		if (this._shape.is_identifier(node)) {
+			this.global_api_reference({ node, context });
 		}
 		this.proxy_rule({ node, context });
 	}

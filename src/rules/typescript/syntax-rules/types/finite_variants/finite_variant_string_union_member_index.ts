@@ -8,14 +8,15 @@ export class FiniteVariantStringUnionMemberIndex {
 
 	/** Responsibilities: _string literal member lookup_. **/
 	private append_string_literal(member: ts.TypeNode, values: FiniteVariantMembers): boolean {
-		return this._typescript.syntax.literal_type_node(member).visit(
-			(literal_type) => this._typescript.syntax.string_literal(literal_type.literal).visit(
-				(string_literal) => {
-					values.add(string_literal.text);
-					return true;
-				},
-				() => false,
-			),
+		return this._typescript.type_syntax.literal_type_node(member).visit(
+			(literal_type) =>
+				this._typescript.syntax.string_literal(literal_type.literal).visit(
+					(string_literal) => {
+						values.add(string_literal.text);
+						return true;
+					},
+					() => false,
+				),
 			() => false,
 		);
 	}
@@ -27,7 +28,7 @@ export class FiniteVariantStringUnionMemberIndex {
 
 	/** Responsibilities: _string union member collection_. **/
 	public members(type_node: ts.TypeNode): FiniteVariantMembers {
-		const members = this._typescript.syntax.union_type_node(type_node).visit(
+		const members = this._typescript.type_syntax.union_type_node(type_node).visit(
 			(union_type) => union_type.types,
 			(): readonly ts.TypeNode[] => [type_node],
 		);
@@ -47,5 +48,4 @@ export class FiniteVariantStringUnionMemberIndex {
 			index.members.set(name, values);
 		}
 	}
-
 }

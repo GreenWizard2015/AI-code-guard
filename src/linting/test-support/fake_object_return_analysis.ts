@@ -1,10 +1,10 @@
+import { FakeObjectCallableReturnAnalysis } from "src/linting/test-support/fake_object_callable_return_analysis";
 import type {
 	CallableBodyAnalyzer,
 	CallableNodeReferenceClassifier,
 	CallableReturnCandidateMatcher,
 	TypeScriptCallableDeclarationAdapters,
 } from "src/linting/test-support/types";
-import { FakeObjectCallableReturnAnalysis } from "src/linting/test-support/fake_object_callable_return_analysis";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
 import type {
 	TypeScriptAstExpressionShapeAdapterProtocol,

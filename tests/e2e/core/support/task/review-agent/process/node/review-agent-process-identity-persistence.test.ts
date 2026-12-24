@@ -3,6 +3,7 @@ import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
 import { ReviewAgentProcessIdentityFixture } from "tests/e2e/core/support/task/review-agent/process/node/review_agent_process_identity_fixture";
 
 describe("review agent process identity", () => {
@@ -22,6 +23,7 @@ describe("review agent process identity", () => {
 			process_signal: dependencies.process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const failure = agent.persist(fixture.process_execution("test-token"));
 
@@ -43,6 +45,7 @@ describe("review agent process identity", () => {
 			process_signal: dependencies.process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const result = agent.run_async({ command: "codex", arguments_list: [], root: "/virtual/review-process-token" });
 		const spawned_token = fixture.spawned_token();

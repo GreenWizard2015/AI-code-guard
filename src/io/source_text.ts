@@ -24,7 +24,7 @@ export class SourceText implements ProjectSourceOverlayIOContract {
 
 	/** Responsibilities: _project source adapter setup_. **/
 	public constructor() {
-		this._file_io = new NodeFileIO(process.cwd());
+		this._file_io = new NodeFileIO(".");
 		this._source_overrides = new Map<string, string>();
 	}
 

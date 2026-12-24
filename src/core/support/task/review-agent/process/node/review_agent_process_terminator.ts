@@ -1,3 +1,4 @@
+import type process_api from "node:process";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type {
@@ -5,18 +6,19 @@ import type {
 	ReviewAgentProcessSignalContract,
 	ReviewAgentProcessTerminatorContract,
 } from "src/core/support/task/review-agent/protocols";
+import type { ReviewAgentTerminationSignal } from "src/node_adapter_protocols";
 
 /** Responsibilities: _review-agent process termination_, _process-group signal delivery_. **/
 export class ReviewAgentProcessTerminator implements ReviewAgentProcessTerminatorContract {
 	private readonly _boundary_failures: SystemFailureClassificationContract;
 	private readonly _process_signal: ReviewAgentProcessSignalContract;
-	private readonly _platform: NodeJS.Platform;
+	private readonly _platform: typeof process_api.platform;
 
 	/** Responsibilities: _process termination initialization_. **/
 	public constructor(
 		boundary_failures: SystemFailureClassificationContract,
 		process_signal: ReviewAgentProcessSignalContract,
-		platform: NodeJS.Platform,
+		platform: typeof process_api.platform,
 	) {
 		this._boundary_failures = boundary_failures;
 		this._process_signal = process_signal;
@@ -24,7 +26,7 @@ export class ReviewAgentProcessTerminator implements ReviewAgentProcessTerminato
 	}
 
 	/** Responsibilities: _process signal delivery_. **/
-	public terminate(child: ReviewAgentChildProcessContract, signal: NodeJS.Signals): void {
+	public terminate(child: ReviewAgentChildProcessContract, signal: ReviewAgentTerminationSignal): void {
 		try {
 			if (this._platform !== "win32") {
 				if (child.identified()) {

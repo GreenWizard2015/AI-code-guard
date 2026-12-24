@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -9,7 +10,6 @@ if TYPE_CHECKING:
         PythonProxyCallableScopeIndexContract,
         PythonProxyCallableSyntaxContract,
     )
-    from implementation.references.protocols import PythonProxyReceiverAliasesContract
 
 
 class PythonProxyCallableAnalyzerOptionsContract(Protocol):
@@ -19,7 +19,7 @@ class PythonProxyCallableAnalyzerOptionsContract(Protocol):
     def syntax(self) -> PythonProxyCallableSyntaxContract: ...
 
     @property
-    def receiver_aliases(self) -> PythonProxyReceiverAliasesContract: ...
+    def receiver_aliases(self) -> PythonProxyReceiverValidatorContract: ...
 
     @property
     def node_factory(self) -> PythonAstNodeFactoryAdapterProtocol: ...
@@ -29,3 +29,11 @@ class PythonProxyCallableAnalyzerOptionsContract(Protocol):
 
     @property
     def module_api_index(self) -> PythonProxyCallableModuleApiIndexContract: ...
+
+
+class PythonProxyReceiverValidatorContract(Protocol):
+    """Responsibilities: _proxy receiver validation_."""
+
+    def lambda_receiver(self, node: ast.AST) -> bool: ...
+
+    def valid(self, receiver_expression: ast.AST, name: str) -> bool: ...

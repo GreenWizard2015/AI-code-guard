@@ -1,4 +1,5 @@
 import { RULE_DATA_BY_ID } from "constants/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { RULE_IDS } from "src/linting/constants";
 import { DiagnosticRule } from "src/model/diagnostic_rule";
 import type { RuleContract, ViolationContract } from "src/reporting_protocols";
@@ -32,10 +33,11 @@ export class PythonCodingIssueDiagnostics {
 
 	/** Responsibilities: _module issue materialization_. **/
 	private append_module_issue(rule: RuleContract, issue: AstCodingIssue): ViolationContract {
+		const json_adapter = new NodeRuntimeAdapter();
 		return rule.parameterized_violation(
 			this._source_file,
 			issue.line + 1,
-			new RuleParameters(new Map([[RuleParameterName.Module, JSON.stringify(issue.name)]])),
+			new RuleParameters(new Map([[RuleParameterName.Module, json_adapter.encode(issue.name)]])),
 		);
 	}
 

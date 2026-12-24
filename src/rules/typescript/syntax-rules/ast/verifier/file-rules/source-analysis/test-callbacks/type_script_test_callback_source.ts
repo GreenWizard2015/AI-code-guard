@@ -134,7 +134,7 @@ export class TypeScriptTestCallbackSource {
 
 	/** Responsibilities: _callback assignment scope lookup_. **/
 	private assignment_scope(scope_target: ts.VariableDeclaration): CallbackValueStateContract<ts.Node> {
-		for (let lexical_scope: ts.Node | undefined = scope_target.parent; lexical_scope !== undefined;) {
+		for (let lexical_scope: ts.Node | undefined = scope_target.parent; lexical_scope !== undefined; ) {
 			if (this.is_assignment_scope(lexical_scope)) {
 				return new FoundCallbackValue(lexical_scope);
 			}
@@ -147,7 +147,11 @@ export class TypeScriptTestCallbackSource {
 	private is_assignment_scope(scope: ts.Node): boolean {
 		return this._typescript.statement.block(scope).visit(
 			() => true,
-			() => this._typescript.syntax.source_file(scope).visit(() => true, () => false),
+			() =>
+				this._typescript.syntax.source_file(scope).visit(
+					() => true,
+					() => false,
+				),
 		);
 	}
 

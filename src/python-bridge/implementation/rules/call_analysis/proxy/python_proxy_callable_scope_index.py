@@ -36,13 +36,25 @@ class PythonProxyCallableScopeIndex(PythonProxyCallableScopeIndexContract):
         detected_globals: set[str],
     ) -> bool:
         """Responsibilities: _callable lexical binding shadow_."""
+        pending: list[ast.AST]
         match callable_scope:
             case ast.FunctionDef(args=arguments, body=body) | ast.AsyncFunctionDef(args=arguments, body=body):
-                pending = list(body)
+                pending = []
+                pending.extend(body)
             case ast.Lambda(args=arguments, body=body):
                 pending = [body]
             case _:
                 return False
+        return self._bindings_shadow(arguments, pending, shadow_target, detected_globals)
+
+    def _bindings_shadow(
+        self,
+        arguments: ast.arguments,
+        pending: list[ast.AST],
+        shadow_target: str,
+        detected_globals: set[str],
+    ) -> bool:
+        """Responsibilities: _callable binding shadow classification_."""
         local_names: set[str] = set()
         for argument in arguments.posonlyargs:
             local_names.add(argument.arg)
@@ -62,6 +74,17 @@ class PythonProxyCallableScopeIndex(PythonProxyCallableScopeIndexContract):
             return False
         return shadow_target in local_names
 
+    def _definition_shadows(
+        self,
+        definition: PythonProxyCallableDefinitionContract,
+        shadow_target: str,
+        detected_globals: set[str],
+    ) -> bool:
+        """Responsibilities: _indexed callable binding shadow_."""
+        pending: list[ast.AST] = []
+        pending.extend(definition.body)
+        return self._bindings_shadow(definition.args, pending, shadow_target, detected_globals)
+
     def _collect_scope_bindings(
         self,
         pending_nodes: list[ast.AST],
@@ -73,8 +96,10 @@ class PythonProxyCallableScopeIndex(PythonProxyCallableScopeIndexContract):
         while pending_nodes:
             candidate = pending_nodes.pop()
             match candidate:
-                case ast.FunctionDef(name=local_name) | ast.AsyncFunctionDef(name=local_name) | ast.ClassDef(
-                    name=local_name
+                case (
+                    ast.FunctionDef(name=local_name)
+                    | ast.AsyncFunctionDef(name=local_name)
+                    | ast.ClassDef(name=local_name)
                 ):
                     local_names.add(local_name)
                     continue
@@ -108,8 +133,8 @@ class PythonProxyCallableScopeIndex(PythonProxyCallableScopeIndexContract):
                 for alias in aliases:
                     local_name = alias.asname
                     if local_name is None:
-                            module_segments = alias.name.split(".")
-                            local_name = module_segments[0]
+                        module_segments = alias.name.split(".")
+                        local_name = module_segments[0]
                     local_names.add(local_name)
             case ast.ExceptHandler(name=local_name) if local_name is not None:
                 local_names.add(local_name)
@@ -204,4 +229,4 @@ class PythonProxyCallableScopeIndex(PythonProxyCallableScopeIndexContract):
                     pass
             candidate = self._parents.get(candidate)
         declared_globals = set()
-        return self._scope_shadows(definition, shadow_target, declared_globals)
+        return self._definition_shadows(definition, shadow_target, declared_globals)

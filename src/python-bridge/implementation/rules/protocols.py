@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import ast
 from typing import TYPE_CHECKING, Protocol
+
 from implementation.rules.coding_issues.component_context_protocols import (
     PythonAstAdapterSetContract,
     PythonCodingIssueComponentContextContract,
 )
-
 from implementation.rules.control_flow.protocols import (
     PythonAssignmentEffectsContract,
     PythonCodingIssueFlowStateContract,
@@ -51,6 +51,8 @@ __all__ = [
     "PythonArrayCallAnalyzerContract",
     "PythonArrayTypeInspectorContract",
     "PythonAssignmentEffectsContract",
+    "PythonAstAdapterSetContract",
+    "PythonCodingIssueComponentContextContract",
     "PythonCodingIssueFlowStateContract",
     "PythonCodingIssueRuleContextContract",
     "PythonCodingIssueSourceContextContract",
@@ -74,10 +76,6 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from protocols import (
-        PythonCodingIssueContainerAliasesContract,
-        PythonCodingIssueValueAliasesContract,
-    )
     from implementation.ast.protocols import (
         PythonAstNodeIndexContract,
         PythonSourceSegmentsContract,
@@ -95,6 +93,10 @@ if TYPE_CHECKING:
     from implementation.types import (
         JsonObject,
         PythonDecoratorAliasGroups,
+    )
+    from protocols import (
+        PythonCodingIssueContainerAliasesContract,
+        PythonCodingIssueValueAliasesContract,
     )
 
 

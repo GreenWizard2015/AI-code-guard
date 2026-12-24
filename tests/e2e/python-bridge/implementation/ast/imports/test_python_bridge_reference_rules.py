@@ -5,10 +5,11 @@ from pathlib import Path
 
 from implementation.python_json_adapter import PythonJsonAdapter
 from path_python_bridge_file_io import PathPythonBridgeFileIO
-from python_bridge_transport_assembly import PythonBridgeTransportAssembly
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 from python_bridge_entrypoint_options import PythonBridgeEntrypointOptions
 from python_bridge_input import PythonBridgeInput
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+from python_bridge_transport_assembly import PythonBridgeTransportAssembly
+
 from tests.python.constants import INSTANCE_SOURCE
 
 
@@ -28,7 +29,7 @@ class PythonBridgeReferenceTest(unittest.TestCase):
                 PythonBridgeInput(PathPythonBridgeFileIO(Path())),
                 json_adapter,
                 json_adapter,
-            )
+            ),
         )
         entrypoint.run_text(INSTANCE_SOURCE)
         parsed = json.loads(output.getvalue())
@@ -52,7 +53,7 @@ class PythonBridgeReferenceTest(unittest.TestCase):
                 PythonBridgeInput(PathPythonBridgeFileIO(Path())),
                 json_adapter,
                 json_adapter,
-            )
+            ),
         )
         entrypoint.run_text("class Record:\n    def save(self):\n        return None\n\nRecord().save()\n")
         parsed = json.loads(output.getvalue())

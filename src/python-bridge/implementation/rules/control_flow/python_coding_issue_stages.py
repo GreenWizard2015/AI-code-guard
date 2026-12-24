@@ -16,7 +16,10 @@ from implementation.rules.constants import (
     SPECIAL_NAMES,
 )
 from implementation.rules.control_flow.python_type_check_issue_stage import PythonTypeCheckIssueStage
-from implementation.rules.control_flow.types import PythonCodingIssueStagesOptionsContract
+from implementation.rules.control_flow.types import (
+    PythonCodingIssueStagesOptionsContract,
+    PythonTestIssueStagesContract,
+)
 from implementation.types import JsonObject
 
 

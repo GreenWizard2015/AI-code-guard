@@ -36,7 +36,9 @@ class PythonTestIssueStages:
                 return self._source_adapter.dump(setup_candidate, include_attributes=False)
         if not assignment_targets or value is None:
             return self._source_adapter.dump(setup_candidate, include_attributes=False)
-        target_keys = tuple(self._source_adapter.dump(target, include_attributes=False) for target in assignment_targets)
+        target_keys = tuple(
+            self._source_adapter.dump(target, include_attributes=False) for target in assignment_targets
+        )
         return repr((target_keys, self._source_adapter.dump(value, include_attributes=False)))
 
     def _duplicate_setup_pair(self, previous: ast.stmt, current: ast.stmt) -> list[JsonObject]:
@@ -49,10 +51,15 @@ class PythonTestIssueStages:
         """Responsibilities: _assertion array candidates_."""
         if not self._assertion_statement(statement):
             return []
+        match statement:
+            case ast.Assert(lineno=line) | ast.Expr(lineno=line):
+                pass
+            case _:
+                return []
         for candidate in self._traversal_adapter.walk(statement):
             match candidate:
                 case ast.List(elts=elements) if len(elements) > 2:
-                    return [{"line": statement.lineno - 1, "kind": PYTHON_ASSERTION_LIST_SIZE_RULE}]
+                    return [{"line": line - 1, "kind": PYTHON_ASSERTION_LIST_SIZE_RULE}]
         return []
 
     def _object_assignment(self, assignment_candidate: ast.stmt) -> str:

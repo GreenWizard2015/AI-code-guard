@@ -12,12 +12,6 @@ from implementation.ast.callables.coding_issue_options import (
     PythonCodingIssueRules,
     PythonCodingIssueSource,
 )
-from protocols import (
-    PythonAstCodingIssueInputsContract,
-    PythonAstCodingIssueResultContract,
-    PythonCodingIssueCollectorContract,
-    PythonCodingIssueValueAliasesContract,
-)
 from implementation.ast.callables.python_coding_issue_collector import (
     PythonCodingIssueCollector,
 )
@@ -40,7 +34,6 @@ from implementation.rules.coding_issues.python_coding_issue_primary_rules import
 from implementation.rules.control_flow.python_terminal_branch_rules import (
     PythonTerminalBranchRules,
 )
-from implementation.rules.type_rules.python_type_cast_issues import PythonTypeCastIssues
 from implementation.rules.protocols import (
     PythonCodingIssueAliasesContract,
     PythonCodingIssueComponentsContract,
@@ -50,7 +43,14 @@ from implementation.rules.protocols import (
 from implementation.rules.python_syntax.python_primary_type_assembly import (
     PythonPrimaryTypeAssembly,
 )
+from implementation.rules.type_rules.python_type_cast_issues import PythonTypeCastIssues
 from implementation.types import JsonObject
+from protocols import (
+    PythonAstCodingIssueInputsContract,
+    PythonAstCodingIssueResultContract,
+    PythonCodingIssueCollectorContract,
+    PythonCodingIssueValueAliasesContract,
+)
 
 
 class PythonAstCodingIssues:

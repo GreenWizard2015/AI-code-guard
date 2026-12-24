@@ -17,7 +17,7 @@ export type MemberDeclarationBodyStateRequest = {
 };
 
 /** Responsibilities: _executable function-body state_. **/
-export interface ExecutableFunctionBodyStateContract {
+export interface ExecutableFunctionBodyStateAdapterProtocol {
 	present(): boolean;
 	candidate_node(): ts.Node;
 	matches_body(candidate: ts.ConciseBody): boolean;

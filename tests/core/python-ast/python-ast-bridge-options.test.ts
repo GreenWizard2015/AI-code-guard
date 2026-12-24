@@ -1,5 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { DisabledPythonAstProcessLauncher } from "tests/bridge/ts/core/disabled_python_ast_process_launcher";
@@ -8,6 +9,7 @@ import { PROJECT_ROOT } from "tests/core/constants";
 describe("Python AST bridge options", () => {
 	test("sends source code with the explicit bridge source prefix", () => {
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),
@@ -21,6 +23,7 @@ describe("Python AST bridge options", () => {
 
 	test("configures persistent worker pipes without launching a process", () => {
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: new DisabledPythonAstProcessLauncher(),
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),

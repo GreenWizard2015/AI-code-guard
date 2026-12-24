@@ -1,10 +1,11 @@
 import ast
-from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 import unittest
 
-from constants import BUILTINS_DICTIONARY_SOURCE
+from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
+
+from constants import BUILTINS_DICTIONARY_SOURCE
 
 
 class PythonExceptionAliasRulesTest(unittest.TestCase):
@@ -42,10 +43,7 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
 
     def test_self_referential_subscript_alias_does_not_recurse(self) -> None:
         """Responsibilities: _cyclic exception alias resolution_."""
-        source = (
-            "def with_text(text_size, baseline):\n"
-            "    text_size = (text_size[0], text_size[1] + baseline)\n"
-        )
+        source = "def with_text(text_size, baseline):\n    text_size = (text_size[0], text_size[1] + baseline)\n"
         helper = PythonAstAdapterTestHelper()
         collector = helper.python_ast_tree(source, ast.parse(source), PythonAstNodeIndex(PythonAstTraversalAdapter()))
 
@@ -222,7 +220,11 @@ class PythonExceptionAliasRulesTest(unittest.TestCase):
     def test_collects_builtins_dictionary_aliases(self) -> None:
         """Responsibilities: _builtins dictionary alias coverage_."""
         helper = PythonAstAdapterTestHelper()
-        collector = helper.python_ast_tree(BUILTINS_DICTIONARY_SOURCE, ast.parse(BUILTINS_DICTIONARY_SOURCE), PythonAstNodeIndex(PythonAstTraversalAdapter()))
+        collector = helper.python_ast_tree(
+            BUILTINS_DICTIONARY_SOURCE,
+            ast.parse(BUILTINS_DICTIONARY_SOURCE),
+            PythonAstNodeIndex(PythonAstTraversalAdapter()),
+        )
         kinds = [issue["kind"] for issue in collector.coding_issues()]
         self.assertEqual(
             {

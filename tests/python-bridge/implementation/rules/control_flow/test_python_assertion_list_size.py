@@ -12,24 +12,22 @@ class PythonAssertionListSizeTests(unittest.TestCase):
     def test_allows_lists_with_two_items_in_unittest_assertions(self) -> None:
         """Responsibilities: _small unittest assertion inputs_."""
         tree = ast.parse(
-            "def test_value(self):\n"
-            '    self.assertEqual(value, ["first", "second"])\n',
+            """def test_value(self):
+    self.assertEqual(value, ["first", "second"])""",
         )
-        function = tree.body[0]
         stage = PythonTestIssueStages(PythonAstSourceAdapter(), PythonAstTraversalAdapter())
 
-        self.assertEqual(stage.assertion_lists(function.body), [])
+        self.assertEqual(stage.assertion_lists(tree.body), [])
 
     def test_reports_lists_with_more_than_two_items_in_unittest_assertions(self) -> None:
         """Responsibilities: _large unittest assertion inputs_."""
         tree = ast.parse(
-            "def test_value(self):\n"
-            '    self.assertEqual(value, ["first", "second", "third"])\n',
+            """def test_value(self):
+    self.assertEqual(value, ["first", "second", "third"])""",
         )
-        function = tree.body[0]
         stage = PythonTestIssueStages(PythonAstSourceAdapter(), PythonAstTraversalAdapter())
 
-        self.assertEqual(stage.assertion_lists(function.body), [{"line": 1, "kind": "assertion-list-size"}])
+        self.assertEqual(stage.assertion_lists(tree.body), [{"line": 1, "kind": "assertion-list-size"}])
 
     def test_allows_large_lists_outside_assertions(self) -> None:
         """Responsibilities: _non-assertion sequences_."""
@@ -38,21 +36,19 @@ class PythonAssertionListSizeTests(unittest.TestCase):
             '    values = ["first", "second", "third"]\n'
             "    self.assertEqual(len(values), 3)\n",
         )
-        function = tree.body[0]
         stage = PythonTestIssueStages(PythonAstSourceAdapter(), PythonAstTraversalAdapter())
 
-        self.assertEqual(stage.assertion_lists(function.body), [])
+        self.assertEqual(stage.assertion_lists(tree.body), [])
 
     def test_assertion_pattern_analysis(self) -> None:
         """Responsibilities: _assertion pattern analysis_."""
         tree = ast.parse(
-            "def test_value(self):\n"
-            '    assert values == ["first", "second", "third"]\n',
+            """def test_value(self):
+    assert values == ["first", "second", "third"]""",
         )
-        function = tree.body[0]
         stage = PythonTestIssueStages(PythonAstSourceAdapter(), PythonAstTraversalAdapter())
 
-        self.assertEqual(stage.assertion_lists(function.body), [{"line": 1, "kind": "assertion-list-size"}])
+        self.assertEqual(stage.assertion_lists(tree.body), [{"line": 1, "kind": "assertion-list-size"}])
 
     def test_finds_large_lists_in_nested_assertions(self) -> None:
         """Responsibilities: _nested assertion traversal_."""
@@ -61,7 +57,6 @@ class PythonAssertionListSizeTests(unittest.TestCase):
             "    if enabled:\n"
             '        self.assertEqual(values, ["first", "second", "third"])\n',
         )
-        function = tree.body[0]
         stage = PythonTestIssueStages(PythonAstSourceAdapter(), PythonAstTraversalAdapter())
 
-        self.assertEqual(stage.assertion_lists(function.body), [{"line": 2, "kind": "assertion-list-size"}])
+        self.assertEqual(stage.assertion_lists(tree.body), [{"line": 2, "kind": "assertion-list-size"}])

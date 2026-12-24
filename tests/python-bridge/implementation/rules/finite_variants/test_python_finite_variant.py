@@ -5,8 +5,8 @@ import unittest
 
 from derived_module_fixture import DerivedModule
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.finite_variants.finite_variant_mapping import FiniteVariantMapping
 from implementation.rules.finite_variants.python_finite_variant_index import (
     PythonFiniteVariantIndex,

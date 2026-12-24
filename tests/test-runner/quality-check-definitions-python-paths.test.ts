@@ -18,7 +18,7 @@ describe("Python quality check paths", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const checks = definitions.python_checks();
+		const checks = definitions.all_checks();
 		const black = checks.find((check) => check.label === "Python formatting");
 		assert.ok(black);
 
@@ -42,7 +42,7 @@ describe("Python quality check paths", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const checks = definitions.python_checks();
+		const checks = definitions.all_checks();
 		const pyflakes = checks.find((check) => check.label === "Python unused imports and names");
 		const vulture = checks.find((check) => check.label === "Python unused functions and classes");
 		assert.ok(pyflakes);
@@ -76,7 +76,7 @@ describe("Python quality check paths", () => {
 			new NodePathAdapter(),
 			new NodePlatformAdapter(),
 		);
-		const mypy = definitions.python_checks().find((check) => check.label === "Python type checking");
+		const mypy = definitions.all_checks().find((check) => check.label === "Python type checking");
 		assert.ok(mypy);
 		const configured_mypy_paths = process.env[MYPYPATH_VARIABLE];
 		let inherited_mypy_paths: string[] = [];

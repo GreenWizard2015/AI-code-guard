@@ -6,6 +6,7 @@ import type {
 	GlobalAnalysisCacheWriterIdentity,
 	GlobalCacheLifecycleOptions,
 } from "src/core/cache/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { FileEntry, IOContract } from "src/io/protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
@@ -37,11 +38,12 @@ export class GlobalCacheLifecycle {
 
 	/** Responsibilities: _active cache writer detection_. **/
 	private writer_is_active(path: string, process_id: number): boolean {
-		if (process_id === process.pid) {
+		const node_process_adapter = new NodeRuntimeAdapter();
+		if (process_id === node_process_adapter.id()) {
 			return this._temporary_write_paths.has(path);
 		}
 		try {
-			process.kill(process_id, 0);
+			node_process_adapter.kill(process_id, 0);
 			return true;
 		} catch (error) {
 			if (!this._failure_classification.check(String(error), BoundaryFailureCategory.MissingProcess)) {
@@ -188,10 +190,11 @@ export class GlobalCacheLifecycle {
 
 	/** Responsibilities: _atomic cache record publication_. **/
 	public publish(record_path: string, contents: string): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (!this.prepare_publication(record_path)) {
 			return;
 		}
-		const temporary_path = `${record_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.tmp`;
+		const temporary_path = `${record_path}.${node_process_adapter.id()}.${this._unique_token_adapter.unique_token()}.tmp`;
 		this._temporary_write_paths.add(temporary_path);
 		try {
 			this.publish_record({ temporary_path, record_path, contents });

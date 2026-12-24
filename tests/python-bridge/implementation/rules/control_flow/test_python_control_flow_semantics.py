@@ -1,18 +1,17 @@
 import ast
 import unittest
 
-from implementation.rules.coding_issues.python_default_parameter_issues import PythonDefaultParameterIssues
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.source_segments import SourceSegments
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
+from implementation.rules.coding_issues.python_default_parameter_issues import PythonDefaultParameterIssues
+from implementation.rules.control_flow.data_models import PythonControlFlowOptions
 from implementation.rules.control_flow.python_control_flow_issues import PythonControlFlowIssues
 from implementation.rules.control_flow.python_terminal_branch_rules import PythonTerminalBranchRules
-from implementation.rules.control_flow.data_models import PythonControlFlowOptions
 
 
 class PythonControlFlowSemanticsTest(unittest.TestCase):
-    """Responsibilities: _conditional expression diagnostics_, _logical expression diagnostics_, _default parameter diagnostics_."""
+    """Responsibilities: _control-flow diagnostics_, _default-parameter diagnostics_."""
 
     def test_reports_elif_without_whitespace_before_parenthesis(self) -> None:
         """Responsibilities: _elif token boundary detection_."""
@@ -25,7 +24,7 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "    return 0\n"
         )
         traversal_tree = ast.parse(source)
-        options_tree = ast.parse(source)
+        options_tree = traversal_tree
         options = PythonControlFlowOptions(
             options_tree,
             source.splitlines(),
@@ -48,7 +47,7 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "        return\n"
         )
         traversal_tree = ast.parse(source)
-        options_tree = ast.parse(source)
+        options_tree = traversal_tree
         options = PythonControlFlowOptions(
             options_tree,
             source.splitlines(),
@@ -138,7 +137,7 @@ class PythonControlFlowSemanticsTest(unittest.TestCase):
             "    return ready and _compute_value()\n"
         )
         traversal_tree = ast.parse(source)
-        options_tree = ast.parse(source)
+        options_tree = traversal_tree
         options = PythonControlFlowOptions(
             options_tree,
             source.splitlines(),

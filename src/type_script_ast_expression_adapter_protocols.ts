@@ -13,7 +13,7 @@ export type CallableMatchedNodeMapper<T extends ts.Node, Result> = (node: T) => 
 export type CallableUnmatchedNodeMapper<Result> = () => Result;
 
 /** Responsibilities: _node match result protocol_. **/
-export interface TypeScriptNodeMatchContract<T extends ts.Node> {
+export interface TypeScriptNodeMatchAdapterProtocol<T extends ts.Node> {
 	matched(): boolean;
 	candidate_node(): ts.Node;
 	visit<Result>(visitor: TypeScriptNodeMatchVisitorContract<T, Result>): Result;
@@ -32,7 +32,7 @@ export type TypeScriptThisExpressionQuery = {
 
 /** Responsibilities: _expression shape predicates_. **/
 export interface TypeScriptAstExpressionShapeAdapterProtocol {
-	is_computed_name(node: ts.Node): TypeScriptNodeMatchContract<ts.ComputedPropertyName>;
+	is_computed_name(node: ts.Node): TypeScriptNodeMatchAdapterProtocol<ts.ComputedPropertyName>;
 	is_array_literal(node: ts.Node): node is ts.ArrayLiteralExpression;
 	assignment_operator(operator: ts.SyntaxKind): boolean;
 	is_binary_expression(node: ts.Node): node is ts.BinaryExpression;
@@ -71,7 +71,9 @@ export interface TypeScriptAstExpressionWrapperAdapterProtocol {
 /** Responsibilities: _expression literal classification_. **/
 export interface TypeScriptAstExpressionLiteralAdapterProtocol {
 	is_numeric_literal(node: ts.Node): node is ts.NumericLiteral;
-	static_template(query: TypeScriptExpressionNodeQuery): TypeScriptNodeMatchContract<ts.NoSubstitutionTemplateLiteral>;
+	static_template(
+		query: TypeScriptExpressionNodeQuery,
+	): TypeScriptNodeMatchAdapterProtocol<ts.NoSubstitutionTemplateLiteral>;
 	is_string_literal(node: ts.Node): node is ts.StringLiteral;
-	string_like(query: TypeScriptExpressionNodeQuery): TypeScriptNodeMatchContract<ts.StringLiteralLike>;
+	string_like(query: TypeScriptExpressionNodeQuery): TypeScriptNodeMatchAdapterProtocol<ts.StringLiteralLike>;
 }

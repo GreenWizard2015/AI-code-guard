@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type {
 	ReviewAgentHookProcessRequest,
 	ReviewAgentHooksContract,
@@ -23,6 +24,7 @@ export class ReviewAgentHooks implements ReviewAgentHooksContract {
 
 	/** Responsibilities: _review-agent lifecycle hook_. **/
 	public run(event: ReviewAgentHookEvent): HookDecision {
+		const json_adapter = new NodeRuntimeAdapter();
 		const request: ReviewAgentHookProcessRequest = {
 			command: this._command,
 			hook_file: this._hook_file,
@@ -36,6 +38,6 @@ export class ReviewAgentHooks implements ReviewAgentHooksContract {
 		if (result.stdout.trim().length === 0) {
 			return { allowed: true, reason: "" };
 		}
-		return JSON.parse(result.stdout);
+		return json_adapter.decode(result.stdout);
 	}
 }

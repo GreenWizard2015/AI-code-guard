@@ -5,7 +5,11 @@ import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
-import type { NodeCryptoAdapterProtocol, NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type {
+	NodeCryptoAdapterProtocol,
+	NodeRuntimeAdapterProtocol,
+	NodeUniqueTokenAdapterProtocol,
+} from "src/node_adapter_protocols";
 import type { TaskReportingContract } from "src/task_protocols";
 import type { CliOptions } from "src/task_types";
 
@@ -16,6 +20,7 @@ export class CliReviewPublisher {
 	private readonly _reporting_root: string;
 	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _node_runtime_adapter: NodeRuntimeAdapterProtocol;
 
 	/** Responsibilities: _review publication dependencies_. **/
 	public constructor(dependencies: CliReviewPublisherDependencies) {
@@ -24,6 +29,7 @@ export class CliReviewPublisher {
 		this._reporting_root = dependencies.reporting_root;
 		this._crypto_adapter = dependencies.crypto_adapter;
 		this._unique_token_adapter = dependencies.unique_token_adapter;
+		this._node_runtime_adapter = dependencies.node_runtime_adapter;
 	}
 
 	/** Responsibilities: _task reporting construction_. **/
@@ -34,6 +40,7 @@ export class CliReviewPublisher {
 			path_adapter: this._path_adapter,
 			crypto_adapter: this._crypto_adapter,
 			unique_token_adapter: this._unique_token_adapter,
+			node_runtime_adapter: this._node_runtime_adapter,
 			reporting_root: this._reporting_root,
 		});
 	}

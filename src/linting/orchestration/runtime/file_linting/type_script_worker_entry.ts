@@ -1,5 +1,6 @@
 import { TYPESCRIPT_CACHE_OWNER, TYPESCRIPT_JSX_SOURCE_KIND } from "src/constants";
 import type { NodeWorkerRuntimeAdapterProtocol } from "src/contracts/protocols/lint_runtime_protocols";
+import { MathAdapter } from "src/core/math_adapter";
 import { NodeWorkerRuntimeAdapter } from "src/linting/orchestration/runtime/file_linting/node_worker_runtime_adapter";
 import { TypeScriptAstAdapters } from "src/type_script_ast_adapters";
 import type {
@@ -38,9 +39,10 @@ export class TypeScriptWorkerEntry {
 
 	/** Responsibilities: _worker timing measurements_. **/
 	private worker_timers(started_ms: number, finished_ms: number): TypeScriptWorkerTimer[] {
+		const math_adapter = new MathAdapter();
 		const enqueued_ms = this._input.snapshot.enqueued_at_ms;
 		const shard_name = this._input.files[0] ?? "empty";
-		const queue_ms = Math.max(0, started_ms - enqueued_ms);
+		const queue_ms = math_adapter.max(0, started_ms - enqueued_ms);
 		const parse_ms = finished_ms - started_ms;
 		return [
 			{ name: `typescript.worker.shard.${shard_name}.queue`, duration_ms: queue_ms },
@@ -129,8 +131,7 @@ export class TypeScriptWorkerEntry {
 	public deliver(output: TypeScriptWorkerOutput): void {
 		this._input.port.postMessage(output);
 		const control = new Int32Array(this._input.control);
-		Atomics.store(control, 0, 1);
-		Atomics.notify(control, 0);
+		this._worker_runtime.complete_worker(control);
 		this._input.port.close();
 	}
 

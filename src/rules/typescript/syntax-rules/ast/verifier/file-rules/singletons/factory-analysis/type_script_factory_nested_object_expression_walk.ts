@@ -4,8 +4,8 @@ import type {
 } from "src/contracts/protocols/lint_runtime_protocols";
 import type {
 	DirectPropertySourceRequest,
-	NestedPropertyContext,
 	NestedObjectPropertyRequest,
+	NestedPropertyContext,
 	SpreadPropertyContext,
 } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/singletons/factory-analysis/types";
 import type { ProcessAnalysisResultContract } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
@@ -162,10 +162,7 @@ export class TypeScriptFactoryNestedObjectExpressionWalk
 				};
 				for (let index = this._initializer.properties.length - 1; index >= 0; index -= 1) {
 					const property = this._initializer.properties[index];
-					if (
-						property !== undefined &&
-						this.append_object_property({ property, context: property_context })
-					) {
+					if (property !== undefined && this.append_object_property({ property, context: property_context })) {
 						return;
 					}
 				}

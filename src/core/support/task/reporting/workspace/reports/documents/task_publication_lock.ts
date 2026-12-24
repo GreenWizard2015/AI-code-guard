@@ -10,6 +10,7 @@ import { TEST_SCOPE_DIRECTORIES } from "src/linting/constants";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type {
 	TaskPublicationLockContract,
 	TaskPublicationLockOptions,
@@ -33,6 +34,7 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 	private readonly _path_adapter: NodePathAdapterProtocol;
 	private readonly _crypto_adapter: NodeCryptoAdapterProtocol;
 	private readonly _unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	private readonly _node_runtime_adapter: NodeRuntimeAdapterProtocol;
 
 	/** Responsibilities: _publication owner options_. **/
 	private owner_options(path: string): TaskPublicationOwnerOptions {
@@ -134,12 +136,17 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 		this._path_adapter = path_adapter;
 		this._crypto_adapter = crypto_adapter;
 		this._unique_token_adapter = unique_token_adapter;
+		this._node_runtime_adapter = options.node_runtime_adapter;
 		this._recovery_claim = new TaskPublicationRecoveryClaim({
 			lock_path: this._lock_path,
 			claim_path: this._path_adapter.join(this._lock_path, TEST_SCOPE_DIRECTORIES.operational[1]),
 			owner_token: this._owner_token,
 			file_io,
-			process_liveness: new NodeProcessSignal(process, file_io, process.platform),
+			process_liveness: new NodeProcessSignal(
+				this._node_runtime_adapter,
+				file_io,
+				this._node_runtime_adapter.platform(),
+			),
 			path_adapter: this._path_adapter,
 			crypto_adapter: this._crypto_adapter,
 			unique_token_adapter: this._unique_token_adapter,
@@ -154,9 +161,9 @@ export class TaskPublicationLock implements TaskPublicationLockContract {
 			ownership_token: "",
 			path_adapter: this._path_adapter,
 		});
-		this._process_identity = identity_reader.from_process({ value: process.pid }).serialized();
+		this._process_identity = identity_reader.from_process({ value: this._node_runtime_adapter.id() }).serialized();
 		const [, start_time = "", boot_id = ""] = this._process_identity.split("\n");
-		this._acquisition_owner_content = `${String(process.pid)}\n\n${this._owner_token}\n${start_time}\n${boot_id}\n`;
+		this._acquisition_owner_content = `${String(this._node_runtime_adapter.id())}\n\n${this._owner_token}\n${start_time}\n${boot_id}\n`;
 	}
 
 	/** Responsibilities: _publication lock acquisition_. **/

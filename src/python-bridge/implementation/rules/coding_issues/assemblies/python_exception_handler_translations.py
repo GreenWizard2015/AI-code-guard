@@ -7,6 +7,7 @@ from implementation.ast.protocols import PythonAstSourceAdapterProtocol, PythonA
 
 class PythonExceptionHandlerTranslations:
     """Responsibilities: _handler-local message aliases_, _translation identity_."""
+
     _source_adapter: PythonAstSourceAdapterProtocol
     _traversal_adapter: PythonAstTraversalAdapterProtocol
     _aliases: dict[str, str]

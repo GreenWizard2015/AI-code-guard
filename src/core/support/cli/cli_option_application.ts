@@ -1,4 +1,5 @@
 import { REMOVED_SKIP_REVIEW_MESSAGE, REVIEW_STAGES, SKIP_REVIEW_OPTION } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { CliOptionApplicationContract, CliOptionApplicationInput } from "src/task_protocols";
 import type { CliProjectOptions, CliReviewOptions, CliSourceFilterOptions, CliTaskOptions } from "src/task_types";
@@ -17,6 +18,7 @@ export class CliOptionApplication implements CliOptionApplicationContract {
 
 	/** Responsibilities: _directory CLI option application_. **/
 	private apply_directory_option(): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		if (this._option === `${this.option_prefix}ignore-dir`) {
 			this._project_options.ignored_directories.push(this._next_value);
 			return true;
@@ -26,7 +28,10 @@ export class CliOptionApplication implements CliOptionApplicationContract {
 			return true;
 		}
 		if (this._option === `${this.option_prefix}root`) {
-			this._project_options.root = this._path_adapter.resolve(process.cwd(), this._next_value);
+			this._project_options.root = this._path_adapter.resolve(
+				node_process_adapter.working_directory(),
+				this._next_value,
+			);
 			return true;
 		}
 		return false;

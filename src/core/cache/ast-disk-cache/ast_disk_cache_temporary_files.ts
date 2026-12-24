@@ -1,6 +1,7 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { GlobalAnalysisCacheWriterIdentity } from "src/core/cache/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { FileResourceContract, IOContract } from "src/io/protocols";
 import type { AstCacheRecord } from "src/model_types";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
@@ -45,8 +46,9 @@ export class AstDiskCacheTemporaryFiles {
 
 	/** Responsibilities: _temporary writer activity_. **/
 	private writer_active(process_id: number): boolean {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		try {
-			process.kill(process_id, 0);
+			node_process_adapter.kill(process_id, 0);
 			return true;
 		} catch (error) {
 			if (!this._failure_classification.check(String(error), BoundaryFailureCategory.MissingProcess)) {
@@ -82,11 +84,13 @@ export class AstDiskCacheTemporaryFiles {
 
 	/** Responsibilities: _cache record persistence_. **/
 	public persist(record_path: string, record: AstCacheRecord): void {
+		const node_process_adapter = new NodeRuntimeAdapter();
+		const json_adapter = new NodeRuntimeAdapter();
 		const temporary_file = this._file_io.file(
-			`${record_path}.${process.pid}.${this._unique_token_adapter.unique_token()}.tmp`,
+			`${record_path}.${node_process_adapter.id()}.${this._unique_token_adapter.unique_token()}.tmp`,
 		);
 		const temporary_path = temporary_file.path();
-		const serialized = JSON.stringify(record);
+		const serialized = json_adapter.encode(record);
 		this._temporary_write_paths.add(temporary_path);
 		try {
 			temporary_file.write_text(serialized);

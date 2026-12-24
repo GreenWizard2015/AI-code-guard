@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ast
 
-from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
 from implementation.ast.adapter_protocols import PythonAstNodeFactoryAdapterProtocol
+from implementation.ast.class_nodes.python_slot_statement import PythonSlotStatement
 from implementation.ast.class_nodes.types import PythonUntypedClassFieldsOptionsContract
 from implementation.ast.protocols import (
     PythonAstNodeIndexContract,

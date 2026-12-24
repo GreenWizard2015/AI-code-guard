@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { NodePythonAstProcessLauncher } from "src/core/python-ast/node_python_ast_process_launcher";
 import { PythonAstBridge } from "src/core/python-ast/python_ast_bridge";
 import { PythonAstData } from "src/core/python-ast/python_ast_data";
@@ -22,6 +23,7 @@ export class PythonAstParserEndToEndFixture {
 	/** Responsibilities: _Python worker options_. **/
 	public options(): PythonAstBridgeOptions {
 		const bridge = new PythonAstBridge({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			process_launcher: this._process_launcher,
 			reporting_root: PROJECT_ROOT,
 			path_adapter: new NodePathAdapter(),

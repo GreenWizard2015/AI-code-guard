@@ -1,4 +1,5 @@
 import type { SpawnOptions, SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
+import type process_api from "node:process";
 import type { Readable } from "node:stream";
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessGroupReference } from "src/analysis_protocols";
@@ -7,6 +8,7 @@ import type { IOContract } from "src/io/protocols";
 import type { HookDecision, HookPayload } from "src/model_types";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
+import type { ReviewAgentTerminationSignal } from "src/node_adapter_protocols";
 import type { TaskReviewAgentContract } from "src/task_protocols";
 import type { ReviewAgentDialogueExecution, ReviewStageDefinition, TaskReviewRunResult } from "src/task_review_types";
 import type {
@@ -24,11 +26,24 @@ import type {
 export type ReviewAgentProcessOptions = {
 	readonly file_io: IOContract;
 	readonly spawner: ReviewAgentProcessSpawnerAdapterProtocol;
-	readonly platform: NodeJS.Platform;
+	readonly platform: typeof process_api.platform;
 	readonly process_signal: ReviewAgentProcessSignalContract;
 	readonly path_adapter: NodePathAdapterProtocol;
 	readonly unique_token_adapter: NodeUniqueTokenAdapterProtocol;
+	readonly runtime_adapter: ReviewAgentRuntimeAdapterProtocol;
 };
+
+/** Responsibilities: _review-agent clock access_, _timeout scheduling_. **/
+export interface ReviewAgentRuntimeAdapterProtocol {
+	now_ms(): number;
+	schedule(callback: CallableReviewAgentTimerAction, delay_ms: number): CallableReviewAgentTimerCancellation;
+}
+
+/** Responsibilities: _review-agent timeout action_. **/
+export type CallableReviewAgentTimerAction = () => void;
+
+/** Responsibilities: _review-agent timeout cancellation_. **/
+export type CallableReviewAgentTimerCancellation = () => void;
 
 /** Responsibilities: _hook runtime conversion_, _hook payload access_. **/
 export interface AgentHookRuntimeAdapterProtocol {
@@ -129,19 +144,19 @@ export interface ReviewAgentChildProcessContract {
 	stderr_stream(): Readable;
 	on_error(listener: CallableReviewAgentChildErrorListener): void;
 	on_close(listener: CallableReviewAgentChildCloseListener): void;
-	kill(signal: NodeJS.Signals): boolean;
+	kill(signal: ReviewAgentTerminationSignal): boolean;
 }
 
 /** Responsibilities: _review-agent process termination_. **/
 export interface ReviewAgentProcessTerminatorContract {
-	terminate(child: ReviewAgentChildProcessContract, signal: NodeJS.Signals): void;
+	terminate(child: ReviewAgentChildProcessContract, signal: ReviewAgentTerminationSignal): void;
 	cleanup_owned_group(child: ReviewAgentChildProcessContract, ownership_token: string): boolean;
 }
 
 /** Responsibilities: _review child signaling_, _review process-group signaling_. **/
 export interface ReviewAgentProcessSignalContract {
-	child_signal(child: ReviewAgentChildProcessContract, signal: NodeJS.Signals): void;
-	group_signal(process_id: number, signal: NodeJS.Signals): void;
+	child_signal(child: ReviewAgentChildProcessContract, signal: ReviewAgentTerminationSignal): void;
+	group_signal(process_id: number, signal: ReviewAgentTerminationSignal): void;
 	group_exists(group: ProcessGroupReference): boolean;
 	group_contains_token(owner: OwnedProcessGroup): boolean;
 	terminate_owned_group(ownership: OwnedProcessGroup): boolean;
@@ -192,12 +207,13 @@ export type ReviewAgentProcessLifecycleContext = {
 	readonly terminator: ReviewAgentProcessTerminatorContract;
 	readonly cleanup: ReviewAgentProcessCleanupContract;
 	readonly registration: ReviewAgentProcessRegistrationContract;
+	readonly runtime_adapter: ReviewAgentRuntimeAdapterProtocol;
 };
 
 /** Responsibilities: _process state transition data_. **/
 export type ReviewAgentProcessStateContextData = {
-	readonly timer: ReturnType<typeof setTimeout>;
-	readonly escalation_timers: readonly ReturnType<typeof setTimeout>[];
+	readonly timer: CallableReviewAgentTimerCancellation;
+	readonly escalation_timers: readonly CallableReviewAgentTimerCancellation[];
 	readonly failure_messages: readonly string[];
 };
 
@@ -205,7 +221,7 @@ export type ReviewAgentProcessStateContextData = {
 export interface ReviewAgentProcessStateContract {
 	timed_out_state(): ReviewAgentProcessStateContract;
 	error_state(message: string): ReviewAgentProcessStateContract;
-	escalation_state(timer: ReturnType<typeof setTimeout>): ReviewAgentProcessStateContract;
+	escalation_state(timer: CallableReviewAgentTimerCancellation): ReviewAgentProcessStateContract;
 	complete(exit_code: number, output: ReviewAgentAsyncOutput): void;
 }
 

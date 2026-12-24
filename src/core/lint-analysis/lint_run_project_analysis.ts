@@ -6,14 +6,15 @@ import type {
 	LintRunProjectAnalysisOptions,
 	UnusedCodeScannerContract,
 } from "src/core/lint-analysis/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { IOContract } from "src/io/protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import { NodePlatformAdapter } from "src/node_platform_adapter";
 import type { LintRunInventory, LintRunState } from "src/project_analysis_types";
 import type { ViolationContract } from "src/reporting_protocols";
 import { DirectoryRules } from "src/rules/directory_rules";
-import type { LintStageTimerContract } from "src/shared_services_protocols";
 import type { TextFileDiscoveryContract } from "src/runtime_protocols";
+import type { LintStageTimerContract } from "src/shared_services_protocols";
 
 /** Responsibilities: _directory diagnostics_, _environment diagnostics_, _duplicate suppression_. **/
 export class LintRunProjectAnalysis {
@@ -51,20 +52,11 @@ export class LintRunProjectAnalysis {
 		};
 	}
 
-	/** Responsibilities: _canonical diagnostic match key_. **/
-	private diagnostic_key(diagnostic: ViolationContract, context: DirectoryDiagnosticDuplicateContext): string {
-		const canonical_file = this._path_adapter
-			.resolve(context.diagnostic_root, diagnostic.file())
-			.replaceAll("\\", "/");
-		return JSON.stringify([canonical_file, diagnostic.rule_id(), diagnostic.scope_category()]);
-	}
-
 	/** Responsibilities: _duplicate diagnostic consumption_. **/
-	private consumes_duplicate(
-		diagnostic: ViolationContract,
-		context: DirectoryDiagnosticDuplicateContext,
-	): boolean {
-		const key = this.diagnostic_key(diagnostic, context);
+	private consumes_duplicate(diagnostic: ViolationContract, context: DirectoryDiagnosticDuplicateContext): boolean {
+		const json_adapter = new NodeRuntimeAdapter();
+		const canonical_file = this._path_adapter.resolve(context.diagnostic_root, diagnostic.file()).replaceAll("\\", "/");
+		const key = json_adapter.encode([canonical_file, diagnostic.rule_id(), diagnostic.scope_category()]);
 		const remaining_count = context.remaining_counts.get(key);
 		if (remaining_count === undefined || remaining_count === 0) {
 			return false;
@@ -73,14 +65,31 @@ export class LintRunProjectAnalysis {
 		return true;
 	}
 
+	/** Responsibilities: _directory diagnostic occurrence indexing_. **/
+	private directory_duplicate_counts(
+		diagnostics: readonly ViolationContract[],
+		diagnostic_root: string,
+	): Map<string, number> {
+		const json_adapter = new NodeRuntimeAdapter();
+		const counts = new Map<string, number>();
+		for (const diagnostic of diagnostics) {
+			const canonical_file = this._path_adapter.resolve(diagnostic_root, diagnostic.file()).replaceAll("\\", "/");
+			const key = json_adapter.encode([canonical_file, diagnostic.rule_id(), diagnostic.scope_category()]);
+			const count = counts.get(key) ?? 0;
+			counts.set(key, count + 1);
+		}
+		return counts;
+	}
+
 	/** Responsibilities: _unused Python symbol filtering_. **/
 	private unused_python(request: CollectEnvironmentViolationsRequest): ViolationContract[] {
 		if (!request.cache.global_enabled && !request.cache.project_analysis_rules) {
 			return [];
 		}
 		const target_files = new Set(
-			request.inventory.files
-				.map((file) => this._path_adapter.relative(request.environment_root, file).replaceAll("\\", "/")),
+			request.inventory.files.map((file) =>
+				this._path_adapter.relative(request.environment_root, file).replaceAll("\\", "/"),
+			),
 		);
 		const python_files = request.project_context
 			.files()
@@ -112,13 +121,10 @@ export class LintRunProjectAnalysis {
 				this._path_adapter,
 				new NodePlatformAdapter(),
 			);
-			return rules.collect_directory_violations(
-				data.files,
-				state.repo_root,
-				data.class_counts,
-				data.source_asts,
-				{ virtual_project: state.cache.virtual_project, files: state.inventory.files },
-			);
+			return rules.collect_directory_violations(data.files, state.repo_root, data.class_counts, data.source_asts, {
+				virtual_project: state.cache.virtual_project,
+				files: state.inventory.files,
+			});
 		});
 	}
 
@@ -130,13 +136,8 @@ export class LintRunProjectAnalysis {
 	): ViolationContract[] {
 		const duplicate_context: DirectoryDiagnosticDuplicateContext = {
 			diagnostic_root,
-			remaining_counts: new Map<string, number>(),
+			remaining_counts: this.directory_duplicate_counts(directory_diagnostics, diagnostic_root),
 		};
-		for (const diagnostic of directory_diagnostics) {
-			const key = this.diagnostic_key(diagnostic, duplicate_context);
-			const count = duplicate_context.remaining_counts.get(key) ?? 0;
-			duplicate_context.remaining_counts.set(key, count + 1);
-		}
 		const retained: ViolationContract[] = [];
 		for (const diagnostic of file_diagnostics) {
 			if (!this.consumes_duplicate(diagnostic, duplicate_context)) {

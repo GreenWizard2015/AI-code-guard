@@ -3,6 +3,7 @@ import {
 	TYPESCRIPT_SOURCE_EXTENSIONS,
 	UNFILTERED_ONLY_DIFFERENCE_KIND,
 } from "src/core/lint-run/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type {
 	FilterCheckStateContract,
 	FilterCheckStateValue,
@@ -20,7 +21,8 @@ export class ProjectSourceFilterCheck implements FilterCheckStateContract {
 	private readonly _path_adapter: NodePathAdapterProtocol;
 	/** Responsibilities: _diagnostic identity_. **/
 	private diagnostic_key(violation: ViolationContract): string {
-		return JSON.stringify([
+		const json_adapter = new NodeRuntimeAdapter();
+		return json_adapter.encode([
 			violation.file(),
 			violation.line(),
 			violation.rule_id(),

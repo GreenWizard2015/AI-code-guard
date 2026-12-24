@@ -15,7 +15,7 @@ export class TypeScriptMutableCollectionOwnership {
 
 	/** Responsibilities: _mutable collection type recognition_. **/
 	private mutable_collection_type(type_node: ts.TypeNode): boolean {
-		return this._typescript.syntax.type_reference_node(type_node).visit(
+		return this._typescript.type_syntax.type_reference_node(type_node).visit(
 			(type_reference) => {
 				if (!this._expressions.shape.is_identifier(type_reference.typeName)) {
 					return false;

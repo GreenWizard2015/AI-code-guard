@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { RULE_DATA_BY_ID } from "constants/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import type { IOContract } from "src/io/protocols";
 import { ViolationValue } from "src/model/violation_value";
@@ -80,6 +81,7 @@ export class TaskPublicationRecoveryTestFixtures {
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		task_reporting.format([this.violation("a.ts", 1, "parse-error")], options);
@@ -104,6 +106,7 @@ export class TaskPublicationRecoveryTestFixtures {
 			crypto_adapter,
 			unique_token_adapter: crypto_adapter,
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const options = { batch_size: 10, skip_review: false } as const;
 		task_reporting.format([this.violation("a.ts", 1, "parse-error")], options);

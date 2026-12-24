@@ -49,7 +49,7 @@ class PythonBridgeWorkerTest(unittest.TestCase):
         """Responsibilities: _batch AST response_."""
         batch_id = "worker-test-batch"
         request_payload = json.dumps(
-            {"batch_id": batch_id, "sources": {"service.py": "class Service:\n    pass\n"}}
+            {"batch_id": batch_id, "sources": {"service.py": "class Service:\n    pass\n"}},
         ).encode("utf-8")
         request_frame = str(len(request_payload)).encode("ascii") + b"\n" + request_payload + b"\n"
         output = io.BytesIO()

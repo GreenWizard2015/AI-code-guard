@@ -19,7 +19,7 @@ export class UnionTypeBypass {
 			return false;
 		}
 		return check.intersection.types.some((candidate_type) =>
-			this._typescript.syntax.type_literal_node(candidate_type).visit(
+			this._typescript.type_syntax.type_literal_node(candidate_type).visit(
 				() => true,
 				() => false,
 			),
@@ -31,7 +31,7 @@ export class UnionTypeBypass {
 		let current_type = candidate_type;
 		let has_parentheses = true;
 		while (has_parentheses) {
-			has_parentheses = this._typescript.syntax.parenthesized_type_node(current_type).visit(
+			has_parentheses = this._typescript.type_syntax.parenthesized_type_node(current_type).visit(
 				(parenthesized_type) => {
 					current_type = parenthesized_type.type;
 					return true;
@@ -45,7 +45,7 @@ export class UnionTypeBypass {
 	/** Responsibilities: _intersection candidate bypass_. **/
 	private candidate_bypass(candidate_type: ts.TypeNode, target_type: ts.Node): number {
 		const unwrapped = this.unwrapped_type(candidate_type);
-		return this._typescript.syntax.intersection_type_node(unwrapped).visit(
+		return this._typescript.type_syntax.intersection_type_node(unwrapped).visit(
 			(intersection_type) => (this.has_added_contract({ intersection: intersection_type, target_type }) ? 1 : 0),
 			() => -1,
 		);
@@ -88,7 +88,7 @@ export class UnionTypeBypass {
 		if (!this.union(node)) {
 			return false;
 		}
-		return this._typescript.syntax.union_type_node(node).visit(
+		return this._typescript.type_syntax.union_type_node(node).visit(
 			(union_type) => {
 				if (union_type.types.length !== 2) {
 					return false;

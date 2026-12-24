@@ -1,4 +1,5 @@
 import { AI_CODE_GUARD_DIRECTORY } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { AgentTaskPackageMarkdown } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_markdown";
 import { AgentTaskPackagePublicationJournalDecoderAdapter } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_journal_decoder_adapter";
 import { AgentTaskPackagePublicationRecovery } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_recovery";
@@ -50,7 +51,7 @@ export class AgentTaskPackagePublication implements AgentTaskPackagePublicationC
 	/** Responsibilities: _publication recovery setup_. **/
 	private recover_publication(workspace: string, destination: string): void {
 		this._file_io.create_directory(workspace);
-		const journal_decoder = new AgentTaskPackagePublicationJournalDecoderAdapter(JSON);
+		const journal_decoder = new AgentTaskPackagePublicationJournalDecoderAdapter(new NodeRuntimeAdapter());
 		const recovery = new AgentTaskPackagePublicationRecovery(
 			this._file_io,
 			this._path_adapter,

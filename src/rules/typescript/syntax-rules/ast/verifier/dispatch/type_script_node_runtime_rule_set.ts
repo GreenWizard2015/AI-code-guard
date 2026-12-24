@@ -70,6 +70,7 @@ export class TypeScriptNodeRuntimeRuleSet implements TypeScriptRuntimeRegistrati
 			ts.SyntaxKind.FunctionExpression,
 			ts.SyntaxKind.TupleType,
 			ts.SyntaxKind.CallExpression,
+			ts.SyntaxKind.Identifier,
 		]);
 	}
 

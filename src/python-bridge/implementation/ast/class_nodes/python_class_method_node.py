@@ -6,6 +6,7 @@ from implementation.ast.callables.callable_analysis.callable_exception_bindings 
 from implementation.ast.callables.callable_analysis.callable_metrics import CallableMetrics
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.callables.signature_analysis.callable_arguments import CallableArguments
+from implementation.ast.class_nodes.protocols import PythonClassNodeOptionsContract
 from implementation.ast.protocols import (
     PythonCallableArgumentsContract,
     PythonCallableMetricsContract,
@@ -13,7 +14,6 @@ from implementation.ast.protocols import (
     PythonCallableStatementsContract,
     PythonTestAssertionAliasesContract,
 )
-from implementation.ast.class_nodes.protocols import PythonClassNodeOptionsContract
 from implementation.references.aliases.python_reference_aliases import (
     PythonReferenceAliases,
 )

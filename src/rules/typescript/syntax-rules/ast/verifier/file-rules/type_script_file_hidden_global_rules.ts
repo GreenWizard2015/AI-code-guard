@@ -32,10 +32,11 @@ export class TypeScriptFileHiddenGlobalRules implements ASTSourceRuleContract {
 		}
 		this._typescript.expression_construction.binary_expression(node).visit(
 			(expression) => this._state_index.append_mutation({ context, mutation: expression }),
-			() => this._typescript.expression_construction.call_expression(node).visit(
-				(expression) => this._state_index.append_mutation({ context, mutation: expression }),
-				() => undefined,
-			),
+			() =>
+				this._typescript.expression_construction.call_expression(node).visit(
+					(expression) => this._state_index.append_mutation({ context, mutation: expression }),
+					() => undefined,
+				),
 		);
 	}
 

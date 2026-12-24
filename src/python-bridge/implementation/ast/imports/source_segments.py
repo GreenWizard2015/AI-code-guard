@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ast
 
-from implementation.types import PythonCharacterColumnsByLine
 from implementation.ast.protocols import PythonAstTraversalAdapterProtocol
+from implementation.types import PythonCharacterColumnsByLine
 
 
 class SourceSegments:

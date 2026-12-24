@@ -3,17 +3,18 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
+
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
-from implementation.ast.constants import AST_REFERENCES_KEY
 from implementation.ast.callables.python_ast_metadata import PythonAstMetadata
 from implementation.ast.callables.python_literal_metadata import PythonLiteralMetadata
-from implementation.ast.type_declarations.python_responsibility_targets import PythonResponsibilityTargets
+from implementation.ast.constants import AST_REFERENCES_KEY
 from implementation.ast.protocols import (
     PythonAstContentTreeViewContract,
     PythonAstMetadataContract,
     PythonLiteralMetadataContract,
     PythonResponsibilityTargetsContract,
 )
+from implementation.ast.type_declarations.python_responsibility_targets import PythonResponsibilityTargets
 from implementation.rules.constants import PYTHON_MAIN_NAME, PYTHON_MAIN_VALUE
 from implementation.types import JsonObject, JsonValueList, LiteralMetadata
 
@@ -129,12 +130,10 @@ class PythonAstReferenceContent:
         """Responsibilities: _reference content initialization_."""
         self._tree: PythonAstContentTreeViewContract = tree
         self._ast_metadata: PythonAstMetadataContract = PythonAstMetadata(tree)
-        self._responsibility_target_collector: PythonResponsibilityTargetsContract = (
-            PythonResponsibilityTargets(
-                tree.tree(),
-                tree.analysis_state().core().source_dependencies().node_index(),
-                tree.analysis_state().tree_dependencies().source_adapter(),
-            )
+        self._responsibility_target_collector: PythonResponsibilityTargetsContract = PythonResponsibilityTargets(
+            tree.tree(),
+            tree.analysis_state().core().source_dependencies().node_index(),
+            tree.analysis_state().tree_dependencies().source_adapter(),
         )
         self._literal_metadata: PythonLiteralMetadataContract = PythonLiteralMetadata(tree)
         self._time_adapter: PythonTimeAdapterProtocol = time_adapter

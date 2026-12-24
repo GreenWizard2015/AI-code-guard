@@ -4,20 +4,19 @@ from pathlib import Path
 
 from implementation.ast.constants import PYTHON_AST_PARALLEL_MINIMUM_SOURCE_CHARACTERS
 from implementation.python_json_adapter import PythonJsonAdapter
-from implementation.types import JsonObject, JsonValueList
+from implementation.types import JsonObject, JsonValue, JsonValueList
 from path_python_bridge_file_io import PathPythonBridgeFileIO
 from protocols import PythonAstBridgeContract
-from python_bridge_transport_assembly import PythonBridgeTransportAssembly
-from python_bridge_worker import PythonBridgeWorker
 from python_bridge_entrypoint_options import PythonBridgeEntrypointOptions
 from python_bridge_input import PythonBridgeInput
+from python_bridge_worker import PythonBridgeWorker
 
 
 class PythonBridgeEntrypointFixture:
     """Responsibilities: _worker request framing_, _bridge response decoding_."""
 
     def __init__(self) -> None:
-        """Responsibilities: _JSON reader initialization_."""
+        """Responsibilities: _JSON response reader initialization_."""
         self._json_reader: PythonJsonAdapter = PythonJsonAdapter()
 
     def output_object(self, text: str) -> JsonObject:
@@ -32,8 +31,8 @@ class PythonBridgeEntrypointFixture:
         self._json_reader.read(source[collection])
         symbols = self._json_reader.array()
         self._json_reader.read(symbols[0])
-        first_symbol = self._json_reader.object()
-        self._json_reader.read(first_symbol["identity"])
+        symbol = self._json_reader.object()
+        self._json_reader.read(symbol["identity"])
         identity = self._json_reader.object()
         self._json_reader.read(identity["name"])
         return self._json_reader.text()
@@ -50,11 +49,10 @@ class PythonBridgeEntrypointFixture:
         self._json_reader.read(response["asts"])
         return self._json_reader.object()
 
-    def ast_object(self, response: JsonObject, source_name: str) -> JsonObject:
+    def ast_object(self, response: JsonObject, source_name: str) -> JsonValue:
         """Responsibilities: _worker source AST decoding_."""
         asts = self.ast_objects(response)
-        self._json_reader.read(asts[source_name])
-        return self._json_reader.object()
+        return asts[source_name]
 
     def ast_result_objects(self, response: JsonObject) -> list[JsonObject]:
         """Responsibilities: _worker AST result decoding_."""
@@ -65,24 +63,24 @@ class PythonBridgeEntrypointFixture:
             results.append(self._json_reader.object())
         return results
 
-    def first_source_parse_issue_line(self, source: JsonObject) -> int:
+    def first_source_parse_issue_line(self, source: JsonValue) -> JsonValue:
         """Responsibilities: _source error line extraction_."""
-        self._json_reader.read(source["source"])
+        self._json_reader.read(source)
         source_data = self._json_reader.object()
-        self._json_reader.read(source_data["parse_issues"])
+        self._json_reader.read(source_data["source"])
+        nested_source = self._json_reader.object()
+        self._json_reader.read(nested_source["parse_issues"])
         issues = self._json_reader.array()
         self._json_reader.read(issues[0])
-        first_issue = self._json_reader.object()
-        self._json_reader.read(first_issue["line"])
-        return self._json_reader.integer()
+        issue = self._json_reader.object()
+        return issue["line"]
 
-    def first_parse_issue_line(self, result: JsonObject) -> int:
+    def first_parse_issue_line(self, result: JsonObject) -> JsonValue:
         """Responsibilities: _syntax diagnostic line lookup_."""
         issues = self.parse_issues(result)
         self._json_reader.read(issues[0])
-        first_issue = self._json_reader.object()
-        self._json_reader.read(first_issue["line"])
-        return self._json_reader.integer()
+        issue = self._json_reader.object()
+        return issue["line"]
 
     def worker_batch_error(self, worker: PythonBridgeWorker, request: JsonObject) -> str:
         """Responsibilities: _worker batch failure result_."""
@@ -97,15 +95,15 @@ class PythonBridgeEntrypointFixture:
         sources: dict[str, str],
         bridge: PythonAstBridgeContract,
         batch_id: str,
+        output_buffer: io.BytesIO,
     ) -> PythonBridgeEntrypointOptions:
         """Responsibilities: _worker request preparation_."""
         request = json.dumps({"batch_id": batch_id, "sources": sources}, separators=(",", ":")).encode()
         framed_request = str(len(request)).encode("ascii") + b"\n" + request + b"\n"
         input_stream = io.TextIOWrapper(io.BytesIO(framed_request), encoding="utf-8")
-        output_buffer = io.BytesIO()
         output_stream = io.TextIOWrapper(output_buffer, encoding="utf-8")
         json_adapter = PythonJsonAdapter()
-        entrypoint_options = PythonBridgeEntrypointOptions(
+        return PythonBridgeEntrypointOptions(
             bridge,
             input_stream,
             output_stream,
@@ -113,36 +111,12 @@ class PythonBridgeEntrypointFixture:
             json_adapter,
             json_adapter,
         )
-        return entrypoint_options
 
-    def parallel_worker_result(
-        self,
-        sources: dict[str, str],
-        bridge: PythonAstBridgeContract,
-        batch_id: str,
-    ) -> JsonObject:
-        """Responsibilities: _parallel worker request execution_."""
-        request = json.dumps({"batch_id": batch_id, "sources": sources}, separators=(",", ":")).encode()
-        framed_request = str(len(request)).encode("ascii") + b"\n" + request + b"\n"
-        input_stream = io.TextIOWrapper(io.BytesIO(framed_request), encoding="utf-8")
-        output_buffer = io.BytesIO()
-        output_stream = io.TextIOWrapper(output_buffer, encoding="utf-8")
-        json_adapter = PythonJsonAdapter()
-        entrypoint = PythonBridgeTransportAssembly(
-            PythonBridgeEntrypointOptions(
-                bridge,
-                input_stream,
-                output_stream,
-                PythonBridgeInput(PathPythonBridgeFileIO(Path())),
-                json_adapter,
-                json_adapter,
-            )
-        )
-        entrypoint.run_worker()
+    def worker_response(self, output_buffer: io.BytesIO) -> JsonObject:
+        """Responsibilities: _worker response decoding_."""
         response_header, response_payload = output_buffer.getvalue().split(b"\n", maxsplit=1)
         response_length = int(response_header)
-        self._json_reader.read(json.loads(response_payload[:response_length]))
-        return self._json_reader.object()
+        return self.output_object(response_payload[:response_length].decode())
 
     def parallel_sources(self, syntax_error_index: int = -1) -> dict[str, str]:
         """Responsibilities: _parallel source fixture generation_."""

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
         PythonCodingIssueTimingContract,
         PythonSourceSegmentsContract,
     )
+    from implementation.protocols import JsonValueViewContract, PythonJsonAdapterProtocol
     from implementation.references.protocols import (
         PythonContainerAliasesContract,
         PythonContainerKeysContract,
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
         PythonReferenceAliasesContract,
         PythonScopedTypeAliasesContract,
     )
-    from implementation.protocols import JsonValueViewContract, PythonJsonAdapterProtocol
     from implementation.types import CallablePythonRuleStage, JsonObject
 
 

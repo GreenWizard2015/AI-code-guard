@@ -4,7 +4,6 @@ import ast
 from collections.abc import Sequence
 from typing import Protocol, TypeAlias
 
-
 PythonFallbackExpression: TypeAlias = ast.Attribute | ast.Constant | ast.Dict | ast.Name
 
 

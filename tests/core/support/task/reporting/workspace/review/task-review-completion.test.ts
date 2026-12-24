@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { TaskReportingReviewState } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting_review_state";
 import { TaskReview } from "src/core/support/task/reporting/workspace/review/task_review";
@@ -24,6 +25,7 @@ describe("coding-lint review completion reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format([], { batch_size: 10, skip_review: false });
 		const result = { output, report: fixture.task_text("report.md") };
@@ -64,6 +66,7 @@ describe("coding-lint review completion reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
@@ -203,6 +206,7 @@ describe("coding-lint review completion reporting", () => {
 		const review_state = new TaskReportingReviewState({
 			root: fixture._root,
 			reporting_root: fixture._reporting_root,
+			runtime_adapter: new NodeRuntimeAdapter(),
 			file_io: fixture._file_io,
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter,
@@ -233,6 +237,7 @@ describe("coding-lint review completion reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);
@@ -265,6 +270,7 @@ describe("coding-lint review completion reporting", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const review_root = fixture.task_path("review");
 		fixture._file_io.create_directory(review_root);

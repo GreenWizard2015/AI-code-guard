@@ -43,7 +43,9 @@ class PerformanceWorkloadMatchingTest(unittest.TestCase):
         snapshot_values = {cold_path: cold_text, warm_path: warm_text}
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
         source = PerformanceSnapshotFiles(
-            list(snapshot_values), InMemoryPerformanceSnapshotIO(snapshot_values), adapters
+            list(snapshot_values),
+            InMemoryPerformanceSnapshotIO(snapshot_values),
+            adapters,
         )
         compatible = source.snapshot_collection().workloads_compatible()
 
@@ -59,7 +61,9 @@ class PerformanceWorkloadMatchingTest(unittest.TestCase):
         snapshot_values = {cold_path: cold_text, warm_path: warm_text}
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
         source = PerformanceSnapshotFiles(
-            list(snapshot_values), InMemoryPerformanceSnapshotIO(snapshot_values), adapters
+            list(snapshot_values),
+            InMemoryPerformanceSnapshotIO(snapshot_values),
+            adapters,
         )
         collection = source.collection()
 
@@ -78,9 +82,7 @@ class PerformanceWorkloadMatchingTest(unittest.TestCase):
             alias: content,
         }
         adapters = PerformanceAdapters(PathPerformanceSnapshotIO())
-        source = PerformanceSnapshotFiles(
-            [alias, path, path], InMemoryPerformanceSnapshotIO(snapshots), adapters
-        )
+        source = PerformanceSnapshotFiles([alias, path, path], InMemoryPerformanceSnapshotIO(snapshots), adapters)
 
         collection = source.collection()
 

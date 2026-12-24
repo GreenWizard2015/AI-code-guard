@@ -10,7 +10,7 @@ export class ObjectLiteralTypeAliasChain {
 
 	/** Responsibilities: _alias candidate registration_. **/
 	private append_alias(statement: ts.TypeAliasDeclaration): boolean {
-		return this._typescript.syntax.type_reference_node(statement.type).visit(
+		return this._typescript.type_syntax.type_reference_node(statement.type).visit(
 			(reference) => {
 				const target = this.type_name(reference.typeName);
 				if (!this._names.contains(target)) {

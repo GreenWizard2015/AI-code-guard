@@ -1,5 +1,6 @@
 import { BoundaryFailureCategory } from "src/analysis_protocols";
 import type { OwnedProcessGroup, ProcessId } from "src/analysis_protocols";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import {
 	AI_CODE_GUARD_DIRECTORY,
 	REVIEW_AGENT_DIRECTORY,
@@ -124,7 +125,8 @@ export class ReviewAgentIdentity implements ReviewAgentIdentityContract, ReviewA
 
 	/** Responsibilities: _current process identity_. **/
 	public from_process(process_id: ProcessId): ReviewAgentIdentityContract {
-		if (process.platform !== "linux") {
+		const node_process_adapter = new NodeRuntimeAdapter();
+		if (node_process_adapter.platform() !== "linux") {
 			return this.unavailable_identity(process_id);
 		}
 		try {

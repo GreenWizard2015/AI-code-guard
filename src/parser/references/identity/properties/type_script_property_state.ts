@@ -1,4 +1,5 @@
 import { INSTANCE_PROPERTY_SIDE } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type {
 	CallOwnerResolverContract,
 	TypeScriptDestructuredAliasCollectorContract,
@@ -79,7 +80,8 @@ export class TypeScriptPropertyState implements TypeScriptPropertyStateContract 
 
 	/** Responsibilities: _property owner lookup_. **/
 	public property_owner(address: TypeScriptPropertyAddress): string {
-		const owner = this._properties.get(JSON.stringify([address.side, address.owner, address.property]));
+		const json_adapter = new NodeRuntimeAdapter();
+		const owner = this._properties.get(json_adapter.encode([address.side, address.owner, address.property]));
 		if (owner === undefined) {
 			return "";
 		}
@@ -88,7 +90,8 @@ export class TypeScriptPropertyState implements TypeScriptPropertyStateContract 
 
 	/** Responsibilities: _object property owner storage_. **/
 	public store_object_property(address: TypeScriptPropertyAddress, property_owner: string): void {
-		const key = JSON.stringify([address.side, address.owner, address.property]);
+		const json_adapter = new NodeRuntimeAdapter();
+		const key = json_adapter.encode([address.side, address.owner, address.property]);
 		if (this._properties.get(key) === property_owner) {
 			return;
 		}

@@ -12,8 +12,8 @@ import type { RuleContract, ViolationContract } from "src/reporting_protocols";
 import { RuleParameters } from "src/rule_parameters";
 import type {
 	TypeScriptProjectSourceInventory,
-	TypeScriptProjectUnusedSymbolRuleAdapters,
 	TypeScriptProjectUnusedSymbolAstAdapters,
+	TypeScriptProjectUnusedSymbolRuleAdapters,
 } from "src/rules/typescript/syntax-rules/ast/verifier/dispatch/registrations/project/types";
 import type { TypeScriptProjectRuleCacheContract } from "src/rules/typescript/syntax-rules/ast/verifier/project-rules/types";
 import { UnusedSymbolRules } from "src/rules/unused-symbol/unused_symbol_rules";
@@ -111,7 +111,9 @@ export class TypeScriptProjectUnusedSymbols implements ASTSourceRuleContract, Ty
 	/** Responsibilities: _unused symbol rule configuration_. **/
 	private symbol_options(rule_scope: TypeScriptRuleScopeContract): UnusedSymbolRulesOptions {
 		const ignored_files = rule_scope.project_analysis().ignored_files();
-		const sources = rule_scope.source_files(TYPESCRIPT_LANGUAGE).filter((source) => !ignored_files.has(source.absolute_path));
+		const sources = rule_scope
+			.source_files(TYPESCRIPT_LANGUAGE)
+			.filter((source) => !ignored_files.has(source.absolute_path));
 		return {
 			analysis: {
 				test_path_syntax: new TestPathSyntax(TEST_PATH_SUFFIXES),

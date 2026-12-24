@@ -4,13 +4,13 @@ import ast
 
 from implementation.ast.protocols import PythonAstNodeFactoryAdapterProtocol, PythonAstNodeIndexContract
 from implementation.references.protocols import PythonReferenceAliasesContract
+from implementation.rules.coding_issues.states.protocols import UndefinedCheckStateOptionsContract
 from implementation.rules.coding_issues.states.python_alias_graph import (
     PythonAliasGraph,
 )
 from implementation.rules.coding_issues.states.python_inherited_fields import (
     PythonInheritedFields,
 )
-from implementation.rules.coding_issues.states.protocols import UndefinedCheckStateOptionsContract
 from implementation.types import PythonAnnotatedFieldMap, PythonClassFieldMap
 
 

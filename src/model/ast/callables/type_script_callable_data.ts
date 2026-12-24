@@ -1,3 +1,4 @@
+import { MathAdapter } from "src/core/math_adapter";
 import type ts from "typescript";
 
 import { CallableBodyMetrics } from "src/model/ast/callables/callable_body_metrics";
@@ -207,8 +208,9 @@ export class TypeScriptCallableData implements TypeScriptCallableDataContract {
 
 	/** Responsibilities: _calculation source line range_. **/
 	public source_line_range(node: ts.SignatureDeclarationBase): SourceLineRange {
+		const math_adapter = new MathAdapter();
 		const start_position = node.getStart(this._source_file);
-		const end_position = Math.max(start_position, node.end - 1);
+		const end_position = math_adapter.max(start_position, node.end - 1);
 		const start = this._source_file.getLineAndCharacterOfPosition(start_position).line;
 		const end = this._source_file.getLineAndCharacterOfPosition(end_position).line;
 		return { start, end };

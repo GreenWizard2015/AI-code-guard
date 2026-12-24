@@ -87,7 +87,7 @@ export class RestUnionRule implements RestUnionRuleContract {
 			return true;
 		}
 		if (
-			this._typescript.syntax.type_reference_node(type_subtree).visit(
+			this._typescript.type_syntax.type_reference_node(type_subtree).visit(
 				(reference) => this.referenced_union_alias(reference, union_aliases, traversal_path),
 				() => false,
 			)

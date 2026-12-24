@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TASK_PUBLICATION_JOURNAL_COMMITTED } from "src/core/support/task/constants";
 import { AgentTaskPackagePublicationStaging } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_publication_staging";
 import {
@@ -37,6 +38,7 @@ export class AgentTaskPackagePublicationTransaction {
 
 	/** Responsibilities: _publication journal writing_. **/
 	private write_journal(): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const task_files = Object.fromEntries(this.staged_file_contents());
 		const backup_directory = this._path_adapter.join(this._transaction, AGENT_TASK_PACKAGE_BACKUP_DIRECTORY_NAME);
 		this._file_io.create_directory(backup_directory);
@@ -46,7 +48,7 @@ export class AgentTaskPackagePublicationTransaction {
 			task_files,
 		};
 		const journal_path = this._path_adapter.join(this._transaction, AGENT_TASK_PACKAGE_JOURNAL_FILE_NAME);
-		this._file_io.file(journal_path).write_text(JSON.stringify(journal));
+		this._file_io.file(journal_path).write_text(json_adapter.encode(journal));
 	}
 
 	/** Responsibilities: _previous package preservation_. **/

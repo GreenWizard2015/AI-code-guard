@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks";
 import { inspect } from "node:util";
 import { types as runtime_types } from "node:util";
 import { deserialize } from "node:v8";
-import { isMainThread, MessagePort, workerData } from "node:worker_threads";
+import { MessagePort, isMainThread, workerData } from "node:worker_threads";
 import type { NodeWorkerRuntimeAdapterProtocol } from "src/contracts/protocols/lint_runtime_protocols";
 import {
 	WORKER_CONTROL_TYPE_ERROR,
@@ -88,5 +88,11 @@ export class NodeWorkerRuntimeAdapter implements NodeWorkerRuntimeAdapterProtoco
 	/** Responsibilities: _worker clock reading_. **/
 	public current_time_ms(): number {
 		return performance.timeOrigin + performance.now();
+	}
+
+	/** Responsibilities: _worker completion notification_. **/
+	public complete_worker(control: Int32Array): void {
+		Atomics.store(control, 0, 1);
+		Atomics.notify(control, 0);
 	}
 }

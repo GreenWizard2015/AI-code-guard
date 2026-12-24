@@ -1,4 +1,5 @@
 import { IGNORED_DIRS } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { ReviewStateIdentityContract } from "src/core/support/task/review-agent/protocols";
 import type { IOContract } from "src/io/protocols";
 import type { NodeCryptoAdapterProtocol } from "src/node_adapter_protocols";
@@ -34,13 +35,14 @@ export class ReviewStateIdentity implements ReviewStateIdentityContract {
 
 	/** Responsibilities: _file identity framing_. **/
 	private append_file_identity(parts: Uint8Array[], file: string): void {
+		const buffer_adapter = new NodeRuntimeAdapter();
 		const name = this._path_adapter.relative(this._root, file);
-		const name_bytes = Buffer.from(name, "utf8");
-		const content = Buffer.from(this._file_io.file(file).file_text(), "utf8");
+		const name_bytes = buffer_adapter.from(name, "utf8");
+		const content = buffer_adapter.from(this._file_io.file(file).file_text(), "utf8");
 		parts.push(
-			Buffer.from(`${name_bytes.byteLength}\0`, "utf8"),
+			buffer_adapter.from(`${name_bytes.byteLength}\0`, "utf8"),
 			name_bytes,
-			Buffer.from(`${content.byteLength}\0`, "utf8"),
+			buffer_adapter.from(`${content.byteLength}\0`, "utf8"),
 			content,
 		);
 	}
@@ -61,8 +63,9 @@ export class ReviewStateIdentity implements ReviewStateIdentityContract {
 
 	/** Responsibilities: _review input identity calculation_. **/
 	public value(): string {
+		const buffer_adapter = new NodeRuntimeAdapter();
 		const files = this.source_files(this._root).sort();
-		const parts: Uint8Array[] = [Buffer.from(`${files.length}\0`, "utf8")];
+		const parts: Uint8Array[] = [buffer_adapter.from(`${files.length}\0`, "utf8")];
 		for (const file of files) {
 			this.append_file_identity(parts, file);
 		}

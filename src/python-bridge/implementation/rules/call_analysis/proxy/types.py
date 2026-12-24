@@ -10,7 +10,7 @@ if TYPE_CHECKING:
         PythonProxyCallableScopeIndexContract,
         PythonProxyCallableSyntaxContract,
     )
-    from implementation.references.protocols import PythonProxyReceiverAliasesContract
+    from implementation.rules.call_analysis.proxy.protocols import PythonProxyReceiverValidatorContract
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class PythonProxyCallableAnalyzerOptions:
     """Responsibilities: _proxy analysis dependencies_."""
 
     syntax: PythonProxyCallableSyntaxContract
-    receiver_aliases: PythonProxyReceiverAliasesContract
+    receiver_aliases: PythonProxyReceiverValidatorContract
     node_factory: PythonAstNodeFactoryAdapterProtocol
     scope_index: PythonProxyCallableScopeIndexContract
     module_api_index: PythonProxyCallableModuleApiIndexContract

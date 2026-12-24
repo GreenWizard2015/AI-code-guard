@@ -8,19 +8,16 @@ from implementation.ast.callables.callable_analysis.callable_metrics import Call
 from implementation.ast.callables.callable_statements import CallableStatements
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
-from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
-
 from implementation.rules.coding_issues.constructor_rules import ConstructorRules
 from implementation.rules.coding_issues.states.python_field_mutation_collector import (
     PythonFieldMutationCollector,
 )
+from python_ast_adapter_test_helper import PythonAstAdapterTestHelper
 
 from tests.python.constants import (
     CONSTRUCTOR_SOURCE,
     METRIC_SOURCE,
 )
-
-
 
 
 class PythonComponentConstructionTest(unittest.TestCase):

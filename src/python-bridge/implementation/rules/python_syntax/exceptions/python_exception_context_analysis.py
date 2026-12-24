@@ -4,10 +4,10 @@ import ast
 
 from implementation.ast.protocols import PythonAstNodeIndexContract
 from implementation.rules.protocols import PythonExceptionHandlerAssignmentsContract
+from implementation.rules.python_syntax.exceptions.protocols import PythonExceptionContextAnalysisContract
 from implementation.rules.python_syntax.exceptions.python_exception_handler_assignments import (
     PythonExceptionHandlerAssignments,
 )
-from implementation.rules.python_syntax.exceptions.protocols import PythonExceptionContextAnalysisContract
 from implementation.types import JsonObject
 
 

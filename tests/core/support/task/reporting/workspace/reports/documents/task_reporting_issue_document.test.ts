@@ -2,6 +2,7 @@ import "src/core/project-context/lint_project_context_creator";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import "src/lint_stage_timer";
 import { describe, expect, test } from "@jest/globals";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReporting } from "src/core/support/task/reporting/workspace/reports/documents/task_reporting";
 import { ViolationValue } from "src/model/violation_value";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
@@ -18,6 +19,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(
 			[scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")],
@@ -50,6 +52,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(
 			[scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")],
@@ -75,6 +78,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const violations = [scenario.violation("a.ts", 1, "parse-error"), scenario.violation("b.ts", 1, "parse-error")];
 		const output = reporting.format(violations, { batch_size: 10, skip_review: false });
@@ -98,6 +102,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(
 			[
@@ -152,6 +157,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format([scenario.violation("a.ts", 1, "parse-error")], {
 			batch_size: 10,
@@ -183,6 +189,7 @@ describe("coding-lint task issue documents", () => {
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
 			reporting_root: fixture._reporting_root,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const output = reporting.format(
 			[

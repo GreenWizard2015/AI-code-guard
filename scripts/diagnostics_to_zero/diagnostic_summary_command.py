@@ -13,9 +13,9 @@ from scripts.diagnostics_to_zero.diagnostic_summary import (
 )
 from scripts.diagnostics_to_zero.protocols import (
     DiagnosticReportContract,
+    DiagnosticRuntimeAdapterProtocol,
     DiagnosticSummaryCommandContract,
     DiagnosticSummaryContract,
-    DiagnosticRuntimeAdapterProtocol,
 )
 
 
@@ -39,7 +39,7 @@ class DiagnosticSummaryCommand:
         snapshot = self._current_report.snapshot_id()
         self._runtime_adapter.write_stdout(f"Current report: {report_path}\n")
         self._runtime_adapter.write_stdout(f"Snapshot ID: {snapshot}\n")
-        summary = DiagnosticSummary(findings)
+        summary = DiagnosticSummary(findings, self._runtime_adapter)
         summary.print_summary(limit)
         return summary
 

@@ -5,6 +5,7 @@ import { GlobalCacheLifecycle } from "src/core/cache/global_cache_lifecycle";
 import { LintExecutionCacheRecordSnapshot } from "src/core/cache/lint_execution/snapshots/lint_execution_cache_record_snapshot";
 import type { GlobalCacheLifecycleOptions } from "src/core/cache/types";
 import { LINT_EXECUTION_CACHE_VERSION } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
@@ -50,9 +51,10 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 
 	/** Responsibilities: _cached result decoding_. **/
 	private decode_result(record_text: string): CacheState<CachedLintExecutionResult> {
+		const json_adapter = new NodeRuntimeAdapter();
 		let record: LintExecutionCacheRecord;
 		try {
-			record = JSON.parse(record_text);
+			record = json_adapter.decode(record_text);
 		} catch (error) {
 			if (!this._boundary_failures.check(String(error), BoundaryFailureCategory.CacheRead)) {
 				throw error;
@@ -145,6 +147,7 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 
 	/** Responsibilities: _cached execution publication_. **/
 	public write_execution(result: LintRunResult, test_target_links: readonly TestTargetLink[]): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const record: LintExecutionCacheRecord = {
 			cache_version: LINT_EXECUTION_CACHE_VERSION,
 			identity: this._identity,
@@ -167,6 +170,6 @@ export class LintExecutionCache implements LintExecutionCacheContract {
 			ignored_directories: this._ignored_directories,
 			directories: this._directories_snapshot,
 		};
-		this._cache_lifecycle.publish(this._cache_file, JSON.stringify(record));
+		this._cache_lifecycle.publish(this._cache_file, json_adapter.encode(record));
 	}
 }

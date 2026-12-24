@@ -4,8 +4,8 @@ import ast
 
 from implementation.ast.constants import AST_INTERFACES_KEY, CLASS_BASE_CLASS_NAMES_KEY
 from implementation.ast.protocols import (
-    PythonAstSourceAdapterProtocol,
     PythonAstNodeIndexContract,
+    PythonAstSourceAdapterProtocol,
     PythonCallableSourceSpanAnalysisContract,
 )
 from implementation.rules.constants import (

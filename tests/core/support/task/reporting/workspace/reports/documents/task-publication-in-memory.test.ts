@@ -1,6 +1,7 @@
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { NodePathAdapter } from "src/node_path_adapter";
@@ -23,6 +24,7 @@ describe("task workspace in-memory lifecycle", () => {
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		const rule_id = "parse-error";
 		const staged_rules = join(root, "staged-rules");
@@ -95,6 +97,7 @@ describe("task workspace in-memory lifecycle", () => {
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		scenario.stage_rule("new rule\n");
 		file_io.fail_next_journal_initialization();
@@ -143,6 +146,7 @@ describe("task workspace in-memory lifecycle", () => {
 			path_adapter: new NodePathAdapter(),
 			crypto_adapter: new NodeCryptoAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 		});
 		scenario.stage_rule("first published rule\n");
 		file_io.fail_next_transaction_cleanup();

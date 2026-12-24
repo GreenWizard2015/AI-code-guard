@@ -1,4 +1,5 @@
 import { TEST_PATH_SUFFIXES } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { AgentTaskPackageDocumentSections } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_document_sections";
 import { AgentTaskPackageFindingRows } from "src/core/support/task/reporting/workspace/task_selection/agent_task_package_finding_rows";
 import {
@@ -201,6 +202,7 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 
 	/** Responsibilities: _package snapshot identity_. **/
 	public snapshot_id(violations: readonly ViolationContract[]): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const records = violations
 			.map((violation) => [
 				violation.file().replaceAll("\\", "/"),
@@ -209,8 +211,8 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 				violation.scope_category(),
 				violation.message(),
 			])
-			.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
-		return this._crypto_adapter.digest_text([JSON.stringify(records)]).slice(0, 16);
+			.sort((left, right) => json_adapter.encode(left).localeCompare(json_adapter.encode(right)));
+		return this._crypto_adapter.digest_text([json_adapter.encode(records)]).slice(0, 16);
 	}
 
 	/** Responsibilities: _summary document rendering_. **/

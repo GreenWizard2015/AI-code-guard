@@ -1,3 +1,4 @@
+import type process_api from "node:process";
 import { PYTHON_AST_STAGE_PREFIX } from "src/constants";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import {
@@ -24,7 +25,7 @@ export class TestSuiteExecution {
 	private run_command(
 		command: string,
 		command_arguments: readonly string[],
-		command_environment: NodeJS.ProcessEnv,
+		command_environment: typeof process_api.env,
 	): number {
 		const result = this._command_runner.run(command, command_arguments, command_environment, this._project_root);
 		if (result.error_message.length > 0) {
@@ -35,7 +36,7 @@ export class TestSuiteExecution {
 	}
 
 	/** Responsibilities: _Python test environment_. **/
-	private python_test_environment(parent_environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	private python_test_environment(parent_environment: typeof process_api.env): typeof process_api.env {
 		return {
 			...parent_environment,
 			PYTHONPATH: [

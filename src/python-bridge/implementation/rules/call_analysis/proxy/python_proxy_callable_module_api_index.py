@@ -91,10 +91,7 @@ class PythonProxyCallableModuleApiIndex(PythonProxyCallableModuleApiIndexContrac
         """Responsibilities: _uppercase import classification_."""
         if not imported_name.isupper():
             return False
-        for character in imported_name:
-            if character.isalpha():
-                return True
-        return False
+        return any(character.isalpha() for character in imported_name)
 
     def _append_from_imports(
         self,
@@ -138,7 +135,7 @@ class PythonProxyCallableModuleApiIndex(PythonProxyCallableModuleApiIndexContrac
                         return {}
                     case _:
                         names = self._assignment_target_names(targets)
-                        return {name: value for name in names}
+                        return dict.fromkeys(names, value)
             case ast.AnnAssign(target=ast.Name(id=name), value=value) if value is not None:
                 match value:
                     case ast.Call():
@@ -213,12 +210,12 @@ class PythonProxyCallableModuleApiIndex(PythonProxyCallableModuleApiIndexContrac
 
     def _definition_call_nodes(self, definition: PythonProxyCallableDefinitionContract) -> list[ast.Call]:
         """Responsibilities: _callable-scope module API calls_."""
-        pending: list[ast.AST] = [definition]
+        pending: list[ast.AST] = [definition.args, *definition.body]
         calls: list[ast.Call] = []
         while pending:
             candidate = pending.pop()
             match candidate:
-                case ast.FunctionDef() | ast.AsyncFunctionDef() if candidate is not definition:
+                case ast.FunctionDef() | ast.AsyncFunctionDef():
                     continue
                 case ast.Call() as call:
                     calls.append(call)
@@ -254,7 +251,7 @@ class PythonProxyCallableModuleApiIndex(PythonProxyCallableModuleApiIndexContrac
                             "line": node.lineno - 1,
                             "kind": "module-api-adapter-protocol",
                             "name": self._module_by_binding[call_root],
-                        }
+                        },
                     )
         return issues
 

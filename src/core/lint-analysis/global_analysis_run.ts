@@ -2,6 +2,7 @@ import type { GlobalAnalysisCacheContract } from "src/cache_protocols";
 import { GlobalAnalysisCache } from "src/core/cache/global_analysis_cache";
 import { NODE_ENV_VARIABLE } from "src/core/constants";
 import type { GlobalAnalysisRunOptions } from "src/core/lint-analysis/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { SourceFileMapCache } from "src/core/project-source/source_file_map_cache";
 import { GlobalViolationCollector } from "src/linting/orchestration/runtime/global-analysis/diagnostics/global_violation_collector";
 import type { LintRunState } from "src/project_analysis_types";
@@ -103,10 +104,15 @@ export class GlobalAnalysisRun {
 
 	/** Responsibilities: _global analysis execution_. **/
 	public collect(): ViolationContract[] {
+		const node_process_adapter = new NodeRuntimeAdapter();
 		const { stage } = this._options;
-		if (stage.state.cache.global_enabled && process.env[NODE_ENV_VARIABLE] !== "test") {
-			return this.collect_cached();
+		if (!stage.state.cache.global_enabled) {
+			return this.collect_uncached();
 		}
-		return this.collect_uncached();
+		const environment = node_process_adapter.environment();
+		if (environment[NODE_ENV_VARIABLE] === "test") {
+			return this.collect_uncached();
+		}
+		return this.collect_cached();
 	}
 }

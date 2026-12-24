@@ -19,7 +19,7 @@ export class DocumentationExampleOutcome {
 		if (violation.rule_id().startsWith(RESPONSIBILITY_RULE_PREFIX)) {
 			return this._example.rule_id.startsWith(RESPONSIBILITY_RULE_PREFIX);
 		}
-		return true;
+		return false;
 	}
 
 	/** Responsibilities: _example outcome initialization_. **/

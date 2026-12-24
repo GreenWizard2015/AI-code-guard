@@ -4,9 +4,7 @@ import { TypeScriptCreateRequireImportCollector } from "src/parser/analysis/modu
 import { TypeScriptImportSpecifierCollector } from "src/parser/analysis/module-resolution/type_script_import_specifier_collector";
 import { TypeScriptIntegrationBindingPatternIndexer } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_binding_pattern_indexer";
 import { TypeScriptIntegrationImportDeclarationBindings } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/imported-helpers/integration-imports/type_script_integration_import_declaration_bindings";
-import type {
-	IntegrationImportBindings,
-} from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
+import type { IntegrationImportBindings } from "src/rules/typescript/syntax-rules/ast/verifier/file-rules/source-analysis/types";
 import type { TestIntegrationPathSyntaxContract } from "src/shared_services_protocols";
 import type {
 	TypeScriptAstAdapterDependencies,
@@ -73,13 +71,15 @@ export class TypeScriptIntegrationImportBindings {
 	private append_statement(statement: ts.Statement): void {
 		this._typescript.module_import.import_equals_declaration(statement).visit(
 			(import_equals) => this._import_declarations.append_import_equals(import_equals),
-			() => this._typescript.member_declaration.variable_statement(statement).visit(
-				(variable_statement) => this.append_variable_bindings(variable_statement),
-				() => this._typescript.module_import.import_declaration(statement).visit(
-					(import_declaration) => this._import_declarations.append_es_import(import_declaration),
-					() => undefined,
+			() =>
+				this._typescript.member_declaration.variable_statement(statement).visit(
+					(variable_statement) => this.append_variable_bindings(variable_statement),
+					() =>
+						this._typescript.module_import.import_declaration(statement).visit(
+							(import_declaration) => this._import_declarations.append_es_import(import_declaration),
+							() => undefined,
+						),
 				),
-			),
 		);
 	}
 

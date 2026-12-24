@@ -10,6 +10,7 @@ import type {
 } from "src/analysis/metrics/types";
 import { SharedParameterCandidateExplorer } from "src/analysis/shared_parameter/shared_parameter_candidate_explorer";
 import { MIN_ARGUMENT_USES, MIN_SHARED_METHODS } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 
 import type { MutableParameterNode } from "src/analysis/metrics/types";
 
@@ -28,6 +29,7 @@ export class SharedParameterAnalyzer {
 		parameter: AnalyzedParameter,
 		location: CallableLocation,
 	): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		let node = nodes.get(parameter.key);
 		if (node === undefined) {
 			node = {
@@ -40,7 +42,7 @@ export class SharedParameterAnalyzer {
 			};
 			nodes.set(parameter.key, node);
 		}
-		const key = JSON.stringify([location.file, location.line, location.method]);
+		const key = json_adapter.encode([location.file, location.line, location.method]);
 		node.locations.set(key, location);
 	}
 
@@ -91,9 +93,10 @@ export class SharedParameterAnalyzer {
 	private candidates_by_location(
 		candidate_values: readonly SharedParameterCandidate[],
 	): Map<string, SharedParameterCandidate[]> {
+		const json_adapter = new NodeRuntimeAdapter();
 		const buckets = new Map<string, SharedParameterCandidate[]>();
 		for (const candidate of candidate_values) {
-			const key = candidate.locations.map((location) => JSON.stringify(location)).join("\u0000");
+			const key = candidate.locations.map((location) => json_adapter.encode(location)).join("\u0000");
 			let bucket = buckets.get(key);
 			if (bucket === undefined) {
 				bucket = [];
@@ -120,10 +123,11 @@ export class SharedParameterAnalyzer {
 	private compact_candidates(candidates_to_compact: readonly SharedParameterCandidate[]): SharedParameterCandidate[] {
 		const candidates_by_location = this.candidates_by_location(candidates_to_compact);
 		return candidates_to_compact.filter((candidate) => {
+			const json_adapter = new NodeRuntimeAdapter();
 			if (candidate.nodes.length === 1) {
 				return true;
 			}
-			const key = candidate.locations.map((location) => JSON.stringify(location)).join("\u0000");
+			const key = candidate.locations.map((location) => json_adapter.encode(location)).join("\u0000");
 			let bucket = candidates_by_location.get(key);
 			if (bucket === undefined) {
 				bucket = [];

@@ -4,7 +4,7 @@ import { JestExceptionFlagScopeIndex } from "src/rules/typescript/syntax-rules/a
 import type { JestExceptionFlagAstAdapterDependencies } from "src/rules/typescript/syntax-rules/ast/verifier/jest-rules/assertions/types";
 import type { JestExceptionFlagBindingsContract } from "src/testing_protocols";
 import type { TypeScriptAstTraversalAdapterProtocol } from "src/type_script_ast_compiler_operation_adapter_protocols";
-import type { TypeScriptNodeMatchContract } from "src/type_script_ast_expression_adapter_protocols";
+import type { TypeScriptNodeMatchAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstExpressionShapeAdapterProtocol } from "src/type_script_ast_expression_adapter_protocols";
 import type { TypeScriptAstControlStatementAdapterProtocol } from "src/type_script_ast_statement_adapter_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
@@ -27,17 +27,17 @@ export class JestExceptionFlagBindings implements JestExceptionFlagBindingsContr
 	}
 
 	/** Responsibilities: _boolean assignment classification_. **/
-	private boolean_assignment(candidate: ts.Node): TypeScriptNodeMatchContract<ts.BinaryExpression> {
-		if (!this._expression_shape.is_binary_expression(candidate)) {
-			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(candidate);
+	private boolean_assignment(assignment_node: ts.Node): TypeScriptNodeMatchAdapterProtocol<ts.BinaryExpression> {
+		if (!this._expression_shape.is_binary_expression(assignment_node)) {
+			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(assignment_node);
 		}
-		if (candidate.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
-			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(candidate);
+		if (assignment_node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) {
+			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(assignment_node);
 		}
-		if (!this.boolean_assignment_value(candidate.right)) {
-			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(candidate);
+		if (!this.boolean_assignment_value(assignment_node.right)) {
+			return new UnmatchedTypeScriptNode<ts.BinaryExpression>(assignment_node);
 		}
-		return new MatchedTypeScriptNode(candidate);
+		return new MatchedTypeScriptNode(assignment_node);
 	}
 
 	/** Responsibilities: _exception flag assignment collection_. **/

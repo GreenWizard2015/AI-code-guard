@@ -21,21 +21,21 @@ export class ObjectLiteralTypeReferenceChecker {
 
 	/** Responsibilities: _composite contract type detection_. **/
 	private composite_type_contains(node: ts.TypeNode): boolean {
-		const union_contains = this._typescript.syntax.union_type_node(node).visit(
+		const union_contains = this._typescript.type_syntax.union_type_node(node).visit(
 			(union) => union.types.some((part) => this.contains(part)),
 			() => false,
 		);
 		if (union_contains) {
 			return true;
 		}
-		const intersection_contains = this._typescript.syntax.intersection_type_node(node).visit(
+		const intersection_contains = this._typescript.type_syntax.intersection_type_node(node).visit(
 			(intersection) => intersection.types.some((part) => this.contains(part)),
 			() => false,
 		);
 		if (intersection_contains) {
 			return true;
 		}
-		return this._typescript.syntax.parenthesized_type_node(node).visit(
+		return this._typescript.type_syntax.parenthesized_type_node(node).visit(
 			(parenthesized) => this.contains(parenthesized.type),
 			() => false,
 		);
@@ -57,7 +57,7 @@ export class ObjectLiteralTypeReferenceChecker {
 
 	/** Responsibilities: _nested contract type detection_. **/
 	public contains(node: ts.TypeNode): boolean {
-		return this._typescript.syntax.type_reference_node(node).visit(
+		return this._typescript.type_syntax.type_reference_node(node).visit(
 			(reference) => {
 				if (this.contains_name(reference.typeName)) {
 					return true;

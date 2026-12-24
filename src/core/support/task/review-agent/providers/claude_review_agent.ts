@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { REVIEW_ADD_DIRECTORY_ARGUMENT } from "src/core/support/task/review-agent/constants";
 import { ReviewAgentHookCommand } from "src/core/support/task/review-agent/hooks/review_agent_hook_command";
 import type {
@@ -13,6 +14,7 @@ export class ClaudeReviewAgent implements ReviewAgentContract {
 
 	/** Responsibilities: _Claude hook configuration_. **/
 	private hook_settings(request: ReviewAgentRequest): string {
+		const json_adapter = new NodeRuntimeAdapter();
 		const hook_command = new ReviewAgentHookCommand(
 			request.hook.hook_command,
 			request.hook.hook_file,
@@ -23,7 +25,7 @@ export class ClaudeReviewAgent implements ReviewAgentContract {
 			type: "command",
 			command: hook_command.command(),
 		};
-		return JSON.stringify({
+		return json_adapter.encode({
 			hooks: {
 				SessionStart: [{ hooks: [handler] }],
 				PreToolUse: [{ matcher: ".*", hooks: [handler] }],

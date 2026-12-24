@@ -61,8 +61,7 @@ describe("object-literal return analysis", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report
-					.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "typescript-fake-object")).toHaveLength(0);
 		expect(violations.filter((item) => item.rule_id() === "typescript-object-literal-return")).toHaveLength(3);
@@ -91,8 +90,7 @@ describe("object-literal return analysis", () => {
 				].join("\n"),
 			},
 			(production_lint_configuration, options, mode) =>
-				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report
-					.violations,
+				LintRunConfiguration.prototype.lint_report.call(production_lint_configuration, options, mode).report.violations,
 		);
 		expect(violations.filter((item) => item.rule_id() === "typescript-fake-object")).toHaveLength(0);
 		expect(violations.filter((item) => item.rule_id() === "typescript-object-literal-return")).toHaveLength(2);

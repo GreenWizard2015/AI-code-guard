@@ -1,17 +1,15 @@
-import { DynamicObjectMemberAliases } from "src/parser/typescript-aliases/members/dynamic_object_member_aliases";
 import { TypeScriptExpressionAliases } from "src/parser/type_script_expression_aliases";
+import { TypeScriptStaticArrayKeys } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_keys";
+import { DynamicObjectMemberAliases } from "src/parser/typescript-aliases/members/dynamic_object_member_aliases";
+import type { DynamicMemberAliasSite } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/types";
 import type { ExpressionNamesContract } from "src/runtime_protocols";
-import type {
-	DynamicObjectMemberAliasesContract,
-} from "src/runtime_protocols";
-import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import type { DynamicObjectMemberAliasesContract } from "src/runtime_protocols";
 import type { StaticExpressionValuesContract } from "src/shared_services_protocols";
+import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
+import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
 import type { TypeScriptObjectAliasDeclarationIndexContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptExpressionAliasesContract } from "src/typescript_runtime_protocols";
 import type { TypeScriptMemberAliasesContract } from "src/typescript_runtime_protocols";
-import { TypeScriptMemberAliases } from "src/type_script_member_aliases";
-import { TypeScriptStaticArrayKeys } from "src/parser/typescript-aliases/callables/static-array/type_script_static_array_keys";
-import type { DynamicMemberAliasSite } from "src/rules/typescript/syntax-rules/runtime/dynamic-members/types";
 
 /** Responsibilities: _dynamic member alias state_, _alias-backed receiver recognition_. **/
 export class DynamicRuntimeMemberAliasAnalysis {
@@ -92,8 +90,18 @@ export class DynamicRuntimeMemberAliasAnalysis {
 		this._reflect_member_aliases = member_alias("Reflect");
 		this._proxy_member_aliases = member_alias("Proxy");
 		this._object_member_aliases = member_alias("Object");
-		this._reflect_aliases = new TypeScriptExpressionAliases("Reflect", declaration_index, expression_names, ast_adapters.expressions);
-		this._proxy_aliases = new TypeScriptExpressionAliases("Proxy", declaration_index, expression_names, ast_adapters.expressions);
+		this._reflect_aliases = new TypeScriptExpressionAliases(
+			"Reflect",
+			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
+		);
+		this._proxy_aliases = new TypeScriptExpressionAliases(
+			"Proxy",
+			declaration_index,
+			expression_names,
+			ast_adapters.expressions,
+		);
 	}
 
 	/** Responsibilities: _dynamic receiver alias recognition_. **/
@@ -105,11 +113,7 @@ export class DynamicRuntimeMemberAliasAnalysis {
 	}
 
 	/** Responsibilities: _dynamic owner alias recognition_. **/
-	public owner(
-		owner_site: DynamicMemberAliasSite,
-		member_name: string,
-		known_owners: ReadonlySet<string>,
-	): boolean {
+	public owner(owner_site: DynamicMemberAliasSite, member_name: string, known_owners: ReadonlySet<string>): boolean {
 		return known_owners.has(member_name) || this.direct_receiver(owner_site);
 	}
 

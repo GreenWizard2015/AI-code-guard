@@ -1,4 +1,5 @@
 import { INSTANCE_PROPERTY_SIDE, STATIC_PROPERTY_SIDE } from "src/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { CallOwnerResolverContract, TypeScriptPropertyContext } from "src/model/protocols";
 import { TypeScriptReferenceQueryKind } from "src/model/types";
 import type { DeclarationPredicatesContract } from "src/parser/analysis/protocols";
@@ -44,12 +45,13 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 
 	/** Responsibilities: _named property state_. **/
 	private append_named(name: ts.PropertyName, type: ts.TypeNode, named_context: TypeScriptPropertyContext): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		if (name.kind !== ts.SyntaxKind.Identifier) {
 			return;
 		}
 		const type_name = this._reference_binding.resolved_reference_name(type);
 		if (type_name) {
-			this._properties.set(JSON.stringify([named_context.side, named_context.owner, name.text]), type_name);
+			this._properties.set(json_adapter.encode([named_context.side, named_context.owner, name.text]), type_name);
 		}
 	}
 
@@ -79,6 +81,7 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 		initializer: ts.CallExpression,
 		call_context: TypeScriptPropertyContext,
 	): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const resolution = this._call_owner.resolve_reference({
 			kind: TypeScriptReferenceQueryKind.CallOwner,
 			expression: initializer.expression,
@@ -86,7 +89,7 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 		});
 		const owner = resolution.owner();
 		if (owner) {
-			this._properties.set(JSON.stringify([call_context.side, call_context.owner, name]), owner);
+			this._properties.set(json_adapter.encode([call_context.side, call_context.owner, name]), owner);
 		}
 	}
 
@@ -96,9 +99,10 @@ export class TypeScriptPropertyNodeCollector implements TypeScriptPropertyNodeCo
 		initializer: ts.NewExpression,
 		new_context: TypeScriptPropertyContext,
 	): void {
+		const json_adapter = new NodeRuntimeAdapter();
 		const owner = this._reference_binding.new_expression_owner(initializer);
 		if (owner.length > 0) {
-			this._properties.set(JSON.stringify([new_context.side, new_context.owner, name]), owner);
+			this._properties.set(json_adapter.encode([new_context.side, new_context.owner, name]), owner);
 		}
 	}
 

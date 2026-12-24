@@ -4,6 +4,7 @@ import { TaskRuleDocumentation } from "src/core/support/task/reporting/task_rule
 import { TaskBatchReplacement } from "src/core/support/task/reporting/workspace/reports/documents/task_batch_replacement";
 import { TaskWorkspace } from "src/core/task_workspace";
 import { ViolationValue } from "src/model/violation_value";
+import type { NodeRuntimeAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodePathAdapterProtocol } from "src/node_adapter_protocols";
 import type { NodeUniqueTokenAdapterProtocol } from "src/node_adapter_protocols";
 import type { TaskBatchReplacementContract, TaskWorkspaceDocumentsContract } from "src/task_protocols";
@@ -27,6 +28,7 @@ export class TaskIssueDocumentFixture {
 		path_adapter: NodePathAdapterProtocol,
 		crypto_adapter: NodeCryptoAdapter,
 		unique_token_adapter: NodeUniqueTokenAdapterProtocol,
+		node_runtime_adapter: NodeRuntimeAdapterProtocol,
 		source_file = "src/sample.ts",
 		source_available = true,
 	) {
@@ -45,6 +47,7 @@ export class TaskIssueDocumentFixture {
 			path_adapter: this._path_adapter,
 			crypto_adapter: crypto_adapter,
 			unique_token_adapter,
+			node_runtime_adapter,
 		});
 		this._violation = new ViolationValue({
 			file: source_file,

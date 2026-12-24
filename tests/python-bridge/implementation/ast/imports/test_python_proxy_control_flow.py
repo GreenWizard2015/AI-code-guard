@@ -2,22 +2,21 @@ import ast
 import unittest
 
 from implementation.ast.data_models import PythonAstAdapterSet
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.python_ast_source_adapter import PythonAstSourceAdapter
 from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.rules.call_analysis.proxy.python_proxy_callable_analyzer import (
     PythonProxyCallableAnalyzer,
 )
-from implementation.rules.call_analysis.proxy.types import PythonProxyCallableAnalyzerOptions
-from implementation.rules.call_analysis.proxy.python_proxy_callable_scope_index import (
-    PythonProxyCallableScopeIndex,
-)
 from implementation.rules.call_analysis.proxy.python_proxy_callable_module_api_index import (
     PythonProxyCallableModuleApiIndex,
+)
+from implementation.rules.call_analysis.proxy.python_proxy_callable_scope_index import (
+    PythonProxyCallableScopeIndex,
 )
 from implementation.rules.call_analysis.proxy.python_proxy_callable_syntax import (
     PythonProxyCallableSyntax,
 )
+from implementation.rules.call_analysis.proxy.types import PythonProxyCallableAnalyzerOptions
 from implementation.rules.call_analysis.python_proxy_receiver_aliases import (
     PythonProxyReceiverAliases,
 )

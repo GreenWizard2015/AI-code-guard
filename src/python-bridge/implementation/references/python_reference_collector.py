@@ -22,8 +22,8 @@ from implementation.references.protocols import (
     PythonReferenceBuilderContract,
     PythonReferenceCollectorOptionsContract,
     PythonReferenceContextContract,
-    PythonReferenceStateContract,
     PythonReferenceSourceContract,
+    PythonReferenceStateContract,
 )
 from implementation.references.python_reference import PythonReference
 from implementation.references.python_reference_source import (

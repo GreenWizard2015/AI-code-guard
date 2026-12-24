@@ -36,6 +36,7 @@ import type {
 	DocumentationPythonProcessRequest,
 	DocumentationPythonProcessResult,
 } from "documentation_validation/types";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import type { TypeScriptAstAdapterDependencies } from "src/type_script_ast_compiler_operation_adapter_protocols";
 
 /** Responsibilities: _example execution isolation_, _dangerous capability rejection_. **/
@@ -59,8 +60,9 @@ export class DocumentationExampleSandbox implements DocumentationExampleExecutor
 
 	/** Responsibilities: _isolated Python process execution_. **/
 	private python_process(request: DocumentationPythonProcessRequest): DocumentationPythonProcessResult {
+		const json_adapter = new NodeRuntimeAdapter();
 		return this._python_runner("python3", ["-I", "-S", "-c", PYTHON_EXAMPLE_SANDBOX], {
-			input: JSON.stringify({
+			input: json_adapter.encode({
 				source_files: Object.fromEntries(this._source_files),
 				entry: request.entry,
 				safe_modules: [...PYTHON_EXAMPLE_SAFE_MODULES],

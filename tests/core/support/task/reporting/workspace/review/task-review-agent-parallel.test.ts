@@ -2,8 +2,10 @@ import { join } from "node:path";
 import { describe, expect, test } from "@jest/globals";
 import { REVIEW_STAGES } from "src/constants";
 import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { TaskReviewAgent } from "src/core/support/task/reporting/workspace/review/task_review_agent";
 import { NodePathAdapter } from "src/node_path_adapter";
+import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
 import { StubReviewHooks } from "tests/bridge/ts/core/review-agent/stub-review-hooks";
 import { TaskReportingMemoryFixture } from "tests/bridge/ts/core/support/task-reporting-memory-fixture";
 import { PROJECT_ROOT } from "tests/core/constants";
@@ -21,14 +23,18 @@ describe("parallel task review agent", () => {
 				new TaskReviewAgent({
 					root: _root,
 					reporting_root: PROJECT_ROOT,
+					node_runtime_adapter: new NodeRuntimeAdapter(),
 					path_adapter: new NodePathAdapter(),
 					agent_catalog: runner,
 					hooks: new StubReviewHooks(),
 					hook_command: "/tools/tsx",
 					hook_file: "/tools/agent-hooks.ts",
-					file_io: io,
-					crypto_adapter,
-					unique_token_adapter: crypto_adapter,
+					identity: {
+						file_io: io,
+						crypto_adapter: crypto_adapter,
+						unique_token_adapter: crypto_adapter,
+					},
+					runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 				}),
 		);
 		const result = runner.snapshot(_root);
@@ -50,14 +56,18 @@ describe("parallel task review agent", () => {
 		const agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 		await agent.run_parallel("codex", { force_review: true, review_stages: [] });
 		expect(runner.initial_review_count()).toBe(5);
@@ -72,14 +82,18 @@ describe("parallel task review agent", () => {
 		const agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 		const result = await agent.run_parallel("codex", {
 			force_review: false,
@@ -98,14 +112,18 @@ describe("parallel task review agent", () => {
 		const agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 
 		const result = await agent.run_parallel("codex", {
@@ -135,14 +153,18 @@ describe("parallel task review agent", () => {
 		const failing_agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: failing_runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 		await failing_agent.run_parallel("codex", { force_review: false, review_stages: [] });
 
@@ -150,14 +172,18 @@ describe("parallel task review agent", () => {
 		const retry_agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: retry_runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 		const retry = await retry_agent.run_parallel("codex", { force_review: true, review_stages: [] });
 
@@ -176,14 +202,18 @@ describe("parallel task review agent", () => {
 		const agent = new TaskReviewAgent({
 			root: _root,
 			reporting_root: PROJECT_ROOT,
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			path_adapter: new NodePathAdapter(),
 			agent_catalog: runner,
 			hooks: new StubReviewHooks(),
 			hook_command: "/tools/tsx",
 			hook_file: "/tools/agent-hooks.ts",
-			file_io: io,
-			crypto_adapter,
-			unique_token_adapter: crypto_adapter,
+			identity: {
+				file_io: io,
+				crypto_adapter: crypto_adapter,
+				unique_token_adapter: crypto_adapter,
+			},
+			runtime: { adapter: new ReviewAgentProcessLifecycleFixture() },
 		});
 		const first_run = agent.run_parallel("codex", {
 			force_review: false,

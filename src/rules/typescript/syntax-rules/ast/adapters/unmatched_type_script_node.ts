@@ -1,13 +1,13 @@
 import type {
 	CallableMatchedNodeMapper,
 	CallableUnmatchedNodeMapper,
-	TypeScriptNodeMatchContract,
+	TypeScriptNodeMatchAdapterProtocol,
 	TypeScriptNodeMatchVisitorContract,
 } from "src/type_script_ast_expression_adapter_protocols";
 import type ts from "typescript";
 
 /** Responsibilities: _unmatched node state_, _node identity rejection_. **/
-export class UnmatchedTypeScriptNode<T extends ts.Node> implements TypeScriptNodeMatchContract<T> {
+export class UnmatchedTypeScriptNode<T extends ts.Node> implements TypeScriptNodeMatchAdapterProtocol<T> {
 	private readonly _candidate: ts.Node;
 
 	/** Responsibilities: _unmatched candidate retention_. **/
@@ -31,10 +31,7 @@ export class UnmatchedTypeScriptNode<T extends ts.Node> implements TypeScriptNod
 	}
 
 	/** Responsibilities: _unmatched result mapping_. **/
-	public map<Result>(
-		_: CallableMatchedNodeMapper<T, Result>,
-		unmatched: CallableUnmatchedNodeMapper<Result>,
-	): Result {
+	public map<Result>(_: CallableMatchedNodeMapper<T, Result>, unmatched: CallableUnmatchedNodeMapper<Result>): Result {
 		return unmatched();
 	}
 }

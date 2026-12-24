@@ -3,8 +3,8 @@ import unittest
 
 from implementation.ast.callable_nodes.python_function_selector import PythonFunctionSelector
 from implementation.ast.imports.python_ast_node_index import PythonAstNodeIndex
-from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 from implementation.ast.imports.python_ast_parent_map_index import PythonAstParentMapIndex
+from implementation.ast.python_ast_traversal_adapter import PythonAstTraversalAdapter
 
 
 class PythonAstParentMapIndexTest(unittest.TestCase):

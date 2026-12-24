@@ -4,23 +4,26 @@ import ast
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from implementation.ast.protocols import PythonSubtestAliasesContract
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol
+from implementation.ast.protocols import PythonSubtestAliasesContract
 from implementation.protocols import PythonProxyCallableAnalyzerContract
 from implementation.references.aliases.python_container_alias_batch import (
     PythonContainerAliasBatch,
 )
+from implementation.rules.coding_issues.data_models import PythonGlobalCodingIssueOptions
 from implementation.rules.coding_issues.primary_rule_protocols import (
     PythonPrimaryRulesContract,
-)
-from implementation.rules.coding_issues.states.python_coding_issue_assembly import (
-    PythonCodingIssueAssembly,
 )
 from implementation.rules.coding_issues.python_global_coding_issue_components import (
     PythonGlobalCodingIssueComponents,
 )
-from implementation.rules.coding_issues.data_models import PythonGlobalCodingIssueOptions
-from implementation.rules.coding_issues.types import CallablePythonGlobalRuleCollection
+from implementation.rules.coding_issues.states.python_coding_issue_assembly import (
+    PythonCodingIssueAssembly,
+)
+from implementation.rules.coding_issues.types import (
+    CallablePythonGlobalRuleCollection,
+    CallablePythonModuleTypeIssues,
+)
 from implementation.rules.data_models import PythonCodingIssueExecutionPlan
 from implementation.rules.protocols import (
     PythonCallRulesContract,
@@ -59,7 +62,7 @@ class PythonCodingIssueComponents:
     _simple_stages: PythonCodingIssueStagesContract
     _source_nodes: list[ast.AST]
     _primary_rules: PythonPrimaryRulesContract
-    _module_types: CallablePythonRuleStage
+    _module_types: CallablePythonModuleTypeIssues
     _global_issues: CallablePythonGlobalRuleCollection
     _phase_timings: dict[str, float]
     _execution_plan: PythonCodingIssueExecutionPlanContract

@@ -9,12 +9,12 @@ from implementation.protocols import (
     PythonProxyCallableScopeIndexContract,
     PythonProxyCallableSyntaxContract,
 )
-from implementation.references.protocols import PythonProxyReceiverAliasesContract
-from implementation.rules.call_analysis.proxy.python_proxy_forwarding_context import (
-    PythonProxyForwardingContext,
-)
 from implementation.rules.call_analysis.proxy.protocols import (
     PythonProxyCallableAnalyzerOptionsContract,
+    PythonProxyReceiverValidatorContract,
+)
+from implementation.rules.call_analysis.proxy.python_proxy_forwarding_context import (
+    PythonProxyForwardingContext,
 )
 from implementation.types import JsonObject
 
@@ -24,7 +24,7 @@ class PythonProxyCallableAnalyzer:
 
     _node_factory: PythonAstNodeFactoryAdapterProtocol
     _module_api_index: PythonProxyCallableModuleApiIndexContract
-    _receiver_aliases: PythonProxyReceiverAliasesContract
+    _receiver_aliases: PythonProxyReceiverValidatorContract
     _scope_index: PythonProxyCallableScopeIndexContract
     _syntax: PythonProxyCallableSyntaxContract
 

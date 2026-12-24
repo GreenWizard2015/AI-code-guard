@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ast
 from typing import TYPE_CHECKING, Protocol
 
 from implementation.ast.adapter_protocols import PythonTimeAdapterProtocol

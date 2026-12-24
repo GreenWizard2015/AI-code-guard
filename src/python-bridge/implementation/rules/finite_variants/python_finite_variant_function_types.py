@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import ast
 
-from implementation.types import PythonAstParentIndex
 from implementation.rules.finite_variants.python_finite_variant_mapping_protocols import (
     PythonMatchContract,
 )
+from implementation.types import PythonAstParentIndex
 
 
 class PythonFiniteVariantFunctionTypes:
@@ -51,18 +51,18 @@ class PythonFiniteVariantFunctionTypes:
     def source_type(self, source_match: PythonMatchContract) -> str:
         """Responsibilities: _match subject type resolution_."""
         match source_match.subject:
-            case ast.Name():
+            case ast.Name() as subject:
                 pass
             case _:
                 return ""
-        function = self._function_owner(source_match)
+        function = self._function_owner(subject)
         if function is self._tree:
             return ""
-        return self._argument_type(function, source_match.subject.id)
+        return self._argument_type(function, subject.id)
 
     def target_type(self, result_match: PythonMatchContract) -> str:
         """Responsibilities: _match result type resolution_."""
-        function = self._function_owner(result_match)
+        function = self._function_owner(result_match.subject)
         match function:
             case ast.FunctionDef(returns=returns) | ast.AsyncFunctionDef(returns=returns):
                 if returns is not None:

@@ -8,11 +8,26 @@ import re
 import sys
 
 from scripts.diagnostics_to_zero.protocols import DiagnosticRuntimeAdapterProtocol
-from scripts.diagnostics_to_zero.types import JsonValue
+from scripts.diagnostics_to_zero.types import JsonObject, JsonValue
 
 
 class DiagnosticRuntimeAdapter(DiagnosticRuntimeAdapterProtocol):
     """Responsibilities: _diagnostic data processing_, _diagnostic stream delivery_."""
+
+    def _json_value(self, value: JsonValue) -> JsonValue:
+        """Responsibilities: _JSON value domain validation_."""
+        match value:
+            case None | str() | bool() | int() | float():
+                return value
+            case list() as items:
+                return [self._json_value(item) for item in items]
+            case dict() as members:
+                normalized: JsonObject = {}
+                for key, item in members.items():
+                    normalized[key] = self._json_value(item)
+                return normalized
+            case _:
+                raise ValueError("Decoded value is outside the JSON domain.")
 
     def normalize_message(self, message: str) -> str:
         """Responsibilities: _diagnostic message whitespace normalization_."""
@@ -24,7 +39,7 @@ class DiagnosticRuntimeAdapter(DiagnosticRuntimeAdapterProtocol):
 
     def decode_json(self, content: str) -> JsonValue:
         """Responsibilities: _diagnostic JSON decoding_."""
-        return json.loads(content)
+        return self._json_value(json.loads(content))
 
     def write_stdout(self, content: str) -> None:
         """Responsibilities: _diagnostic standard output delivery_."""

@@ -12,12 +12,13 @@ import type {
 	AgentTaskPackagePublicationJournalDecoderAdapterProtocol,
 	PublicationJournalDescriptors,
 } from "src/core/support/task/reporting/workspace/task_selection/types";
+import type { JsonAdapterProtocol } from "src/node_adapter_protocols";
 
 /** Responsibilities: _journal JSON adaptation_, _journal field validation_. **/
 export class AgentTaskPackagePublicationJournalDecoderAdapter
 	implements AgentTaskPackagePublicationJournalDecoderAdapterProtocol
 {
-	private readonly _json_api: JSON;
+	private readonly _json_api: JsonAdapterProtocol;
 
 	/** Responsibilities: _journal task file validation_. **/
 	private task_file_contents(task_files_descriptor: PropertyDescriptor): Map<string, string> {
@@ -37,7 +38,7 @@ export class AgentTaskPackagePublicationJournalDecoderAdapter
 
 	/** Responsibilities: _journal field extraction_. **/
 	private descriptors(serialized: string): PublicationJournalDescriptors {
-		const parsed: unknown = this._json_api.parse(serialized);
+		const parsed: unknown = this._json_api.decode(serialized);
 		if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
 			throw new TypeError(AGENT_TASK_PACKAGE_INVALID_JOURNAL_STRUCTURE_MESSAGE);
 		}
@@ -65,7 +66,7 @@ export class AgentTaskPackagePublicationJournalDecoderAdapter
 	}
 
 	/** Responsibilities: _journal JSON adapter injection_. **/
-	public constructor(json_api: JSON) {
+	public constructor(json_api: JsonAdapterProtocol) {
 		this._json_api = json_api;
 	}
 

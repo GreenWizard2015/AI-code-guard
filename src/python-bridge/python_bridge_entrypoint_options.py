@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import TextIO
 
-from implementation.protocols import JsonValueViewContract
-from implementation.protocols import PythonJsonAdapterProtocol
+from implementation.protocols import JsonValueViewContract, PythonJsonAdapterProtocol
 from protocols import (
     PythonAstBridgeContract,
     PythonBridgeEntrypointOptionsContract,

@@ -4,6 +4,7 @@ import { NodeCryptoAdapter } from "src/core/node_crypto_adapter";
 import { ReviewAgentProcess } from "src/core/support/task/review-agent/process/node/review_agent_process";
 import { NodePathAdapter } from "src/node_path_adapter";
 import { InMemoryFileIO } from "tests/bridge/ts/core/cache/in_memory_file_io";
+import { ReviewAgentProcessLifecycleFixture } from "tests/bridge/ts/core/review-agent/review-agent-process-lifecycle-fixture";
 import { ReviewAgentProcessIdentityFixture } from "tests/e2e/core/support/task/review-agent/process/node/review_agent_process_identity_fixture";
 
 describe("review agent process identity", () => {
@@ -19,6 +20,7 @@ describe("review agent process identity", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const completion = agent.run_async({ command: "codex", arguments_list: [], root: "/virtual/review-process-token" });
 		fixture.seed_descendant_token(fixture.spawned_token());
@@ -57,6 +59,7 @@ describe("review agent process identity", () => {
 			process_signal,
 			path_adapter: new NodePathAdapter(),
 			unique_token_adapter: new NodeCryptoAdapter(),
+			runtime_adapter: new ReviewAgentProcessLifecycleFixture(),
 		});
 		const registration_error = agent.persist(fixture.process_execution("unmatched-token"));
 		const identity_persisted = fixture.identity_file_exists();

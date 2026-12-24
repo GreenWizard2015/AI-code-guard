@@ -10,6 +10,7 @@ import {
 	LINT_EXECUTION_CACHE_FILE,
 	LINT_EXECUTION_CACHE_VERSION,
 } from "src/core/constants";
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { BoundaryFailureClassifier } from "src/io/boundary_failure_classifier";
 import { SYSTEM_FAILURE_CODES } from "src/io/constants";
 import type { IOContract } from "src/io/protocols";
@@ -30,7 +31,8 @@ export class LintExecutionCacheLookup {
 
 	/** Responsibilities: _cache record validation_. **/
 	private parse_record(text: string): CacheState<LintExecutionCacheRecord> {
-		const record: LintExecutionCacheRecord = JSON.parse(text);
+		const json_adapter = new NodeRuntimeAdapter();
+		const record: LintExecutionCacheRecord = json_adapter.decode(text);
 		const snapshot = new LintExecutionCacheRecordSnapshot(record);
 		if (!snapshot.valid()) {
 			return { available: false, value: this.empty_record() };

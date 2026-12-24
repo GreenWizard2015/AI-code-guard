@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 
 from implementation.protocols import PythonProxyCallableSyntaxContract
-from implementation.references.protocols import PythonProxyReceiverAliasesContract
+from implementation.rules.call_analysis.proxy.protocols import PythonProxyReceiverValidatorContract
 
 
 class PythonProxyForwardingContext:
@@ -94,13 +94,13 @@ class PythonProxyForwardingContext:
         self,
         invocation: ast.Call,
         arguments: ast.arguments,
-        receiver_aliases: PythonProxyReceiverAliasesContract,
+        receiver_aliases: PythonProxyReceiverValidatorContract,
         syntax: PythonProxyCallableSyntaxContract,
     ) -> None:
         """Responsibilities: _forwarding invocation ownership_."""
         self._invocation: ast.Call = invocation
         self._arguments: ast.arguments = arguments
-        self._receiver_aliases: PythonProxyReceiverAliasesContract = receiver_aliases
+        self._receiver_aliases: PythonProxyReceiverValidatorContract = receiver_aliases
         self._syntax: PythonProxyCallableSyntaxContract = syntax
 
     def parameter_names(self) -> list[str]:

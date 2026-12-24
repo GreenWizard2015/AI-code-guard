@@ -1,3 +1,4 @@
+import { NodeRuntimeAdapter } from "src/core/node_runtime_adapter";
 import { LintProjectContextCreator } from "src/core/project-context/lint_project_context_creator";
 import { LintRunProjectSourceScope } from "src/core/project-context/lint_run_project_source_scope";
 import type {
@@ -158,6 +159,7 @@ export class LintRunStateContext implements LintRunStateContextContract {
 			configuration_snapshot_complete: report.configuration_snapshot_complete,
 		};
 		const creator = new LintProjectContextCreator({
+			node_runtime_adapter: new NodeRuntimeAdapter(),
 			python_ast_parser: this._analysis_dependencies.python_parser,
 			analysis_identity: this._analysis_dependencies.analysis_identity,
 			project_context_adapters: this._analysis_dependencies.project_context_adapters,

@@ -1,5 +1,6 @@
 import type {
 	CallableReviewAgentResultResolver,
+	CallableReviewAgentTimerCancellation,
 	ReviewAgentAsyncOutput,
 	ReviewAgentChildProcessContract,
 	ReviewAgentProcessStateContract,
@@ -20,7 +21,7 @@ export type ReviewAgentProcessCloseContext = {
 
 /** Responsibilities: _initial child-close state inputs_. **/
 export type ReviewAgentProcessInitialCloseContext = {
-	readonly timer: ReturnType<typeof setTimeout>;
+	readonly timer: CallableReviewAgentTimerCancellation;
 	readonly child: ReviewAgentChildProcessContract;
 	readonly terminator: ReviewAgentProcessTerminatorContract;
 	readonly settle_result: CallableReviewAgentResultResolver;
@@ -41,7 +42,7 @@ export interface ReviewAgentProcessCloseStateContract {
 	): ReviewAgentProcessCloseStateContract;
 	begin_timeout(): ReviewAgentProcessCloseStateContract;
 	terminate_for_timeout(): void;
-	track_escalation(timer: ReturnType<typeof setTimeout>): ReviewAgentProcessCloseStateContract;
+	track_escalation(timer: CallableReviewAgentTimerCancellation): ReviewAgentProcessCloseStateContract;
 	finish_escalation(): ReviewAgentProcessCloseStateContract;
 }
 
