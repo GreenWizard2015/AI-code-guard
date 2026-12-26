@@ -1,5 +1,6 @@
 import type { SystemFailureClassificationContract } from "src/analysis_protocols";
 import { BoundaryFailureCategory } from "src/analysis_protocols";
+import { IGNORED_DIRS, SOURCE_EXTENSIONS } from "src/constants";
 import type {
 	FileAnalysisCacheCandidate,
 	FileAnalysisCacheContract,
@@ -56,7 +57,7 @@ export class FileAnalysisCache implements FileAnalysisCacheContract {
 		const parent_directory = this._path_adapter.dirname(this._path_adapter.resolve(file));
 		let context_hash = this._directory_context_hashes.get(parent_directory);
 		if (context_hash === undefined) {
-			const parent_identity = this._analysis_identity.directory_entry_identity(parent_directory);
+			const parent_identity = this.source_directory_identity(parent_directory);
 			const directory_context = this._analysis_identity.content(parent_identity);
 			context_hash = this._analysis_identity.content(`${this._context_base}\u0000${directory_context}`);
 			this._directory_context_hashes.set(parent_directory, context_hash);
@@ -72,6 +73,26 @@ export class FileAnalysisCache implements FileAnalysisCacheContract {
 			},
 			this._path_adapter,
 		);
+	}
+
+	/** Responsibilities: _source-relevant directory identity_. **/
+	private source_directory_identity(directory: string): string {
+		const separator = "\u0000";
+		const entries: string[] = [];
+		for (const entry of this._file_io.list_entries(directory)) {
+			if (entry.is_directory) {
+				if (!IGNORED_DIRS.has(entry.name)) {
+					entries.push(`${entry.name}${separator}directory`);
+				}
+				continue;
+			}
+			const extension = entry.name.slice(entry.name.lastIndexOf("."));
+			if (entry.is_file && SOURCE_EXTENSIONS.has(extension)) {
+				entries.push(`${entry.name}${separator}file`);
+			}
+		}
+		entries.sort();
+		return `${this._path_adapter.resolve(directory)}${separator}${entries.join(separator)}${separator}`;
 	}
 
 	/** Responsibilities: _cache candidate validation_. **/

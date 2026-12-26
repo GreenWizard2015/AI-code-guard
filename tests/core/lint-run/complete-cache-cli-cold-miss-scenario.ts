@@ -100,4 +100,19 @@ export class CompleteCacheCliColdMissScenario {
 			return { failure_message, initial_cache_state, final_cache_state: this.cache_state(fixture) };
 		});
 	}
+
+	/** Responsibilities: _directory topology miss preservation_. **/
+	public added_source_miss_limit_result(stage_timer: LintStageTimer): Promise<EditedSourceMissLimitResult> {
+		return this.with_fixture((fixture) => {
+			const initial_execution = new ProjectLintExecution(fixture.execution_options(new LintStageTimer()));
+			initial_execution.run();
+			const initial_cache_state = this.cache_state(fixture);
+			fixture.add_project_sources(1);
+			const limited_execution = new ProjectLintExecution(
+				fixture.execution_options_with_miss_limit(stage_timer, 10),
+			);
+			const failure_message = this.failure_message(() => limited_execution.run());
+			return { failure_message, initial_cache_state, final_cache_state: this.cache_state(fixture) };
+		});
+	}
 }

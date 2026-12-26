@@ -58,4 +58,22 @@ describe("complete cache miss reporting", () => {
 			final_cache_state: result.initial_cache_state,
 		});
 	});
+
+	test("preserves file cache records when a new directory entry exceeds the miss limit", async () => {
+		const timer = new LintStageTimer();
+		const scenario = new CompleteCacheCliColdMissScenario();
+		const result = await scenario.added_source_miss_limit_result(timer);
+
+		expect({
+			cache_statistics: timer.cache_statistics(),
+			failure_message: result.failure_message,
+			final_cache_state: result.final_cache_state,
+		}).toEqual({
+			cache_statistics: [
+				{ cache_name: "Complete lint result", hits: 0, misses: 1, miss_files: [] },
+			],
+			failure_message: "Error: Cache miss usage 100% exceeds the configured maximum of 10%; cache was not written.",
+			final_cache_state: result.initial_cache_state,
+		});
+	});
 });
