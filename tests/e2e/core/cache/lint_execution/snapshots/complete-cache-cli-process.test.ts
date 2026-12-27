@@ -12,13 +12,13 @@ describe("complete cache CLI process", () => {
 	test("builds the CLI bundle", () => {
 		const fixture = new CliCacheE2eFixture("ai-code-guard-bundle-");
 		const scenario = new CliCacheCommandScenario(fixture);
-		const launcher_path = join(PROJECT_ROOT, "bin", "ai-code-guard.mjs");
+		const bundle_path = join(PROJECT_ROOT, "dist", "cli.mjs");
 		let build_process: CliCacheCommandOutcome["process"];
 		let launcher_exists = false;
 		try {
-			rmSync(launcher_path, { force: true });
+			rmSync(bundle_path, { force: true });
 			build_process = scenario.build_cli({ encoding: "utf8" }).process;
-			launcher_exists = existsSync(launcher_path);
+			launcher_exists = existsSync(bundle_path);
 		} finally {
 			fixture.cleanup();
 		}
@@ -29,7 +29,6 @@ describe("complete cache CLI process", () => {
 	}, 30000);
 
 	test("preserves source diagnostics in a bundled CLI outside its installation", () => {
-		const node_options_key = "NODE_OPTIONS";
 		const fixture = new CliCacheE2eFixture("ai-code-guard-bundle-");
 		const scenario = new CliCacheCommandScenario(fixture);
 		const bundle_options = {
@@ -38,7 +37,6 @@ describe("complete cache CLI process", () => {
 			env: {
 				...process.env,
 				NODE_ENV: "production",
-				[node_options_key]: [process.env[node_options_key], "--preserve-symlinks-main"].filter(Boolean).join(" "),
 			},
 		};
 		let build_process: CliCacheCommandOutcome["process"];
@@ -53,8 +51,8 @@ describe("complete cache CLI process", () => {
 				env: { ...process.env, NODE_ENV: "production" },
 			});
 			scenario.clear_cache();
-			bundle_run = scenario.bundled_cli(
-				fixture.create_launcher("guard-bin"),
+				bundle_run = scenario.bundled_cli(
+					fixture.create_launcher("ai-code-guard"),
 				["--root", fixture.root(), "--batch-size", "10000"],
 				bundle_options,
 			);

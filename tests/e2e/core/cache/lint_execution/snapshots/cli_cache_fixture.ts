@@ -29,10 +29,10 @@ export class CliCacheE2eFixture {
 		writeFileSync(join(source, name), contents);
 	}
 
-	/** Responsibilities: _CLI bundle launcher_. **/
+	/** Responsibilities: _CLI bundle_. **/
 	public create_launcher(name: string): string {
 		const launcher = join(this._root, name);
-		symlinkSync(join(PROJECT_ROOT, "bin", "ai-code-guard.mjs"), launcher);
+		symlinkSync(join(PROJECT_ROOT, "dist", "cli.mjs"), launcher);
 		return launcher;
 	}
 

@@ -70,14 +70,12 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 		package_number: number,
 		snapshot_fingerprint: string,
 		finding_count: number,
-		file_count: number,
 	): string[] {
 		return [
 			`# Agent task ${String(package_number).padStart(2, "0")}`,
 			"",
 			`Snapshot: \`${snapshot_fingerprint}\``,
 			`Findings: ${finding_count}`,
-			`Files counted toward --batch-size: ${file_count}`,
 			"",
 		];
 	}
@@ -138,7 +136,6 @@ export class AgentTaskPackageMarkdown implements AgentTaskPackageMarkdownContrac
 				agent_package.number,
 				snapshot_id,
 				agent_package.violations.length,
-				agent_package.files.length,
 			),
 			...this.package_path_rows(agent_package.path_scopes, agent_package.production_paths, agent_package.test_paths),
 		];

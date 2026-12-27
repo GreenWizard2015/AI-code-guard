@@ -52,7 +52,7 @@ if ! grep -Fq "$SHORTCUT_MARKER" "$BASHRC_PATH"; then
         printf '\n%s\n' "$SHORTCUT_MARKER"
         printf 'ai-code-guard() {\n'
         printf '    local guard_root=%s\n' "$ESCAPED_PROJECT_ROOT"
-        printf '    PATH="$guard_root/.venv/bin:$PATH" node "$guard_root/bin/ai-code-guard.mjs" \\\n'
+        printf '    PATH="$guard_root/.venv/bin:$PATH" node "$guard_root/dist/cli.mjs" \\\n'
         printf '        --root "$PWD" "$@"\n'
         printf '}\n'
         printf '%s\n' "$SHORTCUT_MARKER"

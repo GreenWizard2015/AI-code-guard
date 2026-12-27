@@ -66,7 +66,9 @@ export class CliEntryInvocation {
 		const source_entry = entry_file.endsWith(CLI_ENTRY);
 		const bundle_file_matches = this._path_adapter.basename(entry_file) === "cli.mjs";
 		const bundle_directory_matches = this._path_adapter.basename(this._path_adapter.dirname(entry_file)) === "dist";
-		return source_entry || (bundle_file_matches && bundle_directory_matches);
+		const npm_bin_link = this._path_adapter.basename(entry_file) === "ai-code-guard";
+		const packaged_bundle = bundle_file_matches && bundle_directory_matches;
+		return source_entry || packaged_bundle || npm_bin_link;
 	}
 
 	/** Responsibilities: _CLI process exit status_. **/

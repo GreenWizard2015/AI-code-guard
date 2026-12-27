@@ -109,12 +109,14 @@ describe("agent package task reporting", () => {
 
 		const package_document = fixture.task_text("agent-tasks/agent-01.md");
 		expect({
-			rule_heading: package_document.includes("# class-size"),
+			findings_by_file_heading: package_document.includes("## Findings by file"),
+			diagnostics_heading: package_document.includes("# diagnostics"),
 			rule_document_link: package_document.includes(`Read \`${fixture.task_path("rules/typescript-class-size.md")}\``),
 			file_heading: package_document.includes(`## ${fixture._root}/src/a.ts`),
-			source_line: package_document.includes("- Line 1: const a = 1;"),
+			finding_row: package_document.includes("- class-size | Line 1: const a = 1;"),
 			problem: package_document.includes("Problem: class-size message"),
 			hint: package_document.includes("Hint: class-size hint"),
+			old_batch_size_row: package_document.includes("Files counted toward --batch-size:"),
 			restrictions_instruction: package_document.includes(
 				"Follow the restrictions for each language represented in this package.",
 			),
@@ -127,12 +129,14 @@ describe("agent package task reporting", () => {
 				.includes("TypeScript restrictions"),
 			python_restrictions_copied: fixture.task_text("rules/python-restrictions.md").includes("Python restrictions"),
 		}).toEqual({
-			rule_heading: true,
+			findings_by_file_heading: true,
+			diagnostics_heading: true,
 			rule_document_link: true,
 			file_heading: true,
-			source_line: true,
+			finding_row: true,
 			problem: true,
 			hint: true,
+			old_batch_size_row: false,
 			restrictions_instruction: true,
 			typescript_restriction_link: true,
 			python_restriction_link: false,
@@ -201,12 +205,11 @@ describe("agent package task reporting", () => {
 			fixture.task_text("agent-tasks/agent-01.md"),
 			fixture.task_text("agent-tasks/agent-02.md"),
 		];
-		const package_file_counts = Array.from(
-			package_documents.join("\n").matchAll(/^Files counted toward --batch-size: (\d+)$/gmu),
-			(match) => Number(match[1]),
-		);
-		expect(package_file_counts).toEqual([10, 10]);
-		expect(fixture.task_text("agent-tasks/summary.md")).toContain("Created packages: 2");
+		expect({
+			batch_size_row_removed: package_documents.every((document) => !document.includes("Files counted toward --batch-size:")),
+			findings_by_file: package_documents.every((document) => document.includes("## Findings by file")),
+			summary: fixture.task_text("agent-tasks/summary.md").includes("Created packages: 2"),
+		}).toEqual({ batch_size_row_removed: true, findings_by_file: true, summary: true });
 	});
 
 	test("publishes every finding from the included files", () => {

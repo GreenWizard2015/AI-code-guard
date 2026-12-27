@@ -226,9 +226,9 @@ chmod +x /absolute/path/to/AI-code-guard/setup-ubuntu-bash.sh
 source ~/.bashrc
 ```
 
-The script creates `.venv`, installs [`requirements.txt`](../requirements.txt), installs the Node dependencies, builds `bin/ai-code-guard.mjs`, and adds an idempotent `ai-code-guard` function to `~/.bashrc`. It does not overwrite an existing shortcut block.
+The script creates `.venv`, installs [`requirements.txt`](../requirements.txt), installs the Node dependencies, builds `dist/cli.mjs`, and adds an idempotent `ai-code-guard` function to `~/.bashrc`. It does not overwrite an existing shortcut block.
 
-The shortcut runs the packaged `.mjs` launcher, uses absolute paths for the linter installation, and passes the directory where the command was invoked as the project root. This means the same command can lint any project without changing directory first.
+The shortcut runs the packaged `dist/cli.mjs` bundle, uses absolute paths for the linter installation, and passes the directory where the command was invoked as the project root. This means the same command can lint any project without changing directory first.
 
 Now run it from any project directory:
 
